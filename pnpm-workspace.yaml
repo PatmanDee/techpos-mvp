@@ -1,5 +1,9 @@
 packages:
-    - '.'
+  - apps/*
+  - packages/*
 
 publicHoistPattern:
-    - '@inertiajs/core'
+  - '@inertiajs/core'
+
+overrides:
+  vite: 'npm:@voidzero-dev/vite-plus-core@1.4.0'

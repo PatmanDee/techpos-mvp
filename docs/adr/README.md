@@ -1,0 +1,17 @@
+# Architecture decision records
+
+Short records of decisions that shape the system. Add a new numbered file for each decision;
+never rewrite an accepted one, supersede it with a new record instead.
+
+| # | Decision |
+|---|---|
+| [0001](0001-repository-and-code-layout.md) | Repository and code layout |
+| [0002](0002-money-and-currencies.md) | Money, currencies, tender and change |
+| [0003](0003-tenancy.md) | Tenancy and data isolation |
+| [0004](0004-identifiers-and-append-only-records.md) | Identifiers and append-only records |
+| [0005](0005-authentication.md) | Back office accounts, registered devices and PINs |
+| [0006](0006-sync-and-conflicts.md) | Sync upload and conflict resolution |
+| [0007](0007-api-versioning-and-old-apps.md) | API versioning and old app versions |
+| [0008](0008-testing-and-quality-gates.md) | Testing and quality gates |
+
+Template: Title, Status, Date, Spec references, Context (optional), Decision, Consequences.

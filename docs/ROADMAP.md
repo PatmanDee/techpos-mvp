@@ -1,0 +1,144 @@
+# Build roadmap
+
+Source of truth for scope: [POS_SaaS_Specification_v3.0.docx](POS_SaaS_Specification_v3.0.docx).
+Decisions that refine or override the spec are recorded in [docs/adr](adr/README.md).
+
+Launch target: **1 June 2027**. We build the server side (API and data) first, test first (red, green, refactor), on
+short-lived branches that are reviewed before merging to `main`.
+
+Every stage ends with: all tests green on PostgreSQL, Larastan clean, Pint clean, and the ADRs and
+this file updated if a decision changed.
+
+---
+
+## Stage 0: Foundations
+
+- Monorepo: Laravel in `apps/platform/`, pnpm workspaces (`apps/*`, `packages/*`). **Done.**
+- Pest replaces PHPUnit; tests run against real PostgreSQL (`techpos_test`), never SQLite.
+- CI: PostgreSQL service, Pint, Larastan, `vp check`, `tsc`, Pest, `composer audit`, `pnpm audit`.
+- Larastan at the highest practical level (see [ADR 0008](adr/0008-testing-and-quality-gates.md)).
+- Infection installed; minimum mutation score enforced on `app/Domain/Money` only.
+- Code layout by business area (`app/Domain/<Area>`), Actions, Form Requests, Policies.
+- `/api/v1` with RFC 9457 problem details, OpenAPI 3.1 generated from code.
+- App version headers and minimum-version gate (current + two previous versions supported).
+- Feature flags (Laravel Pennant) for P2 features and the fiscal module.
+- Structured log context: `request_id`, `business_id`, `device_id`.
+- `CLAUDE.md`, ADRs, issue template with the three offline questions, PR checklist.
+
+## Stage 1: Money kernel (pure PHP, no database)
+
+Everything in `app/Domain/Money`, with no Laravel dependency. Rules from [ADR 0002](adr/0002-money-and-currencies.md).
+
+- `Money` and `Currency` built on `brick/money`; integer minor units, never floats.
+- `ExchangeRate` (shop rate per currency against the base currency, 6 decimals), cross rates.
+- One function each for: rounding, tax, currency conversion, cash denomination rounding,
+  method surcharge or discount, payment fee, weighted average cost, receipt number.
+- Cart totals: lines, line and cart discounts, price levels, VAT-inclusive tax per category on
+  the receipt total, allocated to lines.
+- Tender and change engine: any mix of enabled currencies and methods, change in any enabled
+  currency or split, or credited to the wallet; rounding lines; per-currency drawer effects.
+- Shared JSON test vectors in `test-vectors/`, later reused by `@pos/core`.
+- Property-based tests (thousands of random carts and tenders always reconcile).
+- Mutation testing with a minimum score.
+
+**Acceptance tests.** Shop rates: 1 USD = 40 ZWG, 1 USD = 20 ZAR.
+
+| # | Scenario | Expected |
+|---|---|---|
+| a | Cart USD 9.50, pays USD 10 note, change USD 0.50 given as ZWG | Change ZWG 20.00; sale balances to zero |
+| b | Same sale, change given as ZAR | Change R10.00; sale balances to zero |
+| c | Cart USD 12.00, pays USD 10 cash + R40 cash | Balances exactly, no change |
+| d | Cart USD 12.00, pays USD 10 + R50 (= USD 2.50) | Change USD 0.50 = ZWG 10 + USD 0.25 to wallet |
+| e | Change in a currency whose smallest denomination forces rounding | Rounding line stored; drawer totals per currency correct |
+| f | Refund of a mixed-currency sale | Uses the rates stored on the original sale and tenders |
+| g | Spec A.2: USD 10.00 paid USD 5 cash + ZWG 130 EcoCash at 26 | Zero balance, both tenders in their own currency totals |
+| h | Spec A.2: USD 2.00 item, 3% EcoCash surcharge | Payment screen total USD 2.06; surcharge stored as a line |
+| i | Spec A.2: 2% fee on USD electronic tenders, USD 50 EcoCash sale | Tender fee USD 1.00 |
+
+## Stage 2: Tenancy, identity and devices
+
+Rules from [ADR 0003](adr/0003-tenancy.md) and [ADR 0005](adr/0005-authentication.md).
+
+- Remove the starter kit's Teams.
+- Businesses, stores, counters; users with memberships in many businesses; roles, custom roles,
+  permission matrix and permission limits (EMP-01 to EMP-05).
+- `BelongsToBusiness` global scope plus PostgreSQL row-level security; tests that try to read and
+  write another business's data and must fail.
+- Back office: phone number + password; mandatory 2FA for owners (authenticator app or OTP) with
+  recovery codes. OTP by WhatsApp with SMS fallback, only for sign-up, password reset and new device.
+  Messaging behind an interface with a fake.
+- Device registration: owner signs the POS app in once (password + 2FA on a new device), binds it
+  to a store and counter, receives a device token and device prefix.
+- 4-digit PINs: unique per business, obvious PINs blocked, set and reset by owner or manager,
+  delivered to devices only as salted hashes. Failed-PIN events are audited; repeated failures
+  alert the owner.
+- Remote deactivation (DEV-02).
+- Append-only audit log, protected by a database trigger.
+- Onboarding basics: business details with TIN and VAT validation, enabled currencies, first store.
+
+## Stage 2.5: End-to-end offline sync spike
+
+Proves the riskiest path before we build the rest on top of it.
+
+- Minimal Expo screen: owner signs the device in once; cashier unlocks with a 4-digit PIN offline.
+- Sells one item offline with a split-currency payment.
+- Syncs through PowerSync (self-hosted locally) and `POST /api/v1/sync/upload`.
+- The sale appears on a second device.
+- Measured on a low-end (2 GB RAM) Android phone: sale time, memory, sync time, payload size.
+- Outcome recorded as an ADR. Stages 3 to 8 start only after this passes.
+
+## Stage 3: Catalogue and pricing data
+
+Items, variants, barcodes, units and conversions, price levels, prices per currency, level and
+store, tax categories and dated rates, payment methods, fee rules and surcharge rules (dated),
+currencies and shop exchange rates, RBZ reference rate, price history, shared barcode catalogue,
+CSV import.
+
+## Stage 4: Sync ingestion
+
+`POST /api/v1/sync/upload` per spec 9.3 and [ADR 0006](adr/0006-sync-and-conflicts.md):
+idempotency store, ordered batches, PUT-only on append-only tables, per-field last-write-wins on
+device time, server recompute and mismatch flags, clock-skew flags, deactivated-device rules,
+`POST /sync/token`, PowerSync sync rules. Offline scenario tests from spec 15.2.
+
+## Stage 5: Sales and stock
+
+Sales, lines, tenders and change; refunds and exchanges at stored rates; voids with manager
+approval; open tickets; stock ledger; adjustments; stock takes with several devices; suppliers;
+goods received with weighted average cost; WhatsApp supplier order.
+
+## Stage 6: Customers, credit, wallet, cash-up, expenses
+
+Customers and consent, credit book ledger, store credit wallet, shifts with per-currency floats,
+cash drops and blind counts (including ZAR), expenses, simple profit.
+
+## Stage 7: Payments
+
+Paynow and EcoCash adapters (fakes until credentials exist), signed and idempotent webhooks,
+unverified tenders, reconciliation by provider confirmation or CSV statement.
+
+## Stage 8: Messaging and owner control
+
+Message log and usage, alert rules, daily WhatsApp summary, Reverb live dashboard.
+
+## Stage 9: Fiscal module (parallel track)
+
+Starts when `docs/fdms/` holds the FDMS API documentation. Adapter interface (own FDMS client or
+certified middleware fallback), every request and response stored and versioned, fiscal days,
+receipts, credit notes, device certificates, tender mapping to FDMS money types, replayable test
+suite.
+
+## Stage 10: Reporting
+
+Materialised views, reports in any reporting currency at stored rates, cash by currency, exports.
+
+## Stage 11: Operations hardening
+
+Sync health metrics, backup restore drill, runbooks ("a device lost sales", "FDMS is down"),
+single-tenant restore, full data export, ASVS review.
+
+## After the server side
+
+`@pos/core` in TypeScript (passing the same test vectors), back-office pages in Inertia
+(`apps/platform`), browser POS (`apps/pos-web`), Expo mobile POS (`apps/pos-mobile`) and the
+public website (`apps/website`).
