@@ -1,0 +1,23 @@
+# Money test vectors
+
+Shared cases for the money rules (ADR 0002). The PHP kernel
+(`apps/platform/app/Domain/Money`) and the TypeScript `@pos/core` must both pass every
+case in every file. When a money rule changes, change the vector first.
+
+Conventions:
+
+- Money is always `{ "currency": "USD", "minor": 950 }`: integer minor units, never a
+  decimal number.
+- Exchange rates, tax rates, percentages and quantities are decimal **strings**
+  (`"40"`, `"15.5"`, `"1.255"`), never JSON numbers.
+- Rates are units of a currency per 1 unit of the base currency.
+- Cash denominations are minor units of the smallest note or coin handled, per currency.
+- Expected values are worked out by hand, not generated from either implementation.
+
+| File | Rule |
+|---|---|
+| `conversion.json` | Currency conversion through the base, rounded once, half up |
+| `tax.json` | Tax included in or added to an amount |
+| `allocation.json` | Largest-remainder allocation |
+| `cart.json` | Cart totals: discounts and tax per category on the receipt total |
+| `settlement.json` | Tender and change across currencies, rounding lines, drawer effects |

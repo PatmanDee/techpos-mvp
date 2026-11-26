@@ -1,0 +1,8 @@
+[
+    { "name": "even split", "total": { "currency": "USD", "minor": 1000 }, "weights": ["1", "1"], "expected": [500, 500] },
+    { "name": "ties go to the earliest part", "total": { "currency": "USD", "minor": 100 }, "weights": ["1", "1", "1"], "expected": [34, 33, 33] },
+    { "name": "largest remainder wins", "total": { "currency": "USD", "minor": 10 }, "weights": ["1", "2"], "expected": [3, 7] },
+    { "name": "zero weight gets nothing", "total": { "currency": "ZWG", "minor": 12345 }, "weights": ["7", "13", "1", "0", "29"], "expected": [1728, 3210, 247, 0, 7160] },
+    { "name": "all zero weights split equally", "total": { "currency": "USD", "minor": 5 }, "weights": ["0", "0"], "expected": [3, 2] },
+    { "name": "negative total", "total": { "currency": "USD", "minor": -100 }, "weights": ["1", "1", "1"], "expected": [-34, -33, -33] }
+]

@@ -1,0 +1,142 @@
+<?php
+
+use App\Domain\Money\Allocation;
+use App\Domain\Money\Cart\CartCalculator;
+use App\Domain\Money\Cart\CartLine;
+use App\Domain\Money\Cart\Discount;
+use App\Domain\Money\Cart\TaxCategory;
+use App\Domain\Money\ExchangeRates;
+use App\Domain\Money\RoundingDirection;
+use App\Domain\Money\Settlement\CashDenominations;
+use App\Domain\Money\Settlement\PayoutKind;
+use App\Domain\Money\Settlement\Settlement;
+use App\Domain\Money\Settlement\TenderKind;
+use App\Domain\Money\Tax;
+use Brick\Money\Money;
+
+/*
+| Runs the shared JSON vectors in /test-vectors (ADR 0008). @pos/core runs
+| the same files; both implementations must agree on every case.
+*/
+
+/**
+ * @return array<string, array{0: array<string, mixed>}>
+ */
+function vectors(string $file): array
+{
+    $path = dirname(__DIR__, 5).'/test-vectors/'.$file;
+    $cases = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+
+    $named = [];
+    foreach ($cases as $case) {
+        $named[$case['name']] = [$case];
+    }
+
+    return $named;
+}
+
+/**
+ * @param  array{currency: string, minor: int}  $json
+ */
+function vectorMoney(array $json): Money
+{
+    expect($json['minor'])->toBeInt();
+
+    return Money::ofMinor($json['minor'], $json['currency']);
+}
+
+function minor(Money $money): int
+{
+    return $money->getMinorAmount()->toInt();
+}
+
+it('converts currencies', function (array $case) {
+    $rates = ExchangeRates::of($case['base'], $case['rates']);
+    $result = $rates->convert(vectorMoney($case['amount']), $case['to']);
+
+    expect((string) $result)->toBe((string) vectorMoney($case['expected']));
+})->with(vectors('conversion.json'));
+
+it('calculates tax', function (array $case) {
+    $amount = vectorMoney($case['amount']);
+    $tax = $case['mode'] === 'included' ? Tax::includedIn($amount, $case['rate']) : Tax::addedTo($amount, $case['rate']);
+
+    expect((string) $tax)->toBe((string) vectorMoney($case['expected']));
+})->with(vectors('tax.json'));
+
+it('allocates by largest remainder', function (array $case) {
+    $parts = Allocation::largestRemainder(vectorMoney($case['total']), $case['weights']);
+
+    expect(array_map(minor(...), $parts))->toBe($case['expected']);
+})->with(vectors('allocation.json'));
+
+it('calculates cart totals', function (array $case) {
+    $discount = fn (?array $d) => match (true) {
+        $d === null => null,
+        isset($d['percent']) => Discount::percent($d['percent']),
+        default => Discount::fixed(Money::ofMinor($d['fixed'], $case['currency'])),
+    };
+
+    $lines = array_map(fn (array $l) => CartLine::of(
+        $l['id'],
+        Money::ofMinor($l['unit_price'], $case['currency']),
+        $l['quantity'],
+        TaxCategory::of($l['tax']['code'], $l['tax']['rate']),
+        $discount($l['discount'] ?? null),
+        $l['price_includes_tax'] ?? null,
+    ), $case['lines']);
+
+    $totals = CartCalculator::calculate(
+        $case['currency'],
+        $lines,
+        $case['prices_include_tax'],
+        $case['tax_enabled'],
+        $discount($case['cart_discount'] ?? null),
+    );
+
+    $expected = $case['expected'];
+
+    expect(minor($totals->total))->toBe($expected['total'])
+        ->and(minor($totals->taxTotal))->toBe($expected['tax_total'])
+        ->and(minor($totals->discountTotal))->toBe($expected['discount_total'])
+        ->and(array_map(minor(...), $totals->taxByCategory))->toBe($expected['tax_by_category'])
+        ->and(array_map(fn ($l) => ['id' => $l->id, 'tax' => minor($l->tax), 'total' => minor($l->total)], $totals->lines))
+        ->toBe($expected['lines']);
+})->with(vectors('cart.json'));
+
+it('settles tender and change', function (array $case) {
+    $sale = new Settlement(
+        vectorMoney($case['due']),
+        ExchangeRates::of($case['base'], $case['rates']),
+        CashDenominations::ofMinor($case['cash']),
+        RoundingDirection::from($case['change_rounding']),
+    );
+
+    foreach ($case['steps'] as $step) {
+        match (array_key_first($step)) {
+            'pay' => $sale->pay(
+                TenderKind::from($step['pay']['kind']),
+                $step['pay']['method'],
+                vectorMoney($step['pay']['amount']),
+                isset($step['pay']['surcharge']) ? vectorMoney($step['pay']['surcharge']) : null,
+            ),
+            'suggest' => expect(minor($sale->suggestChange($step['suggest']['currency'])))->toBe($step['suggest']['expected']),
+            'change' => $sale->giveChange(PayoutKind::from($step['change']['kind']), vectorMoney($step['change']['amount'])),
+        };
+
+        if (array_key_first($step) === 'pay') {
+            $changeDue = minor($sale->changeDue());
+        }
+    }
+
+    $done = $sale->complete();
+    $expected = $case['expected'];
+
+    expect($done->isBalanced())->toBeTrue()
+        ->and(minor($done->total))->toBe($expected['total'])
+        ->and($changeDue ?? 0)->toBe($expected['change_due'])
+        ->and(minor($done->rounding))->toBe($expected['rounding'])
+        ->and(array_map(minor(...), $done->drawerEffects()))->toBe($expected['drawer'])
+        ->and(array_map(fn (Money $m) => ['currency' => $m->getCurrency()->getCurrencyCode(), 'minor' => minor($m)], $done->walletCredits()))
+        ->toBe($expected['wallet']);
+})->with(vectors('settlement.json'));

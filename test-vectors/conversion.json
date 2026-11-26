@@ -1,0 +1,58 @@
+[
+    {
+        "name": "base to ZWG",
+        "base": "USD",
+        "rates": { "ZWG": "40", "ZAR": "20" },
+        "amount": { "currency": "USD", "minor": 50 },
+        "to": "ZWG",
+        "expected": { "currency": "ZWG", "minor": 2000 }
+    },
+    {
+        "name": "ZAR to base",
+        "base": "USD",
+        "rates": { "ZWG": "40", "ZAR": "20" },
+        "amount": { "currency": "ZAR", "minor": 4000 },
+        "to": "USD",
+        "expected": { "currency": "USD", "minor": 200 }
+    },
+    {
+        "name": "cross rate through the base, rounded once",
+        "base": "USD",
+        "rates": { "ZWG": "40", "ZAR": "20" },
+        "amount": { "currency": "ZAR", "minor": 1 },
+        "to": "ZWG",
+        "expected": { "currency": "ZWG", "minor": 2 }
+    },
+    {
+        "name": "half up: 33.00 / 18.37 = 1.79640",
+        "base": "USD",
+        "rates": { "ZAR": "18.37" },
+        "amount": { "currency": "ZAR", "minor": 3300 },
+        "to": "USD",
+        "expected": { "currency": "USD", "minor": 180 }
+    },
+    {
+        "name": "half up on an exact tie: 0.50 x 18.37 = 9.185",
+        "base": "USD",
+        "rates": { "ZAR": "18.37" },
+        "amount": { "currency": "USD", "minor": 50 },
+        "to": "ZAR",
+        "expected": { "currency": "ZAR", "minor": 919 }
+    },
+    {
+        "name": "spec A.2: ZWG 130 at 26 is USD 5.00",
+        "base": "USD",
+        "rates": { "ZWG": "26" },
+        "amount": { "currency": "ZWG", "minor": 13000 },
+        "to": "USD",
+        "expected": { "currency": "USD", "minor": 500 }
+    },
+    {
+        "name": "six-decimal rate",
+        "base": "USD",
+        "rates": { "ZWG": "26.754321" },
+        "amount": { "currency": "USD", "minor": 1000 },
+        "to": "ZWG",
+        "expected": { "currency": "ZWG", "minor": 26754 }
+    }
+]

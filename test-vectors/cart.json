@@ -1,0 +1,104 @@
+[
+    {
+        "name": "VAT-inclusive: tax per category on the total, allocated to lines",
+        "currency": "USD",
+        "prices_include_tax": true,
+        "tax_enabled": true,
+        "lines": [
+            { "id": "a", "unit_price": 200, "quantity": "3", "tax": { "code": "standard", "rate": "15.5" } },
+            { "id": "b", "unit_price": 400, "quantity": "1", "tax": { "code": "standard", "rate": "15.5" } }
+        ],
+        "expected": {
+            "total": 1000, "tax_total": 134, "discount_total": 0,
+            "tax_by_category": { "standard": 134 },
+            "lines": [ { "id": "a", "tax": 80, "total": 600 }, { "id": "b", "tax": 54, "total": 400 } ]
+        }
+    },
+    {
+        "name": "VAT-exclusive: tax added on the category total",
+        "currency": "USD",
+        "prices_include_tax": false,
+        "tax_enabled": true,
+        "lines": [
+            { "id": "a", "unit_price": 200, "quantity": "3", "tax": { "code": "standard", "rate": "15.5" } },
+            { "id": "b", "unit_price": 400, "quantity": "1", "tax": { "code": "standard", "rate": "15.5" } }
+        ],
+        "expected": {
+            "total": 1155, "tax_total": 155, "discount_total": 0,
+            "tax_by_category": { "standard": 155 },
+            "lines": [ { "id": "a", "tax": 93, "total": 693 }, { "id": "b", "tax": 62, "total": 462 } ]
+        }
+    },
+    {
+        "name": "tax on the total (0.04), not the sum of rounded line taxes (0.03)",
+        "currency": "USD",
+        "prices_include_tax": true,
+        "tax_enabled": true,
+        "lines": [
+            { "id": "a", "unit_price": 10, "quantity": "1", "tax": { "code": "standard", "rate": "15.5" } },
+            { "id": "b", "unit_price": 10, "quantity": "1", "tax": { "code": "standard", "rate": "15.5" } },
+            { "id": "c", "unit_price": 10, "quantity": "1", "tax": { "code": "standard", "rate": "15.5" } }
+        ],
+        "expected": {
+            "total": 30, "tax_total": 4, "discount_total": 0,
+            "tax_by_category": { "standard": 4 },
+            "lines": [ { "id": "a", "tax": 2, "total": 10 }, { "id": "b", "tax": 1, "total": 10 }, { "id": "c", "tax": 1, "total": 10 } ]
+        }
+    },
+    {
+        "name": "line discount then cart discount allocated by largest remainder",
+        "currency": "USD",
+        "prices_include_tax": true,
+        "tax_enabled": true,
+        "cart_discount": { "fixed": 100 },
+        "lines": [
+            { "id": "a", "unit_price": 200, "quantity": "3", "tax": { "code": "standard", "rate": "15.5" }, "discount": { "percent": "10" } },
+            { "id": "b", "unit_price": 400, "quantity": "1", "tax": { "code": "standard", "rate": "15.5" } }
+        ],
+        "expected": {
+            "total": 840, "tax_total": 113, "discount_total": 160,
+            "tax_by_category": { "standard": 113 },
+            "lines": [ { "id": "a", "tax": 65, "total": 483 }, { "id": "b", "tax": 48, "total": 357 } ]
+        }
+    },
+    {
+        "name": "weighed item: 3.99 x 1.255 kg = 5.00745",
+        "currency": "USD",
+        "prices_include_tax": true,
+        "tax_enabled": true,
+        "lines": [ { "id": "sugar", "unit_price": 399, "quantity": "1.255", "tax": { "code": "standard", "rate": "15.5" } } ],
+        "expected": {
+            "total": 501, "tax_total": 67, "discount_total": 0,
+            "tax_by_category": { "standard": 67 },
+            "lines": [ { "id": "sugar", "tax": 67, "total": 501 } ]
+        }
+    },
+    {
+        "name": "standard, zero-rated and exempt stay separate",
+        "currency": "USD",
+        "prices_include_tax": true,
+        "tax_enabled": true,
+        "lines": [
+            { "id": "bread", "unit_price": 100, "quantity": "1", "tax": { "code": "zero", "rate": "0" } },
+            { "id": "soap", "unit_price": 231, "quantity": "1", "tax": { "code": "standard", "rate": "15.5" } },
+            { "id": "fees", "unit_price": 500, "quantity": "1", "tax": { "code": "exempt", "rate": "0" } }
+        ],
+        "expected": {
+            "total": 831, "tax_total": 31, "discount_total": 0,
+            "tax_by_category": { "zero": 0, "standard": 31, "exempt": 0 },
+            "lines": [ { "id": "bread", "tax": 0, "total": 100 }, { "id": "soap", "tax": 31, "total": 231 }, { "id": "fees", "tax": 0, "total": 500 } ]
+        }
+    },
+    {
+        "name": "not VAT-registered: no tax",
+        "currency": "USD",
+        "prices_include_tax": false,
+        "tax_enabled": false,
+        "lines": [ { "id": "a", "unit_price": 1000, "quantity": "1", "tax": { "code": "standard", "rate": "15.5" } } ],
+        "expected": {
+            "total": 1000, "tax_total": 0, "discount_total": 0,
+            "tax_by_category": {},
+            "lines": [ { "id": "a", "tax": 0, "total": 1000 } ]
+        }
+    }
+]

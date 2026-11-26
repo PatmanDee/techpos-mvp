@@ -1,0 +1,107 @@
+[
+    {
+        "name": "(a) change USD 0.50 given as ZWG 20.00",
+        "base": "USD", "rates": { "ZWG": "40", "ZAR": "20" },
+        "cash": { "USD": 100, "ZWG": 100, "ZAR": 100 }, "change_rounding": "up",
+        "due": { "currency": "USD", "minor": 950 },
+        "steps": [
+            { "pay": { "kind": "cash", "method": "cash", "amount": { "currency": "USD", "minor": 1000 } } },
+            { "suggest": { "currency": "ZWG", "expected": 2000 } },
+            { "change": { "kind": "cash", "amount": { "currency": "ZWG", "minor": 2000 } } }
+        ],
+        "expected": { "total": 950, "change_due": 50, "rounding": 0, "drawer": { "USD": 1000, "ZWG": -2000 }, "wallet": [] }
+    },
+    {
+        "name": "(b) change USD 0.50 given as R10.00",
+        "base": "USD", "rates": { "ZWG": "40", "ZAR": "20" },
+        "cash": { "USD": 100, "ZWG": 100, "ZAR": 100 }, "change_rounding": "up",
+        "due": { "currency": "USD", "minor": 950 },
+        "steps": [
+            { "pay": { "kind": "cash", "method": "cash", "amount": { "currency": "USD", "minor": 1000 } } },
+            { "suggest": { "currency": "ZAR", "expected": 1000 } },
+            { "change": { "kind": "cash", "amount": { "currency": "ZAR", "minor": 1000 } } }
+        ],
+        "expected": { "total": 950, "change_due": 50, "rounding": 0, "drawer": { "USD": 1000, "ZAR": -1000 }, "wallet": [] }
+    },
+    {
+        "name": "(c) USD 12.00 paid USD 10 cash + R40 cash",
+        "base": "USD", "rates": { "ZWG": "40", "ZAR": "20" },
+        "cash": { "USD": 100, "ZWG": 100, "ZAR": 100 }, "change_rounding": "up",
+        "due": { "currency": "USD", "minor": 1200 },
+        "steps": [
+            { "pay": { "kind": "cash", "method": "cash", "amount": { "currency": "USD", "minor": 1000 } } },
+            { "pay": { "kind": "cash", "method": "cash", "amount": { "currency": "ZAR", "minor": 4000 } } }
+        ],
+        "expected": { "total": 1200, "change_due": 0, "rounding": 0, "drawer": { "USD": 1000, "ZAR": 4000 }, "wallet": [] }
+    },
+    {
+        "name": "(d) change USD 0.50 split as ZWG 10 cash + USD 0.25 to the wallet",
+        "base": "USD", "rates": { "ZWG": "40", "ZAR": "20" },
+        "cash": { "USD": 100, "ZWG": 100, "ZAR": 100 }, "change_rounding": "up",
+        "due": { "currency": "USD", "minor": 1200 },
+        "steps": [
+            { "pay": { "kind": "cash", "method": "cash", "amount": { "currency": "USD", "minor": 1000 } } },
+            { "pay": { "kind": "cash", "method": "cash", "amount": { "currency": "ZAR", "minor": 5000 } } },
+            { "change": { "kind": "cash", "amount": { "currency": "ZWG", "minor": 1000 } } },
+            { "change": { "kind": "wallet", "amount": { "currency": "USD", "minor": 25 } } }
+        ],
+        "expected": { "total": 1200, "change_due": 50, "rounding": 0, "drawer": { "USD": 1000, "ZAR": 5000, "ZWG": -1000 }, "wallet": [ { "currency": "USD", "minor": 25 } ] }
+    },
+    {
+        "name": "(e) smallest ZWG cash 5.00 forces change up: rounding line -0.08",
+        "base": "USD", "rates": { "ZWG": "40", "ZAR": "20" },
+        "cash": { "USD": 100, "ZWG": 500 }, "change_rounding": "up",
+        "due": { "currency": "USD", "minor": 970 },
+        "steps": [
+            { "pay": { "kind": "cash", "method": "cash", "amount": { "currency": "USD", "minor": 1000 } } },
+            { "suggest": { "currency": "ZWG", "expected": 1500 } },
+            { "change": { "kind": "cash", "amount": { "currency": "ZWG", "minor": 1500 } } }
+        ],
+        "expected": { "total": 970, "change_due": 30, "rounding": -8, "drawer": { "USD": 1000, "ZWG": -1500 }, "wallet": [] }
+    },
+    {
+        "name": "(e) business rounds change down: shop keeps 0.05",
+        "base": "USD", "rates": { "ZWG": "40", "ZAR": "20" },
+        "cash": { "USD": 100, "ZWG": 500 }, "change_rounding": "down",
+        "due": { "currency": "USD", "minor": 970 },
+        "steps": [
+            { "pay": { "kind": "cash", "method": "cash", "amount": { "currency": "USD", "minor": 1000 } } },
+            { "suggest": { "currency": "ZWG", "expected": 1000 } },
+            { "change": { "kind": "cash", "amount": { "currency": "ZWG", "minor": 1000 } } }
+        ],
+        "expected": { "total": 970, "change_due": 30, "rounding": 5, "drawer": { "USD": 1000, "ZWG": -1000 }, "wallet": [] }
+    },
+    {
+        "name": "(g) spec A.2: USD 5 cash + ZWG 130 EcoCash at 26",
+        "base": "USD", "rates": { "ZWG": "26" },
+        "cash": { "USD": 100, "ZWG": 100 }, "change_rounding": "up",
+        "due": { "currency": "USD", "minor": 1000 },
+        "steps": [
+            { "pay": { "kind": "cash", "method": "cash", "amount": { "currency": "USD", "minor": 500 } } },
+            { "pay": { "kind": "electronic", "method": "ecocash", "amount": { "currency": "ZWG", "minor": 13000 } } }
+        ],
+        "expected": { "total": 1000, "change_due": 0, "rounding": 0, "drawer": { "USD": 500 }, "wallet": [] }
+    },
+    {
+        "name": "(h) spec A.2: 3% EcoCash surcharge on USD 2.00",
+        "base": "USD", "rates": { "ZWG": "40" },
+        "cash": { "USD": 100 }, "change_rounding": "up",
+        "due": { "currency": "USD", "minor": 200 },
+        "steps": [
+            { "pay": { "kind": "electronic", "method": "ecocash", "amount": { "currency": "USD", "minor": 206 }, "surcharge": { "currency": "USD", "minor": 6 } } }
+        ],
+        "expected": { "total": 206, "change_due": 0, "rounding": 0, "drawer": {}, "wallet": [] }
+    },
+    {
+        "name": "ZWG sale paid with a USD note",
+        "base": "USD", "rates": { "ZWG": "40", "ZAR": "20" },
+        "cash": { "USD": 100, "ZWG": 100, "ZAR": 100 }, "change_rounding": "up",
+        "due": { "currency": "ZWG", "minor": 38000 },
+        "steps": [
+            { "pay": { "kind": "cash", "method": "cash", "amount": { "currency": "USD", "minor": 1000 } } },
+            { "suggest": { "currency": "ZAR", "expected": 1000 } },
+            { "change": { "kind": "cash", "amount": { "currency": "ZAR", "minor": 1000 } } }
+        ],
+        "expected": { "total": 38000, "change_due": 2000, "rounding": 0, "drawer": { "USD": 1000, "ZAR": -1000 }, "wallet": [] }
+    }
+]

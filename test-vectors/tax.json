@@ -1,0 +1,10 @@
+[
+    { "name": "included, 115.50 at 15.5%", "mode": "included", "amount": { "currency": "USD", "minor": 11550 }, "rate": "15.5", "expected": { "currency": "USD", "minor": 1550 } },
+    { "name": "included, 10.00 at 15.5% = 1.3419", "mode": "included", "amount": { "currency": "USD", "minor": 1000 }, "rate": "15.5", "expected": { "currency": "USD", "minor": 134 } },
+    { "name": "included, 0.30 at 15.5% = 0.0403", "mode": "included", "amount": { "currency": "USD", "minor": 30 }, "rate": "15.5", "expected": { "currency": "USD", "minor": 4 } },
+    { "name": "included, ZWG 400 at 15.5% = 53.679", "mode": "included", "amount": { "currency": "ZWG", "minor": 40000 }, "rate": "15.5", "expected": { "currency": "ZWG", "minor": 5368 } },
+    { "name": "included, zero-rated", "mode": "included", "amount": { "currency": "USD", "minor": 1000 }, "rate": "0", "expected": { "currency": "USD", "minor": 0 } },
+    { "name": "added, 10.00 at 15.5%", "mode": "added", "amount": { "currency": "USD", "minor": 1000 }, "rate": "15.5", "expected": { "currency": "USD", "minor": 155 } },
+    { "name": "added, 0.03 at 15.5% = 0.00465", "mode": "added", "amount": { "currency": "USD", "minor": 3 }, "rate": "15.5", "expected": { "currency": "USD", "minor": 0 } },
+    { "name": "added, 0.04 at 15.5% = 0.0062", "mode": "added", "amount": { "currency": "USD", "minor": 4 }, "rate": "15.5", "expected": { "currency": "USD", "minor": 1 } }
+]

@@ -31,7 +31,11 @@ this file updated if a decision changed.
 
 ## Stage 1: Money kernel (pure PHP, no database)
 
-Everything in `app/Domain/Money`, with no Laravel dependency. Rules from [ADR 0002](adr/0002-money-and-currencies.md).
+Everything in `app/Domain/Money`, with no Laravel dependency. Rules from [ADR 0002](adr/0002-money-and-currencies.md)
+and [ADR 0009](adr/0009-money-kernel-rules.md).
+
+**Status: built and passing**, all acceptance tests (a) to (i) included. Mutation testing runs
+in CI (PCOV); it has not yet been run locally because this machine's PHP has no coverage driver.
 
 - `Money` and `Currency` built on `brick/money`; integer minor units, never floats.
 - `ExchangeRate` (shop rate per currency against the base currency, 6 decimals), cross rates.
