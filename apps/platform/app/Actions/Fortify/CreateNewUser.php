@@ -2,45 +2,43 @@
 
 namespace App\Actions\Fortify;
 
-use App\Actions\Teams\CreateTeam;
 use App\Concerns\PasswordValidationRules;
-use App\Concerns\ProfileValidationRules;
+use App\Domain\Identity\PhoneNumber;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
+/**
+ * ONB-01: sign up with name, phone and password. The phone is normalised to
+ * E.164 before the uniqueness check, so 0772... and +263772... are the same
+ * person. The business is created in the onboarding wizard, not here.
+ */
 class CreateNewUser implements CreatesNewUsers
 {
-    use PasswordValidationRules, ProfileValidationRules;
-
-    public function __construct(private CreateTeam $createTeam)
-    {
-        //
-    }
+    use PasswordValidationRules;
 
     /**
-     * Validate and create a newly registered user.
-     *
      * @param  array<string, string>  $input
      */
     public function create(array $input): User
     {
-        Validator::make($input, [
-            ...$this->profileRules(),
+        $phone = is_string($input['phone'] ?? null) && PhoneNumber::isValid($input['phone'])
+            ? PhoneNumber::parse($input['phone'])->e164
+            : null;
+
+        Validator::make(['phone' => $phone] + $input, [
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', Rule::unique(User::class)],
             'password' => $this->passwordRules(),
+        ], [
+            'phone.required' => __('Enter a valid mobile number.'),
         ])->validate();
 
-        return DB::transaction(function () use ($input) {
-            $user = User::create([
-                'name' => $input['name'],
-                'email' => $input['email'],
-                'password' => $input['password'],
-            ]);
-
-            $this->createTeam->handle($user, $user->name."'s Team", isPersonal: true);
-
-            return $user;
-        });
+        return User::create([
+            'name' => $input['name'],
+            'phone' => $phone,
+            'password' => $input['password'],
+        ]);
     }
 }

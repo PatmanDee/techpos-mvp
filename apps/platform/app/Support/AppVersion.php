@@ -16,6 +16,24 @@ final readonly class AppVersion
         public int $patch,
     ) {}
 
+    /**
+     * The client platforms the API serves (config pos.app_versions.platforms).
+     *
+     * @return list<string>
+     */
+    public static function platforms(): array
+    {
+        $platforms = [];
+
+        foreach (config()->array('pos.app_versions.platforms') as $platform) {
+            if (is_string($platform)) {
+                $platforms[] = $platform;
+            }
+        }
+
+        return $platforms;
+    }
+
     public static function isValid(string $version): bool
     {
         return preg_match('/^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/D', $version) === 1;

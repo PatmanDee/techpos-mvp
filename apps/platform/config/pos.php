@@ -24,4 +24,24 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | PINs (ADR 0005, ADR 0010)
+    |--------------------------------------------------------------------------
+    |
+    | iterations: PBKDF2-SHA256 work factor for the hash synced to devices.
+    | Tuned in the Stage 2.5 spike so a 2 GB Android phone checks a PIN in
+    | under 300 ms.
+    |
+    | pepper: secret for the server-only PIN lookup that keeps PINs unique per
+    | business. Set POS_PIN_PEPPER in production and never change it without
+    | re-keying every PIN; changing APP_KEY must not change it.
+    |
+    */
+
+    'pins' => [
+        'iterations' => (int) env('POS_PIN_ITERATIONS', 60000),
+        'pepper' => env('POS_PIN_PEPPER'),
+    ],
+
 ];

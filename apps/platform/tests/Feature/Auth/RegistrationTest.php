@@ -1,60 +1,51 @@
 <?php
 
-namespace Tests\Feature\Auth;
-
-use App\Enums\TeamRole;
-use App\Models\Team;
-use App\Models\TeamInvitation;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Inertia\Testing\AssertableInertia as Assert;
-use Tests\TestCase;
 
-class RegistrationTest extends TestCase
-{
-    use RefreshDatabase;
+/*
+| ONB-01: sign up with a phone number; email optional. (OTP verification of
+| the phone is added with the messaging interface in this stage.)
+*/
 
-    public function test_registration_screen_can_be_rendered()
-    {
-        $response = $this->get(route('register'));
+it('renders the registration screen', function () {
+    $this->get(route('register'))->assertOk();
+});
 
-        $response->assertOk();
-    }
+it('registers with name, phone and password, storing the phone in E.164', function () {
+    $this->post(route('register.store'), [
+        'name' => 'Tendai Moyo',
+        'phone' => '077 212 3456',
+        'password' => 'a-long-password',
+        'password_confirmation' => 'a-long-password',
+    ])->assertRedirect(route('dashboard'));
 
-    public function test_registration_screen_includes_team_invitation_context()
-    {
-        $owner = User::factory()->create();
-        $team = Team::factory()->create(['name' => 'Laravel Team']);
-        $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+    $this->assertAuthenticated();
+    expect(User::query()->sole())
+        ->phone->toBe('+263772123456')
+        ->email->toBeNull()
+        ->id->toMatch('/^[0-9a-f]{8}-[0-9a-f]{4}-7/');
+});
 
-        $invitation = TeamInvitation::factory()->create([
-            'team_id' => $team->id,
-            'email' => 'invited@example.com',
-            'invited_by' => $owner->id,
-        ]);
+it('refuses a phone number that is already registered, in any format', function () {
+    User::factory()->create(['phone' => '+263772123456']);
 
-        $response = $this->get(route('register', ['invitation' => $invitation->code]));
+    $this->post(route('register.store'), [
+        'name' => 'Someone Else',
+        'phone' => '0772123456',
+        'password' => 'a-long-password',
+        'password_confirmation' => 'a-long-password',
+    ])->assertSessionHasErrors('phone');
 
-        $response->assertOk();
-        $response->assertInertia(fn (Assert $page) => $page
-            ->component('auth/register')
-            ->where('teamInvitation.code', $invitation->code)
-            ->where('teamInvitation.teamName', 'Laravel Team'),
-        );
-    }
+    expect(User::query()->count())->toBe(1);
+});
 
-    public function test_new_users_can_register()
-    {
-        $response = $this->post(route('register.store'), [
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ]);
+it('refuses an invalid phone number', function () {
+    $this->post(route('register.store'), [
+        'name' => 'Tendai Moyo',
+        'phone' => '0242123456',
+        'password' => 'a-long-password',
+        'password_confirmation' => 'a-long-password',
+    ])->assertSessionHasErrors('phone');
 
-        $this->assertAuthenticated();
-
-        $user = User::where('email', 'test@example.com')->first();
-        $response->assertRedirect(route('dashboard'));
-    }
-}
+    $this->assertGuest();
+});

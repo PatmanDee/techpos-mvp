@@ -14,5 +14,6 @@ never rewrite an accepted one, supersede it with a new record instead.
 | [0007](0007-api-versioning-and-old-apps.md) | API versioning and old app versions |
 | [0008](0008-testing-and-quality-gates.md) | Testing and quality gates |
 | [0009](0009-money-kernel-rules.md) | Money kernel rules settled during Stage 1 |
+| [0010](0010-tenancy-devices-and-pins-implementation.md) | Tenancy, devices and PINs: implementation decisions |
 
 Template: Title, Status, Date, Spec references, Context (optional), Decision, Consequences.

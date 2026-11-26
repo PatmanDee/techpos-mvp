@@ -29,8 +29,7 @@ final class EnsureSupportedAppVersion
             return $next($request);
         }
 
-        /** @var list<string> $platforms */
-        $platforms = config('pos.app_versions.platforms', []);
+        $platforms = AppVersion::platforms();
 
         if (! is_string($platform) || ! in_array($platform, $platforms, true)
             || ! is_string($version) || ! AppVersion::isValid($version)) {

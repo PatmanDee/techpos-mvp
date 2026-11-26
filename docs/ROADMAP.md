@@ -65,7 +65,14 @@ in CI (PCOV); it has not yet been run locally because this machine's PHP has no 
 
 ## Stage 2: Tenancy, identity and devices
 
-Rules from [ADR 0003](adr/0003-tenancy.md) and [ADR 0005](adr/0005-authentication.md).
+Rules from [ADR 0003](adr/0003-tenancy.md), [ADR 0005](adr/0005-authentication.md) and
+[ADR 0010](adr/0010-tenancy-devices-and-pins-implementation.md).
+
+**Status: in progress.** Done: Teams removed, phone sign-in, tenancy with forced row-level
+security, roles and permissions, append-only audit log, one-time codes, employees and PINs,
+device registration and remote deactivation. Still to do: phone verification at sign-up,
+password reset by one-time code, mandatory owner 2FA, choosing the current business in the
+back office, and the onboarding form with TIN and VAT validation.
 
 - Remove the starter kit's Teams.
 - Businesses, stores, counters; users with memberships in many businesses; roles, custom roles,

@@ -3,129 +3,88 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
-use App\Actions\Fortify\ResetUserPassword;
-use App\Http\Responses\LoginResponse;
-use App\Http\Responses\RegisterResponse;
-use App\Http\Responses\TwoFactorLoginResponse;
-use App\Models\TeamInvitation;
+use App\Domain\Identity\PhoneNumber;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
-use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
-use Laravel\Fortify\Contracts\RegisterResponse as RegisterResponseContract;
-use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
-use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 
+/**
+ * Back office sign-in by phone number and password (ADR 0005).
+ */
 class FortifyServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
-        $this->app->singleton(RegisterResponseContract::class, RegisterResponse::class);
-        $this->app->singleton(TwoFactorLoginResponseContract::class, TwoFactorLoginResponse::class);
-    }
-
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        $this->configureActions();
+        Fortify::createUsersUsing(CreateNewUser::class);
+        Fortify::authenticateUsing($this->authenticate(...));
+
         $this->configureViews();
         $this->configureRateLimiting();
     }
 
     /**
-     * Configure Fortify actions.
+     * Accepts the phone in any common format; refuses unknown numbers and
+     * wrong passwords alike, without revealing which.
      */
-    private function configureActions(): void
+    private function authenticate(Request $request): ?User
     {
-        Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
-        Fortify::createUsersUsing(CreateNewUser::class);
+        $phone = self::normalisedPhone($request->input('phone'));
+        $password = $request->input('password');
+
+        if ($phone === null || ! is_string($password)) {
+            return null;
+        }
+
+        $user = User::query()->where('phone', $phone)->first();
+
+        // Staff added by phone have no password: they use a PIN on registered
+        // devices and never sign in to the back office.
+        if ($user === null || $user->password === null) {
+            return null;
+        }
+
+        return Hash::check($password, $user->password) ? $user : null;
     }
 
-    /**
-     * Configure Fortify views.
-     */
     private function configureViews(): void
     {
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
-            'canResetPassword' => Features::enabled(Features::resetPasswords()),
-            'status' => $request->session()->get('status'),
-            'teamInvitation' => $this->teamInvitation($request),
-        ]));
-
-        Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
-            'email' => $request->email,
-            'token' => $request->route('token'),
-        ]));
-
-        Fortify::requestPasswordResetLinkView(fn (Request $request) => Inertia::render('auth/forgot-password', [
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::registerView(fn (Request $request) => Inertia::render('auth/register', [
-            'teamInvitation' => $this->teamInvitation($request),
-        ]));
+        Fortify::registerView(fn () => Inertia::render('auth/register'));
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
 
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
     }
 
-    /**
-     * Configure rate limiting.
-     */
     private function configureRateLimiting(): void
     {
         RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by($request->session()->get('login.id'));
+            $loginId = $request->session()->get('login.id');
+
+            return Limit::perMinute(5)->by(is_string($loginId) ? $loginId : $request->ip());
         });
 
+        // Keyed on the normalised number, so writing it differently does not
+        // reset the limit.
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+            $phone = self::normalisedPhone($request->input('phone'))
+                ?? Str::lower((string) json_encode($request->input('phone')));
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return Limit::perMinute(5)->by($phone.'|'.$request->ip());
         });
-
     }
 
-    /**
-     * Get the pending team invitation context for auth pages.
-     *
-     * @return array{code: string, teamName: string}|null
-     */
-    private function teamInvitation(Request $request): ?array
+    private static function normalisedPhone(mixed $input): ?string
     {
-        $invitationCode = $request->query('invitation');
-
-        if (! is_string($invitationCode)) {
-            return null;
-        }
-
-        $invitation = TeamInvitation::query()
-            ->with('team')
-            ->where('code', $invitationCode)
-            ->whereNull('accepted_at')
-            ->where(fn ($query) => $query
-                ->whereNull('expires_at')
-                ->orWhere('expires_at', '>=', now()))
-            ->first();
-
-        if (! $invitation) {
-            return null;
-        }
-
-        return [
-            'code' => $invitation->code,
-            'teamName' => $invitation->team->name,
-        ];
+        return is_string($input) && PhoneNumber::isValid($input) ? PhoneNumber::parse($input)->e164 : null;
     }
 }

@@ -48,8 +48,10 @@ When the spec and an ADR disagree, the ADR wins.
 
 - Every tenant table has `business_id` and uses the `BelongsToBusiness` scope. Never filter by
   `business_id` by hand and never use `withoutGlobalScopes()` on tenant models outside tests.
-- PostgreSQL row-level security is the second guard. Every new tenant table needs an RLS policy
-  and a cross-tenant test that expects failure.
+- PostgreSQL row-level security is the second guard. Every new tenant table needs
+  `RowLevelSecurity::enableFor()` in its migration and a cross-tenant test that expects failure.
+- `App\Domain\Tenancy\TenantContext` holds the current business; in tests use the
+  `createBusiness()` and `inBusiness()` helpers from `tests/Pest.php`.
 
 ## Never-delete tables (ADR 0004)
 

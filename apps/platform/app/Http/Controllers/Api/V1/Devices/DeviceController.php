@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Devices;
+
+use App\Domain\Devices\Actions\DeactivateDevice;
+use App\Domain\Devices\Actions\RegisterDevice;
+use App\Domain\Devices\Models\Device;
+use App\Domain\Identity\Actions\VerifyActingPin;
+use App\Domain\Identity\OneTimeCodes\IssueOneTimeCode;
+use App\Domain\Identity\OneTimeCodes\OneTimeCodePurpose;
+use App\Domain\Identity\OneTimeCodes\TooManyCodeRequests;
+use App\Domain\Identity\Permission;
+use App\Domain\Identity\PhoneNumber;
+use App\Domain\Tenancy\Models\Business;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Devices\RegisterDeviceRequest;
+use App\Http\Resources\Api\V1\DeviceResource;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * DEV-01 to DEV-03: registering, identifying and deactivating POS devices.
+ */
+class DeviceController extends Controller
+{
+    /**
+     * Sign a POS device in once and bind it to a store.
+     *
+     * Returns the device token (shown once) and the receipt prefix.
+     *
+     * @unauthenticated
+     */
+    public function register(RegisterDeviceRequest $request, RegisterDevice $register): JsonResponse
+    {
+        ['device' => $device, 'token' => $token] = $register->handle($request->toData());
+
+        /** @var Business $business */
+        $business = Business::query()->findOrFail($device->business_id);
+
+        return response()->json([
+            'device' => new DeviceResource($device),
+            'business' => ['id' => $business->id, 'name' => $business->name],
+            'token' => $token,
+        ], Response::HTTP_CREATED);
+    }
+
+    /**
+     * Send a new-device code by WhatsApp/SMS, for people without an
+     * authenticator app. Always answers 202 so it reveals nothing about
+     * which numbers have accounts.
+     *
+     * @unauthenticated
+     */
+    public function requestCode(Request $request, IssueOneTimeCode $issue): Response
+    {
+        $request->validate(['phone' => ['required', 'string', 'max:32']]);
+        $input = $request->string('phone')->value();
+
+        if (PhoneNumber::isValid($input)) {
+            $phone = PhoneNumber::parse($input);
+            $hasAccount = User::query()->where('phone', $phone->e164)->whereNotNull('password')->exists();
+
+            if ($hasAccount) {
+                try {
+                    $issue->handle($phone, OneTimeCodePurpose::NewDevice);
+                } catch (TooManyCodeRequests) {
+                    // Same answer as for unknown numbers.
+                }
+            }
+        }
+
+        return response()->noContent(Response::HTTP_ACCEPTED);
+    }
+
+    /**
+     * The calling device and its business.
+     */
+    public function show(Request $request): JsonResponse
+    {
+        /** @var Device $device */
+        $device = $request->user();
+        /** @var Business $business */
+        $business = Business::query()->findOrFail($device->business_id);
+
+        return response()->json([
+            'device' => new DeviceResource($device->load('store')),
+            'business' => ['id' => $business->id, 'name' => $business->name],
+        ]);
+    }
+
+    /**
+     * Remotely deactivate a device (DEV-02). Needs the PIN of someone allowed
+     * to manage devices.
+     */
+    public function deactivate(Request $request, Device $device, VerifyActingPin $verifyPin, DeactivateDevice $deactivate): JsonResponse
+    {
+        $request->validate([
+            'membership_id' => ['required', 'uuid'],
+            'pin' => ['required', 'string', 'size:4'],
+        ]);
+
+        $actor = $verifyPin->handle(
+            $request->string('membership_id')->value(),
+            $request->string('pin')->value(),
+            Permission::ManageDevices,
+        );
+
+        $device = $deactivate->handle($actor, $device);
+
+        return response()->json(['device' => new DeviceResource($device->load('store'))]);
+    }
+}

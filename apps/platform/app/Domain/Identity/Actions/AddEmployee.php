@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Domain\Identity\Actions;
+
+use App\Domain\Audit\Audit;
+use App\Domain\Identity\Models\Membership;
+use App\Domain\Identity\Models\Role;
+use App\Domain\Identity\Permission;
+use App\Domain\Identity\PhoneNumber;
+use App\Domain\Identity\SystemRole;
+use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+
+/**
+ * ONB-07, EMP-01: adds a person to the current business by phone number.
+ * An existing person is reused (and never renamed); a new one is created
+ * without a password, because staff only need a PIN on registered devices.
+ */
+final readonly class AddEmployee
+{
+    public function __construct(private Audit $audit) {}
+
+    public function handle(Membership $actor, string $name, string $phone, SystemRole|Role $role): Membership
+    {
+        if (! $actor->can(Permission::ManageEmployees)) {
+            throw new AuthorizationException(__('You may not add staff.'));
+        }
+
+        $role = $role instanceof Role ? $role : Role::query()->where('key', $role)->firstOrFail();
+
+        if ($role->isOwner() && ! $actor->role->isOwner()) {
+            throw new AuthorizationException(__('Only an owner may add another owner.'));
+        }
+
+        try {
+            $phone = PhoneNumber::parse($phone);
+        } catch (InvalidArgumentException) {
+            throw ValidationException::withMessages(['phone' => __('Enter a valid mobile number.')]);
+        }
+
+        return DB::transaction(function () use ($name, $phone, $role): Membership {
+            $user = User::query()->firstOrCreate(['phone' => $phone->e164], ['name' => $name]);
+
+            if (Membership::query()->where('user_id', $user->id)->exists()) {
+                throw ValidationException::withMessages(['phone' => __('This person already works here.')]);
+            }
+
+            $membership = Membership::query()->create(['user_id' => $user->id, 'role_id' => $role->id]);
+
+            $this->audit->record('employee.added', $membership, after: ['user_id' => $user->id, 'role' => $role->name]);
+
+            return $membership;
+        });
+    }
+}
