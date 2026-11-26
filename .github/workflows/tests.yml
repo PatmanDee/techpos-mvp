@@ -17,6 +17,30 @@ jobs:
   ci:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: techpos
+          POSTGRES_PASSWORD: techpos
+          POSTGRES_DB: techpos_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U techpos"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # CI-only throwaway credentials for the service container above.
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: techpos_test
+      DB_USERNAME: techpos
+      DB_PASSWORD: techpos
+
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
