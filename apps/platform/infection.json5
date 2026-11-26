@@ -1,0 +1,19 @@
+{
+    // ADR 0008: mutation testing runs on the money kernel only.
+    $schema: 'vendor/infection/infection/resources/schema.json',
+    source: {
+        directories: ['app/Domain/Money'],
+    },
+    testFramework: 'pest',
+    testFrameworkOptions: '--testsuite=Unit',
+    minMsi: 90,
+    minCoveredMsi: 95,
+    threads: 'max',
+    logs: {
+        text: 'storage/logs/infection.log',
+        summary: 'storage/logs/infection-summary.log',
+    },
+    mutators: {
+        '@default': true,
+    },
+}

@@ -14,16 +14,20 @@ this file updated if a decision changed.
 ## Stage 0: Foundations
 
 - Monorepo: Laravel in `apps/platform/`, pnpm workspaces (`apps/*`, `packages/*`). **Done.**
-- Pest replaces PHPUnit; tests run against real PostgreSQL (`techpos_test`), never SQLite.
-- CI: PostgreSQL service, Pint, Larastan, `vp check`, `tsc`, Pest, `composer audit`, `pnpm audit`.
-- Larastan at the highest practical level (see [ADR 0008](adr/0008-testing-and-quality-gates.md)).
-- Infection installed; minimum mutation score enforced on `app/Domain/Money` only.
-- Code layout by business area (`app/Domain/<Area>`), Actions, Form Requests, Policies.
-- `/api/v1` with RFC 9457 problem details, OpenAPI 3.1 generated from code.
-- App version headers and minimum-version gate (current + two previous versions supported).
-- Feature flags (Laravel Pennant) for P2 features and the fiscal module.
-- Structured log context: `request_id`, `business_id`, `device_id`.
-- `CLAUDE.md`, ADRs, issue template with the three offline questions, PR checklist.
+- Pest replaces PHPUnit; tests run against real PostgreSQL (`techpos_test`), never SQLite. **Done.**
+- CI: PostgreSQL service, Pint, Larastan, `vp check`, `tsc`, Pest, `composer audit`, `pnpm audit`. **Done.**
+- Larastan: level max for new code (`phpstan-strict.neon`), level 7 for starter-kit code. **Done.**
+- Infection installed and configured for `app/Domain/Money` only (min MSI 90). **Done**; the CI
+  step with PCOV is added in Stage 1 when the money code exists.
+- Pest architecture tests: no debug calls, strict PHP, security preset, money kernel free of
+  Laravel. **Done.**
+- `/api/v1` with RFC 9457 problem details, OpenAPI 3.1 generated from code (Scramble). **Done.**
+- App version headers and minimum-version gate (426 Upgrade Required). **Done.**
+- Feature flags: Laravel Pennant installed with the database store. **Done**; flags are scoped to
+  the business in Stage 2.
+- Structured log context: `request_id`, `app_platform`, `app_version`. **Done**; `business_id`
+  and `device_id` are added in Stage 2.
+- `CLAUDE.md`, ADRs, issue template with the three offline questions, PR checklist. **Done.**
 
 ## Stage 1: Money kernel (pure PHP, no database)
 

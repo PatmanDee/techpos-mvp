@@ -1,0 +1,15 @@
+# ADR 0008: code written for this product is analysed at the maximum level.
+# Add every new top-level area here (app/Domain once it exists). Starter-kit
+# code stays in phpstan.neon at level 7 until Stage 2 replaces it.
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - vendor/nesbot/carbon/extension.neon
+
+parameters:
+    paths:
+        - app/Support/
+        - app/Http/Middleware/Api/
+        - config/pos.php
+        - routes/api.php
+
+    level: max

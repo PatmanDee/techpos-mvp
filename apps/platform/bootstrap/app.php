@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Middleware\Api\AssignRequestContext;
+use App\Http\Middleware\Api\EnsureSupportedAppVersion;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetTeamUrlDefaults;
+use App\Support\Http\ProblemDetails;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,6 +20,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(AssignRequestContext::class);
+
+        $middleware->api(prepend: [
+            EnsureSupportedAppVersion::class,
+        ]);
+
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->web(append: [
@@ -29,5 +38,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+        );
+
+        // ADR 0007: API errors are RFC 9457 problem documents.
+        $exceptions->render(
+            fn (Throwable $e, Request $request) => $request->is('api', 'api/*')
+                ? ProblemDetails::fromThrowable($e, (bool) config('app.debug'))
+                : null,
         );
     })->create();
