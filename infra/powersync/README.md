@@ -8,6 +8,15 @@ upload to `POST /api/v1/sync/upload`.
 
 You need admin rights for steps 1 and 2.
 
+**Shortcut for steps 2 and 3:** once `.env` has the two passwords (step 5) and the
+`techpos` database is migrated (`php artisan migrate` in `apps/platform`), run this in an
+admin PowerShell from the repository root. It asks for the `postgres` password and skips
+anything already done:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File infra\powersync\setup-windows.ps1
+```
+
 1. **Install Docker Desktop** (WSL 2 backend) and start it.
 
 2. **Turn on logical replication in PostgreSQL 17.** In an admin PowerShell:
@@ -80,3 +89,9 @@ You need admin rights for steps 1 and 2.
   removes them from the publication and the grants. Run the `GRANT` and
   `ALTER PUBLICATION powersync SET TABLE ...` lines from `setup.sql` again afterwards.
   Tests use `techpos_test` and are not affected.
+- PowerSync keeps a replication slot in PostgreSQL (`powersync_…`). While the container is
+  stopped, PostgreSQL keeps the change log (WAL) it has not read yet, so it grows with every
+  change to the database. Keep PowerSync running while you work, and if you stop using it for
+  a long time, drop the slot: `SELECT pg_drop_replication_slot(slot_name) FROM
+  pg_replication_slots WHERE slot_name LIKE 'powersync_%';` (as `postgres`). PowerSync makes
+  a new one and copies the tables again on its next start.

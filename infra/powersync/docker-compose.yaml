@@ -8,8 +8,8 @@
 
 services:
   powersync:
-    # Pin a version once the spike works: set PS_IMAGE_TAG in .env.
-    image: journeyapps/powersync-service:${PS_IMAGE_TAG:-latest}
+    # Pinned; to upgrade, change PS_IMAGE_TAG in .env and docker compose up -d.
+    image: journeyapps/powersync-service:${PS_IMAGE_TAG:-1.29.1}
     restart: unless-stopped
     command: ['start', '-r', 'unified']
     env_file: .env
