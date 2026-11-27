@@ -1,9 +1,12 @@
 <?php
 
 use App\Domain\Audit\Models\AuditLogEntry;
+use App\Domain\Identity\Actions\SuggestPin;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Models\Role;
+use App\Domain\Identity\Pins\PinHasher;
 use App\Domain\Identity\SystemRole;
+use App\Domain\Tenancy\TenantContext;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -205,4 +208,39 @@ it('cannot reach another business\'s staff', function () {
     $this->post(route('business.employees.deactivate', $theirs))->assertNotFound();
 
     expect(inBusiness($other, fn () => $theirs->fresh()->deactivated_at))->toBeNull();
+});
+
+it('suggests a PIN that follows the rules and nobody here uses', function () {
+    $owner = membershipOf($this->owner);
+    $this->put(route('business.employees.pin', $owner), ['pin' => '2580']);
+
+    $tries = ['1234', '2580', '3917'];
+    app()->instance(SuggestPin::class, new SuggestPin(app(PinHasher::class), app(TenantContext::class), function () use (&$tries): string {
+        return array_shift($tries) ?? '0000';
+    }));
+
+    $this->getJson(route('business.employees.pin-suggestion'))
+        ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertExactJson(['pin' => '3917']);
+});
+
+it('only suggests PINs to people who manage employees', function () {
+    $accountant = User::factory()->create();
+    addMember($this->business, $accountant, SystemRole::Accountant);
+
+    $this->actingAs($accountant)->getJson(route('business.employees.pin-suggestion'))->assertForbidden();
+});
+
+it('sets the PIN while adding a person, or adds nobody', function () {
+    $this->post(route('business.employees.store'), ['name' => 'Weak', 'phone' => '0772000666', 'role_id' => roleId(SystemRole::Cashier), 'pin' => '1111'])
+        ->assertSessionHasErrors('pin');
+
+    expect(User::query()->where('phone', '+263772000666')->exists())->toBeFalse();
+
+    $this->post(route('business.employees.store'), ['name' => 'Chipo', 'phone' => '0772000666', 'role_id' => roleId(SystemRole::Cashier), 'pin' => '3917'])
+        ->assertSessionHasNoErrors();
+
+    expect(membershipOf(User::query()->where('phone', '+263772000666')->sole())->pin_hash)->not->toBeNull()
+        ->and(audited($this->business, 'employee.pin_set'))->not->toBeNull();
 });

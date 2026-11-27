@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { PinField } from '@/components/pin-field';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -239,29 +240,20 @@ function PinDialog({ employee }: { employee: Employee }) {
                             {t('backoffice.employees.pin_hint')}
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="grid gap-2">
-                        <Label htmlFor={`pin-${employee.id}`}>
-                            {t('backoffice.employees.pin')}
-                        </Label>
-                        <Input
-                            id={`pin-${employee.id}`}
-                            required
-                            autoComplete="off"
-                            inputMode="numeric"
-                            maxLength={4}
-                            className="w-28 font-mono tracking-[0.5em]"
-                            value={form.data.pin}
-                            onChange={(e) =>
-                                form.setData(
-                                    'pin',
-                                    e.target.value.replace(/\D/g, ''),
-                                )
-                            }
-                        />
-                        <InputError message={errors.pin ?? errors.employee} />
-                    </div>
+                    <PinField
+                        id={`pin-${employee.id}`}
+                        autoFocus
+                        value={form.data.pin}
+                        onChange={(pin) => form.setData('pin', pin)}
+                        error={errors.pin ?? errors.employee}
+                    />
                     <DialogFooter>
-                        <Button type="submit" disabled={form.processing}>
+                        <Button
+                            type="submit"
+                            disabled={
+                                form.processing || form.data.pin.length !== 4
+                            }
+                        >
                             {form.processing && <Spinner />}
                             {t('backoffice.employees.save_pin')}
                         </Button>
@@ -276,10 +268,17 @@ function AddEmployeeDialog({ roles }: { roles: RoleOption[] }) {
     const { t } = useTrans();
     const [open, setOpen] = useState(false);
     const cashier = roles.find((role) => role.key === 'cashier') ?? roles[0];
-    const form = useForm({ name: '', phone: '', role_id: cashier?.id ?? '' });
+    const form = useForm({
+        name: '',
+        phone: '',
+        role_id: cashier?.id ?? '',
+        pin: '',
+    });
 
     const submit = (event: FormEvent): void => {
         event.preventDefault();
+        // The PIN is optional here; it can be set later from the list.
+        form.transform((data) => ({ ...data, pin: data.pin || null }));
         form.post(employees.store.url(), {
             preserveScroll: true,
             onSuccess: () => {
@@ -366,8 +365,21 @@ function AddEmployeeDialog({ roles }: { roles: RoleOption[] }) {
                         </Select>
                         <InputError message={form.errors.role_id} />
                     </div>
+                    <PinField
+                        id="employee-pin"
+                        value={form.data.pin}
+                        onChange={(pin) => form.setData('pin', pin)}
+                        error={form.errors.pin}
+                    />
                     <DialogFooter>
-                        <Button type="submit" disabled={form.processing}>
+                        <Button
+                            type="submit"
+                            disabled={
+                                form.processing ||
+                                (form.data.pin.length > 0 &&
+                                    form.data.pin.length !== 4)
+                            }
+                        >
                             {form.processing && <Spinner />}
                             {t('backoffice.employees.add')}
                         </Button>

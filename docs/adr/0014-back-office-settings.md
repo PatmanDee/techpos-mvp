@@ -47,7 +47,7 @@ may change, and when shop exchange rates get a page.
   bound model never comes from the wrong tenant.
 
 | Page | Permission |
-|---|---|
+| --- | --- |
 | Business details, shops and counters, currencies | `settings.manage` (owners) |
 | Employees and PINs | `employees.manage` (owners, managers); only an owner may change an owner |
 | Roles | see: `employees.manage`; create and change: owners only |
@@ -88,6 +88,10 @@ may change, and when shop exchange rates get a page.
   change the role, deactivate. The `pos:set-pin` command is removed; the Employees page replaces it.
 - A person may give only active roles, and Owner only if they are an owner. The business always
   keeps an active owner, and nobody deactivates themselves.
+- A PIN may be given while adding the person; if `SetPin` refuses it, nobody is added. The PIN
+  boxes take digits only and offer a suggested PIN: the server draws random PINs until one passes
+  the rules and is free in the business (only the server can tell, since PINs are stored as keyed
+  lookups). A suggestion saves nothing and is sent with `Cache-Control: no-store`.
 - Deactivating clears the PIN at once: no till accepts it after the next sync, and the PIN can be
   given to someone else. A deactivated person gets no new PIN or role.
 

@@ -18,12 +18,16 @@ use InvalidArgumentException;
  * ONB-07, EMP-01: adds a person to the current business by phone number.
  * An existing person is reused (and never renamed); a new one is created
  * without a password, because staff only need a PIN on registered devices.
+ * A PIN may be given at the same time; if SetPin refuses it, nobody is added.
  */
 final readonly class AddEmployee
 {
-    public function __construct(private Audit $audit) {}
+    public function __construct(
+        private Audit $audit,
+        private SetPin $setPin,
+    ) {}
 
-    public function handle(Membership $actor, string $name, string $phone, SystemRole|Role $role): Membership
+    public function handle(Membership $actor, string $name, string $phone, SystemRole|Role $role, ?string $pin = null): Membership
     {
         if (! $actor->can(Permission::ManageEmployees)) {
             throw new AuthorizationException(__('You may not add staff.'));
@@ -45,7 +49,7 @@ final readonly class AddEmployee
             throw ValidationException::withMessages(['phone' => __('Enter a valid mobile number.')]);
         }
 
-        return DB::transaction(function () use ($name, $phone, $role): Membership {
+        return DB::transaction(function () use ($actor, $name, $phone, $role, $pin): Membership {
             $user = User::query()->firstOrCreate(['phone' => $phone->e164], ['name' => $name]);
 
             if (Membership::query()->where('user_id', $user->id)->exists()) {
@@ -55,6 +59,10 @@ final readonly class AddEmployee
             $membership = Membership::query()->create(['user_id' => $user->id, 'role_id' => $role->id]);
 
             $this->audit->record('employee.added', $membership, after: ['user_id' => $user->id, 'role' => $role->name]);
+
+            if ($pin !== null) {
+                $this->setPin->handle($actor, $membership->setRelation('role', $role), $pin);
+            }
 
             return $membership;
         });

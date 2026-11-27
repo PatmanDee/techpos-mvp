@@ -55,6 +55,9 @@ Route::middleware(['auth', 'phone.verified', 'business', 'owner.2fa'])->group(fu
 
         Route::get('employees', [EmployeeController::class, 'index'])->name('employees.index');
         Route::post('employees', [EmployeeController::class, 'store'])->name('employees.store');
+        Route::get('employees/pin-suggestion', [EmployeeController::class, 'suggestPin'])
+            ->middleware('throttle:30,1')
+            ->name('employees.pin-suggestion');
         Route::put('employees/{membership}', [EmployeeController::class, 'update'])->name('employees.update');
         Route::put('employees/{membership}/pin', [EmployeeController::class, 'pin'])
             ->middleware('throttle:20,1')

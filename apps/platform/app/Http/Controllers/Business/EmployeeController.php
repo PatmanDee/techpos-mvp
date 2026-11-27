@@ -6,12 +6,14 @@ use App\Domain\Identity\Actions\AddEmployee;
 use App\Domain\Identity\Actions\ChangeRole;
 use App\Domain\Identity\Actions\DeactivateEmployee;
 use App\Domain\Identity\Actions\SetPin;
+use App\Domain\Identity\Actions\SuggestPin;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Models\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetTenantContext;
 use App\Http\Requests\Business\EmployeeRequest;
 use App\Http\Requests\Business\SetPinRequest;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -69,9 +71,12 @@ class EmployeeController extends Controller
             $request->string('name')->trim()->value(),
             $request->string('phone')->value(),
             $role,
+            $request->filled('pin') ? $request->string('pin')->value() : null,
         );
 
-        return $this->done(__('Employee added. Set their PIN so they can use a till.'));
+        return $this->done($request->filled('pin')
+            ? __('Employee added. Tills receive their PIN at the next sync.')
+            : __('Employee added. Set their PIN so they can use a till.'));
     }
 
     public function update(EmployeeRequest $request, Membership $membership, ChangeRole $changeRole): RedirectResponse
@@ -81,6 +86,17 @@ class EmployeeController extends Controller
         $changeRole->handle(SetTenantContext::requireMembership($request), $membership, $role);
 
         return $this->done(__('Role changed.'));
+    }
+
+    /**
+     * A free PIN to offer in the PIN boxes. Saves nothing.
+     */
+    public function suggestPin(SuggestPin $suggest): JsonResponse
+    {
+        Gate::authorize('create', Membership::class);
+
+        return response()->json(['pin' => $suggest->handle()])
+            ->header('Cache-Control', 'no-store, private');
     }
 
     public function pin(SetPinRequest $request, Membership $membership, SetPin $setPin): RedirectResponse
