@@ -80,5 +80,13 @@ jobs:
       - name: Run CI Checks
         run: composer ci:check
 
+      # @pos/core must pass the same test vectors as the PHP kernel (ADR 0008).
+      - name: Shared money rules and the POS app (TypeScript)
+        working-directory: .
+        run: |
+          pnpm --filter @pos/core --filter @pos/mobile run test
+          pnpm --filter @pos/core --filter @pos/mobile run types:check
+          pnpm --filter @pos/core --filter @pos/mobile run check
+
       - name: Mutation testing (money kernel only, minimum MSI enforced)
         run: composer mutate

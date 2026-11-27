@@ -1,0 +1,75 @@
+import * as SecureStore from 'expo-secure-store';
+import { randomHex } from './ids';
+
+/**
+ * What a registered phone keeps, in the Android Keystore-backed secure
+ * store (ADR 0005): the server address, the device token and the key of
+ * the encrypted local database. Lost on uninstall, which is the intent.
+ */
+export type Device = {
+    id: string;
+    code: string;
+    name: string;
+    receipt_prefix: string;
+    store_id: string;
+    business_id: string;
+    business_name: string;
+};
+
+export type Session = {
+    apiUrl: string;
+    token: string;
+    device: Device;
+};
+
+const KEYS = {
+    apiUrl: 'techpos.api_url',
+    token: 'techpos.device_token',
+    device: 'techpos.device',
+    dbKey: 'techpos.db_key',
+} as const;
+
+export async function loadSession(): Promise<Session | null> {
+    const [apiUrl, token, device] = await Promise.all([
+        SecureStore.getItemAsync(KEYS.apiUrl),
+        SecureStore.getItemAsync(KEYS.token),
+        SecureStore.getItemAsync(KEYS.device),
+    ]);
+
+    if (apiUrl === null || token === null || device === null) {
+        return null;
+    }
+
+    return { apiUrl, token, device: JSON.parse(device) as Device };
+}
+
+export async function saveSession(session: Session): Promise<void> {
+    await SecureStore.setItemAsync(KEYS.apiUrl, session.apiUrl);
+    await SecureStore.setItemAsync(KEYS.token, session.token);
+    await SecureStore.setItemAsync(KEYS.device, JSON.stringify(session.device));
+}
+
+export async function forgetSession(): Promise<void> {
+    await Promise.all([
+        SecureStore.deleteItemAsync(KEYS.token),
+        SecureStore.deleteItemAsync(KEYS.device),
+    ]);
+}
+
+export async function lastApiUrl(): Promise<string | null> {
+    return SecureStore.getItemAsync(KEYS.apiUrl);
+}
+
+/** The SQLCipher key for the local database, made once per install. */
+export async function databaseKey(): Promise<string> {
+    const existing = await SecureStore.getItemAsync(KEYS.dbKey);
+
+    if (existing !== null) {
+        return existing;
+    }
+
+    const key = randomHex(32);
+    await SecureStore.setItemAsync(KEYS.dbKey, key);
+
+    return key;
+}

@@ -3,12 +3,16 @@
     "private": true,
     "packageManager": "pnpm@10.34.9",
     "engines": {
-        "node": ">=22"
+        "node": ">=22.13"
     },
     "scripts": {
         "dev": "pnpm --filter @pos/platform dev",
         "build": "pnpm --filter @pos/platform build",
+        "test": "pnpm --filter @pos/core --filter @pos/mobile run test",
         "check": "pnpm -r check",
         "types:check": "pnpm -r types:check"
+    },
+    "op-sqlite": {
+        "sqlcipher": true
     }
 }
