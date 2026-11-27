@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Domain\Sales;
+
+/**
+ * Why an uploaded sale was flagged for review (LPV-07, ADR 0012). The sale
+ * is stored regardless: a completed sale is never refused.
+ */
+enum SaleFlagReason: string
+{
+    /** The sale arrived without any lines. */
+    case NoLines = 'no_lines';
+
+    /** Line or sale totals differ from the money kernel's result. */
+    case TotalsMismatch = 'totals_mismatch';
+
+    /** A tender or change part was converted at an amount its stored rate does not give. */
+    case ConversionMismatch = 'conversion_mismatch';
+
+    /** A currency carries two different rates, or the base currency a rate other than 1. */
+    case RatesInconsistent = 'rates_inconsistent';
+
+    /** Tenders minus change do not equal the total plus rounding. */
+    case Unbalanced = 'unbalanced';
+
+    /** The sale uses a currency the business has not enabled. */
+    case CurrencyNotEnabled = 'currency_not_enabled';
+
+    /** The cashier named by the device is not a member of the business. */
+    case UnknownCashier = 'unknown_cashier';
+
+    /** Another sale of the business already has this receipt number. */
+    case DuplicateReceiptNumber = 'duplicate_receipt_number';
+}

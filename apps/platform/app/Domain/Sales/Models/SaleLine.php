@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Domain\Sales\Models;
+
+use App\Domain\Tenancy\BelongsToBusiness;
+use App\Support\Database\AppendOnly;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+
+/**
+ * One line of a sale, with the price and tax rate used at the time of sale.
+ *
+ * @property string $id
+ * @property string $business_id
+ * @property string $sale_id
+ * @property int $position
+ * @property string|null $item_id
+ * @property string $name
+ * @property int $unit_price_minor
+ * @property string $quantity Decimal string, 3 places
+ * @property string $tax_category
+ * @property string $tax_rate Percent, 4 places
+ * @property int $discount_minor
+ * @property int $cart_discount_minor
+ * @property int $amount_minor
+ * @property int $tax_minor
+ * @property int $total_minor
+ * @property Carbon $server_received_at
+ */
+class SaleLine extends Model
+{
+    use AppendOnly, BelongsToBusiness;
+
+    public const CREATED_AT = null;
+
+    public const UPDATED_AT = null;
+
+    public $incrementing = false;
+
+    protected $keyType = 'string';
+
+    protected $guarded = ['business_id', 'server_received_at'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'position' => 'integer',
+            'unit_price_minor' => 'integer',
+            'quantity' => 'decimal:3',
+            'tax_rate' => 'decimal:4',
+            'discount_minor' => 'integer',
+            'cart_discount_minor' => 'integer',
+            'amount_minor' => 'integer',
+            'tax_minor' => 'integer',
+            'total_minor' => 'integer',
+            'server_received_at' => 'datetime',
+        ];
+    }
+}

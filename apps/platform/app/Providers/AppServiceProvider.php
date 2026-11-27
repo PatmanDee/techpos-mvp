@@ -3,15 +3,20 @@
 namespace App\Providers;
 
 use App\Domain\Devices\DeviceAccessToken;
+use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Pins\PinHasher;
 use App\Domain\Messaging\Contracts\SendsOneTimeCodes;
 use App\Domain\Messaging\LogOneTimeCodeSender;
 use App\Domain\Messaging\UnconfiguredOneTimeCodeSender;
 use App\Domain\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Sanctum\Sanctum;
@@ -60,6 +65,24 @@ class AppServiceProvider extends ServiceProvider
 
         // Device tokens carry their business (ADR 0003).
         Sanctum::usePersonalAccessTokenModel(DeviceAccessToken::class);
+
+        $this->configureDeviceRateLimits();
+    }
+
+    /**
+     * Per-device limits for sync (ADR 0012). A device is not a user, so the
+     * limit is keyed on the device id rather than Laravel's user default.
+     */
+    private function configureDeviceRateLimits(): void
+    {
+        $byDevice = function (Request $request): string {
+            $device = Auth::guard('sanctum')->user();
+
+            return $device instanceof Device ? 'device|'.$device->id : 'ip|'.$request->ip();
+        };
+
+        RateLimiter::for('sync-upload', fn (Request $request) => Limit::perMinute(120)->by($byDevice($request)));
+        RateLimiter::for('sync-token', fn (Request $request) => Limit::perMinute(30)->by($byDevice($request)));
     }
 
     /**

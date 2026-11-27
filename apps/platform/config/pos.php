@@ -39,6 +39,26 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | Sync (ADR 0006, ADR 0012)
+    |--------------------------------------------------------------------------
+    |
+    | Devices download through PowerSync with a short-lived RS256 token from
+    | POST /api/v1/sync/token. private_key is a PEM key, or the PEM base64
+    | encoded so it fits on one .env line. PowerSync checks tokens against
+    | /api/v1/sync/jwks; audience must match its client_auth.audience.
+    |
+    */
+
+    'sync' => [
+        'powersync_url' => env('POWERSYNC_URL', 'http://localhost:8080'),
+        'audience' => env('POWERSYNC_AUDIENCE', 'techpos-powersync'),
+        'private_key' => env('POS_SYNC_PRIVATE_KEY'),
+        'key_id' => env('POS_SYNC_KEY_ID', 'techpos-sync-1'),
+        'token_ttl_seconds' => (int) env('POS_SYNC_TOKEN_TTL', 600),
+    ],
+
     'tax_ids' => [
         // ZIMRA numbers are digits only. These lengths are confirmed by the
         // product owner but not yet by the official FDMS document (ADR 0011).

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Devices\DeviceController;
+use App\Http\Controllers\Api\V1\Sync\SyncController;
 use App\Http\Middleware\Api\EnsureActiveDevice;
 use Illuminate\Support\Facades\Route;
 
@@ -23,9 +24,15 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('devices/register/code', [DeviceController::class, 'requestCode'])->name('devices.register.code');
     });
 
+    // Public keys PowerSync uses to check sync tokens (ADR 0012).
+    Route::get('sync/jwks', [SyncController::class, 'jwks'])->name('sync.jwks');
+
     // Calls from registered, active devices.
     Route::middleware(['auth:sanctum', EnsureActiveDevice::class])->group(function () {
         Route::get('device', [DeviceController::class, 'show'])->name('device.show');
         Route::post('devices/{device}/deactivate', [DeviceController::class, 'deactivate'])->name('devices.deactivate');
+
+        Route::post('sync/token', [SyncController::class, 'token'])->middleware('throttle:sync-token')->name('sync.token');
+        Route::post('sync/upload', [SyncController::class, 'upload'])->middleware('throttle:sync-upload')->name('sync.upload');
     });
 });

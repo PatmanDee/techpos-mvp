@@ -8,3 +8,6 @@ node_modules
 /.zed
 /.fleet
 /.claude/settings.local.json
+
+# Generated PowerSync config (php artisan pos:powersync-config)
+/infra/powersync/config/

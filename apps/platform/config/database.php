@@ -97,6 +97,9 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Same as the app: device and server times come back in UTC,
+            // whatever the database server's own time zone is.
+            'timezone' => 'UTC',
         ],
 
         'sqlsrv' => [

@@ -1,0 +1,386 @@
+<?php
+
+namespace App\Domain\Sync\Actions;
+
+use App\Domain\Devices\Models\Device;
+use App\Domain\Identity\Models\Membership;
+use App\Domain\Sales\CheckSale;
+use App\Domain\Sales\Models\Sale;
+use App\Domain\Sales\Models\SaleFlag;
+use App\Domain\Sales\SaleFlagReason;
+use App\Domain\Sync\Data\UploadResult;
+use App\Domain\Sync\Models\SyncUploadItem;
+use App\Domain\Sync\SyncTable;
+use App\Domain\Sync\UploadRefusal;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Throwable;
+
+/**
+ * Applies one upload from a device (spec 9.3, ADR 0006, ADR 0012).
+ *
+ * - The whole upload is one transaction; each item has its own savepoint.
+ * - A repeated idempotency key returns the result stored the first time.
+ * - Append-only tables take PUT only. Refused items are kept with their raw
+ *   payload and logged as client defects, never silently dropped.
+ * - Sales are stored as the device recorded them, then recomputed with the
+ *   money kernel; any difference becomes a flag for the owner (LPV-07).
+ */
+final readonly class ProcessUpload
+{
+    public function __construct(private CheckSale $checkSale) {}
+
+    /**
+     * @param  list<mixed>  $items  Raw items, in the order the device wrote them.
+     */
+    public function handle(Device $device, array $items): UploadResult
+    {
+        return DB::transaction(function () use ($device, $items): UploadResult {
+            /** @var array<int, array{row_id: string|null, status: string, reason: string|null, flags: list<string>}> $results */
+            $results = [];
+            /** @var array<int, array{key: string|null, envelope: array<string, mixed>}> $toRecord */
+            $toRecord = [];
+            /** @var array<string, int> $firstIndexForKey */
+            $firstIndexForKey = [];
+            /** @var array<int, array{table: SyncTable, id: string, data: array<string, mixed>, at: CarbonImmutable}> $toApply */
+            $toApply = [];
+
+            foreach ($items as $index => $raw) {
+                $envelope = $this->envelope($raw);
+                $key = $this->idempotencyKey($envelope);
+
+                if ($key !== null && isset($firstIndexForKey[$key])) {
+                    continue; // Same key twice in one upload: answered with the first.
+                }
+
+                if ($key !== null) {
+                    $firstIndexForKey[$key] = $index;
+                    $stored = SyncUploadItem::query()->where('idempotency_key', $key)->first();
+
+                    if ($stored !== null) {
+                        $results[$index] = [
+                            'row_id' => $stored->row_id,
+                            'status' => $stored->status,
+                            'reason' => $stored->reason,
+                            'flags' => $stored->flags,
+                        ];
+
+                        continue;
+                    }
+                }
+
+                $toRecord[$index] = ['key' => $key, 'envelope' => $envelope];
+                $checked = $this->checkEnvelope($envelope, $key);
+
+                if ($checked instanceof UploadRefusal) {
+                    $results[$index] = $this->refused($device, $envelope, $checked);
+                } else {
+                    $toApply[$index] = $checked;
+                }
+            }
+
+            /** @var array<int, list<string>> $newSales Writer-detected flags of each sale stored now, by item index */
+            $newSales = [];
+
+            foreach ($this->inApplyOrder($toApply) as $index => $item) {
+                $outcome = $this->apply($device, $item);
+
+                if ($outcome instanceof UploadRefusal) {
+                    $results[$index] = $this->refused($device, $toRecord[$index]['envelope'], $outcome);
+
+                    continue;
+                }
+
+                $results[$index] = ['row_id' => $item['id'], 'status' => SyncUploadItem::APPLIED, 'reason' => null, 'flags' => []];
+
+                if ($item['table'] === SyncTable::Sales) {
+                    $newSales[$index] = $outcome;
+                }
+            }
+
+            // Only now are each new sale's lines, tenders and change in place.
+            foreach ($newSales as $index => $writerFlags) {
+                $result = $results[$index] ?? null;
+
+                if ($result !== null && $result['row_id'] !== null) {
+                    $result['flags'] = $this->flagSale($result['row_id'], $writerFlags);
+                    $results[$index] = $result;
+                }
+            }
+
+            foreach ($toRecord as $index => ['key' => $key, 'envelope' => $envelope]) {
+                $this->record($device, $key, $envelope, $results[$index]);
+            }
+
+            $device->forceFill(['last_sync_at' => now()])->save();
+
+            return $this->answer($items, $results);
+        });
+    }
+
+    /**
+     * An item as a map of its fields. Anything else is kept whole under
+     * "value", so it can still be stored and inspected.
+     *
+     * @return array<string, mixed>
+     */
+    private function envelope(mixed $raw): array
+    {
+        if (! is_array($raw) || array_is_list($raw)) {
+            return ['value' => $raw];
+        }
+
+        $envelope = [];
+
+        foreach ($raw as $field => $value) {
+            $envelope[(string) $field] = $value;
+        }
+
+        return $envelope;
+    }
+
+    /**
+     * @param  array<string, mixed>  $envelope
+     */
+    private function idempotencyKey(array $envelope): ?string
+    {
+        $key = $envelope['idempotency_key'] ?? null;
+
+        return is_string($key) && $key !== '' && strlen($key) <= 128 ? $key : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $envelope
+     * @return array{table: SyncTable, id: string, data: array<string, mixed>, at: CarbonImmutable}|UploadRefusal
+     */
+    private function checkEnvelope(array $envelope, ?string $key): array|UploadRefusal
+    {
+        $op = $envelope['op'] ?? null;
+        $id = $envelope['id'] ?? null;
+        $at = $envelope['device_ts'] ?? null;
+        $data = $envelope['data'] ?? null;
+
+        if ($key === null || ! in_array($op, ['PUT', 'PATCH', 'DELETE'], true) || ! is_string($id) || ! Str::isUuid($id)
+            || ! is_string($at) || ($deviceTime = $this->parseTime($at)) === null) {
+            return UploadRefusal::Invalid;
+        }
+
+        $table = is_string($envelope['table'] ?? null) ? SyncTable::tryFrom($envelope['table']) : null;
+
+        if ($table === null) {
+            return UploadRefusal::UnknownTable;
+        }
+
+        if ($op !== 'PUT' && $table->isAppendOnly()) {
+            return UploadRefusal::AppendOnly;
+        }
+
+        if (! is_array($data) || array_is_list($data) && $data !== []) {
+            return UploadRefusal::Invalid;
+        }
+
+        /** @var array<string, mixed> $data */
+        return ['table' => $table, 'id' => $id, 'data' => $data, 'at' => $deviceTime];
+    }
+
+    private function parseTime(string $value): ?CarbonImmutable
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/D', $value) !== 1) {
+            return null;
+        }
+
+        try {
+            // UTC: Eloquent stores a datetime without its offset.
+            return CarbonImmutable::parse($value)->utc();
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Sales first, then everything that belongs to them; otherwise the
+     * device's order.
+     *
+     * @param  array<int, array{table: SyncTable, id: string, data: array<string, mixed>, at: CarbonImmutable}>  $items
+     * @return array<int, array{table: SyncTable, id: string, data: array<string, mixed>, at: CarbonImmutable}>
+     */
+    private function inApplyOrder(array $items): array
+    {
+        uksort($items, fn (int $a, int $b): int => [$items[$a]['table']->priority(), $a] <=> [$items[$b]['table']->priority(), $b]);
+
+        return $items;
+    }
+
+    /**
+     * Stores one row.
+     *
+     * @param  array{table: SyncTable, id: string, data: array<string, mixed>, at: CarbonImmutable}  $item
+     * @return list<string>|UploadRefusal For a sale, the flags found while storing it.
+     */
+    private function apply(Device $device, array $item): array|UploadRefusal
+    {
+        $table = $item['table'];
+        $model = $table->model();
+
+        $validator = Validator::make($item['data'], $table->rules());
+
+        if ($validator->fails()) {
+            Log::info('sync.invalid_row', ['table' => $table->value, 'id' => $item['id'], 'errors' => $validator->errors()->toArray()]);
+
+            return UploadRefusal::Invalid;
+        }
+
+        if ($model::query()->whereKey($item['id'])->exists()) {
+            return UploadRefusal::DuplicateId;
+        }
+
+        /** @var array<string, mixed> $attributes */
+        $attributes = $validator->validated();
+        $flags = [];
+
+        if ($table->belongsToSale() && ! Sale::query()->whereKey($attributes['sale_id'])->exists()) {
+            return UploadRefusal::UnknownSale;
+        }
+
+        if ($table === SyncTable::Sales) {
+            $attributes += [
+                'store_id' => $device->store_id,
+                'device_id' => $device->id,
+                'device_created_at' => $item['at'],
+            ];
+
+            $cashier = $attributes['cashier_membership_id'];
+
+            if (! is_string($cashier) || ! Membership::query()->whereKey($cashier)->exists()) {
+                $attributes['cashier_membership_id'] = null;
+                $flags[] = SaleFlagReason::UnknownCashier->value;
+            }
+
+            if (Sale::query()->where('receipt_number', $attributes['receipt_number'])->exists()) {
+                $flags[] = SaleFlagReason::DuplicateReceiptNumber->value;
+            }
+        }
+
+        try {
+            DB::transaction(function () use ($model, $item, $attributes): void {
+                $row = new $model;
+                $row->forceFill(['id' => $item['id']] + $attributes)->save();
+            });
+        } catch (QueryException $e) {
+            // An id taken by another business's row: row-level security hides
+            // it from the check above, the primary key does not.
+            if ($e->getCode() === '23505') {
+                return UploadRefusal::DuplicateId;
+            }
+
+            throw $e;
+        }
+
+        return $flags;
+    }
+
+    /**
+     * Recomputes a sale uploaded in this batch and stores one flag per
+     * problem found.
+     *
+     * @param  list<string>  $writerFlags
+     * @return list<string> Every flag reason for the sale.
+     */
+    private function flagSale(string $saleId, array $writerFlags): array
+    {
+        $sale = Sale::query()->findOrFail($saleId);
+        $problems = $this->checkSale->handle($sale);
+
+        foreach ($writerFlags as $reason) {
+            $problems[$reason] = ['receipt_number' => $sale->receipt_number];
+        }
+
+        foreach ($problems as $reason => $details) {
+            SaleFlag::query()->create(['sale_id' => $saleId, 'reason' => $reason, 'details' => $details]);
+        }
+
+        if ($problems !== []) {
+            Log::notice('sync.sale_flagged', ['sale_id' => $saleId, 'reasons' => array_keys($problems)]);
+        }
+
+        return array_keys($problems);
+    }
+
+    /**
+     * @param  array<string, mixed>  $envelope
+     * @return array{row_id: string|null, status: string, reason: string, flags: list<string>}
+     */
+    private function refused(Device $device, array $envelope, UploadRefusal $reason): array
+    {
+        $id = $envelope['id'] ?? null;
+        $rowId = is_string($id) && strlen($id) <= 64 ? $id : null;
+
+        Log::warning('sync.client_defect', [
+            'reason' => $reason->value,
+            'device_id' => $device->id,
+            'table' => is_string($envelope['table'] ?? null) ? $envelope['table'] : null,
+            'id' => $rowId,
+            'op' => is_string($envelope['op'] ?? null) ? $envelope['op'] : null,
+        ]);
+
+        return ['row_id' => $rowId, 'status' => SyncUploadItem::REFUSED, 'reason' => $reason->value, 'flags' => []];
+    }
+
+    /**
+     * @param  array<string, mixed>  $envelope
+     * @param  array{row_id: string|null, status: string, reason: string|null, flags: list<string>}  $result
+     */
+    private function record(Device $device, ?string $key, array $envelope, array $result): void
+    {
+        $at = is_string($envelope['device_ts'] ?? null) ? $this->parseTime($envelope['device_ts']) : null;
+
+        SyncUploadItem::query()->create([
+            'device_id' => $device->id,
+            'idempotency_key' => $key,
+            'op' => is_string($envelope['op'] ?? null) ? Str::limit($envelope['op'], 8, '') : null,
+            'table_name' => is_string($envelope['table'] ?? null) ? Str::limit($envelope['table'], 64, '') : null,
+            'row_id' => $result['row_id'],
+            'status' => $result['status'],
+            'reason' => $result['reason'],
+            'flags' => $result['flags'],
+            'payload' => $envelope,
+            'device_ts' => $at,
+        ]);
+    }
+
+    /**
+     * @param  list<mixed>  $items
+     * @param  array<int, array{row_id: string|null, status: string, reason: string|null, flags: list<string>}>  $results
+     */
+    private function answer(array $items, array $results): UploadResult
+    {
+        $acked = [];
+        $flagged = [];
+
+        foreach ($items as $index => $raw) {
+            $result = $results[$index] ?? null;
+
+            if ($result === null) {
+                continue; // A repeat of an earlier item in the same upload.
+            }
+
+            if ($result['status'] === SyncUploadItem::APPLIED && $result['row_id'] !== null) {
+                $acked[] = $result['row_id'];
+            }
+
+            if ($result['reason'] !== null) {
+                $flagged[] = ['id' => $result['row_id'], 'reason' => $result['reason']];
+            }
+
+            foreach ($result['flags'] as $flag) {
+                $flagged[] = ['id' => $result['row_id'], 'reason' => $flag];
+            }
+        }
+
+        return new UploadResult($acked, $flagged);
+    }
+}
