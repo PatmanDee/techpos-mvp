@@ -87,14 +87,30 @@ EMP-05) and devices with remote deactivation (DEV-02). React strings go through
 **Operator console, phase 1** ([ADR 0015](adr/0015-operator-console.md)): Techpos staff add
 clients after a demo at `/admin` (business, first shop, owner with an `@Techpos#` first password
 that must be changed), public sign-up switched off, an operators' audit log, and staff without a
-phone for till-only tablets. Next: plans and modules, staged suspension, payments and invoices
-(see [IDEAS.md](IDEAS.md)).
+phone for till-only tablets.
+
+**Operator console, phase 2: plans, modules and licences** ([ADR 0016](adr/0016-plans-modules-and-licences.md)).
+**Status: built and passing.** Global `plans` and `modules`; an append-only, row-level secured
+licence per business (plan, add-ons, dates, grace days) with a price copy on every version. The
+status follows the dates in Harare (trial or active, grace, suspended) with no daily job. One
+`Entitlements` service: modules through Pennant scoped to the business, and the shop, device and
+staff limits enforced when adding a shop, registering a device or adding an employee. A
+VAT-registered business that sells must have Fiscal. In grace, a banner counts the days left;
+suspended, the back office is read-only, sync tokens and new devices are refused, and uploads are
+still stored, flagged when made after the suspension. Console: manage plans and add-on prices;
+choose the licence when adding a client; change plan, add-ons, renew, suspend and reactivate on the
+client's page, with the licence history; the clients list with plan, status, days left, filters and
+basic health (devices, staff, last sync, last back-office visit). Back office: a read-only Plan page
+for owners. Next: invoices and recording payments (console phase 3, see [IDEAS.md](IDEAS.md)).
 
 Carried forward, not blocking Stage 2.5:
 
 - 2FA by WhatsApp or SMS code at sign-in, once a messaging provider exists (ADR 0011).
-- Pennant flags scoped to the business, and `device_id` in the log context for web requests
-  (both promised in Stage 0).
+- `device_id` in the log context for web requests (promised in Stage 0). Pennant scoped to the
+  business is done for modules (ADR 0016).
+- Drop the unused `businesses.plan` column (contract step after ADR 0016).
+- The till's handling of a refused sync token (`licence-suspended`): keep uploading, show the
+  message. Part of the Stage 2.5 phone run.
 - An account-level security log for password resets and phone verification (ADR 0011).
 - The sign-in, sign-up, onboarding, business chooser and personal settings pages still have
   hard-coded English; they move to `lang/en` when next touched (ADR 0014).

@@ -5,7 +5,9 @@ Ideas from the product owner, kept so they are not lost. An idea moves into
 
 ## 2026-11-27: Console pipeline: licence periods, self-renewal, client health, content
 
-**Status: in the pipeline.** The MVP comes first; these are scheduled around it.
+**Status: in the pipeline.** The MVP comes first; these are scheduled around it. Console phase 2
+(licence periods, grace, the ending-soon, grace and suspended lists, and basic client health) is
+built: [ADR 0016](adr/0016-plans-modules-and-licences.md).
 
 | Idea | Where it fits |
 | --- | --- |
@@ -32,7 +34,8 @@ launch; keep "Techpos" as the working name until then.
 ## 2026-11-27: Operator console, demo-led onboarding, plans and invoices
 
 **Status: accepted.** Phase 1 (console, adding clients, first passwords, sign-up off) is built:
-[ADR 0015](adr/0015-operator-console.md). Plans and modules, suspension and invoices follow.
+[ADR 0015](adr/0015-operator-console.md). Phase 2 (plans, modules, licences, grace and suspension)
+is built: [ADR 0016](adr/0016-plans-modules-and-licences.md). Invoices and payments follow.
 
 Techpos staff need their own console to run the platform:
 
