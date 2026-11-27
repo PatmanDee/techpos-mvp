@@ -18,5 +18,6 @@ never rewrite an accepted one, supersede it with a new record instead.
 | [0011](0011-back-office-access.md) | Back office access: phone verification, password reset, owner 2FA, current business, onboarding |
 | [0012](0012-sync-spike-server-side.md) | Sync spike, server side: sale tables, upload, PowerSync tokens |
 | [0013](0013-sync-spike-device.md) | Sync spike, device side: @pos/core, the Expo app, registration options |
+| [0014](0014-back-office-settings.md) | Back-office shell and settings: translations, policies, shops, currencies, staff, roles, devices |
 
 Template: Title, Status, Date, Spec references, Context (optional), Decision, Consequences.

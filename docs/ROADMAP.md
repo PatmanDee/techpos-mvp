@@ -66,8 +66,8 @@ in CI (PCOV); it has not yet been run locally because this machine's PHP has no 
 ## Stage 2: Tenancy, identity and devices
 
 Rules from [ADR 0003](adr/0003-tenancy.md), [ADR 0005](adr/0005-authentication.md),
-[ADR 0010](adr/0010-tenancy-devices-and-pins-implementation.md) and
-[ADR 0011](adr/0011-back-office-access.md).
+[ADR 0010](adr/0010-tenancy-devices-and-pins-implementation.md),
+[ADR 0011](adr/0011-back-office-access.md) and [ADR 0014](adr/0014-back-office-settings.md).
 
 **Status: built and passing.** Teams removed, phone sign-in, tenancy with forced row-level
 security, roles and permissions, append-only audit log, one-time codes, employees and PINs,
@@ -75,16 +75,26 @@ device registration and remote deactivation, phone verification at sign-up, pass
 one-time code, mandatory owner 2FA (authenticator app), choosing the current business, and
 the onboarding form with TIN and VAT validation.
 
+**Back office usable end to end** (ADR 0014). Every sign-up, sign-in, 2FA, password reset and
+business-switch flow was walked in a real browser on 2026-11-27. Techpos navigation with the
+business switcher; a dashboard with the business summary and a setup checklist; settings pages,
+each behind a policy and audited: business details (ONB-02), shops and counters (ONB-04, shop
+codes locked once a device uses them), currencies (CUR-01), employees with PINs, role changes and
+deactivation (ONB-07, EMP-01, EMP-03; replaces `pos:set-pin`), custom roles with limits (EMP-02,
+EMP-05) and devices with remote deactivation (DEV-02). React strings go through
+`lang/en/backoffice.php`.
+
 Carried forward, not blocking Stage 2.5:
 
 - 2FA by WhatsApp or SMS code at sign-in, once a messaging provider exists (ADR 0011).
 - Pennant flags scoped to the business, and `device_id` in the log context for web requests
   (both promised in Stage 0).
 - An account-level security log for password resets and phone verification (ADR 0011).
-- Custom roles and editing permission limits in the back office (EMP-02, EMP-05): the data
-  model exists, the screens do not.
-- Back-office strings in React are still hard-coded English; they move to translation files
-  with the back-office pages.
+- The sign-in, sign-up, onboarding, business chooser and personal settings pages still have
+  hard-coded English; they move to `lang/en` when next touched (ADR 0014).
+- Assigning employees to stores and counters (EMP-04), reactivating a deactivated employee, and
+  the unsynced-records count on the devices page (DEV-03, needs Stage 4).
+- Shop exchange rates (CUR-02) come with Stage 3.
 
 - Remove the starter kit's Teams.
 - Businesses, stores, counters; users with memberships in many businesses; roles, custom roles,
@@ -112,9 +122,11 @@ append-only sale tables, idempotent `POST /api/v1/sync/upload` with server recom
 flags, `POST /api/v1/sync/token` and the JWKS, and the PowerSync Docker setup in
 `infra/powersync`. Device side built ([ADR 0013](adr/0013-sync-spike-device.md)):
 `@pos/core` passing every shared test vector, and the Expo app in `apps/pos-mobile`
-(register, PIN unlock offline, split-currency sale, sync). Still to do: local PowerSync
-running, the EAS development build on the phone, the end-to-end run with a second phone, and
-the measurements on a 2 GB phone.
+(register, PIN unlock offline, split-currency sale, sync). Local PowerSync runs in Docker
+(`infra/powersync`). **Paused until an Android phone is available:** the EAS development build,
+the end-to-end run with a second device, and the measurements on a 2 GB phone. Meanwhile the
+back-office pages for Stage 2 data were built (see Stage 2); PINs for the spike are now set on the
+Employees page.
 
 - Minimal Expo screen: owner signs the device in once; cashier unlocks with a 4-digit PIN offline.
 - Sells one item offline with a split-currency payment.
