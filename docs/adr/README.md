@@ -21,5 +21,6 @@ never rewrite an accepted one, supersede it with a new record instead.
 | [0014](0014-back-office-settings.md) | Back-office shell and settings: translations, policies, shops, currencies, staff, roles, devices |
 | [0015](0015-operator-console.md) | Operator console, demo-led onboarding and first passwords |
 | [0016](0016-plans-modules-and-licences.md) | Plans, modules and licences: entitlements, limits, grace and suspension |
+| [0017](0017-catalogue-products-prices-and-vat-rates.md) | Catalogue: products, variants, prices, cost and national VAT rates (Stage 3a) |
 
 Template: Title, Status, Date, Spec references, Context (optional), Decision, Consequences.

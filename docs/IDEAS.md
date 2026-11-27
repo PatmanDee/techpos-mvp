@@ -5,8 +5,8 @@ Ideas from the product owner, kept so they are not lost. An idea moves into
 
 ## 2026-11-27: Profit and loss, stock profit and discount insights
 
-**Status: accepted, built across stages.** It starts with cost prices in Stage 3; an ADR is written
-when Stage 3 starts.
+**Status: accepted, built across stages.** Stage 3a is built ([ADR 0017](adr/0017-catalogue-products-prices-and-vat-rates.md)):
+cost price per variant, margin after VAT, and the below-cost warning.
 
 The owner enters the buying price per unit and the selling price, and sees how the business is
 really doing: profit per item, per day and per shop, what discounts cost, and where stock is lost.
@@ -163,7 +163,8 @@ text, returns policy, WhatsApp number, with a live preview of a sample split-cur
 
 ## 2026-11-27: Start Stage 3 back-office work before the phone spike
 
-**Status: waiting for a decision.**
+**Status: decided: yes** (2026-11-27). Stage 3 is built back office first, in slices; nothing goes
+to the tills until the spike passes.
 
 The roadmap holds Stages 3 to 8 until the phone sync spike passes. Since the phone is delayed,
 the back-office side of Stage 3 (products, prices, tax set-up) could start now, holding anything

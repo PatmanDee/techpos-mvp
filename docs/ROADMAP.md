@@ -159,6 +159,18 @@ Employees page.
 
 ## Stage 3: Catalogue and pricing data
 
+Built in slices, back office first; nothing goes to the tills until the phone spike passes.
+
+- **3a Products: built and passing** ([ADR 0017](adr/0017-catalogue-products-prices-and-vat-rates.md)).
+  National VAT rates kept by Techpos (scheduled from the console), categories, Retail, Wholesale and
+  custom price levels, products with variants, SKUs and barcodes (GS1 check digits), prices per
+  level and currency, cost price per variant, margin and below-cost warning, price history.
+- 3b Units and conversions, weight and variable-price items, POS tiles, images.
+- 3c Shop exchange rates and the RBZ reference rate, derived prices, rounding per currency, shop
+  prices (CUR-02, CUR-04, CUR-05).
+- 3d Payment methods, fee and surcharge rules (dated).
+- 3e Bulk edit, CSV import, the shared barcode catalogue.
+
 Items, variants, barcodes, units and conversions, price levels, prices per currency, level and
 store, tax categories and dated rates, payment methods, fee rules and surcharge rules (dated),
 currencies and shop exchange rates, RBZ reference rate, price history, shared barcode catalogue,
