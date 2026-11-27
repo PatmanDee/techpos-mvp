@@ -36,12 +36,19 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $membership = SetTenantContext::membership($request);
 
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
                 'user' => $user,
+                // The business this request works in (ADR 0011), if any.
+                'business' => $membership === null ? null : [
+                    'id' => $membership->business_id,
+                    'name' => $membership->business->name,
+                    'role' => $membership->role->name,
+                ],
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

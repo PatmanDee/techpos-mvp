@@ -65,14 +65,26 @@ in CI (PCOV); it has not yet been run locally because this machine's PHP has no 
 
 ## Stage 2: Tenancy, identity and devices
 
-Rules from [ADR 0003](adr/0003-tenancy.md), [ADR 0005](adr/0005-authentication.md) and
-[ADR 0010](adr/0010-tenancy-devices-and-pins-implementation.md).
+Rules from [ADR 0003](adr/0003-tenancy.md), [ADR 0005](adr/0005-authentication.md),
+[ADR 0010](adr/0010-tenancy-devices-and-pins-implementation.md) and
+[ADR 0011](adr/0011-back-office-access.md).
 
-**Status: in progress.** Done: Teams removed, phone sign-in, tenancy with forced row-level
+**Status: built and passing.** Teams removed, phone sign-in, tenancy with forced row-level
 security, roles and permissions, append-only audit log, one-time codes, employees and PINs,
-device registration and remote deactivation. Still to do: phone verification at sign-up,
-password reset by one-time code, mandatory owner 2FA, choosing the current business in the
-back office, and the onboarding form with TIN and VAT validation.
+device registration and remote deactivation, phone verification at sign-up, password reset by
+one-time code, mandatory owner 2FA (authenticator app), choosing the current business, and
+the onboarding form with TIN and VAT validation.
+
+Carried forward, not blocking Stage 2.5:
+
+- 2FA by WhatsApp or SMS code at sign-in, once a messaging provider exists (ADR 0011).
+- Pennant flags scoped to the business, and `device_id` in the log context for web requests
+  (both promised in Stage 0).
+- An account-level security log for password resets and phone verification (ADR 0011).
+- Custom roles and editing permission limits in the back office (EMP-02, EMP-05): the data
+  model exists, the screens do not.
+- Back-office strings in React are still hard-coded English; they move to translation files
+  with the back-office pages.
 
 - Remove the starter kit's Teams.
 - Businesses, stores, counters; users with memberships in many businesses; roles, custom roles,

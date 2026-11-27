@@ -70,6 +70,15 @@ final readonly class PhoneNumber implements Stringable
         return $this->e164 === $other->e164;
     }
 
+    /**
+     * For showing where a code was sent without printing the whole number:
+     * +263******456. The shortest valid number still hides two digits.
+     */
+    public function masked(): string
+    {
+        return substr($this->e164, 0, 4).str_repeat('*', strlen($this->e164) - 7).substr($this->e164, -3);
+    }
+
     public function __toString(): string
     {
         return $this->e164;

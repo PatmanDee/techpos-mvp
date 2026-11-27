@@ -39,6 +39,13 @@ return [
     |
     */
 
+    'tax_ids' => [
+        // ZIMRA numbers are digits only. These lengths are confirmed by the
+        // product owner but not yet by the official FDMS document (ADR 0011).
+        'tin_digits' => (int) env('POS_TIN_DIGITS', 10),
+        'vat_number_digits' => (int) env('POS_VAT_NUMBER_DIGITS', 9),
+    ],
+
     'pins' => [
         'iterations' => (int) env('POS_PIN_ITERATIONS', 60000),
         'pepper' => env('POS_PIN_PEPPER'),

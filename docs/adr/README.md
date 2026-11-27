@@ -15,5 +15,6 @@ never rewrite an accepted one, supersede it with a new record instead.
 | [0008](0008-testing-and-quality-gates.md) | Testing and quality gates |
 | [0009](0009-money-kernel-rules.md) | Money kernel rules settled during Stage 1 |
 | [0010](0010-tenancy-devices-and-pins-implementation.md) | Tenancy, devices and PINs: implementation decisions |
+| [0011](0011-back-office-access.md) | Back office access: phone verification, password reset, owner 2FA, current business, onboarding |
 
 Template: Title, Status, Date, Spec references, Context (optional), Decision, Consequences.

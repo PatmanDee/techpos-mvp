@@ -3,10 +3,13 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
+use App\Domain\Identity\Actions\SendPhoneVerificationCode;
 use App\Domain\Identity\PhoneNumber;
 use App\Models\User;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -23,6 +26,13 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::createUsersUsing(CreateNewUser::class);
         Fortify::authenticateUsing($this->authenticate(...));
+
+        // ONB-01: a new account must prove its phone with a one-time code.
+        Event::listen(function (Registered $event): void {
+            if ($event->user instanceof User) {
+                $this->app->make(SendPhoneVerificationCode::class)->handle($event->user);
+            }
+        });
 
         $this->configureViews();
         $this->configureRateLimiting();
@@ -72,6 +82,9 @@ class FortifyServiceProvider extends ServiceProvider
 
             return Limit::perMinute(5)->by(is_string($loginId) ? $loginId : $request->ip());
         });
+
+        // Asking for and trying one-time codes; each code has its own limits too.
+        RateLimiter::for('one-time-codes', fn (Request $request) => Limit::perMinute(6)->by('otp|'.$request->ip()));
 
         // Keyed on the normalised number, so writing it differently does not
         // reset the limit.

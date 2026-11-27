@@ -48,6 +48,13 @@ it('compares by normalised value', function () {
     expect(PhoneNumber::parse('0772123456')->equals(PhoneNumber::parse('+263 77 212 3456')))->toBeTrue();
 });
 
+it('masks the middle of the number for display', function (string $input, string $masked) {
+    expect(PhoneNumber::parse($input)->masked())->toBe($masked);
+})->with([
+    'Zimbabwe mobile' => ['0772123456', '+263******456'],
+    'shortest international' => ['+27712345', '+277**345'],
+]);
+
 it('reports validity without throwing', function () {
     expect(PhoneNumber::isValid('0772123456'))->toBeTrue()
         ->and(PhoneNumber::isValid('hello'))->toBeFalse();

@@ -11,8 +11,16 @@ export type User = {
     [key: string]: unknown;
 };
 
+/** The business the back office is working in, if one is chosen. */
+export type CurrentBusiness = {
+    id: string;
+    name: string;
+    role: string;
+};
+
 export type Auth = {
     user: User;
+    business: CurrentBusiness | null;
 };
 
 export type TwoFactorSetupData = {

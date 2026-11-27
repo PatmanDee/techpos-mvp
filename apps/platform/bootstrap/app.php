@@ -2,8 +2,12 @@
 
 use App\Http\Middleware\Api\AssignRequestContext;
 use App\Http\Middleware\Api\EnsureSupportedAppVersion;
+use App\Http\Middleware\EnsureBusinessIsChosen;
+use App\Http\Middleware\EnsureOwnerHasTwoFactor;
+use App\Http\Middleware\EnsurePhoneIsVerified;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SetTenantContext;
 use App\Support\Http\ProblemDetails;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -29,8 +33,15 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             HandleAppearance::class,
+            SetTenantContext::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+        ]);
+
+        $middleware->alias([
+            'phone.verified' => EnsurePhoneIsVerified::class,
+            'business' => EnsureBusinessIsChosen::class,
+            'owner.2fa' => EnsureOwnerHasTwoFactor::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

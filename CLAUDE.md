@@ -52,6 +52,8 @@ When the spec and an ADR disagree, the ADR wins.
   `RowLevelSecurity::enableFor()` in its migration and a cross-tenant test that expects failure.
 - `App\Domain\Tenancy\TenantContext` holds the current business; in tests use the
   `createBusiness()` and `inBusiness()` helpers from `tests/Pest.php`.
+- Back-office web routes go in the `auth, phone.verified, business, owner.2fa` middleware group
+  in `routes/web.php` (ADR 0011). `SetTenantContext` sets the business from the session.
 
 ## Never-delete tables (ADR 0004)
 

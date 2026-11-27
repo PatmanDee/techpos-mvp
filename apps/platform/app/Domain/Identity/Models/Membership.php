@@ -5,6 +5,7 @@ namespace App\Domain\Identity\Models;
 use App\Domain\Identity\Permission;
 use App\Domain\Tenancy\BelongsToBusiness;
 use App\Domain\Tenancy\BusinessScope;
+use App\Domain\Tenancy\Models\Business;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -24,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $pin_hash
  * @property Carbon|null $pin_set_at
  * @property Carbon|null $deactivated_at
+ * @property-read Business $business
  * @property-read User $user
  * @property-read Role $role
  */
