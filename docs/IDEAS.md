@@ -3,6 +3,80 @@
 Ideas from the product owner, kept so they are not lost. An idea moves into
 [ROADMAP.md](ROADMAP.md) and an ADR once it is decided and scheduled. Newest first.
 
+## 2026-11-27: Profit and loss, stock profit and discount insights
+
+**Status: accepted, built across stages.** It starts with cost prices in Stage 3; an ADR is written
+when Stage 3 starts.
+
+The owner enters the buying price per unit and the selling price, and sees how the business is
+really doing: profit per item, per day and per shop, what discounts cost, and where stock is lost.
+The spec already plans much of this (cost price on items, weighted average cost on receiving, "simple
+profit" in 6.10, gross profit by item and category in reports). Its first problem statement is
+"Profit is invisible", so profit becomes a headline of the product: *know what you made today*.
+
+### Rules
+
+1. **A sale keeps its cost.** Each sale line stores the unit cost at the time of the sale, as it
+   already stores its price and tax rate, so a day's profit never changes when costs change later.
+   **The server assigns the cost when the sale arrives**, from the weighted average cost as it stood
+   at the sale's device time (the stock ledger is append-only, so that cost can be worked out even
+   when a till syncs days later). Cost prices never go to the tills; only people with "view cost
+   prices" see them.
+2. **VAT is not revenue.** Profit uses sales excluding VAT, so a VAT-registered shop does not see
+   profit that belongs to ZIMRA.
+3. **One currency for profit.** Costs are held in the base currency; each sale counts at the rate
+   stored on it (ADR 0002, never recomputed). Later: a pricing check that flags ZiG prices that have
+   fallen below cost at today's rate.
+4. **Discounts are lost revenue.** Line and cart discounts are already stored on sales. Add:
+   discounts by cashier, item, shop and day (amount and share of sales), profit lost to discounts,
+   and sales made below cost (by a discount or a price override). **A discount reason is optional by
+   default** (damaged, loyal customer, manager's choice, other); the owner may make it required above
+   a percentage they set. Alerts such as "a cashier gave more than X% discount today" come with
+   owner alerts in Stage 8.
+5. **Stock losses count.** Shrinkage from stock counts and write-offs (damaged, expired, theft) are
+   valued at weighted average cost and subtracted from profit.
+6. **Missing costs are shown, not hidden.** An item without a cost is "cost unknown", never zero
+   cost. Profit pages say how much of the sales they cover ("profit covers 92% of today's sales").
+   The opening stock count is where most costs are entered.
+7. **Refunds reverse both** the sale and its cost (back to stock, or written off).
+
+### Profit and loss
+
+- Gross profit = sales excluding VAT, minus discounts, minus cost of goods sold.
+- Net profit = gross profit, minus payment fees (PAY-12), minus expenses, minus stock losses.
+- For any period, per shop or all shops, in the reporting currency (the base currency by default).
+
+### Insights
+
+Best sellers by profit (not only by quantity); margin by item and category; items selling below
+cost or below a target margin; money tied up in slow-moving and dead stock; stock value today; profit
+per shop and per cashier; the discount report. The daily WhatsApp summary (Stage 8) includes today's
+profit.
+
+### Plans
+
+**A new Insights module** (ADR 0016's entitlements), included in the Shop and Business plans, not
+in Free (spec 18 puts "expenses and profit" in Shop and above). Stock only gets the stock reports
+that need no sales (stock value, shrinkage, dead stock) through Inventory, without the profit and
+loss.
+
+### Where it is built
+
+| Stage | For profit |
+| --- | --- |
+| 3: items and prices | Cost price per item in the base currency; margin shown on the item page; a warning when the selling price is below cost |
+| 5: sales and stock | Stock ledger with weighted average cost; cost stored on each sale line on arrival; discount reasons; refunds and write-offs; **a first owner profit dashboard** (today, this week, this month) as soon as sales and stock exist |
+| 6: expenses | Expenses and the full profit and loss view |
+| 8: messaging | Profit in the daily summary; discount and below-cost alerts |
+| 10: reports | Profit by item, category, shop and cashier; discount report; below-cost sales; dead stock; stock value; exports |
+
+### Offline and sync
+
+- The till sells without knowing costs, so nothing changes offline.
+- Profit for a day can rise as late sales arrive; the dashboard says when the newest sale from each
+  device was received.
+- Two devices selling the same stock: costs come from the server's ledger, so they agree.
+
 ## 2026-11-27: Console pipeline: licence periods, self-renewal, client health, content
 
 **Status: in the pipeline.** The MVP comes first; these are scheduled around it. Console phase 2
