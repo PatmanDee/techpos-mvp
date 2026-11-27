@@ -14,6 +14,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -37,6 +38,10 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        // Route-model binding reads tenant models, so the business must be
+        // known first; otherwise every bound model is "not found" (ADR 0014).
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: SetTenantContext::class);
 
         $middleware->alias([
             'phone.verified' => EnsurePhoneIsVerified::class,

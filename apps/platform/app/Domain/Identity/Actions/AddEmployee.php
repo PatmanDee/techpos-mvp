@@ -31,6 +31,10 @@ final readonly class AddEmployee
 
         $role = $role instanceof Role ? $role : Role::query()->where('key', $role)->firstOrFail();
 
+        if ($role->archived_at !== null) {
+            throw ValidationException::withMessages(['role_id' => __('Choose a role that is in use.')]);
+        }
+
         if ($role->isOwner() && ! $actor->role->isOwner()) {
             throw new AuthorizationException(__('Only an owner may add another owner.'));
         }

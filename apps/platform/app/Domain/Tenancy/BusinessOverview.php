@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Domain\Tenancy;
+
+use App\Domain\Devices\Models\Device;
+use App\Domain\Identity\Models\Membership;
+use App\Domain\Tenancy\Models\Business;
+use App\Domain\Tenancy\Models\BusinessCurrency;
+use App\Domain\Tenancy\Models\Store;
+use App\Models\User;
+
+/**
+ * The dashboard's summary of the current business and its setup checklist
+ * (ONB-02 to ONB-07, DEV-01, 13.6). Reads the current tenant only.
+ */
+final readonly class BusinessOverview
+{
+    /**
+     * @return array{name: string, trading_name: string|null, vat_registered: bool, tin: string|null, vat_number: string|null, base_currency: string, currencies: list<string>}
+     */
+    public function summary(Business $business): array
+    {
+        return [
+            'name' => $business->name,
+            'trading_name' => $business->trading_name,
+            'vat_registered' => $business->vat_registered,
+            'tin' => $business->tin,
+            'vat_number' => $business->vat_number,
+            'base_currency' => $business->base_currency,
+            'currencies' => array_values(BusinessCurrency::query()
+                ->whereNull('archived_at')
+                ->orderBy('position')
+                ->pluck('currency')
+                ->map(fn (mixed $code): string => is_string($code) ? $code : '')
+                ->all()),
+        ];
+    }
+
+    /**
+     * @return array{shops: int, employees: int, devices: int}
+     */
+    public function counts(): array
+    {
+        return [
+            'shops' => Store::query()->whereNull('archived_at')->count(),
+            'employees' => Membership::query()->whereNull('deactivated_at')->count(),
+            'devices' => Device::query()->where('status', Device::ACTIVE)->count(),
+        ];
+    }
+
+    /**
+     * What is still to do before the business can sell. Every active person
+     * needs a PIN, because the PIN is how a till knows who is selling.
+     *
+     * @return array{details: bool, shop: bool, pins: bool, device: bool, two_factor: bool}
+     */
+    public function checklist(Business $business, User $person): array
+    {
+        return [
+            'details' => $business->address !== null && $business->address !== '',
+            'shop' => Store::query()->whereNull('archived_at')->exists(),
+            'pins' => ! Membership::query()->whereNull('deactivated_at')->whereNull('pin_hash')->exists(),
+            'device' => Device::query()->where('status', Device::ACTIVE)->exists(),
+            'two_factor' => $person->two_factor_confirmed_at !== null,
+        ];
+    }
+}

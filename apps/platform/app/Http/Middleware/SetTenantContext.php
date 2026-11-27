@@ -64,6 +64,14 @@ class SetTenantContext
         return $membership instanceof Membership ? $membership : null;
     }
 
+    /**
+     * The current membership of a request that passed the `business` gate.
+     */
+    public static function requireMembership(Request $request): Membership
+    {
+        return self::membership($request) ?? abort(403);
+    }
+
     private function chosen(Request $request, User $user): ?Membership
     {
         $businessId = $request->session()->get(self::SESSION_KEY);

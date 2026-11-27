@@ -34,6 +34,10 @@ final readonly class SetPin
             throw new AuthorizationException(__('Only an owner may set an owner\'s PIN.'));
         }
 
+        if (! $target->isActive()) {
+            throw ValidationException::withMessages(['employee' => __('This person no longer works here.')]);
+        }
+
         match (PinRules::problemWith($pin)) {
             'format' => throw ValidationException::withMessages(['pin' => __('A PIN is exactly 4 digits.')]),
             'obvious' => throw ValidationException::withMessages(['pin' => __('That PIN is too easy to guess. Choose another.')]),

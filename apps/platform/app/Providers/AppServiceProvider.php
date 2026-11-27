@@ -4,17 +4,31 @@ namespace App\Providers;
 
 use App\Domain\Devices\DeviceAccessToken;
 use App\Domain\Devices\Models\Device;
+use App\Domain\Identity\Models\Membership;
+use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Pins\PinHasher;
 use App\Domain\Messaging\Contracts\SendsOneTimeCodes;
 use App\Domain\Messaging\LogOneTimeCodeSender;
 use App\Domain\Messaging\UnconfiguredOneTimeCodeSender;
+use App\Domain\Tenancy\Models\Business;
+use App\Domain\Tenancy\Models\BusinessCurrency;
+use App\Domain\Tenancy\Models\Counter;
+use App\Domain\Tenancy\Models\Store;
 use App\Domain\Tenancy\TenantContext;
+use App\Policies\BusinessCurrencyPolicy;
+use App\Policies\BusinessPolicy;
+use App\Policies\CounterPolicy;
+use App\Policies\DevicePolicy;
+use App\Policies\MembershipPolicy;
+use App\Policies\RolePolicy;
+use App\Policies\StorePolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -67,6 +81,23 @@ class AppServiceProvider extends ServiceProvider
         Sanctum::usePersonalAccessTokenModel(DeviceAccessToken::class);
 
         $this->configureDeviceRateLimits();
+
+        $this->configurePolicies();
+    }
+
+    /**
+     * Back-office policies (ADR 0014). Registered by hand because the
+     * models live under app/Domain, where Laravel does not look.
+     */
+    private function configurePolicies(): void
+    {
+        Gate::policy(Business::class, BusinessPolicy::class);
+        Gate::policy(Store::class, StorePolicy::class);
+        Gate::policy(Counter::class, CounterPolicy::class);
+        Gate::policy(BusinessCurrency::class, BusinessCurrencyPolicy::class);
+        Gate::policy(Membership::class, MembershipPolicy::class);
+        Gate::policy(Role::class, RolePolicy::class);
+        Gate::policy(Device::class, DevicePolicy::class);
     }
 
     /**

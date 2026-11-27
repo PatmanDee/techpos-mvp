@@ -22,11 +22,11 @@ parameters:
         - app/Http/Requests/Auth/
         - app/Http/Requests/Business/
         - app/Http/Resources/
+        - app/Policies/
         - app/Models/
         - app/Providers/
         - app/Actions/
         - app/Console/Commands/WritePowerSyncConfig.php
-        - app/Console/Commands/SetOwnPin.php
         - app/Http/Controllers/DashboardController.php
         - app/Http/Controllers/Settings/ProfileController.php
         - app/Http/Requests/Settings/ProfileUpdateRequest.php

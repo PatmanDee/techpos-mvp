@@ -11,6 +11,8 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            /** lang/<locale>/*.php groups for React (ADR 0014). */
+            translations: Record<string, unknown>;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

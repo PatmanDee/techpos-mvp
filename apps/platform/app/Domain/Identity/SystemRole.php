@@ -3,9 +3,9 @@
 namespace App\Domain\Identity;
 
 /**
- * The built-in roles every business starts with (EMP-01). Owners can edit
- * the permissions and limits of every role except Owner, and add custom
- * roles (EMP-02).
+ * The built-in roles every business starts with (EMP-01). They never
+ * change; owners add custom roles for anything different (EMP-02,
+ * ADR 0014).
  */
 enum SystemRole: string
 {

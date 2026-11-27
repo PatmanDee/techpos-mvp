@@ -1,9 +1,15 @@
 <?php
 
+use App\Domain\Audit\Models\AuditLogEntry;
+use App\Domain\Devices\Models\Device;
+use App\Domain\Identity\Actions\AddEmployee;
+use App\Domain\Identity\Models\Membership;
+use App\Domain\Identity\SystemRole;
 use App\Domain\Tenancy\Actions\CreateBusiness;
 use App\Domain\Tenancy\BusinessType;
 use App\Domain\Tenancy\Data\NewBusiness;
 use App\Domain\Tenancy\Models\Business;
+use App\Domain\Tenancy\Models\Store;
 use App\Domain\Tenancy\TenantContext;
 use App\Models\User;
 use Brick\Money\Money;
@@ -76,6 +82,48 @@ function inBusiness(Business $business, ?Closure $callback = null): mixed
     }
 
     return $context->runAs($business->id, $callback);
+}
+
+/**
+ * Adds a person to a business with a system role, through the real action,
+ * acting as the business's first owner. Leaves no business context set.
+ */
+function addMember(Business $business, User $person, SystemRole $role = SystemRole::Cashier): Membership
+{
+    $membership = inBusiness($business, function () use ($person, $role) {
+        $owner = Membership::query()->with('role')->oldest()->firstOrFail();
+
+        return app(AddEmployee::class)->handle($owner, $person->name, $person->phone, $role);
+    });
+
+    app(TenantContext::class)->forget();
+
+    return $membership;
+}
+
+/**
+ * Creates an active device in the business's first store (no token).
+ */
+function addDevice(Business $business, string $code = 'POS1', ?Store $store = null): Device
+{
+    return inBusiness($business, function () use ($code, $store) {
+        return Device::query()->create([
+            'store_id' => ($store ?? Store::query()->oldest()->firstOrFail())->id,
+            'code' => $code,
+            'name' => 'Till phone '.$code,
+            'platform' => 'android',
+            'app_version' => '1.0.0',
+            'registered_by_user_id' => Membership::query()->oldest()->firstOrFail()->user_id,
+        ]);
+    });
+}
+
+/**
+ * The one audit log entry with this action in the business.
+ */
+function audited(Business $business, string $action): AuditLogEntry
+{
+    return inBusiness($business, fn () => AuditLogEntry::query()->where('action', $action)->sole());
 }
 
 /**

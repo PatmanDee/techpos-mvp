@@ -28,10 +28,8 @@ The app's server address is then `http://<this PC's Wi-Fi IP>:8000`.
 
 ## 2. Give yourself a PIN
 
-```powershell
-cd apps\platform
-php artisan pos:set-pin 0772123456
-```
+In the back office (<http://techpos-mvp.test>), open **Settings → Employees**, then **Set PIN**
+on your own row. Staff PINs are set on the same page (ADR 0014).
 
 ## 3. Build and install the app (once, and after native changes)
 

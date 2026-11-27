@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Http\Controllers\Business;
+
+use App\Domain\Tenancy\Actions\UpdateBusinessDetails;
+use App\Domain\Tenancy\BusinessType;
+use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetTenantContext;
+use App\Http\Requests\Business\UpdateBusinessDetailsRequest;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * ONB-02: the business details page.
+ */
+class BusinessDetailsController extends Controller
+{
+    public function edit(Request $request): Response
+    {
+        $business = SetTenantContext::requireMembership($request)->business;
+
+        Gate::authorize('update', $business);
+
+        return Inertia::render('business/details', [
+            'business' => [
+                'name' => $business->name,
+                'trading_name' => $business->trading_name,
+                'address' => $business->address,
+                'business_type' => $business->business_type->value,
+                'vat_registered' => $business->vat_registered,
+                'tin' => $business->tin,
+                'vat_number' => $business->vat_number,
+                'base_currency' => $business->base_currency,
+            ],
+            'businessTypes' => array_map(
+                fn (BusinessType $type): array => ['value' => $type->value, 'label' => $type->label()],
+                BusinessType::cases(),
+            ),
+            'tinDigits' => config()->integer('pos.tax_ids.tin_digits'),
+            'vatNumberDigits' => config()->integer('pos.tax_ids.vat_number_digits'),
+        ]);
+    }
+
+    public function update(UpdateBusinessDetailsRequest $request, UpdateBusinessDetails $update): RedirectResponse
+    {
+        $update->handle(SetTenantContext::requireMembership($request)->business, $request->toData());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Business details saved.')]);
+
+        return to_route('business.details.edit');
+    }
+}

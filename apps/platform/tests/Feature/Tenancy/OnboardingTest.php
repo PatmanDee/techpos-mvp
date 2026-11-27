@@ -168,7 +168,7 @@ it('accepts a store code typed in lowercase', function () {
 it('lets a person add a second business, which becomes the current one', function () {
     $first = createBusiness('First shop', 'ONE1', $this->user);
 
-    $this->post(route('onboarding.store'), onboarding(['name' => 'Second shop']))->assertRedirect(route('dashboard'));
+    $this->post(route('onboarding.store'), onboarding(['name' => 'Second shop', 'trading_name' => null]))->assertRedirect(route('dashboard'));
 
     expect(session('current_business_id'))->not->toBe($first->id);
 

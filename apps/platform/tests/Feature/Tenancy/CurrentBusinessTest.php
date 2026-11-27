@@ -1,7 +1,5 @@
 <?php
 
-use App\Domain\Identity\Actions\AddEmployee;
-use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\SystemRole;
 use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\Models\Store;
@@ -14,22 +12,6 @@ use Inertia\Testing\AssertableInertia as Assert;
 | choice lives in the session and is checked against the person's
 | memberships on every request, then set as the tenant context.
 */
-
-/**
- * Adds an existing person to a business with a system role.
- */
-function addMember(Business $business, User $person, SystemRole $role): Membership
-{
-    $membership = inBusiness($business, function () use ($person, $role) {
-        $owner = Membership::query()->with('role')->oldest()->firstOrFail();
-
-        return app(AddEmployee::class)->handle($owner, $person->name, $person->phone, $role);
-    });
-
-    app(TenantContext::class)->forget();
-
-    return $membership;
-}
 
 beforeEach(function () {
     $this->owner = User::factory()->withTwoFactor()->create();
@@ -155,7 +137,7 @@ it('clears the tenant context for the next guest request', function () {
 
     $this->actingAs($this->owner)->get(route('dashboard'))->assertOk();
     $this->post(route('logout'));
-    $this->get(route('home'))->assertOk();
+    $this->get(route('home'))->assertRedirect(route('login'));
 
     expect(app(TenantContext::class))
         ->businessId()->toBeNull()

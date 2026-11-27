@@ -16,11 +16,14 @@ export type CurrentBusiness = {
     id: string;
     name: string;
     role: string;
+    is_owner: boolean;
 };
 
 export type Auth = {
     user: User;
     business: CurrentBusiness | null;
+    /** Permission values held in the current business (Permission enum). */
+    permissions: string[];
 };
 
 export type TwoFactorSetupData = {

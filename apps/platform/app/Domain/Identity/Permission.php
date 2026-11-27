@@ -35,6 +35,20 @@ enum Permission: string
     case ManageBilling = 'billing.manage';
 
     /**
+     * Where the permission is used: at the till, in stock work or in the
+     * back office. The back office groups the permission matrix by it.
+     */
+    public function group(): string
+    {
+        return match ($this) {
+            self::Sell, self::ApplyDiscount, self::OverridePrice, self::ChangePriceLevel,
+            self::VoidSale, self::Refund, self::OpenDrawerNoSale, self::ApproveOverrides => 'selling',
+            self::CountStock, self::ReceiveStock, self::AdjustStock, self::ViewCostPrices => 'stock',
+            default => 'back_office',
+        };
+    }
+
+    /**
      * Permissions only the owner role may hold.
      *
      * @return list<self>
