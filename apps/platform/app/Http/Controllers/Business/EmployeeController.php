@@ -69,7 +69,7 @@ class EmployeeController extends Controller
         $addEmployee->handle(
             SetTenantContext::requireMembership($request),
             $request->string('name')->trim()->value(),
-            $request->string('phone')->value(),
+            $request->filled('phone') ? $request->string('phone')->value() : null,
             $role,
             $request->filled('pin') ? $request->string('pin')->value() : null,
         );

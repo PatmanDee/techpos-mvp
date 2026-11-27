@@ -244,3 +244,22 @@ it('sets the PIN while adding a person, or adds nobody', function () {
     expect(membershipOf(User::query()->where('phone', '+263772000666')->sole())->pin_hash)->not->toBeNull()
         ->and(audited($this->business, 'employee.pin_set'))->not->toBeNull();
 });
+
+it('adds a cashier without a phone number, for tablets that only use PINs', function () {
+    $this->post(route('business.employees.store'), ['name' => 'Rudo', 'phone' => '', 'role_id' => roleId(SystemRole::Cashier), 'pin' => '3917'])
+        ->assertSessionHasNoErrors();
+
+    $rudo = User::query()->where('name', 'Rudo')->sole();
+
+    expect($rudo->phone)->toBeNull()
+        ->and($rudo->password)->toBeNull()
+        ->and(membershipOf($rudo)->pin_hash)->not->toBeNull();
+
+    $this->get(route('business.employees.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('employees.1.phone', null));
+});
+
+it('still needs a phone for anyone who may open the back office', function () {
+    $this->post(route('business.employees.store'), ['name' => 'Manager', 'phone' => '', 'role_id' => roleId(SystemRole::Manager)])
+        ->assertSessionHasErrors('phone');
+});

@@ -4,7 +4,9 @@ use App\Http\Middleware\Api\AssignRequestContext;
 use App\Http\Middleware\Api\EnsureSupportedAppVersion;
 use App\Http\Middleware\EnsureBusinessIsChosen;
 use App\Http\Middleware\EnsureOwnerHasTwoFactor;
+use App\Http\Middleware\EnsurePasswordIsChosen;
 use App\Http\Middleware\EnsurePhoneIsVerified;
+use App\Http\Middleware\EnsurePlatformOperator;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetTenantContext;
@@ -42,11 +44,14 @@ return Application::configure(basePath: dirname(__DIR__))
         // Route-model binding reads tenant models, so the business must be
         // known first; otherwise every bound model is "not found" (ADR 0014).
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: SetTenantContext::class);
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsurePlatformOperator::class);
 
         $middleware->alias([
             'phone.verified' => EnsurePhoneIsVerified::class,
             'business' => EnsureBusinessIsChosen::class,
             'owner.2fa' => EnsureOwnerHasTwoFactor::class,
+            'password.chosen' => EnsurePasswordIsChosen::class,
+            'platform.operator' => EnsurePlatformOperator::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

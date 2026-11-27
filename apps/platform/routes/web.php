@@ -21,7 +21,7 @@ Route::get('/', fn (Request $request): RedirectResponse => $request->user() === 
     : to_route('dashboard'))->name('home');
 
 // Signed in with a verified phone, but not yet inside a business.
-Route::middleware(['auth', 'phone.verified'])->group(function () {
+Route::middleware(['auth', 'phone.verified', 'password.chosen'])->group(function () {
     Route::get('onboarding', [OnboardingController::class, 'create'])->name('onboarding.create');
     Route::post('onboarding', [OnboardingController::class, 'store'])
         ->middleware('throttle:6,1')
@@ -32,7 +32,7 @@ Route::middleware(['auth', 'phone.verified'])->group(function () {
 });
 
 // The back office proper: inside one business; owners need 2FA (ADR 0011).
-Route::middleware(['auth', 'phone.verified', 'business', 'owner.2fa'])->group(function () {
+Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'owner.2fa'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     // Business settings (ADR 0014). Each one is guarded by a policy.
@@ -74,5 +74,6 @@ Route::middleware(['auth', 'phone.verified', 'business', 'owner.2fa'])->group(fu
     });
 });
 
+require __DIR__.'/admin.php';
 require __DIR__.'/auth.php';
 require __DIR__.'/settings.php';

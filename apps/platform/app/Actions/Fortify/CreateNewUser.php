@@ -23,6 +23,9 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
+        // ADR 0015: public sign-up is off unless POS_SIGN_UP_OPEN is set.
+        abort_unless(config()->boolean('pos.sign_up.open'), 404);
+
         $phone = is_string($input['phone'] ?? null) && PhoneNumber::isValid($input['phone'])
             ? PhoneNumber::parse($input['phone'])->e164
             : null;

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Fortify\Fortify;
 
@@ -59,16 +60,34 @@ class FortifyServiceProvider extends ServiceProvider
             return null;
         }
 
-        return Hash::check($password, $user->password) ? $user : null;
+        if (! Hash::check($password, $user->password)) {
+            return null;
+        }
+
+        // ADR 0015: a first password from an operator is only good for a few days.
+        if ($user->hasExpiredFirstPassword()) {
+            throw ValidationException::withMessages([
+                'phone' => __('Your first password has expired. Ask Techpos for a new one.'),
+            ]);
+        }
+
+        return $user;
     }
 
     private function configureViews(): void
     {
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
             'status' => $request->session()->get('status'),
+            'canRegister' => config()->boolean('pos.sign_up.open'),
         ]));
 
-        Fortify::registerView(fn () => Inertia::render('auth/register'));
+        // ADR 0015: clients are added from the operator console; public
+        // sign-up is off unless POS_SIGN_UP_OPEN is set.
+        Fortify::registerView(function () {
+            abort_unless(config()->boolean('pos.sign_up.open'), 404);
+
+            return Inertia::render('auth/register');
+        });
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
 

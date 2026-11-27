@@ -7,6 +7,11 @@ use App\Models\User;
 | the phone is added with the messaging interface in this stage.)
 */
 
+// Self sign-up is off by default (ADR 0015); these tests switch it on.
+beforeEach(function () {
+    config(['pos.sign_up.open' => true]);
+});
+
 it('renders the registration screen', function () {
     $this->get(route('register'))->assertOk();
 });

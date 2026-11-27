@@ -33,7 +33,7 @@ import employees, { index } from '@/routes/business/employees';
 type Employee = {
     id: string;
     name: string;
-    phone: string;
+    phone: string | null;
     role_id: string;
     role: string;
     is_owner: boolean;
@@ -111,7 +111,7 @@ function EmployeeRow({
     return (
         <div
             className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3"
-            data-test={`employee-${employee.phone}`}
+            data-test={`employee-${employee.phone ?? employee.id}`}
         >
             <div className="min-w-48 flex-1">
                 <div className="font-medium">
@@ -123,7 +123,7 @@ function EmployeeRow({
                     )}
                 </div>
                 <div className="text-sm text-muted-foreground">
-                    {employee.phone}
+                    {employee.phone ?? t('backoffice.employees.pin_only')}
                 </div>
             </div>
 
@@ -328,12 +328,11 @@ function AddEmployeeDialog({ roles }: { roles: RoleOption[] }) {
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="employee-phone">
-                            {t('backoffice.employees.phone')}
+                            {t('backoffice.employees.phone_optional')}
                         </Label>
                         <Input
                             id="employee-phone"
                             type="tel"
-                            required
                             placeholder="0772 123 456"
                             value={form.data.phone}
                             onChange={(e) =>

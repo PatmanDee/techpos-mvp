@@ -45,7 +45,8 @@ class EmployeeRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:32'],
+            // Optional for staff who only use a PIN (ADR 0015); AddEmployee decides.
+            'phone' => ['nullable', 'string', 'max:32'],
             'role_id' => $roleRule,
             // Optional here; the PIN rules themselves live in SetPin.
             'pin' => ['nullable', 'string', 'max:8'],

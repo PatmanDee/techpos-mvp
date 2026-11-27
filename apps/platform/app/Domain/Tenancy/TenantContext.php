@@ -56,8 +56,18 @@ final class TenantContext
         $userId === null ? Context::forget('user_id') : Context::add('user_id', $userId);
     }
 
+    /**
+     * Lets a platform operator read every business (ADR 0015). Writes still
+     * need the business itself to be the current one.
+     */
+    public function setPlatformOperator(bool $operator): void
+    {
+        $this->applyToDatabase('app.platform_operator', $operator ? 'on' : '');
+    }
+
     public function forget(): void
     {
+        $this->setPlatformOperator(false);
         $this->businessId = null;
         $this->applyToDatabase('app.business_id', '');
         Context::forget('business_id');

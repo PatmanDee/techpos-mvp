@@ -5,7 +5,6 @@ namespace App\Domain\Identity\Actions;
 use App\Domain\Identity\OneTimeCodes\IssueOneTimeCode;
 use App\Domain\Identity\OneTimeCodes\OneTimeCodePurpose;
 use App\Domain\Identity\OneTimeCodes\TooManyCodeRequests;
-use App\Domain\Identity\PhoneNumber;
 use App\Models\User;
 
 /**
@@ -20,10 +19,13 @@ final readonly class SendPhoneVerificationCode
      */
     public function handle(User $user): void
     {
-        if ($user->hasVerifiedPhone()) {
+        $phone = $user->phoneNumber();
+
+        // Till-only staff have no phone to verify (ADR 0015).
+        if ($user->hasVerifiedPhone() || $phone === null) {
             return;
         }
 
-        $this->issue->handle(PhoneNumber::parse($user->phone), OneTimeCodePurpose::SignUp);
+        $this->issue->handle($phone, OneTimeCodePurpose::SignUp);
     }
 }

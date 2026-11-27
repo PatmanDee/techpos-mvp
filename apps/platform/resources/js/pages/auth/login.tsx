@@ -7,15 +7,20 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useTrans } from '@/hooks/use-trans';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
 type Props = {
     status?: string;
+    /** Public sign-up is off while clients are added after a demo (ADR 0015). */
+    canRegister: boolean;
 };
 
-export default function Login({ status }: Props) {
+export default function Login({ status, canRegister }: Props) {
+    const { t } = useTrans();
+
     return (
         <>
             <Head title="Log in" />
@@ -88,16 +93,22 @@ export default function Login({ status }: Props) {
                             </Button>
                         </div>
 
-                        <div className="text-center text-sm text-muted-foreground">
-                            Don't have an account?{' '}
-                            <TextLink
-                                href={register()}
-                                data-test="register-link"
-                                tabIndex={5}
-                            >
-                                Sign up
-                            </TextLink>
-                        </div>
+                        {canRegister ? (
+                            <div className="text-center text-sm text-muted-foreground">
+                                Don't have an account?{' '}
+                                <TextLink
+                                    href={register()}
+                                    data-test="register-link"
+                                    tabIndex={5}
+                                >
+                                    Sign up
+                                </TextLink>
+                            </div>
+                        ) : (
+                            <p className="text-center text-sm text-muted-foreground">
+                                {t('backoffice.login.book_demo')}
+                            </p>
+                        )}
                     </>
                 )}
             </Form>

@@ -11,7 +11,6 @@ use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\OneTimeCodes\OneTimeCodePurpose;
 use App\Domain\Identity\OneTimeCodes\VerifyOneTimeCode;
 use App\Domain\Identity\Permission;
-use App\Domain\Identity\PhoneNumber;
 use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\Models\Counter;
 use App\Domain\Tenancy\Models\Store;
@@ -117,7 +116,9 @@ final readonly class RegisterDevice
             }
         }
 
-        if ($this->oneTimeCodes->handle(PhoneNumber::parse($user->phone), OneTimeCodePurpose::NewDevice, $code)) {
+        $phone = $user->phoneNumber();
+
+        if ($phone !== null && $this->oneTimeCodes->handle($phone, OneTimeCodePurpose::NewDevice, $code)) {
             return;
         }
 

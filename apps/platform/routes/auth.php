@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\ChoosePasswordController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\PhoneVerificationController;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +21,12 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    // ADR 0015: replacing a first password given out by an operator.
+    Route::get('choose-password', [ChoosePasswordController::class, 'show'])->name('password.choose');
+    Route::put('choose-password', [ChoosePasswordController::class, 'update'])
+        ->middleware('throttle:6,1')
+        ->name('password.choose.update');
+
     Route::get('verify-phone', [PhoneVerificationController::class, 'show'])->name('phone.verify');
 
     Route::middleware('throttle:one-time-codes')->group(function () {

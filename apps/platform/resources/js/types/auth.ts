@@ -1,11 +1,13 @@
 export type User = {
     id: string;
     name: string;
-    phone: string;
+    phone: string | null;
     phone_verified_at: string | null;
     email: string | null;
     avatar?: string;
     two_factor_enabled?: boolean;
+    /** Techpos staff with the operator console (ADR 0015). */
+    is_platform_operator?: boolean;
     created_at: string;
     updated_at: string;
     [key: string]: unknown;

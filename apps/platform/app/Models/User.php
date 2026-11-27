@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Identity\PhoneNumber;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -19,7 +20,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  *
  * @property string $id UUIDv7
  * @property string $name
- * @property string $phone E.164
+ * @property string|null $phone E.164; null for staff who only use a PIN on tablets (ADR 0015)
  * @property Carbon|null $phone_verified_at
  * @property string|null $email
  * @property string|null $password Null for staff who only use a PIN
@@ -27,6 +28,9 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property bool $is_platform_operator Techpos staff (ADR 0015); never fillable
+ * @property bool $must_change_password
+ * @property Carbon|null $first_password_expires_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -46,7 +50,29 @@ class User extends Authenticatable
             'phone_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'is_platform_operator' => 'boolean',
+            'must_change_password' => 'boolean',
+            'first_password_expires_at' => 'datetime',
         ];
+    }
+
+    /**
+     * A first password from an operator that was never replaced and is now
+     * too old to use (ADR 0015).
+     */
+    public function hasExpiredFirstPassword(): bool
+    {
+        return $this->must_change_password
+            && $this->first_password_expires_at !== null
+            && $this->first_password_expires_at->isPast();
+    }
+
+    /**
+     * The phone as a value, or null for staff who only use a PIN.
+     */
+    public function phoneNumber(): ?PhoneNumber
+    {
+        return $this->phone === null ? null : PhoneNumber::parse($this->phone);
     }
 
     public function hasVerifiedPhone(): bool

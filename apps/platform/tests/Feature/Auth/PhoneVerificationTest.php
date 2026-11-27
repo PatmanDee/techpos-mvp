@@ -13,6 +13,8 @@ use Inertia\Testing\AssertableInertia as Assert;
 */
 
 beforeEach(function () {
+    // Self sign-up is off by default (ADR 0015); these flows still need it.
+    config(['pos.sign_up.open' => true]);
     $this->sender = new FakeOneTimeCodeSender;
     app()->instance(SendsOneTimeCodes::class, $this->sender);
 });

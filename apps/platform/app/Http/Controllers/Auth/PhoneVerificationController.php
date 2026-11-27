@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Auth;
 use App\Domain\Identity\Actions\SendPhoneVerificationCode;
 use App\Domain\Identity\Actions\VerifyPhone;
 use App\Domain\Identity\OneTimeCodes\TooManyCodeRequests;
-use App\Domain\Identity\PhoneNumber;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -28,7 +27,7 @@ class PhoneVerificationController extends Controller
         }
 
         return Inertia::render('auth/verify-phone', [
-            'phone' => PhoneNumber::parse($user->phone)->masked(),
+            'phone' => $user->phoneNumber()?->masked() ?? '',
         ]);
     }
 

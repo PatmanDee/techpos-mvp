@@ -63,7 +63,7 @@ export default function Profile() {
                                     id="phone"
                                     type="tel"
                                     className="mt-1 block w-full"
-                                    value={auth.user.phone}
+                                    value={auth.user.phone ?? ''}
                                     readOnly
                                     disabled
                                 />

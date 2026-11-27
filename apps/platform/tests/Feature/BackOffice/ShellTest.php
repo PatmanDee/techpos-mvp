@@ -37,7 +37,7 @@ it('has an English translation for every key the React code uses', function () {
         }
 
         // t('group.key') calls, and keys written as plain strings (breadcrumb titles).
-        preg_match_all("/\\bt\\(\\s*'([a-z_]+\\.[A-Za-z0-9_.]+)'|'(backoffice\\.[A-Za-z0-9_.]+)'/", $file->getContents(), $matches);
+        preg_match_all("/\\bt\\(\\s*'([a-z_]+\\.[A-Za-z0-9_.]+)'|'((?:backoffice|admin)\\.[A-Za-z0-9_.]+)'/", $file->getContents(), $matches);
         $keys = array_filter([...$matches[1], ...$matches[2]]);
 
         foreach ($keys as $key) {

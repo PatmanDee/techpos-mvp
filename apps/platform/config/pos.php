@@ -66,6 +66,16 @@ return [
         'vat_number_digits' => (int) env('POS_VAT_NUMBER_DIGITS', 9),
     ],
 
+    // ADR 0015: clients are added from the operator console after a demo.
+    'sign_up' => [
+        'open' => (bool) env('POS_SIGN_UP_OPEN', false),
+    ],
+
+    'first_password' => [
+        'prefix' => '@Techpos#',
+        'valid_days' => (int) env('POS_FIRST_PASSWORD_DAYS', 7),
+    ],
+
     'pins' => [
         'iterations' => (int) env('POS_PIN_ITERATIONS', 60000),
         'pepper' => env('POS_PIN_PEPPER'),

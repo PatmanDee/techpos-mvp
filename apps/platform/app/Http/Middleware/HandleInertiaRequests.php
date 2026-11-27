@@ -60,6 +60,7 @@ class HandleInertiaRequests extends Middleware
             // per visit, not on every page.
             'translations' => Inertia::once(fn (): array => [
                 'backoffice' => trans('backoffice'),
+                'admin' => trans('admin'),
             ]),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

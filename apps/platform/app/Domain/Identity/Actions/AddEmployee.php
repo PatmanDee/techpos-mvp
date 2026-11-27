@@ -19,6 +19,8 @@ use InvalidArgumentException;
  * An existing person is reused (and never renamed); a new one is created
  * without a password, because staff only need a PIN on registered devices.
  * A PIN may be given at the same time; if SetPin refuses it, nobody is added.
+ * Staff who only use a PIN on a tablet need no phone number (ADR 0015);
+ * anyone whose role opens the back office does, because they sign in with it.
  */
 final readonly class AddEmployee
 {
@@ -27,7 +29,7 @@ final readonly class AddEmployee
         private SetPin $setPin,
     ) {}
 
-    public function handle(Membership $actor, string $name, string $phone, SystemRole|Role $role, ?string $pin = null): Membership
+    public function handle(Membership $actor, string $name, ?string $phone, SystemRole|Role $role, ?string $pin = null): Membership
     {
         if (! $actor->can(Permission::ManageEmployees)) {
             throw new AuthorizationException(__('You may not add staff.'));
@@ -43,14 +45,24 @@ final readonly class AddEmployee
             throw new AuthorizationException(__('Only an owner may add another owner.'));
         }
 
-        try {
-            $phone = PhoneNumber::parse($phone);
-        } catch (InvalidArgumentException) {
-            throw ValidationException::withMessages(['phone' => __('Enter a valid mobile number.')]);
+        $parsed = null;
+
+        if ($phone === null || trim($phone) === '') {
+            if ($role->grants(Permission::AccessBackOffice)) {
+                throw ValidationException::withMessages(['phone' => __('Anyone who opens the back office needs a phone number to sign in with.')]);
+            }
+        } else {
+            try {
+                $parsed = PhoneNumber::parse($phone);
+            } catch (InvalidArgumentException) {
+                throw ValidationException::withMessages(['phone' => __('Enter a valid mobile number.')]);
+            }
         }
 
-        return DB::transaction(function () use ($actor, $name, $phone, $role, $pin): Membership {
-            $user = User::query()->firstOrCreate(['phone' => $phone->e164], ['name' => $name]);
+        return DB::transaction(function () use ($actor, $name, $parsed, $role, $pin): Membership {
+            $user = $parsed === null
+                ? User::query()->create(['name' => $name])
+                : User::query()->firstOrCreate(['phone' => $parsed->e164], ['name' => $name]);
 
             if (Membership::query()->where('user_id', $user->id)->exists()) {
                 throw ValidationException::withMessages(['phone' => __('This person already works here.')]);

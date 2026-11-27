@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import { Building } from 'lucide-react';
 import { BusinessSwitcher } from '@/components/business-switcher';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -10,6 +11,7 @@ import {
 } from '@/components/ui/sidebar';
 import { useBusinessNavigation } from '@/hooks/use-business-navigation';
 import { useTrans } from '@/hooks/use-trans';
+import { index as clients } from '@/routes/admin/clients';
 
 export function AppSidebar() {
     const { auth } = usePage().props;
@@ -23,6 +25,18 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
+                {auth.user.is_platform_operator && (
+                    <NavMain
+                        label={t('admin.nav.console')}
+                        items={[
+                            {
+                                title: t('admin.nav.clients'),
+                                href: clients(),
+                                icon: Building,
+                            },
+                        ]}
+                    />
+                )}
                 {/* Before a business is chosen (onboarding, the chooser) there is nothing to navigate to. */}
                 {auth.business && (
                     <>

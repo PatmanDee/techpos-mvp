@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 
 // Personal settings: no business needed, and reachable by an owner who still
 // has to turn on two-factor authentication.
-Route::middleware(['auth', 'phone.verified'])->group(function () {
+Route::middleware(['auth', 'phone.verified', 'password.chosen'])->group(function () {
     Route::redirect('settings', '/settings/profile');
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');

@@ -111,6 +111,9 @@ describe('second guard: PostgreSQL row-level security', function () {
             // Device tokens are looked up before the business is known; finding
             // the token is what sets the business (DeviceAccessToken).
             'personal_access_tokens',
+            // Techpos operators' own log (ADR 0015): it records actions across
+            // businesses, is append-only, and no business-facing page reads it.
+            'platform_audit_log',
         ];
 
         $tables = collect(DB::select(<<<'SQL'

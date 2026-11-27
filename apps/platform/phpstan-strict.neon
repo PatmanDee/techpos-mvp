@@ -12,12 +12,16 @@ parameters:
         - app/Http/Middleware/Api/
         - app/Http/Middleware/EnsureBusinessIsChosen.php
         - app/Http/Middleware/EnsureOwnerHasTwoFactor.php
+        - app/Http/Middleware/EnsurePasswordIsChosen.php
         - app/Http/Middleware/EnsurePhoneIsVerified.php
+        - app/Http/Middleware/EnsurePlatformOperator.php
         - app/Http/Middleware/HandleInertiaRequests.php
         - app/Http/Middleware/SetTenantContext.php
+        - app/Http/Controllers/Admin/
         - app/Http/Controllers/Api/
         - app/Http/Controllers/Auth/
         - app/Http/Controllers/Business/
+        - app/Http/Requests/Admin/
         - app/Http/Requests/Api/
         - app/Http/Requests/Auth/
         - app/Http/Requests/Business/
@@ -27,13 +31,16 @@ parameters:
         - app/Providers/
         - app/Actions/
         - app/Console/Commands/WritePowerSyncConfig.php
+        - app/Console/Commands/PlatformOperatorCommand.php
         - app/Http/Controllers/DashboardController.php
         - app/Http/Controllers/Settings/ProfileController.php
         - app/Http/Requests/Settings/ProfileUpdateRequest.php
         - database/migrations/2026_11_27_000001_create_tenancy_tables.php
         - database/migrations/2026_11_27_000002_create_devices_and_one_time_codes_tables.php
         - database/migrations/2026_11_28_000001_create_sales_and_sync_tables.php
+        - database/migrations/2026_11_29_000001_create_platform_operator_tables.php
         - config/pos.php
+        - routes/admin.php
         - routes/api.php
         - routes/auth.php
         - routes/web.php

@@ -4,7 +4,6 @@ namespace App\Domain\Identity\Actions;
 
 use App\Domain\Identity\OneTimeCodes\OneTimeCodePurpose;
 use App\Domain\Identity\OneTimeCodes\VerifyOneTimeCode;
-use App\Domain\Identity\PhoneNumber;
 use App\Models\User;
 
 /**
@@ -20,7 +19,9 @@ final readonly class VerifyPhone
             return true;
         }
 
-        if (! $this->verify->handle(PhoneNumber::parse($user->phone), OneTimeCodePurpose::SignUp, $code)) {
+        $phone = $user->phoneNumber();
+
+        if ($phone === null || ! $this->verify->handle($phone, OneTimeCodePurpose::SignUp, $code)) {
             return false;
         }
 

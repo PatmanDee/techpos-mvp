@@ -7,6 +7,18 @@
 */
 
 return [
+    'login' => [
+        'book_demo' => 'New to Techpos? Book a demo and we will set up your account.',
+    ],
+
+    'choose_password' => [
+        'title' => 'Choose your password',
+        'description' => 'You signed in with the password Techpos gave you. Choose your own to continue.',
+        'new' => 'New password',
+        'confirm' => 'Confirm new password',
+        'save' => 'Save and continue',
+    ],
+
     'common' => [
         'save' => 'Save',
         'cancel' => 'Cancel',
@@ -125,6 +137,8 @@ return [
         'add_hint' => 'Staff are added by phone number. The PIN can also be set later.',
         'name' => 'Name',
         'phone' => 'Phone number',
+        'phone_optional' => 'Phone number (not needed for till-only staff)',
+        'pin_only' => 'Till only, no phone',
         'role' => 'Role',
         'you' => '(you)',
         'pin_set' => 'PIN set',
