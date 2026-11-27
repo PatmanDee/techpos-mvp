@@ -1,0 +1,22 @@
+{
+    "name": "@pos/core",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Money rules shared by every POS client: the TypeScript mirror of apps/platform/app/Domain/Money (ADR 0002, ADR 0009).",
+    "type": "module",
+    "main": "src/index.ts",
+    "types": "src/index.ts",
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "scripts": {
+        "test": "vp test run",
+        "check": "vp check",
+        "types:check": "tsc --noEmit"
+    },
+    "devDependencies": {
+        "@types/node": "^22.20.5",
+        "typescript": "^5.7.2",
+        "vite-plus": "1.4.0"
+    }
+}

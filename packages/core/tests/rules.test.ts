@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vite-plus/test';
+import {
+    ExchangeRates,
+    money,
+    MoneyRuleViolation,
+    Ratio,
+    Settlement,
+    toIncrement,
+    toMinor,
+} from '../src';
+
+/*
+| Rules the vectors do not spell out, mirroring tests/Unit/Money in PHP.
+*/
+
+describe('Ratio', () => {
+    it('parses decimal strings exactly and never accepts floats as text', () => {
+        expect(Ratio.of('18.37').compare(Ratio.of(1837).dividedBy(100))).toBe(
+            0,
+        );
+        expect(() => Ratio.of('1e3')).toThrow();
+        expect(() => Ratio.of(0.1)).toThrow();
+    });
+
+    it('rounds a tie away from zero, as brick/money HalfUp does', () => {
+        expect(Ratio.of('2.5').roundHalfUp()).toBe(3n);
+        expect(Ratio.of('-2.5').roundHalfUp()).toBe(-3n);
+        expect(Ratio.of('2.4999').roundHalfUp()).toBe(2n);
+    });
+
+    it('floors and ceils negative values correctly', () => {
+        expect(Ratio.of('-1.2').floor()).toBe(-2n);
+        expect(Ratio.of('-1.2').ceil()).toBe(-1n);
+        expect(Ratio.of('1.2').ceil()).toBe(2n);
+    });
+});
+
+describe('rounding', () => {
+    it('rounds to the minor unit once', () => {
+        expect(toMinor(Ratio.of('9.185'), 'ZAR')).toEqual(money('ZAR', 919));
+    });
+
+    it('rounds to a cash denomination in each direction', () => {
+        const fiveZwg = money('ZWG', 500);
+
+        expect(toIncrement(Ratio.of('12.01'), fiveZwg, 'up')).toEqual(
+            money('ZWG', 1500),
+        );
+        expect(toIncrement(Ratio.of('12.01'), fiveZwg, 'down')).toEqual(
+            money('ZWG', 1000),
+        );
+        expect(toIncrement(Ratio.of('12.5'), fiveZwg, 'nearest')).toEqual(
+            money('ZWG', 1500),
+        );
+    });
+});
+
+describe('money', () => {
+    it('refuses fractional minor units and unknown currencies', () => {
+        expect(() => money('USD', 9.5)).toThrow();
+        expect(() => money('XXX', 1)).toThrow();
+    });
+});
+
+describe('Settlement', () => {
+    const rates = ExchangeRates.of('USD', { ZWG: '40', ZAR: '20' });
+    const cash = { USD: 100, ZWG: 100, ZAR: 100 };
+
+    it('refuses an electronic tender above the balance', () => {
+        const sale = new Settlement(money('USD', 950), rates, cash);
+
+        expect(() =>
+            sale.pay('electronic', 'ecocash', money('USD', 1000)),
+        ).toThrow(MoneyRuleViolation);
+    });
+
+    it('refuses to complete while change is still owed', () => {
+        const sale = new Settlement(money('USD', 950), rates, cash);
+        sale.pay('cash', 'cash', money('USD', 1000));
+
+        expect(() => sale.complete()).toThrow(MoneyRuleViolation);
+    });
+
+    it('refuses electronic change and cash that is not a whole denomination', () => {
+        const sale = new Settlement(money('USD', 950), rates, cash);
+        sale.pay('cash', 'cash', money('USD', 1000));
+
+        expect(() =>
+            sale.giveChange('electronic', money('USD', 50), 'ecocash'),
+        ).toThrow(MoneyRuleViolation);
+        expect(() => sale.giveChange('cash', money('ZWG', 1950))).toThrow(
+            MoneyRuleViolation,
+        );
+    });
+
+    it("stores each tender's rate as the decimal text it was given", () => {
+        const sale = new Settlement(money('USD', 1200), rates, cash);
+        sale.pay('cash', 'cash', money('USD', 1000));
+        const zar = sale.pay('cash', 'cash', money('ZAR', 4000));
+
+        expect(zar).toMatchObject({
+            rate: '20',
+            inSaleCurrency: money('USD', 200),
+            fee: null,
+        });
+    });
+});

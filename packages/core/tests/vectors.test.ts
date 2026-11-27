@@ -1,0 +1,189 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vite-plus/test';
+import {
+    calculateCart,
+    drawerEffects,
+    ExchangeRates,
+    isBalanced,
+    largestRemainder,
+    money,
+    Settlement,
+    taxAddedTo,
+    taxIncludedIn,
+    walletCredits,
+    type Discount,
+    type Money,
+    type PayoutKind,
+    type RoundingDirection,
+    type TenderKind,
+} from '../src';
+
+/*
+| Runs the shared JSON vectors in /test-vectors (ADR 0008). The PHP kernel
+| runs the same files (tests/Unit/Money/TestVectorsTest.php); both must
+| agree on every case.
+*/
+
+type JsonMoney = { currency: string; minor: number };
+
+// Each vector file has its own shape; the fields are read as each test needs them.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Case = Record<string, any> & { name: string };
+
+function vectors(file: string): Case[] {
+    const path = fileURLToPath(
+        new URL(`../../../test-vectors/${file}`, import.meta.url),
+    );
+
+    return JSON.parse(readFileSync(path, 'utf8')) as Case[];
+}
+
+function m(json: JsonMoney): Money {
+    expect(Number.isInteger(json.minor)).toBe(true);
+
+    return money(json.currency, json.minor);
+}
+
+describe('conversion.json', () => {
+    it.each(vectors('conversion.json'))('$name', (c) => {
+        const rates = ExchangeRates.of(c.base, c.rates);
+
+        expect(rates.convert(m(c.amount), c.to)).toEqual(m(c.expected));
+    });
+});
+
+describe('tax.json', () => {
+    it.each(vectors('tax.json'))('$name', (c) => {
+        const amount = m(c.amount);
+        const tax =
+            c.mode === 'included'
+                ? taxIncludedIn(amount, c.rate)
+                : taxAddedTo(amount, c.rate);
+
+        expect(tax).toEqual(m(c.expected));
+    });
+});
+
+describe('allocation.json', () => {
+    it.each(vectors('allocation.json'))('$name', (c) => {
+        expect(
+            largestRemainder(m(c.total), c.weights).map((p) => p.minor),
+        ).toEqual(c.expected);
+    });
+});
+
+describe('cart.json', () => {
+    it.each(vectors('cart.json'))('$name', (c) => {
+        const discount = (
+            d: { percent?: string; fixed?: number } | undefined,
+        ): Discount | undefined =>
+            d === undefined
+                ? undefined
+                : d.percent !== undefined
+                  ? { percent: d.percent }
+                  : { fixed: money(c.currency, d.fixed ?? 0) };
+
+        const totals = calculateCart({
+            currency: c.currency,
+            pricesIncludeTax: c.prices_include_tax,
+            taxEnabled: c.tax_enabled,
+            ...(c.cart_discount
+                ? { cartDiscount: discount(c.cart_discount) as Discount }
+                : {}),
+            lines: c.lines.map((l: Case) => ({
+                id: l.id,
+                unitPrice: money(c.currency, l.unit_price),
+                quantity: l.quantity,
+                taxCategory: l.tax,
+                ...(l.discount
+                    ? { discount: discount(l.discount) as Discount }
+                    : {}),
+                ...(l.price_includes_tax === undefined
+                    ? {}
+                    : { priceIncludesTax: l.price_includes_tax }),
+            })),
+        });
+
+        const e = c.expected;
+
+        expect(totals.total.minor).toBe(e.total);
+        expect(totals.taxTotal.minor).toBe(e.tax_total);
+        expect(totals.discountTotal.minor).toBe(e.discount_total);
+        expect(
+            Object.fromEntries(
+                Object.entries(totals.taxByCategory).map(([k, v]) => [
+                    k,
+                    v.minor,
+                ]),
+            ),
+        ).toEqual(e.tax_by_category);
+        expect(
+            totals.lines.map((l) => ({
+                id: l.id,
+                tax: l.tax.minor,
+                total: l.total.minor,
+            })),
+        ).toEqual(e.lines);
+    });
+});
+
+describe('settlement.json', () => {
+    it.each(vectors('settlement.json'))('$name', (c) => {
+        const sale = new Settlement(
+            m(c.due),
+            ExchangeRates.of(c.base, c.rates),
+            c.cash,
+            c.change_rounding as RoundingDirection,
+        );
+        let changeDue = 0;
+
+        for (const step of c.steps as Case[]) {
+            if (step.pay) {
+                const surcharge = step.pay.surcharge
+                    ? m(step.pay.surcharge)
+                    : undefined;
+                sale.pay(
+                    step.pay.kind as TenderKind,
+                    step.pay.method,
+                    m(step.pay.amount),
+                    surcharge,
+                );
+                changeDue = sale.changeDue().minor;
+            } else if (step.suggest) {
+                expect(sale.suggestChange(step.suggest.currency).minor).toBe(
+                    step.suggest.expected,
+                );
+            } else if (step.change) {
+                sale.giveChange(
+                    step.change.kind as PayoutKind,
+                    m(step.change.amount),
+                );
+            }
+        }
+
+        const done = sale.complete();
+        const e = c.expected;
+
+        expect(
+            isBalanced(
+                done.total,
+                done.tenders.map((t) => t.inSaleCurrency),
+                done.change.map((p) => p.inSaleCurrency),
+                done.rounding,
+            ),
+        ).toBe(true);
+        expect(done.total.minor).toBe(e.total);
+        expect(changeDue).toBe(e.change_due);
+        expect(done.rounding.minor).toBe(e.rounding);
+        expect(
+            Object.fromEntries(
+                Object.entries(drawerEffects(done)).map(([k, v]) => [
+                    k,
+                    v.minor,
+                ]),
+            ),
+        ).toEqual(e.drawer);
+        expect(walletCredits(done)).toEqual(e.wallet);
+    });
+});
