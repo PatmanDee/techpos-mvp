@@ -69,7 +69,7 @@ final readonly class RegisterDevice
             throw ValidationException::withMessages(['store_id' => __('Choose a store of this business.')]);
         }
 
-        if ($data->counterId !== null && ! Counter::query()->where('store_id', $store->id)->whereKey($data->counterId)->exists()) {
+        if ($data->counterId !== null && ! Counter::query()->where('store_id', $store->id)->whereNull('archived_at')->whereKey($data->counterId)->exists()) {
             throw ValidationException::withMessages(['counter_id' => __('Choose a counter in this store.')]);
         }
 

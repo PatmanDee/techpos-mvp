@@ -9,6 +9,7 @@ use App\Domain\Identity\PhoneNumber;
 use App\Domain\Identity\SystemRole;
 use App\Domain\Messaging\Contracts\SendsOneTimeCodes;
 use App\Domain\Messaging\Fakes\FakeOneTimeCodeSender;
+use App\Domain\Tenancy\Models\Counter;
 use App\Domain\Tenancy\Models\Store;
 use App\Domain\Tenancy\TenantContext;
 use App\Models\User;
@@ -218,4 +219,25 @@ describe('remote deactivation (DEV-02)', function () {
 
         expect(inBusiness($other, fn () => $otherDevice->fresh()->status))->toBe('active');
     });
+});
+
+it('refuses an archived store or counter', function () {
+    $counter = inBusiness($this->business, function () {
+        $counter = Counter::query()->create(['store_id' => $this->store->id, 'name' => 'Old till']);
+        $counter->forceFill(['archived_at' => now()])->save();
+
+        return $counter;
+    });
+
+    $this->postJson('/api/v1/devices/register', registration(['counter_id' => $counter->id]))
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.counter_id.0', 'Choose a counter in this store.');
+
+    $branch = inBusiness($this->business, fn () => tap(
+        Store::query()->create(['name' => 'Closed', 'code' => 'CLS1']),
+        fn (Store $store) => $store->forceFill(['archived_at' => now()])->save(),
+    ));
+
+    $this->postJson('/api/v1/devices/register', registration(['store_id' => $branch->id, 'code' => 'recovery-one']))
+        ->assertUnprocessable();
 });
