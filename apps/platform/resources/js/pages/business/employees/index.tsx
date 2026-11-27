@@ -370,6 +370,13 @@ function AddEmployeeDialog({ roles }: { roles: RoleOption[] }) {
                         onChange={(pin) => form.setData('pin', pin)}
                         error={form.errors.pin}
                     />
+                    {/* The plan's staff limit (ADR 0016). */}
+                    <InputError
+                        message={
+                            (form.errors as Record<string, string | undefined>)
+                                .limit
+                        }
+                    />
                     <DialogFooter>
                         <Button
                             type="submit"

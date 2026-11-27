@@ -31,4 +31,7 @@ enum SaleFlagReason: string
 
     /** Another sale of the business already has this receipt number. */
     case DuplicateReceiptNumber = 'duplicate_receipt_number';
+
+    /** The device made the sale after the business's licence was suspended (ADR 0016). */
+    case LicenceSuspended = 'licence_suspended';
 }

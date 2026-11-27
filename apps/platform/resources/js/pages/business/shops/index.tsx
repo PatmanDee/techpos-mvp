@@ -306,6 +306,14 @@ function ShopDialog({ shop }: { shop?: Shop }) {
                         <InputError message={form.errors.address} />
                     </div>
 
+                    {/* The plan's shop limit (ADR 0016). */}
+                    <InputError
+                        message={
+                            (form.errors as Record<string, string | undefined>)
+                                .limit
+                        }
+                    />
+
                     <DialogFooter>
                         <Button type="submit" disabled={form.processing}>
                             {form.processing && <Spinner />}

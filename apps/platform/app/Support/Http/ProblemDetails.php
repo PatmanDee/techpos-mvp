@@ -58,6 +58,12 @@ final class ProblemDetails
                 extra: ['errors' => $e->errors()],
             ),
             $e instanceof AuthenticationException => self::response(Response::HTTP_UNAUTHORIZED),
+            $e instanceof HttpExceptionInterface && $e instanceof HasProblemType => self::response(
+                status: $e->getStatusCode(),
+                title: $e->problemTitle(),
+                detail: self::httpDetail($e, $debug),
+                type: self::TYPE_BASE.$e->problemType(),
+            ),
             $e instanceof HttpExceptionInterface => self::response(
                 status: $e->getStatusCode(),
                 detail: self::httpDetail($e, $debug),

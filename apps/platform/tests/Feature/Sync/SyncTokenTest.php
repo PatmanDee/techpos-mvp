@@ -81,3 +81,21 @@ it('fails closed when no signing key is configured', function () {
 
     $this->withToken($this->token)->postJson('/api/v1/sync/token')->assertServiceUnavailable();
 });
+
+/*
+| ADR 0016: a suspended business's tills stop syncing. The token is refused
+| with a problem document the app can show; in grace it is still issued.
+*/
+it('refuses a token once the business is suspended, and issues one in grace', function () {
+    setLicence($this->business, ['starts_on' => '2026-11-01', 'ends_on' => '2026-11-30', 'grace_days' => 7]);
+
+    $this->travelTo(new DateTimeImmutable('2026-12-07 10:00', new DateTimeZone('Africa/Harare')));
+    $this->withToken($this->token)->postJson('/api/v1/sync/token')->assertOk();
+
+    $this->travelTo(new DateTimeImmutable('2026-12-08 10:00', new DateTimeZone('Africa/Harare')));
+    app('auth')->forgetGuards();
+    $this->withToken($this->token)->postJson('/api/v1/sync/token')
+        ->assertForbidden()
+        ->assertHeader('Content-Type', 'application/problem+json')
+        ->assertJsonPath('type', 'https://techpos.co.zw/problems/licence-suspended');
+});

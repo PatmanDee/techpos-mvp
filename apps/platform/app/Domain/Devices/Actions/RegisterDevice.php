@@ -11,6 +11,8 @@ use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\OneTimeCodes\OneTimeCodePurpose;
 use App\Domain\Identity\OneTimeCodes\VerifyOneTimeCode;
 use App\Domain\Identity\Permission;
+use App\Domain\Licensing\Entitlements;
+use App\Domain\Licensing\Limit;
 use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\Models\Counter;
 use App\Domain\Tenancy\Models\Store;
@@ -29,7 +31,9 @@ use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
  * 2. A second factor: the authenticator code, a recovery code (used once),
  *    or a new-device code sent by WhatsApp/SMS.
  * 3. The person must be an active member allowed to manage devices.
- * 4. The device gets the next code (POS1, POS2...) and its own token.
+ * 4. The business is not suspended, and its plan has room for one more
+ *    active device (ADR 0016).
+ * 5. The device gets the next code (POS1, POS2...) and its own token.
  */
 final readonly class RegisterDevice
 {
@@ -39,6 +43,7 @@ final readonly class RegisterDevice
         private VerifyOneTimeCode $oneTimeCodes,
         private Audit $audit,
         private CheckPassword $checkPassword,
+        private Entitlements $entitlements,
     ) {}
 
     /**
@@ -72,9 +77,12 @@ final readonly class RegisterDevice
             throw ValidationException::withMessages(['counter_id' => __('Choose a counter in this store.')]);
         }
 
+        $this->entitlements->ensureNotSuspended($data->businessId);
+
         return DB::transaction(function () use ($data, $store, $user): array {
             // Serialise numbering per business.
             Business::query()->whereKey($data->businessId)->lockForUpdate()->firstOrFail();
+            $this->entitlements->ensureCanAdd($data->businessId, Limit::Devices);
 
             $device = Device::query()->create([
                 'store_id' => $store->id,

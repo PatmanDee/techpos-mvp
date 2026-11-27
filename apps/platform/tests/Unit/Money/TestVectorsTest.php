@@ -11,6 +11,7 @@ use App\Domain\Money\Settlement\CashDenominations;
 use App\Domain\Money\Settlement\PayoutKind;
 use App\Domain\Money\Settlement\Settlement;
 use App\Domain\Money\Settlement\TenderKind;
+use App\Domain\Money\SubscriptionCharge;
 use App\Domain\Money\Tax;
 use Brick\Money\Money;
 
@@ -140,3 +141,12 @@ it('settles tender and change', function (array $case) {
         ->and(array_map(fn (Money $m) => ['currency' => $m->getCurrency()->getCurrencyCode(), 'minor' => minor($m)], $done->walletCredits()))
         ->toBe($expected['wallet']);
 })->with(vectors('settlement.json'));
+
+// ADR 0016: server only; @pos/core does not bill, so it does not read this file.
+it('works out a monthly subscription charge', function (array $case) {
+    $addOns = array_map(fn (array $addOn) => [vectorMoney($addOn['price']), $addOn['quantity']], $case['add_ons']);
+
+    $charge = SubscriptionCharge::monthly(vectorMoney($case['per_shop']), $case['shops'], $addOns);
+
+    expect((string) $charge)->toBe((string) vectorMoney($case['expected']));
+})->with(vectors('subscription.json'));

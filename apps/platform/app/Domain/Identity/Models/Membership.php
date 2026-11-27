@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $pin_hash
  * @property Carbon|null $pin_set_at
  * @property Carbon|null $deactivated_at
+ * @property Carbon|null $last_seen_at
  * @property-read Business $business
  * @property-read User $user
  * @property-read Role $role
@@ -45,6 +46,7 @@ class Membership extends Model
         return [
             'pin_set_at' => 'datetime',
             'deactivated_at' => 'datetime',
+            'last_seen_at' => 'datetime',
         ];
     }
 

@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { Building } from 'lucide-react';
+import { Building, Package } from 'lucide-react';
 import { BusinessSwitcher } from '@/components/business-switcher';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -12,6 +12,7 @@ import {
 import { useBusinessNavigation } from '@/hooks/use-business-navigation';
 import { useTrans } from '@/hooks/use-trans';
 import { index as clients } from '@/routes/admin/clients';
+import { index as plans } from '@/routes/admin/plans';
 
 export function AppSidebar() {
     const { auth } = usePage().props;
@@ -33,6 +34,11 @@ export function AppSidebar() {
                                 title: t('admin.nav.clients'),
                                 href: clients(),
                                 icon: Building,
+                            },
+                            {
+                                title: t('admin.nav.plans'),
+                                href: plans(),
+                                icon: Package,
                             },
                         ]}
                     />

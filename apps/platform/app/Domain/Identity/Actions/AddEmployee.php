@@ -8,6 +8,9 @@ use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Permission;
 use App\Domain\Identity\PhoneNumber;
 use App\Domain\Identity\SystemRole;
+use App\Domain\Licensing\Entitlements;
+use App\Domain\Licensing\Limit;
+use App\Domain\Tenancy\TenantContext;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -21,12 +24,15 @@ use InvalidArgumentException;
  * A PIN may be given at the same time; if SetPin refuses it, nobody is added.
  * Staff who only use a PIN on a tablet need no phone number (ADR 0015);
  * anyone whose role opens the back office does, because they sign in with it.
+ * The plan limits how many active people a business has (ADR 0016).
  */
 final readonly class AddEmployee
 {
     public function __construct(
         private Audit $audit,
         private SetPin $setPin,
+        private Entitlements $entitlements,
+        private TenantContext $tenant,
     ) {}
 
     public function handle(Membership $actor, string $name, ?string $phone, SystemRole|Role $role, ?string $pin = null): Membership
@@ -60,6 +66,8 @@ final readonly class AddEmployee
         }
 
         return DB::transaction(function () use ($actor, $name, $parsed, $role, $pin): Membership {
+            $this->entitlements->ensureCanAdd($this->tenant->requireBusinessId(), Limit::Staff);
+
             $user = $parsed === null
                 ? User::query()->create(['name' => $name])
                 : User::query()->firstOrCreate(['phone' => $parsed->e164], ['name' => $name]);

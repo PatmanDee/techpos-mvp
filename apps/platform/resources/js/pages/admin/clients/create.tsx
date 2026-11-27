@@ -2,6 +2,8 @@ import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { LicenceFields } from '@/components/licence-fields';
+import type { AddOnOption, PlanOption } from '@/components/licence-fields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,9 +18,25 @@ import { Spinner } from '@/components/ui/spinner';
 import { useTrans } from '@/hooks/use-trans';
 import clients, { index } from '@/routes/admin/clients';
 
-type Props = { businessTypes: { value: string; label: string }[] };
+type Props = {
+    businessTypes: { value: string; label: string }[];
+    plans: PlanOption[];
+    addOns: AddOnOption[];
+    defaults: {
+        plan_id: string;
+        starts_on: string;
+        ends_on: string | null;
+        grace_days: number;
+        is_trial: boolean;
+    };
+};
 
-export default function CreateClient({ businessTypes }: Props) {
+export default function CreateClient({
+    businessTypes,
+    plans,
+    addOns,
+    defaults,
+}: Props) {
     const { t } = useTrans();
     const form = useForm({
         business_name: '',
@@ -28,6 +46,13 @@ export default function CreateClient({ businessTypes }: Props) {
         owner_phone: '',
         shop_name: '',
         shop_code: '',
+        // The licence (ADR 0016), filled in with the default trial.
+        plan_id: defaults.plan_id,
+        add_ons: [] as string[],
+        starts_on: defaults.starts_on,
+        ends_on: defaults.ends_on ?? '',
+        grace_days: String(defaults.grace_days),
+        is_trial: defaults.is_trial,
     });
     const { data, setData, errors, processing } = form;
 
@@ -37,7 +62,13 @@ export default function CreateClient({ businessTypes }: Props) {
     };
 
     const field = (
-        name: keyof typeof data,
+        name:
+            | 'business_name'
+            | 'trading_name'
+            | 'owner_name'
+            | 'owner_phone'
+            | 'shop_name'
+            | 'shop_code',
         label: string,
         extra: { placeholder?: string; type?: string; upper?: boolean } = {},
     ) => (
@@ -130,6 +161,21 @@ export default function CreateClient({ businessTypes }: Props) {
                             upper: true,
                         })}
                     </div>
+                </section>
+
+                <section className="space-y-6">
+                    <Heading
+                        variant="small"
+                        title={t('admin.create.licence')}
+                        description={t('admin.create.licence_hint')}
+                    />
+                    <LicenceFields
+                        plans={plans}
+                        addOns={addOns}
+                        value={data}
+                        errors={errors as Record<string, string | undefined>}
+                        onChange={(key, value) => setData(key, value as never)}
+                    />
                 </section>
 
                 <Button

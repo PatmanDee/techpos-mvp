@@ -15,6 +15,8 @@ use Inertia\Testing\AssertableInertia as Assert;
 beforeEach(function () {
     $this->owner = User::factory()->withTwoFactor()->create();
     $this->business = createBusiness('Mbare Hardware (Pvt) Ltd', 'MBR1', $this->owner);
+    // A business that sells may turn VAT on only with Fiscal (ADR 0016).
+    setLicence($this->business, ['add_ons' => ['fiscal']]);
     $this->actingAs($this->owner);
 });
 

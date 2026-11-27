@@ -16,25 +16,6 @@ use Inertia\Testing\AssertableInertia as Assert;
 | shop, owner) and hand the owner a first password that must be changed.
 */
 
-function operator(): User
-{
-    return User::factory()->withTwoFactor()->create(['name' => 'Techpos Ops'])
-        ->forceFill(['is_platform_operator' => true]);
-}
-
-function newClient(array $overrides = []): array
-{
-    return array_merge([
-        'business_name' => 'Chipo Pharmacy (Pvt) Ltd',
-        'trading_name' => 'Chipo Pharmacy',
-        'business_type' => 'pharmacy',
-        'owner_name' => 'Chipo Dube',
-        'owner_phone' => '0772 555 111',
-        'shop_name' => 'Mutare',
-        'shop_code' => 'mut1',
-    ], $overrides);
-}
-
 beforeEach(function () {
     $this->operator = operator();
     $this->operator->save();

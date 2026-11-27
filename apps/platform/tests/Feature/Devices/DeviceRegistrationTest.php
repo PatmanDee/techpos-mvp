@@ -241,3 +241,34 @@ it('refuses an archived store or counter', function () {
     $this->postJson('/api/v1/devices/register', registration(['store_id' => $branch->id, 'code' => 'recovery-one']))
         ->assertUnprocessable();
 });
+
+/*
+| ADR 0016: the plan limits devices, and a suspended business registers
+| none. Deactivated devices do not count.
+*/
+it('refuses a device beyond the plan\'s limit, and counts only active ones', function () {
+    setLicence($this->business, ['plan_id' => plan('free')->id]);
+
+    $this->postJson('/api/v1/devices/register', registration())->assertCreated();
+
+    app('auth')->forgetGuards();
+    app(TenantContext::class)->forget();
+    $this->postJson('/api/v1/devices/register', registration(['code' => 'recovery-one']))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('limit');
+
+    inBusiness($this->business, fn () => Device::query()->update(['status' => Device::DEACTIVATED, 'deactivated_at' => now()]));
+    app(TenantContext::class)->forget();
+
+    $this->postJson('/api/v1/devices/register', registration(['code' => 'recovery-two']))->assertCreated();
+});
+
+it('registers no device while the business is suspended', function () {
+    setLicence($this->business, ['suspended_at' => now()]);
+
+    $this->postJson('/api/v1/devices/register', registration())
+        ->assertForbidden()
+        ->assertJsonPath('type', 'https://techpos.co.zw/problems/licence-suspended');
+
+    expect(inBusiness($this->business, fn () => Device::query()->count()))->toBe(0);
+});

@@ -3,24 +3,39 @@
 namespace App\Domain\Tenancy\Actions;
 
 use App\Domain\Audit\Audit;
+use App\Domain\Licensing\Entitlements;
+use App\Domain\Licensing\FiscalRule;
 use App\Domain\Tenancy\Data\BusinessDetails;
 use App\Domain\Tenancy\Models\Business;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
  * ONB-02: changes the business details after onboarding. The base currency
  * is not among them: every stored sale and rate refers to it (ADR 0014).
- * Audits the fields that changed, and nothing when none did.
+ * Audits the fields that changed, and nothing when none did. A business
+ * that sells may turn VAT registration on only once its licence includes
+ * Fiscal (spec 13, ADR 0016); only Techpos can add it.
  */
 final readonly class UpdateBusinessDetails
 {
-    public function __construct(private Audit $audit) {}
+    public function __construct(
+        private Audit $audit,
+        private Entitlements $entitlements,
+    ) {}
 
     public function handle(Business $business, BusinessDetails $details): Business
     {
         if ($details->vatRegistered && ($details->tin === null || $details->vatNumber === null)) {
             throw new InvalidArgumentException('A VAT-registered business needs a TIN and a VAT number.');
+        }
+
+        if ($details->vatRegistered && ! $business->vat_registered
+            && ! FiscalRule::isMet(true, $this->entitlements->modules($business->id))) {
+            throw ValidationException::withMessages([
+                'vat_registered' => __('A VAT-registered business that sells must fiscalise. Ask Techpos to add Fiscal to your plan first.'),
+            ]);
         }
 
         $after = $details->toColumns();

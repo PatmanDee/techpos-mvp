@@ -4,6 +4,9 @@ namespace App\Http\Middleware;
 
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Permission;
+use App\Domain\Licensing\Entitlements;
+use App\Domain\Licensing\LicenceStatus;
+use App\Domain\Licensing\Module;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Middleware;
@@ -55,6 +58,10 @@ class HandleInertiaRequests extends Middleware
                 ],
                 // For showing only what the person may use; the server checks again.
                 'permissions' => $membership === null ? [] : self::permissions($membership),
+                // The business's modules and licence (ADR 0016), for the
+                // navigation and the grace or suspension banner.
+                'modules' => $membership === null ? [] : Module::keys(app(Entitlements::class)->modules($membership->business_id)),
+                'licence' => $membership === null ? null : self::licence($membership->business_id),
             ],
             // React strings come from lang/<locale>/*.php (ADR 0014). Sent once
             // per visit, not on every page.
@@ -63,6 +70,23 @@ class HandleInertiaRequests extends Middleware
                 'admin' => trans('admin'),
             ]),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /**
+     * @return array{status: string, plan: string, ends_on: string|null, days_left: int|null, grace_days_left: int|null, read_only: bool}
+     */
+    private static function licence(string $businessId): array
+    {
+        $state = app(Entitlements::class)->state($businessId);
+
+        return [
+            'status' => $state->status->value,
+            'plan' => $state->plan->name,
+            'ends_on' => $state->licence->ends_on?->toDateString(),
+            'days_left' => $state->daysLeft,
+            'grace_days_left' => $state->graceDaysLeft,
+            'read_only' => $state->status === LicenceStatus::Suspended,
         ];
     }
 

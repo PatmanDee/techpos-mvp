@@ -145,6 +145,7 @@ export default function BusinessDetails({
                             {t('backoffice.details.vat_registered')}
                         </Label>
                     </div>
+                    <InputError message={errors.vat_registered} />
 
                     {data.vat_registered && (
                         <div className="grid gap-6 sm:grid-cols-2">

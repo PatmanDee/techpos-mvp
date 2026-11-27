@@ -71,6 +71,25 @@ return [
         'open' => (bool) env('POS_SIGN_UP_OPEN', false),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Licences (ADR 0016)
+    |--------------------------------------------------------------------------
+    |
+    | Every business has a licence: a plan, add-ons, dates and grace days.
+    | Dates are days in Harare. The operator fills these in as defaults when
+    | adding or renewing a client; ending_soon_days drives the console filter.
+    |
+    */
+
+    'licences' => [
+        'timezone' => 'Africa/Harare',
+        'default_plan' => env('POS_DEFAULT_PLAN', 'shop'),
+        'trial_days' => (int) env('POS_TRIAL_DAYS', 30),
+        'grace_days' => (int) env('POS_GRACE_DAYS', 7),
+        'ending_soon_days' => 14,
+    ],
+
     'first_password' => [
         'prefix' => '@Techpos#',
         'valid_days' => (int) env('POS_FIRST_PASSWORD_DAYS', 7),

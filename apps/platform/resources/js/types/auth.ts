@@ -21,11 +21,26 @@ export type CurrentBusiness = {
     is_owner: boolean;
 };
 
+export type LicenceStatus = 'trial' | 'active' | 'grace' | 'suspended';
+
+/** The current business's licence (ADR 0016), for the banner. */
+export type CurrentLicence = {
+    status: LicenceStatus;
+    plan: string;
+    ends_on: string | null;
+    days_left: number | null;
+    grace_days_left: number | null;
+    read_only: boolean;
+};
+
 export type Auth = {
     user: User;
     business: CurrentBusiness | null;
     /** Permission values held in the current business (Permission enum). */
     permissions: string[];
+    /** Module keys the current business may use (ADR 0016). */
+    modules: string[];
+    licence: CurrentLicence | null;
 };
 
 export type TwoFactorSetupData = {

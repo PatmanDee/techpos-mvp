@@ -1,0 +1,47 @@
+[
+  {
+    "name": "Shop plan, one shop, no add-ons",
+    "per_shop": { "currency": "USD", "minor": 1000 },
+    "shops": 1,
+    "add_ons": [],
+    "expected": { "currency": "USD", "minor": 1000 }
+  },
+  {
+    "name": "Business plan, three shops",
+    "per_shop": { "currency": "USD", "minor": 2500 },
+    "shops": 3,
+    "add_ons": [],
+    "expected": { "currency": "USD", "minor": 7500 }
+  },
+  {
+    "name": "Shop plan with Fiscal on two devices and Messaging",
+    "per_shop": { "currency": "USD", "minor": 1000 },
+    "shops": 1,
+    "add_ons": [
+      { "price": { "currency": "USD", "minor": 1000 }, "quantity": 2 },
+      { "price": { "currency": "USD", "minor": 0 }, "quantity": 1 }
+    ],
+    "expected": { "currency": "USD", "minor": 3000 }
+  },
+  {
+    "name": "Odd cents add up exactly",
+    "per_shop": { "currency": "USD", "minor": 999 },
+    "shops": 3,
+    "add_ons": [{ "price": { "currency": "USD", "minor": 333 }, "quantity": 7 }],
+    "expected": { "currency": "USD", "minor": 5328 }
+  },
+  {
+    "name": "Free plan with Fiscal on one device",
+    "per_shop": { "currency": "USD", "minor": 0 },
+    "shops": 1,
+    "add_ons": [{ "price": { "currency": "USD", "minor": 1000 }, "quantity": 1 }],
+    "expected": { "currency": "USD", "minor": 1000 }
+  },
+  {
+    "name": "No active device: Fiscal costs nothing",
+    "per_shop": { "currency": "USD", "minor": 1000 },
+    "shops": 1,
+    "add_ons": [{ "price": { "currency": "USD", "minor": 1000 }, "quantity": 0 }],
+    "expected": { "currency": "USD", "minor": 1000 }
+  }
+]

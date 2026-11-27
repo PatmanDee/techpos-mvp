@@ -3,6 +3,7 @@
 use App\Http\Middleware\Api\AssignRequestContext;
 use App\Http\Middleware\Api\EnsureSupportedAppVersion;
 use App\Http\Middleware\EnsureBusinessIsChosen;
+use App\Http\Middleware\EnsureLicenceAllowsChanges;
 use App\Http\Middleware\EnsureOwnerHasTwoFactor;
 use App\Http\Middleware\EnsurePasswordIsChosen;
 use App\Http\Middleware\EnsurePhoneIsVerified;
@@ -52,6 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'owner.2fa' => EnsureOwnerHasTwoFactor::class,
             'password.chosen' => EnsurePasswordIsChosen::class,
             'platform.operator' => EnsurePlatformOperator::class,
+            'licence.writable' => EnsureLicenceAllowsChanges::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -1,14 +1,36 @@
 <?php
 
 /*
-| Strings for the Techpos operator console (ADR 0015), read by React with
-| t('admin.<key>').
+| Strings for the Techpos operator console (ADR 0015, ADR 0016), read by
+| React with t('admin.<key>').
 */
 
 return [
     'nav' => [
         'console' => 'Techpos console',
         'clients' => 'Clients',
+        'plans' => 'Plans',
+    ],
+
+    'modules' => [
+        'core' => 'Core',
+        'selling' => 'Selling (POS)',
+        'inventory' => 'Inventory',
+        'fiscal' => 'Fiscal',
+        'messaging' => 'Messaging',
+    ],
+
+    'status' => [
+        'trial' => 'Trial',
+        'active' => 'Active',
+        'grace' => 'In grace',
+        'suspended' => 'Suspended',
+    ],
+
+    'price_units' => [
+        'shop' => 'per shop a month',
+        'device' => 'per device a month',
+        'business' => 'a month',
     ],
 
     'clients' => [
@@ -16,17 +38,32 @@ return [
         'description' => '{0} No clients yet.|{1} 1 client.|[2,*] :count clients.',
         'add' => 'Add a client',
         'none' => 'Clients you add after a demo appear here.',
+        'none_filtered' => 'No clients match this filter.',
         'no_owner' => 'No active owner',
         'shops' => '{1} 1 shop|[0,*] :count shops',
         'devices' => '{1} 1 device|[0,*] :count devices',
+        'staff' => '{1} 1 person|[0,*] :count people',
         'waiting_first_sign_in' => 'Waiting for first sign-in',
         'active' => 'Active',
         'no_two_factor' => '2FA not set up',
+        'filters' => [
+            'all' => 'All',
+            'ending_soon' => 'Ending within :days days',
+            'grace' => 'In grace',
+            'suspended' => 'Suspended',
+        ],
+        'days_left' => '{0} Ends today|{1} 1 day left|[2,*] :count days left',
+        'grace_days_left' => '{0} Last day of grace|{1} 1 grace day left|[2,*] :count grace days left',
+        'no_end' => 'No end date',
+        'last_sync' => 'Last sync :when',
+        'never_synced' => 'Never synced',
+        'last_seen' => 'Back office :when',
+        'never_seen' => 'Back office never opened',
     ],
 
     'create' => [
         'title' => 'Add a client',
-        'description' => 'After a demo: the business, its first shop and its owner. The owner adds VAT details and the rest in Business settings.',
+        'description' => 'After a demo: the business, its first shop, its owner and its licence. The owner adds VAT details and the rest in Business settings.',
         'business' => 'Business',
         'business_name' => 'Registered name',
         'trading_name' => 'Trading name (optional)',
@@ -38,7 +75,21 @@ return [
         'shop' => 'First shop',
         'shop_name' => 'Shop name',
         'shop_code' => 'Short code (starts every receipt number)',
+        'licence' => 'Licence',
+        'licence_hint' => 'Filled in with a 30-day trial. Prices are in US dollars.',
         'submit' => 'Add client',
+    ],
+
+    'licence' => [
+        'plan' => 'Plan',
+        'add_ons' => 'Add-ons',
+        'starts_on' => 'Starts',
+        'ends_on' => 'Ends (last day)',
+        'ends_on_hint' => 'Leave empty for no end date.',
+        'grace_days' => 'Grace days after the end',
+        'is_trial' => 'This is a trial',
+        'plan_option' => ':name: USD :price per shop a month',
+        'add_on_option' => ':name: USD :price :unit',
     ],
 
     'show' => [
@@ -55,5 +106,76 @@ return [
         'copy' => 'Copy',
         'copied' => 'Copied',
         'issue_first_password' => 'Issue a new first password',
+        'licence' => 'Licence',
+        'plan' => 'Plan',
+        'modules' => 'Modules',
+        'starts_on' => 'Started',
+        'ends_on' => 'Ends',
+        'grace' => 'Grace',
+        'grace_until' => ':days days, until :date',
+        'monthly' => 'Monthly charge',
+        'monthly_hint' => 'At the prices on this licence, for the shops and devices active now.',
+        'suspended_by_operator' => 'Suspended by an operator.',
+        'usage' => 'Limits',
+        'used' => ':used of :max',
+        'used_no_limit' => ':used (no limit)',
+        'staff' => 'Active people',
+        'health' => 'Health',
+        'last_sync' => 'Last sync',
+        'last_seen' => 'Last back-office visit',
+        'never' => 'Never',
+        'change_plan' => 'Change plan',
+        'save_plan' => 'Change plan',
+        'save_add_ons' => 'Save add-ons',
+        'renew' => 'Renew',
+        'renew_hint' => 'A new end date. Renewing ends a trial and lifts a suspension.',
+        'note' => 'Note (optional)',
+        'note_placeholder' => 'For example: paid 12 months by EcoCash',
+        'suspend' => 'Suspend now',
+        'suspend_title' => 'Suspend this client now?',
+        'suspend_description' => 'The back office becomes read-only and tills stop syncing at once. Nothing is deleted and sales already made are kept. You can reactivate them later.',
+        'reactivate' => 'Reactivate',
+        'reactivate_title' => 'Reactivate this client?',
+        'reactivate_description' => 'Lifts your suspension. If the licence and its grace have ended, renew it instead.',
+        'history' => 'Licence history',
+        'history_by' => 'by :name',
+        'history_system' => 'by the system',
+        'history_ends' => 'ends :date',
+        'history_no_end' => 'no end date',
+        'changes' => [
+            'started' => 'Started',
+            'plan_changed' => 'Plan changed',
+            'add_ons_changed' => 'Add-ons changed',
+            'renewed' => 'Renewed',
+            'suspended' => 'Suspended',
+            'reactivated' => 'Reactivated',
+        ],
+    ],
+
+    'plans' => [
+        'title' => 'Plans',
+        'description' => 'Prices are in US dollars per shop a month. Changes to modules and limits apply at once to every client on the plan. A client keeps the price on their licence until it is renewed or changed.',
+        'add' => 'Add a plan',
+        'edit' => 'Edit',
+        'edit_title' => 'Edit :name',
+        'name' => 'Name',
+        'price' => 'Price (USD per shop a month)',
+        'add_on_price' => 'Price (USD)',
+        'modules' => 'Modules',
+        'core_always' => 'Core (settings, shops, staff, devices) is always included.',
+        'max_shops' => 'Most shops',
+        'max_devices' => 'Most active devices',
+        'max_staff' => 'Most active people',
+        'no_limit_hint' => 'Leave a limit empty for no limit.',
+        'no_limit' => 'No limit',
+        'limits' => ':shops shops · :devices devices · :staff people',
+        'clients' => '{0} No clients|{1} 1 client|[2,*] :count clients',
+        'archived' => 'Archived',
+        'archive' => 'Archive',
+        'archive_title' => 'Archive :name?',
+        'archive_description' => 'New clients cannot get this plan any more. Clients already on it keep it until you move them.',
+        'add_ons' => 'Add-ons',
+        'add_ons_description' => 'Added to any plan from a client\'s page. Fiscal is needed by every VAT-registered business that sells.',
+        'save' => 'Save',
     ],
 ];

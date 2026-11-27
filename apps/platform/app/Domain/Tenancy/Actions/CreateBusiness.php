@@ -7,6 +7,8 @@ use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Permission;
 use App\Domain\Identity\SystemRole;
+use App\Domain\Licensing\Actions\ManageLicence;
+use App\Domain\Licensing\Data\LicenceTerms;
 use App\Domain\Tenancy\Data\NewBusiness;
 use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\Models\BusinessCurrency;
@@ -20,7 +22,8 @@ use InvalidArgumentException;
 
 /**
  * Creates a business with its currencies, the system roles, the owner's
- * membership, a first store and a first counter (ONB-02 to ONB-04).
+ * membership, a first store, a first counter (ONB-02 to ONB-04) and its
+ * first licence (ADR 0016): the operator's terms, or the default trial.
  *
  * Leaves the tenant context set to the new business.
  */
@@ -29,13 +32,14 @@ final readonly class CreateBusiness
     public function __construct(
         private TenantContext $tenant,
         private Audit $audit,
+        private ManageLicence $licences,
     ) {}
 
-    public function handle(User $owner, NewBusiness $data): Business
+    public function handle(User $owner, NewBusiness $data, ?LicenceTerms $licence = null, ?User $operator = null): Business
     {
         $this->validate($data);
 
-        return DB::transaction(function () use ($owner, $data): Business {
+        return DB::transaction(function () use ($owner, $data, $licence, $operator): Business {
             $id = (string) Str::uuid7();
 
             // Row-level security only allows writes for the current business.
@@ -88,6 +92,8 @@ final readonly class CreateBusiness
                 'base_currency' => $business->base_currency,
                 'currencies' => array_keys($data->currencies),
             ]);
+
+            $this->licences->start($business, $licence ?? LicenceTerms::trial(vatRegistered: $data->vatRegistered), $operator);
 
             return $business;
         });

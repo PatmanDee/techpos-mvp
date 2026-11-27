@@ -7,6 +7,7 @@ use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Pins\PinHasher;
+use App\Domain\Licensing\Entitlements;
 use App\Domain\Messaging\Contracts\SendsOneTimeCodes;
 use App\Domain\Messaging\LogOneTimeCodeSender;
 use App\Domain\Messaging\UnconfiguredOneTimeCodeSender;
@@ -83,6 +84,9 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDeviceRateLimits();
 
         $this->configurePolicies();
+
+        // One Pennant feature per module, scoped to the business (ADR 0016).
+        Entitlements::defineFeatures();
     }
 
     /**

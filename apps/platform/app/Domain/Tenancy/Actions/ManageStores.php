@@ -4,8 +4,11 @@ namespace App\Domain\Tenancy\Actions;
 
 use App\Domain\Audit\Audit;
 use App\Domain\Devices\Models\Device;
+use App\Domain\Licensing\Entitlements;
+use App\Domain\Licensing\Limit;
 use App\Domain\Tenancy\Models\Counter;
 use App\Domain\Tenancy\Models\Store;
+use App\Domain\Tenancy\TenantContext;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -14,14 +17,21 @@ use Illuminate\Validation\ValidationException;
  * ONB-04, LOC-01: adds, renames and archives shops. A shop's code is the
  * first half of every receipt prefix (ADR 0010), so it is locked once any
  * device has been registered there, even a deactivated one (ADR 0014).
+ * The plan limits how many active shops a business has (ADR 0016).
  */
 final readonly class ManageStores
 {
-    public function __construct(private Audit $audit) {}
+    public function __construct(
+        private Audit $audit,
+        private Entitlements $entitlements,
+        private TenantContext $tenant,
+    ) {}
 
     public function add(string $name, string $code, ?string $address): Store
     {
         return $this->withUniqueCode(fn (): Store => DB::transaction(function () use ($name, $code, $address): Store {
+            $this->entitlements->ensureCanAdd($this->tenant->requireBusinessId(), Limit::Shops);
+
             $store = Store::query()->create(['name' => $name, 'code' => $code, 'address' => $address]);
             Counter::query()->create(['store_id' => $store->id, 'name' => __('Till 1')]);
 

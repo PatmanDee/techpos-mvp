@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Sync;
 
 use App\Domain\Devices\Models\Device;
+use App\Domain\Licensing\Entitlements;
 use App\Domain\Sync\Actions\ProcessUpload;
 use App\Domain\Sync\SyncTokens;
 use App\Http\Controllers\Controller;
@@ -31,10 +32,17 @@ class SyncController extends Controller
 
     /**
      * Get a short-lived PowerSync token for this device.
+     *
+     * Refused with 403 (type `licence-suspended`) while the business's
+     * licence is suspended: the till keeps selling offline and its uploads
+     * are still accepted (ADR 0016).
      */
-    public function token(Request $request, SyncTokens $tokens): JsonResponse
+    public function token(Request $request, SyncTokens $tokens, Entitlements $entitlements): JsonResponse
     {
-        ['token' => $token, 'expires_at' => $expires] = $tokens->issue($this->device($request));
+        $device = $this->device($request);
+        $entitlements->ensureNotSuspended($device->business_id);
+
+        ['token' => $token, 'expires_at' => $expires] = $tokens->issue($device);
 
         return response()->json([
             'token' => $token,

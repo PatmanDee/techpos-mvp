@@ -4,6 +4,8 @@ namespace App\Domain\Sync\Actions;
 
 use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Models\Membership;
+use App\Domain\Licensing\Entitlements;
+use App\Domain\Licensing\LicenceState;
 use App\Domain\Sales\CheckSale;
 use App\Domain\Sales\Models\Sale;
 use App\Domain\Sales\Models\SaleFlag;
@@ -29,17 +31,24 @@ use Throwable;
  *   payload and logged as client defects, never silently dropped.
  * - Sales are stored as the device recorded them, then recomputed with the
  *   money kernel; any difference becomes a flag for the owner (LPV-07).
+ * - A suspended business's uploads are still stored: a sale made after the
+ *   suspension began is flagged, never refused (ADR 0016).
  */
 final readonly class ProcessUpload
 {
-    public function __construct(private CheckSale $checkSale) {}
+    public function __construct(
+        private CheckSale $checkSale,
+        private Entitlements $entitlements,
+    ) {}
 
     /**
      * @param  list<mixed>  $items  Raw items, in the order the device wrote them.
      */
     public function handle(Device $device, array $items): UploadResult
     {
-        return DB::transaction(function () use ($device, $items): UploadResult {
+        $licence = $this->entitlements->state($device->business_id);
+
+        return DB::transaction(function () use ($device, $items, $licence): UploadResult {
             /** @var array<int, array{row_id: string|null, status: string, reason: string|null, flags: list<string>}> $results */
             $results = [];
             /** @var array<int, array{key: string|null, envelope: array<string, mixed>}> $toRecord */
@@ -107,7 +116,7 @@ final readonly class ProcessUpload
                 $result = $results[$index] ?? null;
 
                 if ($result !== null && $result['row_id'] !== null) {
-                    $result['flags'] = $this->flagSale($result['row_id'], $writerFlags);
+                    $result['flags'] = $this->flagSale($result['row_id'], $writerFlags, $licence);
                     $results[$index] = $result;
                 }
             }
@@ -290,13 +299,17 @@ final readonly class ProcessUpload
      * @param  list<string>  $writerFlags
      * @return list<string> Every flag reason for the sale.
      */
-    private function flagSale(string $saleId, array $writerFlags): array
+    private function flagSale(string $saleId, array $writerFlags, LicenceState $licence): array
     {
         $sale = Sale::query()->findOrFail($saleId);
         $problems = $this->checkSale->handle($sale);
 
         foreach ($writerFlags as $reason) {
             $problems[$reason] = ['receipt_number' => $sale->receipt_number];
+        }
+
+        if ($licence->suspendedSince !== null && $licence->suspendedAt(CarbonImmutable::instance($sale->device_created_at))) {
+            $problems[SaleFlagReason::LicenceSuspended->value] = ['suspended_since' => $licence->suspendedSince->toIso8601String()];
         }
 
         foreach ($problems as $reason => $details) {

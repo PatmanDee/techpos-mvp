@@ -1,10 +1,16 @@
 import { Head, useForm } from '@inertiajs/react';
 import { Copy, KeyRound } from 'lucide-react';
+import { ClientLicence } from '@/components/client-licence';
+import type {
+    LicenceDetail,
+    LicenceVersion,
+} from '@/components/client-licence';
 import { OwnerStatus } from '@/components/client-owner-status';
 import type { ClientSummary } from '@/components/client-owner-status';
 import Heading from '@/components/heading';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import type { AddOnOption, PlanOption } from '@/components/licence-fields';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { useClipboard } from '@/hooks/use-clipboard';
@@ -17,7 +23,17 @@ type Props = {
         business_type: string;
         vat_registered: boolean;
         base_currency: string;
+        licence: LicenceDetail;
+        usage: Record<
+            'shops' | 'devices' | 'staff',
+            { used: number; max: number | null }
+        >;
+        monthly: string;
     };
+    history: LicenceVersion[];
+    plans: PlanOption[];
+    addOns: AddOnOption[];
+    defaultGraceDays: number;
     firstPassword: {
         name: string;
         phone: string | null;
@@ -26,7 +42,14 @@ type Props = {
     } | null;
 };
 
-export default function ShowClient({ client, firstPassword }: Props) {
+export default function ShowClient({
+    client,
+    firstPassword,
+    history,
+    plans,
+    addOns,
+    defaultGraceDays,
+}: Props) {
     const { t } = useTrans();
     const form = useForm({});
     const [copied, copy] = useClipboard();
@@ -35,7 +58,7 @@ export default function ShowClient({ client, firstPassword }: Props) {
         <>
             <Head title={client.name} />
 
-            <div className="w-full max-w-3xl space-y-6 px-4 py-6">
+            <div className="w-full max-w-4xl space-y-6 px-4 py-6">
                 <Heading
                     title={client.name}
                     description={`${client.business_type} · ${client.base_currency}`}
@@ -85,6 +108,14 @@ export default function ShowClient({ client, firstPassword }: Props) {
                         </AlertDescription>
                     </Alert>
                 )}
+
+                <ClientLicence
+                    client={client}
+                    history={history}
+                    plans={plans}
+                    addOns={addOns}
+                    defaultGraceDays={defaultGraceDays}
+                />
 
                 <Card>
                     <CardHeader>

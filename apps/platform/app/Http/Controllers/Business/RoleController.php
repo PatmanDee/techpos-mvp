@@ -6,6 +6,8 @@ use App\Domain\Identity\Actions\ManageRoles;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Permission;
+use App\Domain\Licensing\Entitlements;
+use App\Domain\Licensing\Module;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetTenantContext;
 use App\Http\Requests\Business\RoleRequest;
@@ -22,7 +24,7 @@ use Inertia\Response;
  */
 class RoleController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, Entitlements $entitlements): Response
     {
         Gate::authorize('viewAny', Role::class);
 
@@ -49,7 +51,7 @@ class RoleController extends Controller
 
         return Inertia::render('business/roles/index', [
             'roles' => $roles,
-            'permissionGroups' => self::permissionGroups(),
+            'permissionGroups' => self::permissionGroups($entitlements->modules(SetTenantContext::requireMembership($request)->business_id)),
             'baseCurrency' => $baseCurrency,
             'canEdit' => $request->user()?->can('create', Role::class) ?? false,
         ]);
@@ -80,15 +82,23 @@ class RoleController extends Controller
 
     /**
      * The permission matrix, grouped and labelled from lang/<locale>/backoffice.php.
+     * Till permissions need Selling and stock permissions need Inventory
+     * (ADR 0016); a role keeps any it already holds.
      *
+     * @param  list<Module>  $modules
      * @return list<array{key: string, label: string, permissions: list<array{value: string, label: string, owner_only: bool}>}>
      */
-    private static function permissionGroups(): array
+    private static function permissionGroups(array $modules): array
     {
         $groups = [];
+        $needs = ['selling' => Module::Selling, 'stock' => Module::Inventory];
 
         foreach (Permission::cases() as $permission) {
             $group = $permission->group();
+
+            if (isset($needs[$group]) && ! in_array($needs[$group], $modules, true)) {
+                continue;
+            }
             $groups[$group] ??= ['key' => $group, 'label' => self::label('backoffice.permission_groups.'.$group), 'permissions' => []];
             $groups[$group]['permissions'][] = [
                 'value' => $permission->value,

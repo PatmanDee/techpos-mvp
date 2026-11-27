@@ -8,6 +8,7 @@ use App\Http\Controllers\Business\CurrentBusinessController;
 use App\Http\Controllers\Business\DeviceController;
 use App\Http\Controllers\Business\EmployeeController;
 use App\Http\Controllers\Business\OnboardingController;
+use App\Http\Controllers\Business\PlanController;
 use App\Http\Controllers\Business\RoleController;
 use App\Http\Controllers\Business\ShopController;
 use App\Http\Controllers\DashboardController;
@@ -32,7 +33,8 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen'])->group(function
 });
 
 // The back office proper: inside one business; owners need 2FA (ADR 0011).
-Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'owner.2fa'])->group(function () {
+// Read-only while the business's licence is suspended (ADR 0016).
+Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'owner.2fa', 'licence.writable'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     // Business settings (ADR 0014). Each one is guarded by a policy.
@@ -68,6 +70,9 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
         Route::put('roles/{role}', [RoleController::class, 'update'])->name('roles.update');
         Route::post('roles/{role}/archive', [RoleController::class, 'archive'])->name('roles.archive');
+
+        // The plan and licence, read-only for the owner (ADR 0016).
+        Route::get('plan', [PlanController::class, 'show'])->name('plan');
 
         Route::get('devices', [DeviceController::class, 'index'])->name('devices.index');
         Route::post('devices/{device}/deactivate', [DeviceController::class, 'deactivate'])->name('devices.deactivate');

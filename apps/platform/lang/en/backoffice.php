@@ -37,6 +37,7 @@ return [
         'employees' => 'Employees',
         'roles' => 'Roles',
         'devices' => 'Devices',
+        'plan' => 'Plan',
     ],
 
     'switcher' => [
@@ -192,6 +193,54 @@ return [
     ],
 
     // Server-side labels for the permission matrix (EMP-02).
+    // ADR 0016: the business's plan and licence, read-only for the owner.
+    'licence' => [
+        'status' => [
+            'trial' => 'Trial',
+            'active' => 'Active',
+            'grace' => 'In grace',
+            'suspended' => 'Suspended',
+        ],
+        'banner' => [
+            'grace_title' => 'Your Techpos licence has ended',
+            'grace' => '{0} It ended on :date and today is the last day of grace. Contact Techpos to renew, or the back office becomes read-only and tills stop syncing tomorrow.|{1} It ended on :date. 1 day of grace is left: contact Techpos to renew.|[2,*] It ended on :date. :count days of grace are left: contact Techpos to renew.',
+            'suspended_title' => 'Your Techpos licence is suspended',
+            'suspended' => 'The back office is read-only and tills have stopped syncing. Nothing is deleted, and sales made on the tills are kept. Contact Techpos to renew.',
+            'see_plan' => 'See your plan',
+        ],
+    ],
+
+    'plan' => [
+        'title' => 'Plan',
+        'description' => 'Your Techpos plan and licence. Contact Techpos to change them.',
+        'price' => 'USD :price per shop a month',
+        'modules' => 'Modules',
+        'included' => 'Included',
+        'not_included' => 'Not included',
+        'limits' => 'Limits',
+        'used' => ':used of :max',
+        'used_no_limit' => ':used (no limit)',
+        'shops' => 'Shops',
+        'devices' => 'Active devices',
+        'staff' => 'Active people',
+        'licence' => 'Licence',
+        'status' => 'Status',
+        'starts_on' => 'Started',
+        'ends_on' => 'Ends',
+        'no_end' => 'No end date',
+        'grace' => '{1} 1 day after the end date|[0,*] :count days after the end date',
+        'grace_label' => 'Grace',
+        'days_left' => '{0} Ends today|{1} 1 day left|[2,*] :count days left',
+        'grace_days_left' => '{0} Last day of grace|{1} 1 day of grace left|[2,*] :count days of grace left',
+        'module_names' => [
+            'core' => 'Core: settings, shops, staff and devices',
+            'selling' => 'Selling: the till',
+            'inventory' => 'Inventory: stock',
+            'fiscal' => 'Fiscal: ZIMRA fiscalisation',
+            'messaging' => 'Messaging: WhatsApp and SMS',
+        ],
+    ],
+
     'permission_groups' => [
         'selling' => 'At the till',
         'stock' => 'Stock',

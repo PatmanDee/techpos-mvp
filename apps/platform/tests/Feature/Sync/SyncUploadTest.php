@@ -367,3 +367,38 @@ it('refuses updates through the models', function () {
 
     Sale::query()->sole()->update(['total_minor' => 1]);
 })->throws(LogicException::class);
+
+/*
+| ADR 0016: suspension stops downloads (the sync token is refused) but
+| never rejects a sale. Uploads are still stored; a sale the device made
+| after the suspension began is flagged for the operator and the owner.
+*/
+describe('when the business is suspended', function () {
+    beforeEach(function () {
+        // Suspended since 2026-11-08 00:00 in Harare.
+        setLicence($this->business, ['starts_on' => '2026-10-01', 'ends_on' => '2026-10-31', 'grace_days' => 7]);
+        $this->travelTo(new DateTimeImmutable('2026-11-28 09:00', new DateTimeZone('Africa/Harare')));
+    });
+
+    it('stores a sale made before the suspension without a flag', function () {
+        $items = array_map(fn (array $item) => [...$item, 'device_ts' => '2026-11-07T21:30:00+02:00'], saleItems());
+
+        upload($items)->assertOk()->assertJsonPath('flagged', []);
+
+        inBusiness($this->business);
+        expect(Sale::query()->count())->toBe(1);
+    });
+
+    it('stores a sale made after it, and flags it', function () {
+        $items = saleItems();
+
+        upload($items)
+            ->assertOk()
+            ->assertJsonPath('acked', array_column($items, 'id'))
+            ->assertJsonPath('flagged', [['id' => $items[0]['id'], 'reason' => 'licence_suspended']]);
+
+        inBusiness($this->business);
+        expect(Sale::query()->count())->toBe(1)
+            ->and(SaleFlag::query()->sole()->details)->toBe(['suspended_since' => '2026-11-08T00:00:00+02:00']);
+    });
+});
