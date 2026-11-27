@@ -84,6 +84,12 @@ deactivation (ONB-07, EMP-01, EMP-03; replaces `pos:set-pin`), custom roles with
 EMP-05) and devices with remote deactivation (DEV-02). React strings go through
 `lang/en/backoffice.php`.
 
+**Operator console, phase 1** ([ADR 0015](adr/0015-operator-console.md)): Techpos staff add
+clients after a demo at `/admin` (business, first shop, owner with an `@Techpos#` first password
+that must be changed), public sign-up switched off, an operators' audit log, and staff without a
+phone for till-only tablets. Next: plans and modules, staged suspension, payments and invoices
+(see [IDEAS.md](IDEAS.md)).
+
 Carried forward, not blocking Stage 2.5:
 
 - 2FA by WhatsApp or SMS code at sign-in, once a messaging provider exists (ADR 0011).
