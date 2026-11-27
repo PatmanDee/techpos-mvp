@@ -1,0 +1,35 @@
+# PowerSync service config template (ADR 0012).
+#
+# Do not edit config/service.yaml: it is generated from this file by
+#   php artisan pos:powersync-config      (run in apps/platform)
+# which writes in the public key of POS_SYNC_PRIVATE_KEY and the audience.
+# Database URIs come from infra/powersync/.env (PS_* variables only).
+
+replication:
+  connections:
+    - type: postgresql
+      # The app database, read through logical replication as powersync_role.
+      uri: !env PS_SOURCE_URI
+      # Local development only: the host PostgreSQL has no TLS.
+      sslmode: disable
+
+# PowerSync's own state, in a separate database on the same server
+# (supported from PostgreSQL 14).
+storage:
+  type: postgresql
+  uri: !env PS_STORAGE_URI
+  sslmode: disable
+
+port: !env PS_PORT::number
+
+sync_config:
+  path: sync-config.yaml
+
+client_auth:
+  # Must match POWERSYNC_AUDIENCE in apps/platform/.env.
+  audience: {{AUDIENCE}}
+  jwks:
+    keys: {{JWKS_KEYS}}
+
+telemetry:
+  disable_telemetry_sharing: true

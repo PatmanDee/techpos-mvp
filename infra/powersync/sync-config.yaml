@@ -1,0 +1,56 @@
+# What each POS device downloads (ADR 0006, ADR 0012). Sync Streams.
+#
+# The device's token (POST /api/v1/sync/token) carries business_id and
+# store_id. Every stream filters on business_id from the token, so a device
+# only ever receives its own business's rows: this is the download side of
+# tenant isolation, because PowerSync reads the database with BYPASSRLS.
+#
+# Columns are listed explicitly. Never SELECT * from a table holding
+# server-only values (memberships.pin_lookup, users, tokens).
+#
+# Client types: bigint -> integer, numeric -> text (exact), boolean -> 1/0,
+# uuid and timestamptz -> text.
+
+config:
+  edition: 3
+
+streams:
+  stores:
+    auto_subscribe: true
+    query: SELECT id, business_id, name, code, archived_at FROM stores WHERE business_id = auth.parameter('business_id')
+
+  counters:
+    auto_subscribe: true
+    query: SELECT id, business_id, store_id, name, archived_at FROM counters WHERE business_id = auth.parameter('business_id')
+
+  business_currencies:
+    auto_subscribe: true
+    query: SELECT id, business_id, currency, is_transaction_currency, smallest_cash_minor, position, archived_at FROM business_currencies WHERE business_id = auth.parameter('business_id')
+
+  roles:
+    auto_subscribe: true
+    query: SELECT id, business_id, "key", name, permissions, limits, archived_at FROM roles WHERE business_id = auth.parameter('business_id')
+
+  # PIN unlock offline (ADR 0005, ADR 0010): only the salted PBKDF2 hash.
+  # pin_lookup (keyed with the server pepper) never leaves the server.
+  memberships:
+    auto_subscribe: true
+    query: SELECT id, business_id, user_id, role_id, pin_hash, deactivated_at FROM memberships WHERE business_id = auth.parameter('business_id')
+
+  # Spike scope: every sale of the business. Stage 4 decides how much
+  # history a device keeps (ADR 0012).
+  sales:
+    auto_subscribe: true
+    query: SELECT * FROM sales WHERE business_id = auth.parameter('business_id')
+
+  sale_lines:
+    auto_subscribe: true
+    query: SELECT * FROM sale_lines WHERE business_id = auth.parameter('business_id')
+
+  sale_tenders:
+    auto_subscribe: true
+    query: SELECT * FROM sale_tenders WHERE business_id = auth.parameter('business_id')
+
+  sale_change_parts:
+    auto_subscribe: true
+    query: SELECT * FROM sale_change_parts WHERE business_id = auth.parameter('business_id')
