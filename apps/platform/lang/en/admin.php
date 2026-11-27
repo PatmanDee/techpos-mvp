@@ -10,6 +10,7 @@ return [
         'console' => 'Techpos console',
         'clients' => 'Clients',
         'plans' => 'Plans',
+        'tax_rates' => 'VAT rates',
     ],
 
     'modules' => [
@@ -177,5 +178,20 @@ return [
         'add_ons' => 'Add-ons',
         'add_ons_description' => 'Added to any plan from a client\'s page. Fiscal is needed by every VAT-registered business that sells.',
         'save' => 'Save',
+    ],
+
+    'tax_rates' => [
+        'title' => 'VAT rates',
+        'description' => 'National rates for every business, by day in Harare. A change is scheduled from tomorrow or later, so no sale already made changes.',
+        'current' => 'In force: :rate%',
+        'from' => 'from :date',
+        'in_force' => 'In force',
+        'scheduled' => 'Scheduled',
+        'past' => 'Past',
+        'schedule' => 'Schedule a new rate',
+        'category' => 'Category',
+        'rate' => 'Rate (%)',
+        'effective_from' => 'From',
+        'save' => 'Schedule',
     ],
 ];

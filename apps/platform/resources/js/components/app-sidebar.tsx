@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { Building, Package } from 'lucide-react';
+import { Building, Package, Percent } from 'lucide-react';
 import { BusinessSwitcher } from '@/components/business-switcher';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -13,11 +13,12 @@ import { useBusinessNavigation } from '@/hooks/use-business-navigation';
 import { useTrans } from '@/hooks/use-trans';
 import { index as clients } from '@/routes/admin/clients';
 import { index as plans } from '@/routes/admin/plans';
+import { index as taxRates } from '@/routes/admin/tax-rates';
 
 export function AppSidebar() {
     const { auth } = usePage().props;
     const { t } = useTrans();
-    const { main, settings } = useBusinessNavigation();
+    const { main, catalogue, settings } = useBusinessNavigation();
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -40,6 +41,11 @@ export function AppSidebar() {
                                 href: plans(),
                                 icon: Package,
                             },
+                            {
+                                title: t('admin.nav.tax_rates'),
+                                href: taxRates(),
+                                icon: Percent,
+                            },
                         ]}
                     />
                 )}
@@ -50,6 +56,12 @@ export function AppSidebar() {
                             label={t('backoffice.nav.overview')}
                             items={main}
                         />
+                        {catalogue.length > 0 && (
+                            <NavMain
+                                label={t('backoffice.nav.catalogue')}
+                                items={catalogue}
+                            />
+                        )}
                         {settings.length > 0 && (
                             <NavMain
                                 label={t('backoffice.nav.settings')}

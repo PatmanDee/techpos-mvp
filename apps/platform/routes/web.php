@@ -2,6 +2,7 @@
 
 use App\Domain\Tenancy\Data\NewBusiness;
 use App\Http\Controllers\Business\BusinessDetailsController;
+use App\Http\Controllers\Business\CategoryController;
 use App\Http\Controllers\Business\CounterController;
 use App\Http\Controllers\Business\CurrencyController;
 use App\Http\Controllers\Business\CurrentBusinessController;
@@ -9,6 +10,8 @@ use App\Http\Controllers\Business\DeviceController;
 use App\Http\Controllers\Business\EmployeeController;
 use App\Http\Controllers\Business\OnboardingController;
 use App\Http\Controllers\Business\PlanController;
+use App\Http\Controllers\Business\PriceLevelController;
+use App\Http\Controllers\Business\ProductController;
 use App\Http\Controllers\Business\RoleController;
 use App\Http\Controllers\Business\ShopController;
 use App\Http\Controllers\DashboardController;
@@ -70,6 +73,25 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
         Route::put('roles/{role}', [RoleController::class, 'update'])->name('roles.update');
         Route::post('roles/{role}/archive', [RoleController::class, 'archive'])->name('roles.archive');
+
+        // The catalogue (ADR 0017).
+        Route::get('products', [ProductController::class, 'index'])->name('products.index');
+        Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
+        Route::post('products', [ProductController::class, 'store'])->name('products.store');
+        Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
+        Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
+        Route::post('products/{product}/archive', [ProductController::class, 'archive'])->name('products.archive');
+        Route::post('products/{product}/restore', [ProductController::class, 'restore'])->name('products.restore');
+
+        Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
+        Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
+        Route::put('categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
+        Route::post('categories/{category}/archive', [CategoryController::class, 'archive'])->name('categories.archive');
+
+        Route::get('price-levels', [PriceLevelController::class, 'index'])->name('price-levels.index');
+        Route::post('price-levels', [PriceLevelController::class, 'store'])->name('price-levels.store');
+        Route::put('price-levels/{priceLevel}', [PriceLevelController::class, 'update'])->name('price-levels.update');
+        Route::post('price-levels/{priceLevel}/archive', [PriceLevelController::class, 'archive'])->name('price-levels.archive');
 
         // The plan and licence, read-only for the owner (ADR 0016).
         Route::get('plan', [PlanController::class, 'show'])->name('plan');

@@ -1,0 +1,62 @@
+[
+  {
+    "name": "VAT-inclusive USD 2.31 at 15.5%, cost 1.50",
+    "price": { "currency": "USD", "minor": 231 },
+    "cost": { "currency": "USD", "minor": 150 },
+    "tax_rate": "15.5",
+    "prices_include_tax": true,
+    "expected_net": { "currency": "USD", "minor": 200 },
+    "expected_profit": { "currency": "USD", "minor": 50 },
+    "expected_percent": "25.0"
+  },
+  {
+    "name": "No VAT, USD 10.00, cost 7.50",
+    "price": { "currency": "USD", "minor": 1000 },
+    "cost": { "currency": "USD", "minor": 750 },
+    "tax_rate": "0",
+    "prices_include_tax": true,
+    "expected_net": { "currency": "USD", "minor": 1000 },
+    "expected_profit": { "currency": "USD", "minor": 250 },
+    "expected_percent": "25.0"
+  },
+  {
+    "name": "VAT added on top: the shelf price is already net",
+    "price": { "currency": "USD", "minor": 200 },
+    "cost": { "currency": "USD", "minor": 150 },
+    "tax_rate": "15.5",
+    "prices_include_tax": false,
+    "expected_net": { "currency": "USD", "minor": 200 },
+    "expected_profit": { "currency": "USD", "minor": 50 },
+    "expected_percent": "25.0"
+  },
+  {
+    "name": "Below cost: VAT-inclusive USD 1.00, cost 0.95",
+    "price": { "currency": "USD", "minor": 100 },
+    "cost": { "currency": "USD", "minor": 95 },
+    "tax_rate": "15.5",
+    "prices_include_tax": true,
+    "expected_net": { "currency": "USD", "minor": 87 },
+    "expected_profit": { "currency": "USD", "minor": -8 },
+    "expected_percent": "-9.2"
+  },
+  {
+    "name": "Margin rounds half up to one decimal: 3.00 cost 1.00 = 66.666...%",
+    "price": { "currency": "USD", "minor": 300 },
+    "cost": { "currency": "USD", "minor": 100 },
+    "tax_rate": "0",
+    "prices_include_tax": true,
+    "expected_net": { "currency": "USD", "minor": 300 },
+    "expected_profit": { "currency": "USD", "minor": 200 },
+    "expected_percent": "66.7"
+  },
+  {
+    "name": "Free item: no margin percentage",
+    "price": { "currency": "USD", "minor": 0 },
+    "cost": { "currency": "USD", "minor": 50 },
+    "tax_rate": "15.5",
+    "prices_include_tax": true,
+    "expected_net": { "currency": "USD", "minor": 0 },
+    "expected_profit": { "currency": "USD", "minor": -50 },
+    "expected_percent": null
+  }
+]

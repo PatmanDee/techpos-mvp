@@ -3,6 +3,7 @@
 namespace App\Domain\Tenancy\Actions;
 
 use App\Domain\Audit\Audit;
+use App\Domain\Catalogue\Actions\ManagePriceLevels;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Permission;
@@ -33,6 +34,7 @@ final readonly class CreateBusiness
         private TenantContext $tenant,
         private Audit $audit,
         private ManageLicence $licences,
+        private ManagePriceLevels $priceLevels,
     ) {}
 
     public function handle(User $owner, NewBusiness $data, ?LicenceTerms $licence = null, ?User $operator = null): Business
@@ -85,6 +87,9 @@ final readonly class CreateBusiness
 
             $store = Store::query()->create(['name' => $data->storeName, 'code' => $data->storeCode]);
             Counter::query()->create(['store_id' => $store->id, 'name' => $data->counterName]);
+
+            // Retail and Wholesale (PRD-09, ADR 0017).
+            $this->priceLevels->seed();
 
             $this->audit->record('business.created', $business, after: [
                 'name' => $business->name,

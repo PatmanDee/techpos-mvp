@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Http\Controllers\Business;
+
+use App\Domain\Catalogue\Actions\ManageCategories;
+use App\Domain\Catalogue\Models\Category;
+use App\Domain\Catalogue\Models\Product;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Business\CatalogueNameRequest;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * PRD-01, ADR 0017: product categories.
+ */
+class CategoryController extends Controller
+{
+    public function index(): Response
+    {
+        Gate::authorize('viewAny', Category::class);
+
+        $counts = Product::query()->whereNull('archived_at')->whereNotNull('category_id')->get(['category_id'])
+            ->countBy(fn (Product $product): string => (string) $product->category_id);
+
+        return Inertia::render('business/categories', [
+            'categories' => array_values(Category::query()
+                ->orderByRaw('archived_at is not null')
+                ->orderBy('name')
+                ->get()
+                ->map(fn (Category $category): array => [
+                    'id' => $category->id,
+                    'name' => $category->name,
+                    'products' => $counts->get($category->id, 0),
+                    'archived' => $category->archived_at !== null,
+                ])->all()),
+        ]);
+    }
+
+    public function store(CatalogueNameRequest $request, ManageCategories $categories): RedirectResponse
+    {
+        $categories->create($request->name());
+
+        return $this->done(__('Category added.'));
+    }
+
+    public function update(CatalogueNameRequest $request, Category $category, ManageCategories $categories): RedirectResponse
+    {
+        $categories->rename($category, $request->name());
+
+        return $this->done(__('Category saved.'));
+    }
+
+    public function archive(Category $category, ManageCategories $categories): RedirectResponse
+    {
+        Gate::authorize('archive', Category::class);
+
+        $categories->archive($category);
+
+        return $this->done(__('Category archived.'));
+    }
+
+    private function done(string $message): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
+        return to_route('business.categories.index');
+    }
+}

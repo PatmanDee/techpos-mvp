@@ -6,6 +6,7 @@ use App\Domain\Money\Cart\CartLine;
 use App\Domain\Money\Cart\Discount;
 use App\Domain\Money\Cart\TaxCategory;
 use App\Domain\Money\ExchangeRates;
+use App\Domain\Money\Margin;
 use App\Domain\Money\RoundingDirection;
 use App\Domain\Money\Settlement\CashDenominations;
 use App\Domain\Money\Settlement\PayoutKind;
@@ -150,3 +151,17 @@ it('works out a monthly subscription charge', function (array $case) {
 
     expect((string) $charge)->toBe((string) vectorMoney($case['expected']));
 })->with(vectors('subscription.json'));
+
+// ADR 0017: server only; costs never reach the tills, so @pos/core does not read this file.
+it('works out the profit and margin on one unit', function (array $case) {
+    $margin = Margin::of(
+        vectorMoney($case['price']),
+        vectorMoney($case['cost']),
+        $case['tax_rate'],
+        $case['prices_include_tax'],
+    );
+
+    expect((string) $margin->net)->toBe((string) vectorMoney($case['expected_net']))
+        ->and((string) $margin->profit)->toBe((string) vectorMoney($case['expected_profit']))
+        ->and($margin->percent === null ? null : (string) $margin->percent)->toBe($case['expected_percent']);
+})->with(vectors('margin.json'));

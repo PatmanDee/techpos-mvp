@@ -4,6 +4,7 @@ use App\Domain\Licensing\Module;
 use App\Http\Controllers\Admin\ClientController;
 use App\Http\Controllers\Admin\ClientLicenceController;
 use App\Http\Controllers\Admin\PlanController;
+use App\Http\Controllers\Admin\TaxRateController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -40,4 +41,8 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'platform.operat
         Route::put('add-ons/{module}', [PlanController::class, 'addOnPrice'])
             ->whereIn('module', Module::keys(Module::addOns()))
             ->name('add-ons.update');
+
+        // National VAT rates (ADR 0017).
+        Route::get('tax-rates', [TaxRateController::class, 'index'])->name('tax-rates.index');
+        Route::post('tax-rates', [TaxRateController::class, 'store'])->name('tax-rates.store');
     });
