@@ -110,8 +110,11 @@ Proves the riskiest path before we build the rest on top of it.
 **Status: in progress.** Server side built and passing ([ADR 0012](adr/0012-sync-spike-server-side.md)):
 append-only sale tables, idempotent `POST /api/v1/sync/upload` with server recompute and
 flags, `POST /api/v1/sync/token` and the JWKS, and the PowerSync Docker setup in
-`infra/powersync`. Still to do: local PowerSync running (Docker and PostgreSQL setup), the
-Expo app (EAS development build), and the measurements on a 2 GB phone.
+`infra/powersync`. Device side built ([ADR 0013](adr/0013-sync-spike-device.md)):
+`@pos/core` passing every shared test vector, and the Expo app in `apps/pos-mobile`
+(register, PIN unlock offline, split-currency sale, sync). Still to do: local PowerSync
+running, the EAS development build on the phone, the end-to-end run with a second phone, and
+the measurements on a 2 GB phone.
 
 - Minimal Expo screen: owner signs the device in once; cashier unlocks with a 4-digit PIN offline.
 - Sells one item offline with a split-currency payment.
