@@ -3,6 +3,32 @@
 Ideas from the product owner, kept so they are not lost. An idea moves into
 [ROADMAP.md](ROADMAP.md) and an ADR once it is decided and scheduled. Newest first.
 
+## 2026-11-27: Console pipeline: licence periods, self-renewal, client health, content
+
+**Status: in the pipeline.** The MVP comes first; these are scheduled around it.
+
+| Idea | Where it fits |
+| --- | --- |
+| Each client gets an operating (licence) period and a grace period set per client by the operator, not one fixed length for everyone | Console phase 2 (plans and modules): store a start and end date and grace days per client |
+| A list of clients whose licence ends soon, and of those in grace or suspended | Console phase 2 |
+| Client health: last sale synced, devices active, last back-office sign-in, staff count, plan, days left | Console phase 2 (basic) and Stage 10 (reports) |
+| Professional invoices, numbered, with a PDF, issued at set-up and at each renewal | Console phase 3, together with recording payments |
+| Automatic reminder a week before the licence ends (and on the day, and when grace starts) | Stage 8 (messaging), sent by WhatsApp, SMS or email; until then the console list above shows who to call |
+| Clients renew or pay themselves, including by EcoCash, straight into Techpos's account | Stage 7 (Paynow/EcoCash adapters): needs a Paynow merchant account for Techpos |
+| A blog, resources and help articles published from the console | After launch, on the public website (`apps/website`); spec 19.2 already asks for guides and a knowledge base |
+
+Open question: the product name. "Techpos" is a working name; see the naming note below.
+
+## 2026-11-27: Product name
+
+**Status: open.** "TechPOS" is already used by other point-of-sale products abroad (for example a
+cannabis POS in Canada and a listing on Techjockey), so it is weak as a trademark and hard to find
+in search. The current mobile icon is Expo's template placeholder, not a logo. Before launch:
+choose a name, check the Zimbabwe trade mark register (ZIPO), the `.co.zw` and `.com` domains,
+and the Play Store, then change the app name, the Android package (`zw.co.techpos.pos`) and the
+`@Techpos#` first-password prefix together. "Tengesa" is already taken. Decision deferred to
+launch; keep "Techpos" as the working name until then.
+
 ## 2026-11-27: Operator console, demo-led onboarding, plans and invoices
 
 **Status: accepted.** Phase 1 (console, adding clients, first passwords, sign-up off) is built:
