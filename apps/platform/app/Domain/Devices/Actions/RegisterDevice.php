@@ -6,6 +6,7 @@ use App\Domain\Audit\Audit;
 use App\Domain\Devices\Data\DeviceRegistration;
 use App\Domain\Devices\DeviceAccessToken;
 use App\Domain\Devices\Models\Device;
+use App\Domain\Identity\Actions\CheckPassword;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\OneTimeCodes\OneTimeCodePurpose;
 use App\Domain\Identity\OneTimeCodes\VerifyOneTimeCode;
@@ -17,9 +18,7 @@ use App\Domain\Tenancy\Models\Store;
 use App\Domain\Tenancy\TenantContext;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
@@ -40,6 +39,7 @@ final readonly class RegisterDevice
         private TwoFactorAuthenticationProvider $totp,
         private VerifyOneTimeCode $oneTimeCodes,
         private Audit $audit,
+        private CheckPassword $checkPassword,
     ) {}
 
     /**
@@ -47,7 +47,7 @@ final readonly class RegisterDevice
      */
     public function handle(DeviceRegistration $data): array
     {
-        $user = $this->authenticate($data);
+        $user = $this->checkPassword->handle($data->phone, $data->password);
         $this->verifySecondFactor($user, $data->code);
 
         if (! Str::isUuid($data->businessId)) {
@@ -99,18 +99,6 @@ final readonly class RegisterDevice
 
             return ['device' => $device->setRelation('store', $store), 'token' => $token->plainTextToken];
         });
-    }
-
-    private function authenticate(DeviceRegistration $data): User
-    {
-        $phone = PhoneNumber::isValid($data->phone) ? PhoneNumber::parse($data->phone)->e164 : null;
-        $user = $phone === null ? null : User::query()->where('phone', $phone)->first();
-
-        if ($user === null || $user->password === null || ! Hash::check($data->password, $user->password)) {
-            throw new AuthenticationException(__('The phone number or password is incorrect.'));
-        }
-
-        return $user;
     }
 
     private function verifySecondFactor(User $user, string $code): void

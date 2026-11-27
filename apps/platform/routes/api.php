@@ -20,6 +20,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
     // Signing a POS device in (DEV-01): no device token yet.
     Route::middleware('throttle:10,1')->group(function () {
+        Route::post('devices/register/options', [DeviceController::class, 'options'])->name('devices.register.options');
         Route::post('devices/register', [DeviceController::class, 'register'])->name('devices.register');
         Route::post('devices/register/code', [DeviceController::class, 'requestCode'])->name('devices.register.code');
     });

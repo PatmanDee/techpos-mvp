@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Devices;
 
 use App\Domain\Devices\Actions\DeactivateDevice;
+use App\Domain\Devices\Actions\ListRegistrationOptions;
 use App\Domain\Devices\Actions\RegisterDevice;
 use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Actions\VerifyActingPin;
@@ -44,6 +45,25 @@ class DeviceController extends Controller
             'business' => ['id' => $business->id, 'name' => $business->name],
             'token' => $token,
         ], Response::HTTP_CREATED);
+    }
+
+    /**
+     * The businesses, stores and counters a person may bind a new device to,
+     * and which second factor registering will need.
+     *
+     * @unauthenticated
+     */
+    public function options(Request $request, ListRegistrationOptions $options): JsonResponse
+    {
+        $request->validate([
+            'phone' => ['required', 'string', 'max:32'],
+            'password' => ['required', 'string', 'max:255'],
+        ]);
+
+        return response()->json($options->handle(
+            $request->string('phone')->value(),
+            $request->string('password')->value(),
+        ));
     }
 
     /**
