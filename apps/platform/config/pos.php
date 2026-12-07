@@ -90,6 +90,11 @@ return [
         'ending_soon_days' => 14,
     ],
 
+    // Product images (ADR 0020): a private disk; S3 later is a change here.
+    'images' => [
+        'disk' => env('POS_IMAGES_DISK', 'local'),
+    ],
+
     'first_password' => [
         'prefix' => '@Techpos#',
         'valid_days' => (int) env('POS_FIRST_PASSWORD_DAYS', 7),

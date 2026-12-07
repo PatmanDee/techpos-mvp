@@ -245,3 +245,52 @@ it('works out the price for a payment method', function (array $case) {
     expect((string) MethodPrice::adjustmentFor(vectorMoney($case['portion']), $rule))
         ->toBe((string) vectorMoney($case['expected']));
 })->with(vectors('method-prices.json'));
+
+/**
+ * @param  array<string, array<string, array{currency: string, minor: int}>>  $json
+ * @return array<string, array<string, Money>>
+ */
+function vectorPrices(array $json): array
+{
+    $prices = [];
+
+    foreach ($json as $level => $byCurrency) {
+        foreach ($byCurrency as $currency => $amount) {
+            $prices[$level][$currency] = vectorMoney($amount);
+        }
+    }
+
+    return $prices;
+}
+
+// PRD-03, ADR 0020: a pack's price for a level and currency.
+it('looks up the price of a pack', function (array $case) {
+    $steps = [];
+
+    foreach ($case['steps'] as $currency => $step) {
+        $steps[$currency] = new PriceStep(vectorMoney($step['step']), RoundingDirection::from($step['direction']));
+    }
+
+    $found = Pricing::lookupPack(
+        vectorPrices($case['pack_prices']),
+        vectorPrices($case['prices']),
+        $case['factor'],
+        $case['level'],
+        $case['currency'],
+        'retail',
+        PricingMode::from($case['mode']),
+        ExchangeRates::of($case['base'], $case['rates']),
+        $steps,
+    );
+
+    if ($case['expected'] === null) {
+        expect($found)->toBeNull();
+
+        return;
+    }
+
+    expect($found)->not->toBeNull()
+        ->and((string) $found?->price)->toBe((string) vectorMoney($case['expected']['price']))
+        ->and($found?->level)->toBe($case['expected']['level'])
+        ->and($found?->derived)->toBe($case['expected']['derived']);
+})->with(vectors('pack-prices.json'));

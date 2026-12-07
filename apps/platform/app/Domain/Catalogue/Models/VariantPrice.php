@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property string $business_id
  * @property string $variant_id
+ * @property string|null $pack_id Null: the single unit.
  * @property string $price_level_id
  * @property string $currency
  * @property int $price_minor
@@ -25,7 +26,7 @@ class VariantPrice extends Model
 {
     use BelongsToBusiness, HasUuids;
 
-    protected $fillable = ['variant_id', 'price_level_id', 'currency', 'price_minor'];
+    protected $fillable = ['variant_id', 'pack_id', 'price_level_id', 'currency', 'price_minor'];
 
     /**
      * @return array<string, string>

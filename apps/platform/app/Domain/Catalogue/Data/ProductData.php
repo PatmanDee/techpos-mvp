@@ -6,7 +6,8 @@ use App\Domain\Tax\TaxCategory;
 
 /**
  * A product as the product form sends it (PRD-01). The variants listed are
- * the ones the product keeps; any other is archived.
+ * the ones the product keeps; any other is archived. The tile (PRD-15) is a
+ * palette colour or null, a shape, and whether to show the first image.
  */
 final readonly class ProductData
 {
@@ -20,5 +21,8 @@ final readonly class ProductData
         public TaxCategory $taxCategory,
         public bool $availableForSale,
         public array $variants,
+        public ?string $tileColour = null,
+        public string $tileShape = 'square',
+        public bool $tileImage = false,
     ) {}
 }

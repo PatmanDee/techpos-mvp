@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  * @property string $business_id
  * @property string $variant_id
  * @property string $barcode
+ * @property string|null $pack_id Null: the single unit.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -21,5 +22,5 @@ class VariantBarcode extends Model
 {
     use BelongsToBusiness, HasUuids;
 
-    protected $fillable = ['variant_id', 'barcode'];
+    protected $fillable = ['variant_id', 'pack_id', 'barcode'];
 }

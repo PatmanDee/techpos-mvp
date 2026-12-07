@@ -23,17 +23,21 @@ use Illuminate\Support\Carbon;
  * @property string|null $description
  * @property TaxCategory $tax_category
  * @property bool $available_for_sale
+ * @property string|null $tile_colour
+ * @property string $tile_shape
+ * @property bool $tile_image
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $archived_at
  * @property-read Category|null $category
  * @property-read Collection<int, ProductVariant> $variants
+ * @property-read Collection<int, ProductImage> $images
  */
 class Product extends Model
 {
     use BelongsToBusiness, HasUuids;
 
-    protected $fillable = ['category_id', 'name', 'description', 'tax_category', 'available_for_sale'];
+    protected $fillable = ['category_id', 'name', 'description', 'tax_category', 'available_for_sale', 'tile_colour', 'tile_shape', 'tile_image'];
 
     /**
      * @return array<string, string>
@@ -43,6 +47,7 @@ class Product extends Model
         return [
             'tax_category' => TaxCategory::class,
             'available_for_sale' => 'boolean',
+            'tile_image' => 'boolean',
             'archived_at' => 'datetime',
         ];
     }
@@ -63,5 +68,15 @@ class Product extends Model
     public function variants(): HasMany
     {
         return $this->hasMany(ProductVariant::class)->whereNull('archived_at')->orderBy('position');
+    }
+
+    /**
+     * Images in their order; the first is the tile image (PRD-15).
+     *
+     * @return HasMany<ProductImage, $this>
+     */
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductImage::class)->orderBy('position');
     }
 }

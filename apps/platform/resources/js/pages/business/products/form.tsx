@@ -1,10 +1,22 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Plus, Trash2, TriangleAlert, X } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Barcodes } from '@/components/products/barcodes';
+import { MarginNote, type Margin } from '@/components/products/margin-note';
+import { PriceGrid, type Prices } from '@/components/products/price-grid';
+import {
+    ProductImages,
+    type ProductImage,
+} from '@/components/products/product-images';
+import {
+    Packs,
+    type Pack,
+    type SavedPackInfo,
+} from '@/components/products/packs';
+import { TilePicker, type Tile } from '@/components/products/tile-picker';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -28,8 +40,6 @@ import { useTrans } from '@/hooks/use-trans';
 import { formatMoment } from '@/lib/format';
 import productRoutes, { index } from '@/routes/business/products';
 
-type Prices = Record<string, Record<string, string>>;
-
 type Variant = {
     id?: string;
     name: string;
@@ -37,6 +47,9 @@ type Variant = {
     barcodes: string[];
     cost: string;
     prices: Prices;
+    unit: string;
+    open_price: boolean;
+    packs: Pack[];
 };
 
 type SavedVariant = {
@@ -48,11 +61,10 @@ type SavedVariant = {
     prices: Prices;
     /** Prices worked out from the main currency where none is typed (ADR 0018). */
     derived: Prices;
-    margin: {
-        percent: string | null;
-        profit: string;
-        below_cost: boolean;
-    } | null;
+    margin: Margin | null;
+    unit: string;
+    open_price: boolean;
+    packs: (Omit<Pack, 'id'> & { id: string } & SavedPackInfo)[];
 };
 
 type Props = {
@@ -64,8 +76,12 @@ type Props = {
         tax_category: string;
         available_for_sale: boolean;
         archived: boolean;
+        tile: Tile;
+        images: ProductImage[];
         variants: SavedVariant[];
     } | null;
+    units: { value: string; label: string; fractions: boolean }[];
+    tileColours: string[];
     categories: { id: string; name: string; archived: boolean }[];
     priceLevels: { id: string; key: string | null; name: string }[];
     currencies: string[];
@@ -78,6 +94,7 @@ type Props = {
     history: {
         kind: 'price' | 'cost';
         variant: string | null;
+        pack: string | null;
         level: string | null;
         currency: string;
         old: string | null;
@@ -95,14 +112,20 @@ const emptyVariant = (): Variant => ({
     barcodes: [],
     cost: '',
     prices: {},
+    unit: 'each',
+    open_price: false,
+    packs: [],
 });
 
 /**
- * PRD-01, PRD-02, PRD-09, PRD-10, ADR 0017: add or change a product, its
- * variants, barcodes, cost and prices, and see its price history.
+ * PRD-01 to PRD-04, PRD-06, PRD-09, PRD-10, PRD-15, ADR 0017, ADR 0020: add
+ * or change a product, its till button, images, variants, units, barcodes,
+ * cost, prices and packs, and see its price history.
  */
 export default function ProductForm({
     product,
+    units,
+    tileColours,
     categories,
     priceLevels,
     currencies,
@@ -121,6 +144,9 @@ export default function ProductForm({
         description: product?.description ?? '',
         tax_category: product?.tax_category ?? 'standard',
         available_for_sale: product?.available_for_sale ?? true,
+        tile:
+            product?.tile ??
+            ({ colour: null, shape: 'square', image: false } as Tile),
         variants: product
             ? product.variants.map((variant): Variant => ({
                   id: variant.id,
@@ -129,6 +155,17 @@ export default function ProductForm({
                   barcodes: variant.barcodes,
                   cost: variant.cost ?? '',
                   prices: variant.prices,
+                  unit: variant.unit,
+                  open_price: variant.open_price,
+                  packs: variant.packs.map((pack) => ({
+                      id: pack.id,
+                      name: pack.name,
+                      factor: pack.factor,
+                      sold: pack.sold,
+                      bought: pack.bought,
+                      barcodes: pack.barcodes,
+                      prices: pack.prices,
+                  })),
               }))
             : [emptyVariant()],
     });
@@ -139,6 +176,16 @@ export default function ProductForm({
     const derivedPrices = new Map(
         product?.variants.map((variant) => [variant.id, variant.derived]) ?? [],
     );
+    const savedPacks = new Map<string, SavedPackInfo>(
+        product?.variants.flatMap((variant) =>
+            variant.packs.map((pack): [string, SavedPackInfo] => [
+                pack.id,
+                { worked_out: pack.worked_out, margin: pack.margin },
+            ]),
+        ) ?? [],
+    );
+    const unitLabel = (value: string): string =>
+        units.find((unit) => unit.value === value)?.label ?? value;
 
     const setVariant = (index: number, patch: Partial<Variant>): void =>
         form.setData(
@@ -382,6 +429,47 @@ export default function ProductForm({
 
                 <Card>
                     <CardHeader>
+                        <CardTitle>{t('backoffice.products.tile')}</CardTitle>
+                        <CardDescription>
+                            {t('backoffice.products.tile_hint')}
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <TilePicker
+                            tile={form.data.tile}
+                            colours={tileColours}
+                            name={form.data.name}
+                            imageUrl={product?.images[0]?.thumb_url ?? null}
+                            errors={errors}
+                            onChange={(tile) => form.setData('tile', tile)}
+                        />
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>{t('backoffice.products.images')}</CardTitle>
+                        <CardDescription>
+                            {t('backoffice.products.images_hint')}
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {product ? (
+                            <ProductImages
+                                productId={product.id}
+                                productName={product.name}
+                                images={product.images}
+                            />
+                        ) : (
+                            <p className="text-sm text-muted-foreground">
+                                {t('backoffice.products.images_after_save')}
+                            </p>
+                        )}
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
                         <CardTitle>
                             {t('backoffice.products.variants_title')}
                         </CardTitle>
@@ -483,8 +571,84 @@ export default function ProductForm({
                                         )}
                                     </div>
 
+                                    <div className="flex flex-wrap items-start gap-6">
+                                        <div className="grid gap-2">
+                                            <Label
+                                                htmlFor={`variant-${i}-unit`}
+                                            >
+                                                {t('backoffice.products.unit')}
+                                            </Label>
+                                            <Select
+                                                value={variant.unit}
+                                                onValueChange={(value) =>
+                                                    setVariant(i, {
+                                                        unit: value,
+                                                    })
+                                                }
+                                            >
+                                                <SelectTrigger
+                                                    id={`variant-${i}-unit`}
+                                                    className="w-32"
+                                                >
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {units.map((unit) => (
+                                                        <SelectItem
+                                                            key={unit.value}
+                                                            value={unit.value}
+                                                        >
+                                                            {unit.label}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <p className="text-xs text-muted-foreground">
+                                                {t(
+                                                    'backoffice.products.unit_hint',
+                                                    {
+                                                        unit: unitLabel(
+                                                            variant.unit,
+                                                        ),
+                                                    },
+                                                )}
+                                            </p>
+                                            <InputError
+                                                message={
+                                                    errors[`variants.${i}.unit`]
+                                                }
+                                            />
+                                        </div>
+                                        <div className="flex items-start gap-3 pt-7">
+                                            <Checkbox
+                                                id={`variant-${i}-open-price`}
+                                                checked={variant.open_price}
+                                                onCheckedChange={(checked) =>
+                                                    setVariant(i, {
+                                                        open_price:
+                                                            checked === true,
+                                                    })
+                                                }
+                                            />
+                                            <div className="grid gap-1">
+                                                <Label
+                                                    htmlFor={`variant-${i}-open-price`}
+                                                >
+                                                    {t(
+                                                        'backoffice.products.open_price',
+                                                    )}
+                                                </Label>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {t(
+                                                        'backoffice.products.open_price_hint',
+                                                    )}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+
                                     <Barcodes
-                                        index={i}
+                                        errorPrefix={`variants.${i}.barcodes`}
                                         barcodes={variant.barcodes}
                                         errors={errors}
                                         onChange={(barcodes) =>
@@ -529,16 +693,28 @@ export default function ProductForm({
 
                                     <div className="space-y-2">
                                         <div className="text-sm font-medium">
-                                            {t('backoffice.products.prices')}
+                                            {t('backoffice.products.prices')}{' '}
+                                            <span className="font-normal text-muted-foreground">
+                                                {t(
+                                                    'backoffice.products.per_unit',
+                                                    {
+                                                        unit: unitLabel(
+                                                            variant.unit,
+                                                        ),
+                                                    },
+                                                )}
+                                            </span>
                                         </div>
-                                        <p className="text-xs text-muted-foreground">
-                                            {t(
-                                                'backoffice.products.prices_hint',
-                                                {
-                                                    currency: baseCurrency,
-                                                },
-                                            )}
-                                        </p>
+                                        {!variant.open_price && (
+                                            <p className="text-xs text-muted-foreground">
+                                                {t(
+                                                    'backoffice.products.prices_hint',
+                                                    {
+                                                        currency: baseCurrency,
+                                                    },
+                                                )}
+                                            </p>
+                                        )}
                                         {pricingMode === 'derived' &&
                                             currencies.length > 1 && (
                                                 <p className="text-xs text-muted-foreground">
@@ -564,111 +740,31 @@ export default function ProductForm({
                                                 )}
                                             </p>
                                         )}
-                                        <div className="overflow-x-auto">
-                                            <table className="text-sm">
-                                                <thead>
-                                                    <tr>
-                                                        <th />
-                                                        {currencies.map(
-                                                            (currency) => (
-                                                                <th
-                                                                    key={
-                                                                        currency
-                                                                    }
-                                                                    className="px-2 pb-1 text-left font-medium text-muted-foreground"
-                                                                >
-                                                                    {currency}
-                                                                </th>
-                                                            ),
-                                                        )}
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {priceLevels.map(
-                                                        (level) => (
-                                                            <tr key={level.id}>
-                                                                <td className="pr-3 text-muted-foreground">
-                                                                    {level.name}
-                                                                </td>
-                                                                {currencies.map(
-                                                                    (
-                                                                        currency,
-                                                                    ) => (
-                                                                        <td
-                                                                            key={
-                                                                                currency
-                                                                            }
-                                                                            className="px-2 py-1"
-                                                                        >
-                                                                            <Input
-                                                                                aria-label={`${level.name} ${currency}`}
-                                                                                inputMode="decimal"
-                                                                                className="w-28"
-                                                                                placeholder={
-                                                                                    (variant.id
-                                                                                        ? derivedPrices.get(
-                                                                                              variant.id,
-                                                                                          )?.[
-                                                                                              level
-                                                                                                  .id
-                                                                                          ]?.[
-                                                                                              currency
-                                                                                          ]
-                                                                                        : undefined) ??
-                                                                                    ''
-                                                                                }
-                                                                                value={
-                                                                                    variant
-                                                                                        .prices[
-                                                                                        level
-                                                                                            .id
-                                                                                    ]?.[
-                                                                                        currency
-                                                                                    ] ??
-                                                                                    ''
-                                                                                }
-                                                                                onChange={(
-                                                                                    e,
-                                                                                ) =>
-                                                                                    setPrice(
-                                                                                        i,
-                                                                                        level.id,
-                                                                                        currency,
-                                                                                        e
-                                                                                            .target
-                                                                                            .value,
-                                                                                    )
-                                                                                }
-                                                                            />
-                                                                            <InputError
-                                                                                message={
-                                                                                    errors[
-                                                                                        `variants.${i}.prices.${level.id}.${currency}`
-                                                                                    ]
-                                                                                }
-                                                                            />
-                                                                        </td>
-                                                                    ),
-                                                                )}
-                                                            </tr>
-                                                        ),
-                                                    )}
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                        <InputError
-                                            message={
-                                                errors[
-                                                    `variants.${i}.prices`
-                                                ] ??
-                                                Object.entries(errors).find(
-                                                    ([key]) =>
-                                                        key.startsWith(
-                                                            `variants.${i}.prices.`,
-                                                        ) &&
-                                                        key.split('.')
-                                                            .length === 4,
-                                                )?.[1]
+                                        <PriceGrid
+                                            idPrefix={`variant-${i}-price`}
+                                            priceLevels={priceLevels}
+                                            currencies={currencies}
+                                            prices={variant.prices}
+                                            workedOut={
+                                                variant.id
+                                                    ? derivedPrices.get(
+                                                          variant.id,
+                                                      )
+                                                    : undefined
+                                            }
+                                            errors={errors}
+                                            errorPrefix={`variants.${i}.prices`}
+                                            onChange={(
+                                                levelId,
+                                                currency,
+                                                value,
+                                            ) =>
+                                                setPrice(
+                                                    i,
+                                                    levelId,
+                                                    currency,
+                                                    value,
+                                                )
                                             }
                                         />
                                     </div>
@@ -677,6 +773,23 @@ export default function ProductForm({
                                         <MarginNote
                                             margin={margin}
                                             currency={baseCurrency}
+                                        />
+                                    )}
+
+                                    {!variant.open_price && (
+                                        <Packs
+                                            variantIndex={i}
+                                            unit={unitLabel(variant.unit)}
+                                            packs={variant.packs}
+                                            saved={savedPacks}
+                                            priceLevels={priceLevels}
+                                            currencies={currencies}
+                                            baseCurrency={baseCurrency}
+                                            canSeeCosts={canSeeCosts}
+                                            errors={errors}
+                                            onChange={(packs) =>
+                                                setVariant(i, { packs })
+                                            }
                                         />
                                     )}
                                 </div>
@@ -760,6 +873,7 @@ export default function ProductForm({
                                                   )}
                                             {change.variant &&
                                                 ` · ${change.variant}`}
+                                            {change.pack && ` · ${change.pack}`}
                                         </span>
                                         <span className="tabular-nums">
                                             {change.old === null
@@ -802,109 +916,6 @@ export default function ProductForm({
                 </Card>
             )}
         </>
-    );
-}
-
-function Barcodes({
-    index,
-    barcodes,
-    errors,
-    onChange,
-}: {
-    index: number;
-    barcodes: string[];
-    errors: Record<string, string | undefined>;
-    onChange: (barcodes: string[]) => void;
-}) {
-    const { t } = useTrans();
-    const shown = barcodes.length === 0 ? [''] : barcodes;
-
-    return (
-        <div className="grid gap-2">
-            <Label>{t('backoffice.products.barcodes')}</Label>
-            {shown.map((barcode, j) => (
-                <div key={j} className="flex items-center gap-2">
-                    <Input
-                        aria-label={`${t('backoffice.products.barcodes')} ${j + 1}`}
-                        className="w-64 font-mono"
-                        maxLength={64}
-                        placeholder={t(
-                            'backoffice.products.barcode_placeholder',
-                        )}
-                        value={barcode}
-                        onChange={(e) =>
-                            onChange(
-                                shown.map((value, k) =>
-                                    k === j ? e.target.value.trim() : value,
-                                ),
-                            )
-                        }
-                    />
-                    {shown.length > 1 && (
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={t('backoffice.products.remove_barcode')}
-                            onClick={() =>
-                                onChange(shown.filter((_, k) => k !== j))
-                            }
-                        >
-                            <X />
-                        </Button>
-                    )}
-                    <InputError
-                        message={errors[`variants.${index}.barcodes.${j}`]}
-                    />
-                </div>
-            ))}
-            <div>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onChange([...shown, ''])}
-                >
-                    <Plus />
-                    {t('backoffice.products.add_barcode')}
-                </Button>
-            </div>
-        </div>
-    );
-}
-
-function MarginNote({
-    margin,
-    currency,
-}: {
-    margin: { percent: string | null; profit: string; below_cost: boolean };
-    currency: string;
-}) {
-    const { t } = useTrans();
-
-    if (margin.below_cost) {
-        return (
-            <Alert variant="destructive" data-test="below-cost-warning">
-                <TriangleAlert />
-                <AlertDescription>
-                    {t('backoffice.products.below_cost_warning', {
-                        amount: margin.profit.replace('-', ''),
-                        currency,
-                    })}
-                </AlertDescription>
-            </Alert>
-        );
-    }
-
-    return (
-        <p className="text-sm text-muted-foreground" data-test="margin">
-            {margin.percent !== null &&
-                t('backoffice.products.margin_hint', {
-                    percent: margin.percent,
-                    profit: margin.profit,
-                    currency,
-                })}
-        </p>
     );
 }
 

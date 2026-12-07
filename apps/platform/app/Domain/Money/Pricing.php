@@ -2,6 +2,7 @@
 
 namespace App\Domain\Money;
 
+use Brick\Math\BigDecimal;
 use Brick\Money\Currency;
 use Brick\Money\Money;
 
@@ -61,6 +62,50 @@ final class Pricing
         }
 
         return self::atLevel($prices, $retailLevel, $currency, $mode, $rates, $steps);
+    }
+
+    /**
+     * A price for a pack of `factor` units (PRD-03, ADR 0020): the unit
+     * price times the factor, rounded half up once. Also the cost of a pack.
+     */
+    public static function forPack(Money $unitPrice, string|BigDecimal $factor): Money
+    {
+        return Rounding::toMinor(Rounding::exact($unitPrice)->multipliedBy($factor), $unitPrice->getCurrency());
+    }
+
+    /**
+     * The price a till uses for a pack (PRD-03, ADR 0020):
+     *
+     * 1. the pack's own prices, by the same rules as any item (lookup);
+     * 2. when the pack has none in that currency, the single's price for
+     *    the level and currency times the factor, rounded half up.
+     *
+     * Null when neither can be sold in that currency.
+     *
+     * @param  array<string, array<string, Money>>  $packPrices  The pack's typed prices by level, then ISO code.
+     * @param  array<string, array<string, Money>>  $prices  The single's typed prices by level, then ISO code.
+     * @param  array<string, PriceStep>  $steps
+     */
+    public static function lookupPack(
+        array $packPrices,
+        array $prices,
+        string|BigDecimal $factor,
+        string $level,
+        string $currency,
+        string $retailLevel,
+        PricingMode $mode,
+        ExchangeRates $rates,
+        array $steps = [],
+    ): ?FoundPrice {
+        $own = self::lookup($packPrices, $level, $currency, $retailLevel, $mode, $rates, $steps);
+
+        if ($own !== null) {
+            return $own;
+        }
+
+        $single = self::lookup($prices, $level, $currency, $retailLevel, $mode, $rates, $steps);
+
+        return $single === null ? null : new FoundPrice(self::forPack($single->price, $factor), $single->level, true);
     }
 
     /**

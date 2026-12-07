@@ -14,6 +14,7 @@ use App\Http\Controllers\Business\PaymentMethodController;
 use App\Http\Controllers\Business\PlanController;
 use App\Http\Controllers\Business\PriceLevelController;
 use App\Http\Controllers\Business\ProductController;
+use App\Http\Controllers\Business\ProductImageController;
 use App\Http\Controllers\Business\RoleController;
 use App\Http\Controllers\Business\ShopController;
 use App\Http\Controllers\DashboardController;
@@ -100,6 +101,14 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::post('products/{product}/archive', [ProductController::class, 'archive'])->name('products.archive');
         Route::post('products/{product}/restore', [ProductController::class, 'restore'])->name('products.restore');
+
+        // Product images (PRD-01, PRD-15, ADR 0020).
+        Route::post('products/{product}/images', [ProductImageController::class, 'store'])->name('products.images.store');
+        Route::put('products/{product}/images', [ProductImageController::class, 'order'])->name('products.images.order');
+        Route::get('products/{product}/images/{image}/{size}', [ProductImageController::class, 'show'])
+            ->whereIn('size', ['full', 'thumb'])
+            ->name('products.images.show');
+        Route::delete('products/{product}/images/{image}', [ProductImageController::class, 'destroy'])->name('products.images.destroy');
 
         Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
         Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');

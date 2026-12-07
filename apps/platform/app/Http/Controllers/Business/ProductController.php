@@ -8,11 +8,16 @@ use App\Domain\Catalogue\Models\Category;
 use App\Domain\Catalogue\Models\PriceChange;
 use App\Domain\Catalogue\Models\PriceLevel;
 use App\Domain\Catalogue\Models\Product;
+use App\Domain\Catalogue\Models\ProductImage;
 use App\Domain\Catalogue\Models\ProductVariant;
+use App\Domain\Catalogue\Models\VariantPack;
 use App\Domain\Catalogue\Models\VariantPrice;
 use App\Domain\Catalogue\PricedCurrencies;
+use App\Domain\Catalogue\Tile;
+use App\Domain\Catalogue\Unit;
 use App\Domain\Currency\CurrentRates;
 use App\Domain\Money\Margin;
+use App\Domain\Money\Pricing;
 use App\Domain\Tax\TaxCategory;
 use App\Domain\Tax\TaxRates;
 use App\Domain\Tenancy\Models\Business;
@@ -21,7 +26,9 @@ use App\Http\Middleware\SetTenantContext;
 use App\Http\Requests\Business\ProductRequest;
 use App\Models\User;
 use App\Policies\CataloguePolicy;
+use Brick\Math\BigDecimal;
 use Brick\Money\Money;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -42,11 +49,13 @@ class ProductController extends Controller
         $business = SetTenantContext::requireMembership($request)->business;
         $seesCosts = $this->seesCosts($request);
         $retail = PriceLevel::query()->where('key', PriceLevel::RETAIL)->first();
+        $levels = PriceLevel::query()->whereNull('archived_at')->orderBy('position')->get();
+        $derived = new DerivedPrices($business, app(CurrentRates::class));
         $q = trim($request->string('q')->value());
         $categoryId = $request->string('category_id')->value();
 
         $products = Product::query()
-            ->with(['category', 'variants.prices', 'variants.barcodes'])
+            ->with(['category', 'variants.prices', 'variants.barcodes', 'variants.packs.prices'])
             ->when($request->boolean('archived'), fn ($query) => $query->whereNotNull('archived_at'), fn ($query) => $query->whereNull('archived_at'))
             ->when($categoryId !== '', fn ($query) => $query->where('category_id', $categoryId))
             ->when($q !== '', fn ($query) => $query->where(fn ($inner) => $inner
@@ -59,7 +68,7 @@ class ProductController extends Controller
             ->get();
 
         return Inertia::render('business/products/index', [
-            'products' => array_values($products->map(fn (Product $product): array => $this->row($product, $business, $retail, $seesCosts, $taxRates))->all()),
+            'products' => array_values($products->map(fn (Product $product): array => $this->row($product, $business, $retail, $seesCosts, $taxRates, $derived, $levels))->all()),
             'categories' => $this->categories(),
             'filters' => [
                 'q' => $q,
@@ -118,9 +127,10 @@ class ProductController extends Controller
     }
 
     /**
+     * @param  Collection<int, PriceLevel>  $levels
      * @return array<string, mixed>
      */
-    private function row(Product $product, Business $business, ?PriceLevel $retail, bool $seesCosts, TaxRates $taxRates): array
+    private function row(Product $product, Business $business, ?PriceLevel $retail, bool $seesCosts, TaxRates $taxRates, DerivedPrices $derived, Collection $levels): array
     {
         $first = $product->variants->first();
         $price = $first === null ? null : $this->retailPrice($first, $retail, $business->base_currency);
@@ -143,6 +153,10 @@ class ProductController extends Controller
                 if ($variant->is($first)) {
                     $margin = $result->percent === null ? null : (string) $result->percent;
                 }
+
+                foreach ($variant->packs as $pack) {
+                    $belowCost = $belowCost || ($this->packMargin($variant, $pack, $business, $rate, $derived, $levels)['below_cost'] ?? false);
+                }
             }
         }
 
@@ -151,6 +165,8 @@ class ProductController extends Controller
             'name' => $product->name,
             'category' => $product->category?->name,
             'variants' => $product->variants->count(),
+            'packs' => $product->variants->sum(fn (ProductVariant $variant): int => $variant->packs->count()),
+            'unit' => $first?->unit->value,
             'sku' => $first?->sku,
             'barcode' => $first?->barcodes->first()?->barcode,
             'price' => $price === null ? null : (string) $price->getAmount(),
@@ -173,7 +189,7 @@ class ProductController extends Controller
     {
         $business = SetTenantContext::requireMembership($request)->business;
         $seesCosts = $this->seesCosts($request);
-        $product?->load(['variants.prices', 'variants.barcodes']);
+        $product?->load(['variants.prices', 'variants.barcodes', 'variants.packs.prices', 'variants.packs.barcodes', 'images']);
         $levels = PriceLevel::query()->whereNull('archived_at')->orderBy('position')->get();
         $derived = new DerivedPrices($business, app(CurrentRates::class));
 
@@ -186,6 +202,14 @@ class ProductController extends Controller
                 'tax_category' => $product->tax_category->value,
                 'available_for_sale' => $product->available_for_sale,
                 'archived' => $product->archived_at !== null,
+                'tile' => ['colour' => $product->tile_colour, 'shape' => $product->tile_shape, 'image' => $product->tile_image],
+                'images' => array_values($product->images->map(fn (ProductImage $image): array => [
+                    'id' => $image->id,
+                    'url' => route('business.products.images.show', [$product, $image, 'full']),
+                    'thumb_url' => route('business.products.images.show', [$product, $image, 'thumb']),
+                    'width' => $image->width,
+                    'height' => $image->height,
+                ])->all()),
                 'variants' => array_values($product->variants->map(fn (ProductVariant $variant): array => [
                     'id' => $variant->id,
                     'name' => $variant->name,
@@ -195,6 +219,19 @@ class ProductController extends Controller
                     'prices' => $this->prices($variant),
                     'derived' => $derived->forVariant($variant, $levels),
                     'margin' => $seesCosts ? $this->margin($product, $variant, $business) : null,
+                    'unit' => $variant->unit->value,
+                    'open_price' => $variant->open_price,
+                    'packs' => array_values($variant->packs->map(fn (VariantPack $pack): array => [
+                        'id' => $pack->id,
+                        'name' => $pack->name,
+                        'factor' => (string) BigDecimal::of($pack->factor)->strippedOfTrailingZeros(),
+                        'sold' => $pack->sold,
+                        'bought' => $pack->bought,
+                        'barcodes' => array_values($pack->barcodes->pluck('barcode')->all()),
+                        'prices' => $this->packPrices($pack),
+                        'worked_out' => $derived->forPack($variant, $pack, $levels),
+                        'margin' => $seesCosts ? $this->packMargin($variant, $pack, $business, $this->taxRate($product, $business), $derived, $levels) : null,
+                    ])->all()),
                 ])->all()),
             ],
             'categories' => $this->categories(),
@@ -208,6 +245,8 @@ class ProductController extends Controller
             'vatRegistered' => $business->vat_registered,
             'taxCategories' => array_map(fn (TaxCategory $category): array => ['value' => $category->value, 'label' => $category->label()], TaxCategory::cases()),
             'canSeeCosts' => $seesCosts,
+            'units' => array_map(fn (Unit $unit): array => ['value' => $unit->value, 'label' => $unit->label(), 'fractions' => $unit->allowsFractions()], Unit::cases()),
+            'tileColours' => Tile::COLOURS,
             'history' => $product === null ? [] : $this->history($product, $seesCosts),
         ]);
     }
@@ -252,6 +291,51 @@ class ProductController extends Controller
     }
 
     /**
+     * @return array<string, array<string, string>>
+     */
+    private function packPrices(VariantPack $pack): array
+    {
+        $prices = [];
+
+        foreach ($pack->prices as $price) {
+            $prices[$price->price_level_id][$price->currency] = (string) $price->price()->getAmount();
+        }
+
+        return $prices;
+    }
+
+    /**
+     * A pack's margin (ADR 0020): its Retail price in the base currency,
+     * typed or worked out, against the cost of its units. Null without a
+     * cost or a price.
+     *
+     * @param  Collection<int, PriceLevel>  $levels
+     * @return array{percent: string|null, profit: string, below_cost: bool}|null
+     */
+    private function packMargin(ProductVariant $variant, VariantPack $pack, Business $business, string|BigDecimal $rate, DerivedPrices $derived, Collection $levels): ?array
+    {
+        $price = $derived->packRetail($variant, $pack, $levels);
+
+        if ($price === null || $variant->cost_minor === null) {
+            return null;
+        }
+
+        $cost = Pricing::forPack(Money::ofMinor($variant->cost_minor, $business->base_currency), $pack->factor);
+        $margin = Margin::of($price, $cost, $rate, $business->prices_include_tax);
+
+        return [
+            'percent' => $margin->percent === null ? null : (string) $margin->percent,
+            'profit' => (string) $margin->profit->getAmount(),
+            'below_cost' => $margin->isBelowCost(),
+        ];
+    }
+
+    private function taxRate(Product $product, Business $business): string|BigDecimal
+    {
+        return $business->vat_registered ? app(TaxRates::class)->today($product->tax_category) : '0';
+    }
+
+    /**
      * PRD-10: the latest price changes of the product's variants, newest
      * first. Cost changes only for people who may see costs.
      *
@@ -260,6 +344,7 @@ class ProductController extends Controller
     private function history(Product $product, bool $seesCosts): array
     {
         $variants = ProductVariant::query()->where('product_id', $product->id)->get()->keyBy('id');
+        $packs = VariantPack::query()->whereIn('variant_id', $variants->keys())->pluck('name', 'id');
         $changes = PriceChange::query()
             ->whereIn('variant_id', $variants->keys())
             ->when(! $seesCosts, fn ($query) => $query->where('kind', PriceChange::PRICE))
@@ -274,6 +359,7 @@ class ProductController extends Controller
         return array_values($changes->map(fn (PriceChange $change): array => [
             'kind' => $change->kind,
             'variant' => $variants->get($change->variant_id)?->name,
+            'pack' => $change->pack_id === null ? null : self::text($packs->get($change->pack_id)),
             'level' => $change->price_level_id === null ? null : self::text($levels->get($change->price_level_id)),
             'currency' => $change->currency,
             'old' => $amount($change->old_minor, $change->currency),

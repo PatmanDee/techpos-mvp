@@ -7,29 +7,36 @@ use App\Domain\Catalogue\Data\ProductData;
 use App\Domain\Catalogue\Data\VariantData;
 use App\Domain\Catalogue\Models\PriceChange;
 use App\Domain\Catalogue\Models\Product;
+use App\Domain\Catalogue\Models\ProductImage;
 use App\Domain\Catalogue\Models\ProductVariant;
 use App\Domain\Catalogue\Models\VariantBarcode;
+use App\Domain\Catalogue\Models\VariantPack;
 use App\Domain\Catalogue\Models\VariantPrice;
 use App\Domain\Tax\TaxCategory;
 use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\TenantContext;
+use Brick\Math\BigDecimal;
 use Brick\Money\Money;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * PRD-01, PRD-02, PRD-09, PRD-10, ADR 0017: adds or changes a product with
- * its variants, SKUs, barcodes, cost and prices, in one transaction.
+ * PRD-01 to PRD-04, PRD-06, PRD-09, PRD-10, PRD-15, ADR 0017, ADR 0020: adds
+ * or changes a product with its tile, variants, units, SKUs, barcodes, cost,
+ * prices and packs, in one transaction.
  *
  * - SKUs are unique in the business whatever the case; an empty one gets
- *   the next SKU-00001. Barcodes are unique in the business.
- * - Every price and cost change is a price history row with who made it.
- *   A cost is changed only by someone who may see costs.
- * - A variant left out is archived, never deleted, and its barcodes are
- *   freed for another variant.
+ *   the next SKU-00001. Barcodes are unique in the business, whether on a
+ *   single or a pack.
+ * - Every price and cost change is a price history row with who made it,
+ *   naming the pack when it is a pack's price. A cost is changed only by
+ *   someone who may see costs.
+ * - A variant or pack left out is archived, never deleted, and its barcodes
+ *   are freed.
  * - A business that is not VAT-registered keeps the standard category
  *   (TAX-01): it sees no tax settings.
+ * - The tile shows the first image only when the product has one.
  * - One audit entry for the product, and none when nothing changed.
  */
 final readonly class SaveProduct
@@ -47,6 +54,10 @@ final readonly class SaveProduct
             // Serialises SKU numbering and the uniqueness checks per business.
             $business = Business::query()->whereKey($businessId)->lockForUpdate()->firstOrFail();
 
+            if ($data->tileImage && ($product === null || ! ProductImage::query()->where('product_id', $product->id)->exists())) {
+                throw ValidationException::withMessages(['tile.image' => __('Add an image first, then the tile can show it.')]);
+            }
+
             $creating = $product === null;
             $product ??= new Product;
             $product->fill([
@@ -55,15 +66,22 @@ final readonly class SaveProduct
                 'description' => $data->description,
                 'tax_category' => $business->vat_registered ? $data->taxCategory : TaxCategory::Standard,
                 'available_for_sale' => $data->availableForSale,
+                'tile_colour' => $data->tileColour,
+                'tile_shape' => $data->tileShape,
+                'tile_image' => $data->tileImage,
             ]);
             $changedFields = $creating ? [] : array_keys($product->getDirty());
             $product->save();
 
             $existing = $creating
                 ? new Collection
-                : ProductVariant::query()->where('product_id', $product->id)->whereNull('archived_at')->with(['prices', 'barcodes'])->get()->keyBy('id');
+                : ProductVariant::query()->where('product_id', $product->id)->whereNull('archived_at')->with(['prices', 'packs.prices'])->get()->keyBy('id');
 
-            $counts = ['price_changes' => 0, 'cost_changes' => 0, 'variants_added' => 0, 'variants_changed' => 0, 'variants_archived' => 0];
+            $counts = [
+                'price_changes' => 0, 'cost_changes' => 0,
+                'variants_added' => 0, 'variants_changed' => 0, 'variants_archived' => 0,
+                'packs_added' => 0, 'packs_changed' => 0, 'packs_archived' => 0,
+            ];
             $kept = [];
 
             foreach ($data->variants as $index => $variant) {
@@ -88,13 +106,15 @@ final readonly class SaveProduct
             foreach ($data->variants as $index => $variant) {
                 $current = $variant->id === null ? null : $existing->get($variant->id);
                 $saved = $this->saveVariant($product, $current, $variant, $index, $mayChangeCosts, $business->base_currency, $counts);
-                $this->syncBarcodes($saved, $variant->barcodes, $index);
+                $packIds = $this->savePacks($saved, $current, $variant, $index, $counts);
+                $this->syncBarcodes($saved, $variant, $packIds, $index);
             }
 
             if ($creating) {
                 $this->audit->record('product.created', $product, after: [
                     'name' => $product->name,
                     'variants' => count($data->variants),
+                    'packs' => array_sum(array_map(fn (VariantData $variant): int => count($variant->packs), $data->variants)),
                 ]);
             } elseif ($changedFields !== [] || array_sum($counts) > 0) {
                 $this->audit->record('product.updated', $product, after: [
@@ -152,7 +172,13 @@ final readonly class SaveProduct
         }
 
         $variant = $current ?? new ProductVariant(['product_id' => $product->id]);
-        $variant->fill(['name' => $data->name, 'sku' => $sku, 'position' => $index]);
+        $variant->fill([
+            'name' => $data->name,
+            'sku' => $sku,
+            'unit' => $data->unit,
+            'open_price' => $data->openPrice,
+            'position' => $index,
+        ]);
 
         $oldCost = $current?->cost_minor;
         $newCost = $mayChangeCosts ? $data->cost?->getMinorAmount()->toInt() : $oldCost;
@@ -163,27 +189,90 @@ final readonly class SaveProduct
 
         if ($current === null) {
             $counts['variants_added']++;
-        } elseif ($variant->isDirty(['name', 'sku', 'position'])) {
+        } elseif ($variant->isDirty(['name', 'sku', 'unit', 'open_price', 'position'])) {
             $counts['variants_changed']++;
         }
 
         $variant->save();
 
         if ($newCost !== $oldCost) {
-            $this->history($variant, PriceChange::COST, null, $baseCurrency, $oldCost, $newCost);
+            $this->history($variant, null, PriceChange::COST, null, $baseCurrency, $oldCost, $newCost);
             $counts['cost_changes']++;
         }
 
-        $counts['price_changes'] += $this->syncPrices($variant, $current->prices ?? new Collection, $data->prices);
+        $counts['price_changes'] += $this->syncPrices($variant, null, $current->prices ?? new Collection, $data->prices);
 
         return $variant;
+    }
+
+    /**
+     * Saves the packs the form lists, archives the others, and returns the
+     * saved packs' ids in the form's order.
+     *
+     * @param  array<string, int>  $counts
+     * @return list<string>
+     */
+    private function savePacks(ProductVariant $variant, ?ProductVariant $current, VariantData $data, int $index, array &$counts): array
+    {
+        $existing = ($current->packs ?? new Collection)->keyBy('id');
+        $kept = [];
+
+        foreach ($data->packs as $position => $pack) {
+            if ($pack->id !== null) {
+                if (! $existing->has($pack->id)) {
+                    throw ValidationException::withMessages(["variants.{$index}.packs.{$position}.id" => __('This pack does not belong to this variant.')]);
+                }
+
+                $kept[] = $pack->id;
+            }
+        }
+
+        foreach ($existing as $id => $old) {
+            if (! in_array($id, $kept, true)) {
+                VariantBarcode::query()->where('pack_id', $old->id)->delete();
+                $old->forceFill(['archived_at' => now()])->save();
+                $counts['packs_archived']++;
+            }
+        }
+
+        $ids = [];
+
+        foreach ($data->packs as $position => $pack) {
+            $old = $pack->id === null ? null : $existing->get($pack->id);
+            $saved = $old ?? new VariantPack(['variant_id' => $variant->id]);
+            $saved->fill([
+                'name' => $pack->name,
+                'factor' => (string) BigDecimal::of($pack->factor)->toScale(3),
+                'sold' => $pack->sold,
+                'bought' => $pack->bought,
+                'position' => $position,
+            ]);
+
+            if ($old === null) {
+                $counts['packs_added']++;
+            } elseif ($saved->isDirty(['name', 'factor', 'sold', 'bought', 'position'])) {
+                $counts['packs_changed']++;
+            }
+
+            $saved->save();
+            $changes = $this->syncPrices($variant, $saved->id, $old->prices ?? new Collection, $pack->prices);
+            $counts['price_changes'] += $changes;
+
+            if ($old !== null && $changes > 0 && ! $saved->wasChanged()) {
+                $counts['packs_changed']++;
+            }
+
+            $ids[] = $saved->id;
+        }
+
+        return $ids;
     }
 
     /**
      * @param  Collection<int, VariantPrice>  $current
      * @param  array<string, array<string, Money>>  $wanted
      */
-    private function syncPrices(ProductVariant $variant, Collection $current, array $wanted): int
+    private function syncPrices(ProductVariant $variant, ?string $packId, Collection $current, array $wanted): int
     {
         $changes = 0;
         $byKey = $current->keyBy(fn (VariantPrice $price): string => $price->price_level_id.'|'.$price->currency);
@@ -204,13 +293,14 @@ final readonly class SaveProduct
                 } else {
                     VariantPrice::query()->create([
                         'variant_id' => $variant->id,
+                        'pack_id' => $packId,
                         'price_level_id' => $levelId,
                         'currency' => $currency,
                         'price_minor' => $minor,
                     ]);
                 }
 
-                $this->history($variant, PriceChange::PRICE, $levelId, $currency, $old, $minor);
+                $this->history($variant, $packId, PriceChange::PRICE, $levelId, $currency, $old, $minor);
                 $changes++;
             }
         }
@@ -218,7 +308,7 @@ final readonly class SaveProduct
         // Prices cleared in the form.
         foreach ($byKey as $removed) {
             $removed->delete();
-            $this->history($variant, PriceChange::PRICE, $removed->price_level_id, $removed->currency, $removed->price_minor, null);
+            $this->history($variant, $packId, PriceChange::PRICE, $removed->price_level_id, $removed->currency, $removed->price_minor, null);
             $changes++;
         }
 
@@ -226,33 +316,63 @@ final readonly class SaveProduct
     }
 
     /**
-     * @param  list<string>  $barcodes
+     * The barcodes of the single and of each pack, unique in the business:
+     * a barcode may move between the single and a pack of the same variant.
+     *
+     * @param  list<string>  $packIds  The saved packs' ids, in the form's order.
      */
-    private function syncBarcodes(ProductVariant $variant, array $barcodes, int $index): void
+    private function syncBarcodes(ProductVariant $variant, VariantData $data, array $packIds, int $index): void
     {
-        foreach ($barcodes as $position => $barcode) {
-            $taken = VariantBarcode::query()->where('barcode', $barcode)->where('variant_id', '!=', $variant->id)->exists();
+        /** @var array<string, array{pack: string|null, field: string}> $wanted */
+        $wanted = [];
+        $add = function (string $barcode, ?string $packId, string $field) use (&$wanted): void {
+            if (isset($wanted[$barcode])) {
+                throw ValidationException::withMessages([$field => __('This barcode is listed twice.')]);
+            }
 
-            if ($taken) {
-                throw ValidationException::withMessages(["variants.{$index}.barcodes.{$position}" => __('Another product already has this barcode.')]);
+            $wanted[$barcode] = ['pack' => $packId, 'field' => $field];
+        };
+
+        foreach ($data->barcodes as $position => $barcode) {
+            $add($barcode, null, "variants.{$index}.barcodes.{$position}");
+        }
+
+        foreach ($data->packs as $packIndex => $pack) {
+            foreach ($pack->barcodes as $position => $barcode) {
+                $add($barcode, $packIds[$packIndex], "variants.{$index}.packs.{$packIndex}.barcodes.{$position}");
             }
         }
 
-        VariantBarcode::query()->where('variant_id', $variant->id)->whereNotIn('barcode', $barcodes)->delete();
+        foreach ($wanted as $barcode => $target) {
+            $taken = VariantBarcode::query()->where('barcode', $barcode)->where('variant_id', '!=', $variant->id)->exists();
 
-        $have = VariantBarcode::query()->where('variant_id', $variant->id)->pluck('barcode')->all();
+            if ($taken) {
+                throw ValidationException::withMessages([$target['field'] => __('Another product already has this barcode.')]);
+            }
+        }
 
-        foreach ($barcodes as $barcode) {
-            if (! in_array($barcode, $have, true)) {
-                VariantBarcode::query()->create(['variant_id' => $variant->id, 'barcode' => $barcode]);
+        $have = VariantBarcode::query()->where('variant_id', $variant->id)->get()->keyBy('barcode');
+
+        foreach ($have as $barcode => $row) {
+            if (! isset($wanted[(string) $barcode])) {
+                $row->delete();
+            } elseif ($row->pack_id !== $wanted[(string) $barcode]['pack']) {
+                $row->forceFill(['pack_id' => $wanted[(string) $barcode]['pack']])->save();
+            }
+        }
+
+        foreach ($wanted as $barcode => $target) {
+            if (! $have->has($barcode)) {
+                VariantBarcode::query()->create(['variant_id' => $variant->id, 'pack_id' => $target['pack'], 'barcode' => (string) $barcode]);
             }
         }
     }
 
-    private function history(ProductVariant $variant, string $kind, ?string $levelId, string $currency, ?int $old, ?int $new): void
+    private function history(ProductVariant $variant, ?string $packId, string $kind, ?string $levelId, string $currency, ?int $old, ?int $new): void
     {
         PriceChange::query()->create([
             'variant_id' => $variant->id,
+            'pack_id' => $packId,
             'kind' => $kind,
             'price_level_id' => $levelId,
             'currency' => $currency,

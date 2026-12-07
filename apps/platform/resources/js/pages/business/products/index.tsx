@@ -23,6 +23,9 @@ type Row = {
     name: string;
     category: string | null;
     variants: number;
+    packs: number;
+    /** The first variant's unit (ADR 0020): its price is per this unit. */
+    unit: string | null;
     sku: string | null;
     barcode: string | null;
     price: string | null;
@@ -222,6 +225,16 @@ export default function Products({
                                                         )}
                                                     </span>
                                                 )}
+                                                {product.packs > 0 && (
+                                                    <span>
+                                                        {t(
+                                                            'backoffice.products.packs_count',
+                                                            {
+                                                                count: product.packs,
+                                                            },
+                                                        )}
+                                                    </span>
+                                                )}
                                                 {!product.available_for_sale && (
                                                     <Badge variant="outline">
                                                         {t(
@@ -248,6 +261,18 @@ export default function Products({
                                         </td>
                                         <td className="px-4 py-2 text-right tabular-nums">
                                             {product.price}
+                                            {product.price !== null &&
+                                                product.unit !== null &&
+                                                product.unit !== 'each' && (
+                                                    <div className="text-xs text-muted-foreground">
+                                                        {t(
+                                                            'backoffice.products.per_unit',
+                                                            {
+                                                                unit: product.unit,
+                                                            },
+                                                        )}
+                                                    </div>
+                                                )}
                                         </td>
                                         {canSeeCosts && (
                                             <>
