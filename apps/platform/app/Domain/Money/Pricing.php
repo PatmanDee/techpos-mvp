@@ -6,14 +6,15 @@ use Brick\Money\Currency;
 use Brick\Money\Money;
 
 /**
- * Prices derived from the base currency (CUR-04 mode b, CUR-05).
+ * Prices in another currency (CUR-04, CUR-05, ADR 0018).
  */
 final class Pricing
 {
     /**
      * Converts a base price at the current shop rate and rounds it to the
      * shop's price step for that currency (e.g. ZWG 0.50), or to the minor
-     * unit when there is no step.
+     * unit when there is no step. A price above zero never becomes free: it
+     * is at least one step (or one minor unit).
      */
     public static function derive(
         Money $basePrice,
@@ -23,11 +24,70 @@ final class Pricing
         RoundingDirection $direction = RoundingDirection::Nearest,
     ): Money {
         $currency = is_string($currency) ? Currency::of($currency) : $currency;
+        $step ??= Money::ofMinor(1, $currency);
 
-        return Rounding::toIncrement(
-            $rates->exactIn($basePrice, $currency),
-            $step ?? Money::ofMinor(1, $currency),
-            $direction,
+        $price = Rounding::toIncrement($rates->exactIn($basePrice, $currency), $step, $direction);
+
+        return $basePrice->isPositive() && $price->isZero() ? $step : $price;
+    }
+
+    /**
+     * The price a till uses for a price level and currency (PRD-09, CUR-04):
+     *
+     * 1. a price typed for that level and currency;
+     * 2. with derived pricing, the level's base-currency price worked out at
+     *    the rate and rounded to the currency's step;
+     * 3. otherwise the Retail level, by the same two rules.
+     *
+     * Null when the item cannot be sold in that currency: fixed pricing
+     * without a typed price, or derived pricing without a rate.
+     *
+     * @param  array<string, array<string, Money>>  $prices  Typed prices by level, then ISO code.
+     * @param  array<string, PriceStep>  $steps  Price steps by ISO code.
+     */
+    public static function lookup(
+        array $prices,
+        string $level,
+        string $currency,
+        string $retailLevel,
+        PricingMode $mode,
+        ExchangeRates $rates,
+        array $steps = [],
+    ): ?FoundPrice {
+        $found = self::atLevel($prices, $level, $currency, $mode, $rates, $steps);
+
+        if ($found !== null || $level === $retailLevel) {
+            return $found;
+        }
+
+        return self::atLevel($prices, $retailLevel, $currency, $mode, $rates, $steps);
+    }
+
+    /**
+     * @param  array<string, array<string, Money>>  $prices
+     * @param  array<string, PriceStep>  $steps
+     */
+    private static function atLevel(array $prices, string $level, string $currency, PricingMode $mode, ExchangeRates $rates, array $steps): ?FoundPrice
+    {
+        $typed = $prices[$level][$currency] ?? null;
+
+        if ($typed !== null) {
+            return new FoundPrice($typed, $level, false);
+        }
+
+        $base = $rates->base->getCurrencyCode();
+        $basePrice = $prices[$level][$base] ?? null;
+
+        if ($mode !== PricingMode::Derived || $currency === $base || $basePrice === null || ! $rates->supports($currency)) {
+            return null;
+        }
+
+        $step = $steps[$currency] ?? null;
+
+        return new FoundPrice(
+            self::derive($basePrice, $rates, $currency, $step?->step, $step->direction ?? RoundingDirection::Nearest),
+            $level,
+            true,
         );
     }
 }

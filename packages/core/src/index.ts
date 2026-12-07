@@ -21,6 +21,13 @@ export {
 } from './money';
 export { toIncrement, toMinor, type RoundingDirection } from './rounding';
 export { ExchangeRates } from './exchange-rates';
+export {
+    derivePrice,
+    lookupPrice,
+    type FoundPrice,
+    type PriceStep,
+    type PricingMode,
+} from './pricing';
 export { taxAddedTo, taxIncludedIn } from './tax';
 export { largestRemainder } from './allocation';
 export {

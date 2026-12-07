@@ -7,6 +7,9 @@ use App\Domain\Money\Cart\Discount;
 use App\Domain\Money\Cart\TaxCategory;
 use App\Domain\Money\ExchangeRates;
 use App\Domain\Money\Margin;
+use App\Domain\Money\PriceStep;
+use App\Domain\Money\Pricing;
+use App\Domain\Money\PricingMode;
 use App\Domain\Money\RoundingDirection;
 use App\Domain\Money\Settlement\CashDenominations;
 use App\Domain\Money\Settlement\PayoutKind;
@@ -165,3 +168,54 @@ it('works out the profit and margin on one unit', function (array $case) {
         ->and((string) $margin->profit)->toBe((string) vectorMoney($case['expected_profit']))
         ->and($margin->percent === null ? null : (string) $margin->percent)->toBe($case['expected_percent']);
 })->with(vectors('margin.json'));
+
+// CUR-04(b), CUR-05, ADR 0018: a price worked out from the base currency.
+it('works out a price from the base currency', function (array $case) {
+    $price = Pricing::derive(
+        vectorMoney($case['base_price']),
+        ExchangeRates::of($case['base'], $case['rates']),
+        $case['currency'],
+        $case['step'] === null ? null : vectorMoney($case['step']),
+        RoundingDirection::from($case['direction']),
+    );
+
+    expect((string) $price)->toBe((string) vectorMoney($case['expected']));
+})->with(vectors('derived-prices.json'));
+
+// CUR-04, PRD-09, ADR 0018: which price a till uses for a level and currency.
+it('looks up the price for a level and currency', function (array $case) {
+    $prices = [];
+
+    foreach ($case['prices'] as $level => $byCurrency) {
+        foreach ($byCurrency as $currency => $amount) {
+            $prices[$level][$currency] = vectorMoney($amount);
+        }
+    }
+
+    $steps = [];
+
+    foreach ($case['steps'] as $currency => $step) {
+        $steps[$currency] = new PriceStep(vectorMoney($step['step']), RoundingDirection::from($step['direction']));
+    }
+
+    $found = Pricing::lookup(
+        $prices,
+        $case['level'],
+        $case['currency'],
+        'retail',
+        PricingMode::from($case['mode']),
+        ExchangeRates::of($case['base'], $case['rates']),
+        $steps,
+    );
+
+    if ($case['expected'] === null) {
+        expect($found)->toBeNull();
+
+        return;
+    }
+
+    expect($found)->not->toBeNull()
+        ->and((string) $found?->price)->toBe((string) vectorMoney($case['expected']['price']))
+        ->and($found?->level)->toBe($case['expected']['level'])
+        ->and($found?->derived)->toBe($case['expected']['derived']);
+})->with(vectors('price-lookup.json'));

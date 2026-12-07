@@ -3,10 +3,12 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vite-plus/test';
 import {
     calculateCart,
+    derivePrice,
     drawerEffects,
     ExchangeRates,
     isBalanced,
     largestRemainder,
+    lookupPrice,
     money,
     Settlement,
     taxAddedTo,
@@ -15,6 +17,8 @@ import {
     type Discount,
     type Money,
     type PayoutKind,
+    type PriceStep,
+    type PricingMode,
     type RoundingDirection,
     type TenderKind,
 } from '../src';
@@ -185,5 +189,70 @@ describe('settlement.json', () => {
             ),
         ).toEqual(e.drawer);
         expect(walletCredits(done)).toEqual(e.wallet);
+    });
+});
+
+describe('derived-prices.json', () => {
+    it.each(vectors('derived-prices.json'))('$name', (c) => {
+        const price = derivePrice(
+            m(c.base_price),
+            ExchangeRates.of(c.base, c.rates),
+            c.currency,
+            c.step === null ? null : m(c.step),
+            c.direction as RoundingDirection,
+        );
+
+        expect(price).toEqual(m(c.expected));
+    });
+});
+
+describe('price-lookup.json', () => {
+    it.each(vectors('price-lookup.json'))('$name', (c) => {
+        const prices: Record<string, Record<string, Money>> = {};
+
+        for (const [level, byCurrency] of Object.entries(
+            c.prices as Record<string, Record<string, JsonMoney>>,
+        )) {
+            prices[level] = Object.fromEntries(
+                Object.entries(byCurrency).map(([code, amount]) => [
+                    code,
+                    m(amount),
+                ]),
+            );
+        }
+
+        const steps: Record<string, PriceStep> = Object.fromEntries(
+            Object.entries(
+                c.steps as Record<
+                    string,
+                    { step: JsonMoney; direction: RoundingDirection }
+                >,
+            ).map(([code, step]) => [
+                code,
+                { step: m(step.step), direction: step.direction },
+            ]),
+        );
+
+        const found = lookupPrice({
+            prices,
+            level: c.level,
+            currency: c.currency,
+            retailLevel: 'retail',
+            mode: c.mode as PricingMode,
+            rates: ExchangeRates.of(c.base, c.rates),
+            steps,
+        });
+
+        if (c.expected === null) {
+            expect(found).toBeNull();
+
+            return;
+        }
+
+        expect(found).toEqual({
+            price: m(c.expected.price),
+            level: c.expected.level,
+            derived: c.expected.derived,
+        });
     });
 });

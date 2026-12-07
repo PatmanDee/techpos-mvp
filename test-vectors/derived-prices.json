@@ -1,0 +1,112 @@
+[
+  {
+    "name": "USD 2.50 at 40, no price step",
+    "base": "USD",
+    "rates": { "ZWG": "40" },
+    "base_price": { "currency": "USD", "minor": 250 },
+    "currency": "ZWG",
+    "step": null,
+    "direction": "nearest",
+    "expected": { "currency": "ZWG", "minor": 10000 }
+  },
+  {
+    "name": "USD 1.99 at 26.75, no step: rounded once, half up, to the cent",
+    "base": "USD",
+    "rates": { "ZWG": "26.75" },
+    "base_price": { "currency": "USD", "minor": 199 },
+    "currency": "ZWG",
+    "step": null,
+    "direction": "nearest",
+    "expected": { "currency": "ZWG", "minor": 5323 }
+  },
+  {
+    "name": "USD 1.99 at 26.75 to the nearest ZWG 0.50",
+    "base": "USD",
+    "rates": { "ZWG": "26.75" },
+    "base_price": { "currency": "USD", "minor": 199 },
+    "currency": "ZWG",
+    "step": { "currency": "ZWG", "minor": 50 },
+    "direction": "nearest",
+    "expected": { "currency": "ZWG", "minor": 5300 }
+  },
+  {
+    "name": "USD 1.99 at 26.75, up to the next ZWG 0.50",
+    "base": "USD",
+    "rates": { "ZWG": "26.75" },
+    "base_price": { "currency": "USD", "minor": 199 },
+    "currency": "ZWG",
+    "step": { "currency": "ZWG", "minor": 50 },
+    "direction": "up",
+    "expected": { "currency": "ZWG", "minor": 5350 }
+  },
+  {
+    "name": "USD 1.99 at 26.75, down to ZWG 0.50",
+    "base": "USD",
+    "rates": { "ZWG": "26.75" },
+    "base_price": { "currency": "USD", "minor": 199 },
+    "currency": "ZWG",
+    "step": { "currency": "ZWG", "minor": 50 },
+    "direction": "down",
+    "expected": { "currency": "ZWG", "minor": 5300 }
+  },
+  {
+    "name": "Exactly half a step rounds up: USD 0.30 at 25 is ZWG 7.50, step 1.00",
+    "base": "USD",
+    "rates": { "ZWG": "25" },
+    "base_price": { "currency": "USD", "minor": 30 },
+    "currency": "ZWG",
+    "step": { "currency": "ZWG", "minor": 100 },
+    "direction": "nearest",
+    "expected": { "currency": "ZWG", "minor": 800 }
+  },
+  {
+    "name": "A price above zero never becomes free: USD 0.01 at 40 is ZWG 0.40, one step of 1.00",
+    "base": "USD",
+    "rates": { "ZWG": "40" },
+    "base_price": { "currency": "USD", "minor": 1 },
+    "currency": "ZWG",
+    "step": { "currency": "ZWG", "minor": 100 },
+    "direction": "nearest",
+    "expected": { "currency": "ZWG", "minor": 100 }
+  },
+  {
+    "name": "A price above zero never becomes free, even rounding down",
+    "base": "USD",
+    "rates": { "ZWG": "40" },
+    "base_price": { "currency": "USD", "minor": 1 },
+    "currency": "ZWG",
+    "step": { "currency": "ZWG", "minor": 100 },
+    "direction": "down",
+    "expected": { "currency": "ZWG", "minor": 100 }
+  },
+  {
+    "name": "A free item stays free",
+    "base": "USD",
+    "rates": { "ZWG": "40" },
+    "base_price": { "currency": "USD", "minor": 0 },
+    "currency": "ZWG",
+    "step": { "currency": "ZWG", "minor": 50 },
+    "direction": "nearest",
+    "expected": { "currency": "ZWG", "minor": 0 }
+  },
+  {
+    "name": "A rate with 6 decimals: USD 3.00 at 26.123456",
+    "base": "USD",
+    "rates": { "ZWG": "26.123456" },
+    "base_price": { "currency": "USD", "minor": 300 },
+    "currency": "ZWG",
+    "step": null,
+    "direction": "nearest",
+    "expected": { "currency": "ZWG", "minor": 7837 }
+  },
+  {
+    "name": "A ZiG business pricing in US dollars: ZWG 100 at 0.025",
+    "base": "ZWG",
+    "rates": { "USD": "0.025" },
+    "base_price": { "currency": "ZWG", "minor": 10000 },
+    "currency": "USD",
+    "step": null,
+    "direction": "nearest",
+    "expected": { "currency": "USD", "minor": 250 }
+  }
+]

@@ -1,0 +1,129 @@
+[
+  {
+    "name": "Fixed prices: the typed ZiG price",
+    "mode": "fixed",
+    "base": "USD",
+    "rates": { "ZWG": "40" },
+    "steps": { "ZWG": { "step": { "currency": "ZWG", "minor": 50 }, "direction": "nearest" } },
+    "prices": { "retail": { "USD": { "currency": "USD", "minor": 240 }, "ZWG": { "currency": "ZWG", "minor": 9500 } } },
+    "level": "retail",
+    "currency": "ZWG",
+    "expected": { "price": { "currency": "ZWG", "minor": 9500 }, "level": "retail", "derived": false }
+  },
+  {
+    "name": "Fixed prices: no ZiG price means it cannot be sold in ZiG",
+    "mode": "fixed",
+    "base": "USD",
+    "rates": { "ZWG": "40" },
+    "steps": {},
+    "prices": { "retail": { "USD": { "currency": "USD", "minor": 240 } } },
+    "level": "retail",
+    "currency": "ZWG",
+    "expected": null
+  },
+  {
+    "name": "Derived prices: worked out from the USD price and rounded to the step",
+    "mode": "derived",
+    "base": "USD",
+    "rates": { "ZWG": "40.1" },
+    "steps": { "ZWG": { "step": { "currency": "ZWG", "minor": 50 }, "direction": "nearest" } },
+    "prices": { "retail": { "USD": { "currency": "USD", "minor": 240 } } },
+    "level": "retail",
+    "currency": "ZWG",
+    "expected": { "price": { "currency": "ZWG", "minor": 9600 }, "level": "retail", "derived": true }
+  },
+  {
+    "name": "Derived prices: a typed ZiG price overrides the worked-out one",
+    "mode": "derived",
+    "base": "USD",
+    "rates": { "ZWG": "40" },
+    "steps": {},
+    "prices": { "retail": { "USD": { "currency": "USD", "minor": 240 }, "ZWG": { "currency": "ZWG", "minor": 9500 } } },
+    "level": "retail",
+    "currency": "ZWG",
+    "expected": { "price": { "currency": "ZWG", "minor": 9500 }, "level": "retail", "derived": false }
+  },
+  {
+    "name": "Derived prices: Wholesale is worked out from the Wholesale USD price",
+    "mode": "derived",
+    "base": "USD",
+    "rates": { "ZWG": "40" },
+    "steps": {},
+    "prices": {
+      "retail": { "USD": { "currency": "USD", "minor": 240 } },
+      "wholesale": { "USD": { "currency": "USD", "minor": 200 } }
+    },
+    "level": "wholesale",
+    "currency": "ZWG",
+    "expected": { "price": { "currency": "ZWG", "minor": 8000 }, "level": "wholesale", "derived": true }
+  },
+  {
+    "name": "Derived prices: no Wholesale price at all falls back to Retail, worked out",
+    "mode": "derived",
+    "base": "USD",
+    "rates": { "ZWG": "40" },
+    "steps": {},
+    "prices": { "retail": { "USD": { "currency": "USD", "minor": 240 } } },
+    "level": "wholesale",
+    "currency": "ZWG",
+    "expected": { "price": { "currency": "ZWG", "minor": 9600 }, "level": "retail", "derived": true }
+  },
+  {
+    "name": "Derived prices: no Wholesale price falls back to a typed Retail ZiG price",
+    "mode": "derived",
+    "base": "USD",
+    "rates": { "ZWG": "40" },
+    "steps": {},
+    "prices": { "retail": { "USD": { "currency": "USD", "minor": 240 }, "ZWG": { "currency": "ZWG", "minor": 9500 } } },
+    "level": "wholesale",
+    "currency": "ZWG",
+    "expected": { "price": { "currency": "ZWG", "minor": 9500 }, "level": "retail", "derived": false }
+  },
+  {
+    "name": "Fixed prices: an empty Wholesale price means Retail",
+    "mode": "fixed",
+    "base": "USD",
+    "rates": { "ZWG": "40" },
+    "steps": {},
+    "prices": { "retail": { "USD": { "currency": "USD", "minor": 240 } } },
+    "level": "wholesale",
+    "currency": "USD",
+    "expected": { "price": { "currency": "USD", "minor": 240 }, "level": "retail", "derived": false }
+  },
+  {
+    "name": "Fixed prices: a Wholesale USD price is never converted to ZiG",
+    "mode": "fixed",
+    "base": "USD",
+    "rates": { "ZWG": "40" },
+    "steps": {},
+    "prices": {
+      "retail": { "USD": { "currency": "USD", "minor": 240 }, "ZWG": { "currency": "ZWG", "minor": 9500 } },
+      "wholesale": { "USD": { "currency": "USD", "minor": 200 } }
+    },
+    "level": "wholesale",
+    "currency": "ZWG",
+    "expected": { "price": { "currency": "ZWG", "minor": 9500 }, "level": "retail", "derived": false }
+  },
+  {
+    "name": "Derived prices without a ZiG rate: cannot be sold in ZiG",
+    "mode": "derived",
+    "base": "USD",
+    "rates": {},
+    "steps": {},
+    "prices": { "retail": { "USD": { "currency": "USD", "minor": 240 } } },
+    "level": "retail",
+    "currency": "ZWG",
+    "expected": null
+  },
+  {
+    "name": "The base currency is always the typed price",
+    "mode": "derived",
+    "base": "USD",
+    "rates": { "ZWG": "40" },
+    "steps": {},
+    "prices": { "retail": { "USD": { "currency": "USD", "minor": 240 } } },
+    "level": "retail",
+    "currency": "USD",
+    "expected": { "price": { "currency": "USD", "minor": 240 }, "level": "retail", "derived": false }
+  }
+]
