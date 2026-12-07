@@ -46,8 +46,10 @@ final readonly class CurrentRates
      */
     public function inForce(?string $storeId, ?CarbonImmutable $at = null): array
     {
+        // In UTC: the query sends the time without its offset, and the
+        // database reads it in UTC.
         $latest = $this->latest(
-            ExchangeRate::query()->where('effective_at', '<=', $at ?? CarbonImmutable::now()),
+            ExchangeRate::query()->where('effective_at', '<=', ($at ?? CarbonImmutable::now())->utc()),
             $storeId,
         );
 

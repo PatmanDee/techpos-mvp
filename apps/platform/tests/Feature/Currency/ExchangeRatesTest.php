@@ -7,6 +7,7 @@ use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\SystemRole;
 use App\Domain\Tenancy\Models\Store;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -122,6 +123,18 @@ it('replaces a rate with a new one and keeps the old one', function () {
     expect(ratesNow())->toBe(['ZWG' => '27'])
         ->and(inBusiness($this->business, fn () => ExchangeRate::query()->orderBy('created_at')->pluck('rate')->map(fn ($rate) => (string) $rate)->all()))
         ->toBe(['26.750000', '27.000000']);
+});
+
+it('finds the rate in force at a moment given in Harare time', function () {
+    setRate(['currency' => 'ZWG', 'rate' => '26.75']);
+    $this->travel(1)->minutes();
+    setRate(['currency' => 'ZWG', 'rate' => '28', 'effective_at' => '2026-12-08T08:00']);
+
+    $at = fn (string $time) => inBusiness($this->business, fn () => (string) app(CurrentRates::class)
+        ->for(null, CarbonImmutable::parse($time, 'Africa/Harare'))->all()['ZWG']);
+
+    expect($at('2026-12-08 07:59'))->toBe('26.75')
+        ->and($at('2026-12-08 08:00'))->toBe('28');
 });
 
 it('schedules a rate for a later time in Harare', function () {
