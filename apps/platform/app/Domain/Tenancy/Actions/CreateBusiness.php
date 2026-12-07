@@ -10,6 +10,7 @@ use App\Domain\Identity\Permission;
 use App\Domain\Identity\SystemRole;
 use App\Domain\Licensing\Actions\ManageLicence;
 use App\Domain\Licensing\Data\LicenceTerms;
+use App\Domain\Payments\Actions\ManagePaymentMethods;
 use App\Domain\Tenancy\Data\NewBusiness;
 use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\Models\BusinessCurrency;
@@ -23,7 +24,8 @@ use InvalidArgumentException;
 
 /**
  * Creates a business with its currencies, the system roles, the owner's
- * membership, a first store, a first counter (ONB-02 to ONB-04) and its
+ * membership, a first store, a first counter (ONB-02 to ONB-04), the
+ * built-in payment methods (ADR 0019) and its
  * first licence (ADR 0016): the operator's terms, or the default trial.
  *
  * Leaves the tenant context set to the new business.
@@ -35,6 +37,7 @@ final readonly class CreateBusiness
         private Audit $audit,
         private ManageLicence $licences,
         private ManagePriceLevels $priceLevels,
+        private ManagePaymentMethods $paymentMethods,
     ) {}
 
     public function handle(User $owner, NewBusiness $data, ?LicenceTerms $licence = null, ?User $operator = null): Business
@@ -90,6 +93,9 @@ final readonly class CreateBusiness
 
             // Retail and Wholesale (PRD-09, ADR 0017).
             $this->priceLevels->seed();
+
+            // Cash, card, bank transfer, EcoCash and the others (ADR 0019).
+            $this->paymentMethods->seed();
 
             $this->audit->record('business.created', $business, after: [
                 'name' => $business->name,

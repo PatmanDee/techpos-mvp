@@ -15,6 +15,7 @@ use App\Domain\Licensing\Entitlements;
 use App\Domain\Messaging\Contracts\SendsOneTimeCodes;
 use App\Domain\Messaging\LogOneTimeCodeSender;
 use App\Domain\Messaging\UnconfiguredOneTimeCodeSender;
+use App\Domain\Payments\Models\PaymentMethod;
 use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\Models\BusinessCurrency;
 use App\Domain\Tenancy\Models\Counter;
@@ -27,6 +28,7 @@ use App\Policies\CounterPolicy;
 use App\Policies\DevicePolicy;
 use App\Policies\ExchangeRatePolicy;
 use App\Policies\MembershipPolicy;
+use App\Policies\PaymentMethodPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\StorePolicy;
 use Carbon\CarbonImmutable;
@@ -112,6 +114,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Category::class, CataloguePolicy::class);
         Gate::policy(PriceLevel::class, CataloguePolicy::class);
         Gate::policy(ExchangeRate::class, ExchangeRatePolicy::class);
+        Gate::policy(PaymentMethod::class, PaymentMethodPolicy::class);
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Http\Controllers\Business\DeviceController;
 use App\Http\Controllers\Business\EmployeeController;
 use App\Http\Controllers\Business\ExchangeRateController;
 use App\Http\Controllers\Business\OnboardingController;
+use App\Http\Controllers\Business\PaymentMethodController;
 use App\Http\Controllers\Business\PlanController;
 use App\Http\Controllers\Business\PriceLevelController;
 use App\Http\Controllers\Business\ProductController;
@@ -64,6 +65,16 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         // Exchange rates (CUR-02, ADR 0018).
         Route::get('exchange-rates', [ExchangeRateController::class, 'index'])->name('exchange-rates.index');
         Route::post('exchange-rates', [ExchangeRateController::class, 'store'])->name('exchange-rates.store');
+
+        // Payment methods, prices per method and fee rules (PAY-01 to PAY-12, CUR-09, ADR 0019).
+        Route::get('payment-methods', [PaymentMethodController::class, 'index'])->name('payment-methods.index');
+        Route::post('payment-methods', [PaymentMethodController::class, 'store'])->name('payment-methods.store');
+        Route::get('payment-methods/{paymentMethod}', [PaymentMethodController::class, 'show'])->name('payment-methods.show');
+        Route::put('payment-methods/{paymentMethod}', [PaymentMethodController::class, 'update'])->name('payment-methods.update');
+        Route::post('payment-methods/{paymentMethod}/archive', [PaymentMethodController::class, 'archive'])->name('payment-methods.archive');
+        Route::post('payment-methods/{paymentMethod}/restore', [PaymentMethodController::class, 'restore'])->name('payment-methods.restore');
+        Route::post('payment-methods/{paymentMethod}/prices', [PaymentMethodController::class, 'storePrice'])->name('payment-methods.prices.store');
+        Route::post('payment-methods/{paymentMethod}/fees', [PaymentMethodController::class, 'storeFee'])->name('payment-methods.fees.store');
 
         Route::get('employees', [EmployeeController::class, 'index'])->name('employees.index');
         Route::post('employees', [EmployeeController::class, 'store'])->name('employees.store');

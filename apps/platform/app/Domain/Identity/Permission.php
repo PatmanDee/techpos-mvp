@@ -29,6 +29,7 @@ enum Permission: string
     case ViewReports = 'reports.view';
     case ManageCatalogue = 'catalogue.manage';
     case ManageRates = 'rates.manage';
+    case ManagePayments = 'payments.manage';
     case ManageCustomers = 'customers.manage';
     case ManageEmployees = 'employees.manage';
     case ManageDevices = 'devices.manage';

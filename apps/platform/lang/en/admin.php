@@ -11,6 +11,7 @@ return [
         'clients' => 'Clients',
         'plans' => 'Plans',
         'tax_rates' => 'VAT rates',
+        'imtt_rates' => 'IMTT rates',
     ],
 
     'modules' => [
@@ -190,6 +191,22 @@ return [
         'past' => 'Past',
         'schedule' => 'Schedule a new rate',
         'category' => 'Category',
+        'rate' => 'Rate (%)',
+        'effective_from' => 'From',
+        'save' => 'Schedule',
+    ],
+
+    'imtt_rates' => [
+        'title' => 'IMTT rates',
+        'description' => 'The national tax on electronic payments, per currency, by day in Harare. A business that bears it has it added to its payment fees. A change is scheduled from tomorrow or later, so no payment already taken changes.',
+        'current' => 'In force: :rate%',
+        'none' => 'No IMTT',
+        'from' => 'from :date',
+        'in_force' => 'In force',
+        'scheduled' => 'Scheduled',
+        'past' => 'Past',
+        'schedule' => 'Schedule a new rate',
+        'currency' => 'Currency',
         'rate' => 'Rate (%)',
         'effective_from' => 'From',
         'save' => 'Schedule',

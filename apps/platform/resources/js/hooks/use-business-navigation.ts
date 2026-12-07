@@ -4,6 +4,7 @@ import {
     BadgeCheck,
     Building2,
     Coins,
+    CreditCard,
     FolderTree,
     LayoutGrid,
     Package,
@@ -23,6 +24,7 @@ import { edit as businessDetails } from '@/routes/business/details';
 import { index as devices } from '@/routes/business/devices';
 import { index as employees } from '@/routes/business/employees';
 import { index as exchangeRates } from '@/routes/business/exchange-rates';
+import { index as paymentMethods } from '@/routes/business/payment-methods';
 import { index as priceLevels } from '@/routes/business/price-levels';
 import { index as products } from '@/routes/business/products';
 import { index as roles } from '@/routes/business/roles';
@@ -118,6 +120,13 @@ export function useBusinessNavigation(): {
             href: exchangeRates(),
             icon: ArrowLeftRight,
             permission: 'rates.manage',
+            modules: ['selling'],
+        },
+        {
+            title: t('backoffice.nav.payment_methods'),
+            href: paymentMethods(),
+            icon: CreditCard,
+            permission: 'payments.manage',
             modules: ['selling'],
         },
         {

@@ -4,6 +4,7 @@ use App\Domain\Identity\Actions\SetPin;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Permission;
 use App\Domain\Identity\SystemRole;
+use App\Domain\Payments\Models\PaymentMethod;
 use App\Models\User;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Lang;
@@ -99,6 +100,7 @@ it('shows a setup checklist that follows what is done', function () {
             'device' => false,
             'two_factor' => true,
             'rates' => false,
+            'payments' => false,
         ]));
 
     inBusiness($this->business, function () {
@@ -111,6 +113,9 @@ it('shows a setup checklist that follows what is done', function () {
         $this->post(route('business.exchange-rates.store'), ['currency' => $currency, 'rate' => $rate, 'store_id' => null, 'effective_at' => null, 'confirmed' => false])
             ->assertSessionHasNoErrors();
     }
+    $card = inBusiness($this->business, fn () => PaymentMethod::query()->where('key', 'card')->sole());
+    $this->put(route('business.payment-methods.update', $card), ['enabled' => true, 'currencies' => ['USD'], 'needs_reference' => true])
+        ->assertSessionHasNoErrors();
 
     $this->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page->where('checklist', [
@@ -120,6 +125,7 @@ it('shows a setup checklist that follows what is done', function () {
             'device' => true,
             'two_factor' => true,
             'rates' => true,
+            'payments' => true,
         ]));
 });
 

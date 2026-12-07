@@ -33,7 +33,7 @@ enum SystemRole: string
     {
         return match ($this) {
             self::Owner => Permission::cases(),
-            self::Manager => self::allExcept(Permission::ManageBilling, Permission::ManageSettings),
+            self::Manager => self::allExcept(Permission::ManageBilling, Permission::ManageSettings, Permission::ManagePayments),
             self::Cashier => [Permission::Sell, Permission::ApplyDiscount],
             self::StockClerk => [Permission::CountStock, Permission::ReceiveStock],
             self::Accountant => [Permission::AccessBackOffice, Permission::ViewReports, Permission::ViewCostPrices],

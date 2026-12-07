@@ -16,6 +16,7 @@ import { edit as businessDetails } from '@/routes/business/details';
 import { index as devices } from '@/routes/business/devices';
 import { index as employees } from '@/routes/business/employees';
 import { index as exchangeRates } from '@/routes/business/exchange-rates';
+import { index as paymentMethods } from '@/routes/business/payment-methods';
 import { index as shops } from '@/routes/business/shops';
 import { edit as security } from '@/routes/security';
 
@@ -38,6 +39,8 @@ type Props = {
         two_factor: boolean;
         /** Null when the business sells in one currency only (CUR-02). */
         rates: boolean | null;
+        /** Null when the business does not sell (ONB-09). */
+        payments: boolean | null;
     };
 };
 
@@ -74,6 +77,15 @@ export default function Dashboard({ business, counts, checklist }: Props) {
                       key: 'rates',
                       done: checklist.rates,
                       href: can('rates.manage') ? exchangeRates() : null,
+                  },
+              ]),
+        ...(checklist.payments === null
+            ? []
+            : [
+                  {
+                      key: 'payments',
+                      done: checklist.payments,
+                      href: can('payments.manage') ? paymentMethods() : null,
                   },
               ]),
     ];
