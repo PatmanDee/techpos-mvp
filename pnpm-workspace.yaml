@@ -6,7 +6,7 @@ publicHoistPattern:
   - '@inertiajs/core'
 
 overrides:
-  vite: 'npm:@voidzero-dev/vite-plus-core@1.4.0'
+  vite: 'npm:@voidzero-dev/vite-plus-core@1.5.1'
   # GHSA-ghv9-86vm-4v8m and others: only reached through Expo's CLI in
   # apps/pos-mobile. 7.1.1 is the same major; re-check when the phone build
   # resumes (Stage 2.5).
