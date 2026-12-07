@@ -23,6 +23,8 @@ export { toIncrement, toMinor, type RoundingDirection } from './rounding';
 export { ExchangeRates } from './exchange-rates';
 export {
     derivePrice,
+    lookupPackPrice,
+    packPrice,
     lookupPrice,
     type FoundPrice,
     type PriceStep,

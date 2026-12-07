@@ -1,6 +1,6 @@
 import type { ExchangeRates } from './exchange-rates';
-import { money, type Money } from './money';
-import { toIncrement, type RoundingDirection } from './rounding';
+import { exact, money, type Money } from './money';
+import { toIncrement, toMinor, type RoundingDirection } from './rounding';
 
 /**
  * Prices in another currency (CUR-04, CUR-05, ADR 0018). Mirrors
@@ -95,4 +95,43 @@ function atLevel(
         level,
         derived: true,
     };
+}
+
+/** PRD-03, ADR 0020: a pack of `factor` units at the unit price, rounded half up once. Also the cost of a pack. */
+export function packPrice(unitPrice: Money, factor: string): Money {
+    return toMinor(exact(unitPrice).times(factor), unitPrice.currency);
+}
+
+/**
+ * The price for a pack: its own prices by the same rules as any item, else
+ * the single's price for the level and currency times the factor. Null
+ * when neither can be sold in that currency.
+ */
+export function lookupPackPrice(input: {
+    packPrices: Readonly<Record<string, Readonly<Record<string, Money>>>>;
+    prices: Readonly<Record<string, Readonly<Record<string, Money>>>>;
+    factor: string;
+    level: string;
+    currency: string;
+    retailLevel: string;
+    mode: PricingMode;
+    rates: ExchangeRates;
+    steps?: Readonly<Record<string, PriceStep>>;
+}): FoundPrice | null {
+    const { packPrices, prices, factor, ...rest } = input;
+    const own = lookupPrice({ ...rest, prices: packPrices });
+
+    if (own !== null) {
+        return own;
+    }
+
+    const single = lookupPrice({ ...rest, prices });
+
+    return single === null
+        ? null
+        : {
+              price: packPrice(single.price, factor),
+              level: single.level,
+              derived: true,
+          };
 }

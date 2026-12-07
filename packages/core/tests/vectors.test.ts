@@ -8,6 +8,7 @@ import {
     ExchangeRates,
     isBalanced,
     largestRemainder,
+    lookupPackPrice,
     lookupPrice,
     methodPriceAdjustment,
     money,
@@ -290,5 +291,61 @@ describe('method-prices.json', () => {
         const adjustment = methodPriceAdjustment(m(c.portion), rule);
 
         expect(adjustment).toEqual(m(c.expected));
+    });
+});
+
+function pricesOf(
+    json: Record<string, Record<string, JsonMoney>>,
+): Record<string, Record<string, Money>> {
+    return Object.fromEntries(
+        Object.entries(json).map(([level, byCurrency]) => [
+            level,
+            Object.fromEntries(
+                Object.entries(byCurrency).map(([code, amount]) => [
+                    code,
+                    m(amount),
+                ]),
+            ),
+        ]),
+    );
+}
+
+describe('pack-prices.json', () => {
+    it.each(vectors('pack-prices.json'))('$name', (c) => {
+        const steps: Record<string, PriceStep> = Object.fromEntries(
+            Object.entries(
+                c.steps as Record<
+                    string,
+                    { step: JsonMoney; direction: RoundingDirection }
+                >,
+            ).map(([code, step]) => [
+                code,
+                { step: m(step.step), direction: step.direction },
+            ]),
+        );
+
+        const found = lookupPackPrice({
+            packPrices: pricesOf(c.pack_prices),
+            prices: pricesOf(c.prices),
+            factor: c.factor,
+            level: c.level,
+            currency: c.currency,
+            retailLevel: 'retail',
+            mode: c.mode as PricingMode,
+            rates: ExchangeRates.of(c.base, c.rates),
+            steps,
+        });
+
+        if (c.expected === null) {
+            expect(found).toBeNull();
+
+            return;
+        }
+
+        expect(found).toEqual({
+            price: m(c.expected.price),
+            level: c.expected.level,
+            derived: c.expected.derived,
+        });
     });
 });
