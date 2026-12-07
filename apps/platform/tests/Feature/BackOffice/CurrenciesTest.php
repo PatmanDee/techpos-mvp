@@ -29,9 +29,9 @@ it('lists the currencies on offer and how each is set up', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('business/currencies')
             ->where('currencies', [
-                ['code' => 'USD', 'enabled' => true, 'is_base' => true, 'priced_in' => true, 'smallest_cash' => '1.00'],
-                ['code' => 'ZWG', 'enabled' => true, 'is_base' => false, 'priced_in' => true, 'smallest_cash' => '1.00'],
-                ['code' => 'ZAR', 'enabled' => true, 'is_base' => false, 'priced_in' => false, 'smallest_cash' => '1.00'],
+                ['code' => 'USD', 'enabled' => true, 'is_base' => true, 'priced_in' => true, 'smallest_cash' => '1.00', 'price_step' => null, 'price_rounding' => 'nearest'],
+                ['code' => 'ZWG', 'enabled' => true, 'is_base' => false, 'priced_in' => true, 'smallest_cash' => '1.00', 'price_step' => null, 'price_rounding' => 'nearest'],
+                ['code' => 'ZAR', 'enabled' => true, 'is_base' => false, 'priced_in' => false, 'smallest_cash' => '1.00', 'price_step' => null, 'price_rounding' => 'nearest'],
             ]));
 });
 
@@ -44,8 +44,8 @@ it('changes the priced-in flag and the smallest cash denomination', function () 
         ->is_transaction_currency->toBeTrue()
         ->smallest_cash_minor->toBe(50)
         ->and(audited($this->business, 'currency.updated'))
-        ->before->toEqual(['priced_in' => false, 'smallest_cash_minor' => 100])
-        ->after->toEqual(['priced_in' => true, 'smallest_cash_minor' => 50]);
+        ->before->toEqual(['priced_in' => false, 'smallest_cash_minor' => 100, 'price_step_minor' => null, 'price_rounding' => 'nearest'])
+        ->after->toEqual(['priced_in' => true, 'smallest_cash_minor' => 50, 'price_step_minor' => null, 'price_rounding' => 'nearest']);
 });
 
 it('records that no cash is handled when the denomination is left empty', function () {
@@ -56,7 +56,7 @@ it('records that no cash is handled when the denomination is left empty', functi
 });
 
 it('disables a currency and enables it again', function () {
-    $this->put(route('business.currencies.update', 'ZAR'), ['enabled' => false, 'priced_in' => false, 'smallest_cash' => '1.00'])
+    $this->put(route('business.currencies.update', 'ZAR'), ['enabled' => false, 'priced_in' => false, 'smallest_cash' => '1.00', 'price_step' => null, 'price_rounding' => 'nearest'])
         ->assertSessionHasNoErrors();
 
     expect(currencyRow('ZAR')->archived_at)->not->toBeNull()
@@ -64,7 +64,7 @@ it('disables a currency and enables it again', function () {
 
     $this->get(route('business.currencies.index'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('currencies.2', ['code' => 'ZAR', 'enabled' => false, 'is_base' => false, 'priced_in' => false, 'smallest_cash' => '1.00']));
+            ->where('currencies.2', ['code' => 'ZAR', 'enabled' => false, 'is_base' => false, 'priced_in' => false, 'smallest_cash' => '1.00', 'price_step' => null, 'price_rounding' => 'nearest']));
 
     $this->put(route('business.currencies.update', 'ZAR'), ['enabled' => true, 'priced_in' => false, 'smallest_cash' => '5.00'])
         ->assertSessionHasNoErrors();
@@ -72,7 +72,7 @@ it('disables a currency and enables it again', function () {
     expect(currencyRow('ZAR'))
         ->archived_at->toBeNull()
         ->smallest_cash_minor->toBe(500)
-        ->and(audited($this->business, 'currency.enabled')->after)->toEqual(['currency' => 'ZAR', 'priced_in' => false, 'smallest_cash_minor' => 500]);
+        ->and(audited($this->business, 'currency.enabled')->after)->toEqual(['currency' => 'ZAR', 'priced_in' => false, 'smallest_cash_minor' => 500, 'price_step_minor' => null, 'price_rounding' => 'nearest']);
 });
 
 it('keeps the base currency enabled and priced in', function (array $input) {
@@ -80,8 +80,8 @@ it('keeps the base currency enabled and priced in', function (array $input) {
 
     expect(currencyRow('USD'))->archived_at->toBeNull()->is_transaction_currency->toBeTrue();
 })->with([
-    'disabled' => [['enabled' => false, 'priced_in' => true, 'smallest_cash' => '1.00']],
-    'not priced in' => [['enabled' => true, 'priced_in' => false, 'smallest_cash' => '1.00']],
+    'disabled' => [['enabled' => false, 'priced_in' => true, 'smallest_cash' => '1.00', 'price_step' => null, 'price_rounding' => 'nearest']],
+    'not priced in' => [['enabled' => true, 'priced_in' => false, 'smallest_cash' => '1.00', 'price_step' => null, 'price_rounding' => 'nearest']],
 ]);
 
 it('refuses a denomination the currency cannot hold', function (mixed $amount) {
@@ -90,7 +90,7 @@ it('refuses a denomination the currency cannot hold', function (mixed $amount) {
 })->with(['0', '-1', '0.001', 'abc', '1e3', '0.5.0']);
 
 it('offers only the supported currencies', function () {
-    $this->put(route('business.currencies.update', 'EUR'), ['enabled' => true, 'priced_in' => false, 'smallest_cash' => '1.00'])
+    $this->put(route('business.currencies.update', 'EUR'), ['enabled' => true, 'priced_in' => false, 'smallest_cash' => '1.00', 'price_step' => null, 'price_rounding' => 'nearest'])
         ->assertNotFound();
 });
 

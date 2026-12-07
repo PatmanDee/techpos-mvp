@@ -42,6 +42,7 @@ parameters:
         - database/migrations/2026_11_29_000001_create_platform_operator_tables.php
         - database/migrations/2026_11_30_000001_create_licensing_tables.php
         - database/migrations/2026_12_01_000001_create_catalogue_tables.php
+        - database/migrations/2026_12_02_000001_create_exchange_rates_table.php
         - config/pos.php
         - routes/admin.php
         - routes/api.php

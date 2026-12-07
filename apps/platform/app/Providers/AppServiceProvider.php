@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Domain\Catalogue\Models\Category;
 use App\Domain\Catalogue\Models\PriceLevel;
 use App\Domain\Catalogue\Models\Product;
+use App\Domain\Currency\Models\ExchangeRate;
 use App\Domain\Devices\DeviceAccessToken;
 use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Models\Membership;
@@ -24,6 +25,7 @@ use App\Policies\BusinessPolicy;
 use App\Policies\CataloguePolicy;
 use App\Policies\CounterPolicy;
 use App\Policies\DevicePolicy;
+use App\Policies\ExchangeRatePolicy;
 use App\Policies\MembershipPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\StorePolicy;
@@ -109,6 +111,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Product::class, CataloguePolicy::class);
         Gate::policy(Category::class, CataloguePolicy::class);
         Gate::policy(PriceLevel::class, CataloguePolicy::class);
+        Gate::policy(ExchangeRate::class, ExchangeRatePolicy::class);
     }
 
     /**

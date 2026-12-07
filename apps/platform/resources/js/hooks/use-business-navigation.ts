@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import {
+    ArrowLeftRight,
     BadgeCheck,
     Building2,
     Coins,
@@ -21,6 +22,7 @@ import { index as currencies } from '@/routes/business/currencies';
 import { edit as businessDetails } from '@/routes/business/details';
 import { index as devices } from '@/routes/business/devices';
 import { index as employees } from '@/routes/business/employees';
+import { index as exchangeRates } from '@/routes/business/exchange-rates';
 import { index as priceLevels } from '@/routes/business/price-levels';
 import { index as products } from '@/routes/business/products';
 import { index as roles } from '@/routes/business/roles';
@@ -110,6 +112,13 @@ export function useBusinessNavigation(): {
             href: currencies(),
             icon: Coins,
             permission: 'settings.manage',
+        },
+        {
+            title: t('backoffice.nav.exchange_rates'),
+            href: exchangeRates(),
+            icon: ArrowLeftRight,
+            permission: 'rates.manage',
+            modules: ['selling'],
         },
         {
             title: t('backoffice.nav.employees'),

@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -8,9 +8,22 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { usePermissions } from '@/hooks/use-permissions';
 import { useTrans } from '@/hooks/use-trans';
+import { update as updatePricing } from '@/routes/business/pricing';
 import { index, update } from '@/routes/business/currencies';
+import { index as exchangeRates } from '@/routes/business/exchange-rates';
+
+type Rounding = 'nearest' | 'up' | 'down';
+type PricingMode = 'fixed' | 'derived';
 
 type Currency = {
     code: string;
@@ -19,10 +32,28 @@ type Currency = {
     priced_in: boolean;
     /** A decimal string such as "0.50"; never a float. */
     smallest_cash: string | null;
+    /** CUR-05: worked-out prices are rounded to it; null for the cent. */
+    price_step: string | null;
+    price_rounding: Rounding;
 };
 
-export default function Currencies({ currencies }: { currencies: Currency[] }) {
+const ROUNDINGS: Rounding[] = ['nearest', 'up', 'down'];
+
+/**
+ * CUR-01, CUR-04, CUR-05 (ADR 0014, ADR 0018): the currencies on offer,
+ * the smallest cash in each, the step worked-out prices are rounded to,
+ * and whether prices in other currencies are typed or worked out.
+ */
+export default function Currencies({
+    currencies,
+    pricingMode,
+}: {
+    currencies: Currency[];
+    pricingMode: PricingMode;
+}) {
     const { t } = useTrans();
+    const { can } = usePermissions();
+    const base = currencies.find((currency) => currency.is_base)?.code ?? '';
 
     return (
         <>
@@ -35,35 +66,136 @@ export default function Currencies({ currencies }: { currencies: Currency[] }) {
                     description={t('backoffice.currencies.description')}
                 />
 
+                <PricingModeCard mode={pricingMode} base={base} />
+
                 {currencies.map((currency) => (
-                    <CurrencyRow key={currency.code} currency={currency} />
+                    <CurrencyRow
+                        key={currency.code}
+                        currency={currency}
+                        derived={pricingMode === 'derived'}
+                    />
                 ))}
 
                 <p className="text-sm text-muted-foreground">
-                    {t('backoffice.currencies.rates_later')}
+                    {can('rates.manage') ? (
+                        <Link
+                            href={exchangeRates()}
+                            className="underline underline-offset-4"
+                        >
+                            {t('backoffice.currencies.rates_link')}
+                        </Link>
+                    ) : (
+                        t('backoffice.currencies.rates_link')
+                    )}
                 </p>
             </div>
         </>
     );
 }
 
-function CurrencyRow({ currency }: { currency: Currency }) {
+function PricingModeCard({ mode, base }: { mode: PricingMode; base: string }) {
+    const { t } = useTrans();
+    const form = useForm({ mode });
+
+    const submit = (event: FormEvent): void => {
+        event.preventDefault();
+        form.put(updatePricing.url(), {
+            preserveScroll: true,
+            onSuccess: () => form.setDefaults(),
+        });
+    };
+
+    return (
+        <Card data-test="pricing-mode">
+            <CardContent>
+                <form onSubmit={submit} className="space-y-4">
+                    <div className="font-medium">
+                        {t('backoffice.currencies.pricing.title')}
+                    </div>
+
+                    <div className="space-y-3" role="radiogroup">
+                        {(['fixed', 'derived'] as const).map((value) => (
+                            <label
+                                key={value}
+                                className="flex cursor-pointer items-start gap-3"
+                            >
+                                <input
+                                    type="radio"
+                                    name="mode"
+                                    value={value}
+                                    className="mt-1"
+                                    checked={form.data.mode === value}
+                                    onChange={() => form.setData('mode', value)}
+                                />
+                                <span className="text-sm">
+                                    <span className="font-medium">
+                                        {t(
+                                            `backoffice.currencies.pricing.${value}`,
+                                            { currency: base },
+                                        )}
+                                    </span>
+                                    <span className="block text-muted-foreground">
+                                        {t(
+                                            `backoffice.currencies.pricing.${value}_hint`,
+                                            { currency: base },
+                                        )}
+                                    </span>
+                                </span>
+                            </label>
+                        ))}
+                    </div>
+
+                    <InputError message={form.errors.mode} />
+
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        disabled={form.processing || !form.isDirty}
+                    >
+                        {form.processing && <Spinner />}
+                        {t('backoffice.common.save')}
+                    </Button>
+                </form>
+            </CardContent>
+        </Card>
+    );
+}
+
+function CurrencyRow({
+    currency,
+    derived,
+}: {
+    currency: Currency;
+    derived: boolean;
+}) {
     const { t } = useTrans();
     const form = useForm({
         enabled: currency.enabled,
         priced_in: currency.priced_in,
         smallest_cash: currency.smallest_cash ?? '',
+        price_step: currency.price_step ?? '',
+        price_rounding: currency.price_rounding,
     });
     const errors = form.errors as Record<string, string | undefined>;
     const id = currency.code.toLowerCase();
+    const showsStep = derived && !currency.is_base;
 
     const submit = (event: FormEvent): void => {
         event.preventDefault();
-        form.transform((data) => ({
-            ...data,
-            smallest_cash:
-                data.smallest_cash === '' ? null : data.smallest_cash,
-        }));
+        form.transform((data) => {
+            const { price_step, price_rounding, ...rest } = data;
+            const blankToNull = (value: string): string | null =>
+                value === '' ? null : value;
+
+            return {
+                ...rest,
+                smallest_cash: blankToNull(rest.smallest_cash),
+                // The main currency has no step (its prices are typed).
+                ...(currency.is_base
+                    ? {}
+                    : { price_step: blankToNull(price_step), price_rounding }),
+            };
+        });
         form.put(update.url(currency.code), {
             preserveScroll: true,
             onSuccess: () => form.setDefaults(),
@@ -133,6 +265,73 @@ function CurrencyRow({ currency }: { currency: Currency }) {
                         />
                     </div>
 
+                    {showsStep && (
+                        <>
+                            <div className="grid gap-2">
+                                <Label htmlFor={`${id}-step`}>
+                                    {t('backoffice.currencies.price_step')}
+                                </Label>
+                                <Input
+                                    id={`${id}-step`}
+                                    inputMode="decimal"
+                                    className="w-32"
+                                    disabled={
+                                        !form.data.enabled ||
+                                        !form.data.priced_in
+                                    }
+                                    placeholder={t(
+                                        'backoffice.currencies.no_step',
+                                    )}
+                                    value={form.data.price_step}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'price_step',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor={`${id}-rounding`}>
+                                    {t('backoffice.currencies.price_rounding')}
+                                </Label>
+                                <Select
+                                    value={form.data.price_rounding}
+                                    onValueChange={(value) =>
+                                        form.setData(
+                                            'price_rounding',
+                                            value as Rounding,
+                                        )
+                                    }
+                                    disabled={
+                                        !form.data.enabled ||
+                                        !form.data.priced_in
+                                    }
+                                >
+                                    <SelectTrigger
+                                        id={`${id}-rounding`}
+                                        className="w-40"
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {ROUNDINGS.map((rounding) => (
+                                            <SelectItem
+                                                key={rounding}
+                                                value={rounding}
+                                            >
+                                                {t(
+                                                    `backoffice.currencies.rounding.${rounding}`,
+                                                )}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </>
+                    )}
+
                     <Button
                         type="submit"
                         variant="outline"
@@ -144,6 +343,8 @@ function CurrencyRow({ currency }: { currency: Currency }) {
 
                     <div className="basis-full">
                         <InputError message={errors.smallest_cash} />
+                        <InputError message={errors.price_step} />
+                        <InputError message={errors.price_rounding} />
                         <InputError message={errors.currency} />
                     </div>
                 </form>

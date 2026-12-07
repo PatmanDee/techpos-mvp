@@ -2,6 +2,7 @@
 
 namespace App\Domain\Tenancy\Models;
 
+use App\Domain\Money\PricingMode;
 use App\Domain\Money\RoundingDirection;
 use App\Domain\Tenancy\BusinessType;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -23,7 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $tin
  * @property string|null $vat_number
  * @property string $base_currency
- * @property string $pricing_mode
+ * @property PricingMode $pricing_mode
  * @property bool $prices_include_tax
  * @property RoundingDirection $change_rounding
  * @property string $plan
@@ -50,6 +51,7 @@ class Business extends Model
             'vat_registered' => 'boolean',
             'prices_include_tax' => 'boolean',
             'change_rounding' => RoundingDirection::class,
+            'pricing_mode' => PricingMode::class,
             'archived_at' => 'datetime',
         ];
     }

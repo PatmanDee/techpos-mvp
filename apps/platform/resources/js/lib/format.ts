@@ -17,3 +17,15 @@ export function formatMoment(iso: string): string {
         timeStyle: 'short',
     });
 }
+
+/**
+ * A moment (ISO 8601) in Harare time, where the shops are: exchange rates
+ * are scheduled in Harare time (ADR 0018), whatever the browser's zone.
+ */
+export function formatHarare(iso: string): string {
+    return new Date(iso).toLocaleString(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: 'Africa/Harare',
+    });
+}

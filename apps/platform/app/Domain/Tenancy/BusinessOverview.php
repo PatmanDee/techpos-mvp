@@ -2,8 +2,11 @@
 
 namespace App\Domain\Tenancy;
 
+use App\Domain\Currency\CurrentRates;
 use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Models\Membership;
+use App\Domain\Licensing\Entitlements;
+use App\Domain\Licensing\Module;
 use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\Models\BusinessCurrency;
 use App\Domain\Tenancy\Models\Store;
@@ -15,6 +18,11 @@ use App\Models\User;
  */
 final readonly class BusinessOverview
 {
+    public function __construct(
+        private Entitlements $entitlements,
+        private CurrentRates $rates,
+    ) {}
+
     /**
      * @return array{name: string, trading_name: string|null, vat_registered: bool, tin: string|null, vat_number: string|null, base_currency: string, currencies: list<string>}
      */
@@ -50,9 +58,11 @@ final readonly class BusinessOverview
 
     /**
      * What is still to do before the business can sell. Every active person
-     * needs a PIN, because the PIN is how a till knows who is selling.
+     * needs a PIN, because the PIN is how a till knows who is selling. A
+     * business that sells in other currencies needs a rate for each
+     * (CUR-02); `rates` is null when it does not apply.
      *
-     * @return array{details: bool, shop: bool, pins: bool, device: bool, two_factor: bool}
+     * @return array{details: bool, shop: bool, pins: bool, device: bool, two_factor: bool, rates: bool|null}
      */
     public function checklist(Business $business, User $person): array
     {
@@ -62,6 +72,18 @@ final readonly class BusinessOverview
             'pins' => ! Membership::query()->whereNull('deactivated_at')->whereNull('pin_hash')->exists(),
             'device' => Device::query()->where('status', Device::ACTIVE)->exists(),
             'two_factor' => $person->two_factor_confirmed_at !== null,
+            'rates' => $this->ratesSet($business),
         ];
+    }
+
+    private function ratesSet(Business $business): ?bool
+    {
+        $currencies = $this->rates->currencies();
+
+        if ($currencies === [] || ! $this->entitlements->has($business->id, Module::Selling)) {
+            return null;
+        }
+
+        return count($this->rates->inForce(null)) === count($currencies);
     }
 }

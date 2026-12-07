@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Business;
 
 use App\Domain\Catalogue\Actions\SaveProduct;
+use App\Domain\Catalogue\DerivedPrices;
 use App\Domain\Catalogue\Models\Category;
 use App\Domain\Catalogue\Models\PriceChange;
 use App\Domain\Catalogue\Models\PriceLevel;
@@ -10,6 +11,7 @@ use App\Domain\Catalogue\Models\Product;
 use App\Domain\Catalogue\Models\ProductVariant;
 use App\Domain\Catalogue\Models\VariantPrice;
 use App\Domain\Catalogue\PricedCurrencies;
+use App\Domain\Currency\CurrentRates;
 use App\Domain\Money\Margin;
 use App\Domain\Tax\TaxCategory;
 use App\Domain\Tax\TaxRates;
@@ -172,6 +174,8 @@ class ProductController extends Controller
         $business = SetTenantContext::requireMembership($request)->business;
         $seesCosts = $this->seesCosts($request);
         $product?->load(['variants.prices', 'variants.barcodes']);
+        $levels = PriceLevel::query()->whereNull('archived_at')->orderBy('position')->get();
+        $derived = new DerivedPrices($business, app(CurrentRates::class));
 
         return Inertia::render('business/products/form', [
             'product' => $product === null ? null : [
@@ -189,14 +193,17 @@ class ProductController extends Controller
                     'barcodes' => array_values($variant->barcodes->pluck('barcode')->all()),
                     'cost' => $seesCosts && $variant->cost_minor !== null ? (string) Money::ofMinor($variant->cost_minor, $business->base_currency)->getAmount() : null,
                     'prices' => $this->prices($variant),
+                    'derived' => $derived->forVariant($variant, $levels),
                     'margin' => $seesCosts ? $this->margin($product, $variant, $business) : null,
                 ])->all()),
             ],
             'categories' => $this->categories(),
-            'priceLevels' => array_values(PriceLevel::query()->whereNull('archived_at')->orderBy('position')->get()
+            'priceLevels' => array_values($levels
                 ->map(fn (PriceLevel $level): array => ['id' => $level->id, 'key' => $level->key, 'name' => $level->name])->all()),
             'currencies' => PricedCurrencies::of($business),
             'baseCurrency' => $business->base_currency,
+            'pricingMode' => $business->pricing_mode->value,
+            'missingRates' => $derived->missingRates(),
             'pricesIncludeTax' => $business->prices_include_tax,
             'vatRegistered' => $business->vat_registered,
             'taxCategories' => array_map(fn (TaxCategory $category): array => ['value' => $category->value, 'label' => $category->label()], TaxCategory::cases()),

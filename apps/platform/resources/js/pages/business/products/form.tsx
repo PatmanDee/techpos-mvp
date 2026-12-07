@@ -46,6 +46,8 @@ type SavedVariant = {
     barcodes: string[];
     cost: string | null;
     prices: Prices;
+    /** Prices worked out from the main currency where none is typed (ADR 0018). */
+    derived: Prices;
     margin: {
         percent: string | null;
         profit: string;
@@ -68,6 +70,8 @@ type Props = {
     priceLevels: { id: string; key: string | null; name: string }[];
     currencies: string[];
     baseCurrency: string;
+    pricingMode: 'fixed' | 'derived';
+    missingRates: string[];
     vatRegistered: boolean;
     taxCategories: { value: string; label: string }[];
     canSeeCosts: boolean;
@@ -103,6 +107,8 @@ export default function ProductForm({
     priceLevels,
     currencies,
     baseCurrency,
+    pricingMode,
+    missingRates,
     vatRegistered,
     taxCategories,
     canSeeCosts,
@@ -129,6 +135,9 @@ export default function ProductForm({
     const errors = form.errors as Record<string, string | undefined>;
     const margins = new Map(
         product?.variants.map((variant) => [variant.id, variant.margin]) ?? [],
+    );
+    const derivedPrices = new Map(
+        product?.variants.map((variant) => [variant.id, variant.derived]) ?? [],
     );
 
     const setVariant = (index: number, patch: Partial<Variant>): void =>
@@ -530,6 +539,31 @@ export default function ProductForm({
                                                 },
                                             )}
                                         </p>
+                                        {pricingMode === 'derived' &&
+                                            currencies.length > 1 && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    {t(
+                                                        'backoffice.products.derived_hint',
+                                                        {
+                                                            currency:
+                                                                baseCurrency,
+                                                        },
+                                                    )}
+                                                </p>
+                                            )}
+                                        {missingRates.length > 0 && (
+                                            <p className="text-xs text-amber-700 dark:text-amber-400">
+                                                {t(
+                                                    'backoffice.products.missing_rates',
+                                                    {
+                                                        currencies:
+                                                            missingRates.join(
+                                                                ', ',
+                                                            ),
+                                                    },
+                                                )}
+                                            </p>
+                                        )}
                                         <div className="overflow-x-auto">
                                             <table className="text-sm">
                                                 <thead>
@@ -570,6 +604,19 @@ export default function ProductForm({
                                                                                 aria-label={`${level.name} ${currency}`}
                                                                                 inputMode="decimal"
                                                                                 className="w-28"
+                                                                                placeholder={
+                                                                                    (variant.id
+                                                                                        ? derivedPrices.get(
+                                                                                              variant.id,
+                                                                                          )?.[
+                                                                                              level
+                                                                                                  .id
+                                                                                          ]?.[
+                                                                                              currency
+                                                                                          ]
+                                                                                        : undefined) ??
+                                                                                    ''
+                                                                                }
                                                                                 value={
                                                                                     variant
                                                                                         .prices[

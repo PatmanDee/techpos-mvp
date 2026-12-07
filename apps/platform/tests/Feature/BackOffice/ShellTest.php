@@ -98,6 +98,7 @@ it('shows a setup checklist that follows what is done', function () {
             'pins' => false,
             'device' => false,
             'two_factor' => true,
+            'rates' => false,
         ]));
 
     inBusiness($this->business, function () {
@@ -106,6 +107,10 @@ it('shows a setup checklist that follows what is done', function () {
         app(SetPin::class)->handle($owner, $owner, '2580');
     });
     addDevice($this->business);
+    foreach (['ZWG' => '26.75', 'ZAR' => '18.5'] as $currency => $rate) {
+        $this->post(route('business.exchange-rates.store'), ['currency' => $currency, 'rate' => $rate, 'store_id' => null, 'effective_at' => null, 'confirmed' => false])
+            ->assertSessionHasNoErrors();
+    }
 
     $this->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page->where('checklist', [
@@ -114,7 +119,25 @@ it('shows a setup checklist that follows what is done', function () {
             'pins' => true,
             'device' => true,
             'two_factor' => true,
+            'rates' => true,
         ]));
+});
+
+it('asks for exchange rates only when the business sells in more than one currency (CUR-02)', function () {
+    $this->actingAs($this->owner);
+    $this->post(route('business.exchange-rates.store'), ['currency' => 'ZWG', 'rate' => '26.75', 'store_id' => null, 'effective_at' => null, 'confirmed' => false]);
+
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('checklist.rates', false));
+
+    inBusiness($this->business, fn () => $this->business->currencies()->where('currency', 'ZAR')->update(['archived_at' => now()]));
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('checklist.rates', true));
+
+    inBusiness($this->business, fn () => $this->business->currencies()->where('currency', 'ZWG')->update(['archived_at' => now()]));
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('checklist.rates', null));
+
+    setLicence($this->business, ['plan_id' => plan('stock_only')->id]);
+    inBusiness($this->business, fn () => $this->business->currencies()->update(['archived_at' => null]));
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('checklist.rates', null));
 });
 
 it('counts PINs only for active staff, and needs every one of them', function () {

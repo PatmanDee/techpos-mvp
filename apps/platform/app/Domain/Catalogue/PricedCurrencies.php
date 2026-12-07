@@ -6,10 +6,10 @@ use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\Models\BusinessCurrency;
 
 /**
- * The currencies a business sets prices in (CUR-04): with fixed prices,
- * every enabled currency it may sell in, the base currency first; with
- * prices derived from the base currency, the base currency only. Reads the
- * current business.
+ * The currencies a business may type prices in (CUR-04): every enabled
+ * currency it may sell in, the base currency first. With prices worked out
+ * from the base currency, a typed price in another currency overrides the
+ * worked-out one (ADR 0018). Reads the current business.
  */
 final class PricedCurrencies
 {
@@ -18,10 +18,6 @@ final class PricedCurrencies
      */
     public static function of(Business $business): array
     {
-        if ($business->pricing_mode === 'derived') {
-            return [$business->base_currency];
-        }
-
         $currencies = [$business->base_currency];
 
         $others = BusinessCurrency::query()

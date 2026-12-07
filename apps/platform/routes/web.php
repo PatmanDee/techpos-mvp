@@ -8,6 +8,7 @@ use App\Http\Controllers\Business\CurrencyController;
 use App\Http\Controllers\Business\CurrentBusinessController;
 use App\Http\Controllers\Business\DeviceController;
 use App\Http\Controllers\Business\EmployeeController;
+use App\Http\Controllers\Business\ExchangeRateController;
 use App\Http\Controllers\Business\OnboardingController;
 use App\Http\Controllers\Business\PlanController;
 use App\Http\Controllers\Business\PriceLevelController;
@@ -57,6 +58,12 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::put('currencies/{currency}', [CurrencyController::class, 'update'])
             ->whereIn('currency', NewBusiness::currencyCodes())
             ->name('currencies.update');
+
+        Route::put('pricing', [CurrencyController::class, 'pricing'])->name('pricing.update');
+
+        // Exchange rates (CUR-02, ADR 0018).
+        Route::get('exchange-rates', [ExchangeRateController::class, 'index'])->name('exchange-rates.index');
+        Route::post('exchange-rates', [ExchangeRateController::class, 'store'])->name('exchange-rates.store');
 
         Route::get('employees', [EmployeeController::class, 'index'])->name('employees.index');
         Route::post('employees', [EmployeeController::class, 'store'])->name('employees.store');

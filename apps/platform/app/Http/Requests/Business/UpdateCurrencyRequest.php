@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Business;
 
+use App\Domain\Money\RoundingDirection;
 use App\Domain\Tenancy\Models\BusinessCurrency;
 use Brick\Math\Exception\MathException;
 use Brick\Money\Exception\MoneyException;
@@ -9,10 +10,13 @@ use Brick\Money\Money;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
- * CUR-01: one currency's settings. The smallest cash denomination is a
- * decimal string in that currency (never a float), or empty for no cash.
+ * CUR-01, CUR-05: one currency's settings. The smallest cash denomination
+ * and the price step are decimal strings in that currency (never floats);
+ * empty means no cash, or no step. Without the price step fields the
+ * current step is kept.
  */
 class UpdateCurrencyRequest extends FormRequest
 {
@@ -31,14 +35,10 @@ class UpdateCurrencyRequest extends FormRequest
             'priced_in' => ['required', 'boolean'],
             'smallest_cash' => [
                 'nullable', 'string', 'regex:/^\d{1,9}(\.\d{1,4})?$/D',
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    $money = is_string($value) ? $this->parse($value) : null;
-
-                    if ($money === null || ! $money->isPositive()) {
-                        $fail(__('Enter an amount above zero that the currency can hold, for example 0.50.'));
-                    }
-                },
+                $this->positiveAmount(...),
             ],
+            'price_step' => ['sometimes', 'nullable', 'string', 'regex:/^\d{1,9}(\.\d{1,4})?$/D', $this->positiveAmount(...)],
+            'price_rounding' => ['sometimes', Rule::enum(RoundingDirection::class)],
         ];
     }
 
@@ -47,7 +47,10 @@ class UpdateCurrencyRequest extends FormRequest
      */
     public function messages(): array
     {
-        return ['smallest_cash.regex' => __('Enter an amount above zero that the currency can hold, for example 0.50.')];
+        return [
+            'smallest_cash.regex' => __('Enter an amount above zero that the currency can hold, for example 0.50.'),
+            'price_step.regex' => __('Enter an amount above zero that the currency can hold, for example 0.50.'),
+        ];
     }
 
     public function code(): string
@@ -60,6 +63,33 @@ class UpdateCurrencyRequest extends FormRequest
     public function smallestCash(): ?Money
     {
         return $this->filled('smallest_cash') ? $this->parse($this->string('smallest_cash')->value()) : null;
+    }
+
+    /**
+     * CUR-05: the new price step and its direction, or null to keep the
+     * current ones.
+     *
+     * @return array{step: Money|null, rounding: RoundingDirection}|null
+     */
+    public function priceStep(): ?array
+    {
+        if (! $this->has('price_step') && ! $this->has('price_rounding')) {
+            return null;
+        }
+
+        return [
+            'step' => $this->filled('price_step') ? $this->parse($this->string('price_step')->value()) : null,
+            'rounding' => $this->enum('price_rounding', RoundingDirection::class) ?? RoundingDirection::Nearest,
+        ];
+    }
+
+    private function positiveAmount(string $attribute, mixed $value, Closure $fail): void
+    {
+        $money = is_string($value) ? $this->parse($value) : null;
+
+        if ($money === null || ! $money->isPositive()) {
+            $fail(__('Enter an amount above zero that the currency can hold, for example 0.50.'));
+        }
     }
 
     private function parse(string $amount): ?Money

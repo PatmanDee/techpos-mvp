@@ -375,13 +375,12 @@ describe('tax and currencies', function () {
         expect(onlyProduct()->tax_category->value)->toBe('zero_rated');
     });
 
-    it('takes only main-currency prices when prices are derived from it (CUR-04)', function () {
+    it('still takes own prices in other currencies when prices are derived (CUR-04, ADR 0018)', function () {
         inBusiness($this->business, fn () => $this->business->forceFill(['pricing_mode' => 'derived'])->save());
 
         $this->get(route('business.products.create'))
-            ->assertInertia(fn (Assert $page) => $page->where('currencies', ['USD']));
+            ->assertInertia(fn (Assert $page) => $page->where('currencies', ['USD', 'ZWG']));
 
-        $this->post(route('business.products.store'), productForm())
-            ->assertSessionHasErrors('variants.0.prices.'.$this->retail->id);
+        $this->post(route('business.products.store'), productForm())->assertSessionHasNoErrors();
     });
 });
