@@ -28,6 +28,12 @@ export {
     type PriceStep,
     type PricingMode,
 } from './pricing';
+export {
+    methodPriceAdjustment,
+    paymentFees,
+    type FeeBreakdown,
+    type MethodPriceRule,
+} from './payments';
 export { taxAddedTo, taxIncludedIn } from './tax';
 export { largestRemainder } from './allocation';
 export {

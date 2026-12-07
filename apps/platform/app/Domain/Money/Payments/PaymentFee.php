@@ -25,4 +25,23 @@ final class PaymentFee
             $tender->getCurrency(),
         )->plus($fixed);
     }
+
+    /**
+     * Several fees on one tender, such as IMTT and the provider's fee
+     * (ADR 0019): each is worked out and rounded on its own, so each part
+     * matches the line on its own statement, then they are added.
+     *
+     * @param  list<FeeRule>  $rules
+     */
+    public static function breakdown(Money $tender, array $rules): FeeBreakdown
+    {
+        $parts = array_map(fn (FeeRule $rule): Money => self::for($tender, $rule), $rules);
+        $total = Money::zero($tender->getCurrency());
+
+        foreach ($parts as $part) {
+            $total = $total->plus($part);
+        }
+
+        return new FeeBreakdown($parts, $total);
+    }
 }

@@ -1,0 +1,56 @@
+[
+    {
+        "name": "(h) spec A.2: 3% EcoCash surcharge on USD 2.00",
+        "portion": { "currency": "USD", "minor": 200 },
+        "rule": { "type": "surcharge", "percent": "3" },
+        "expected": { "currency": "USD", "minor": 6 }
+    },
+    {
+        "name": "a percentage and a fixed surcharge: 2% of USD 10.00 + 0.10",
+        "portion": { "currency": "USD", "minor": 1000 },
+        "rule": { "type": "surcharge", "percent": "2", "fixed": { "currency": "USD", "minor": 10 } },
+        "expected": { "currency": "USD", "minor": 30 }
+    },
+    {
+        "name": "a fixed surcharge only",
+        "portion": { "currency": "ZWG", "minor": 5000 },
+        "rule": { "type": "surcharge", "percent": "0", "fixed": { "currency": "ZWG", "minor": 100 } },
+        "expected": { "currency": "ZWG", "minor": 100 }
+    },
+    {
+        "name": "half up: 3% of USD 1.50 is 0.045 -> 0.05",
+        "portion": { "currency": "USD", "minor": 150 },
+        "rule": { "type": "surcharge", "percent": "3" },
+        "expected": { "currency": "USD", "minor": 5 }
+    },
+    {
+        "name": "a percentage with decimals: 2.5% of ZWG 133.30 is 3.3325 -> 3.33",
+        "portion": { "currency": "ZWG", "minor": 13330 },
+        "rule": { "type": "surcharge", "percent": "2.5" },
+        "expected": { "currency": "ZWG", "minor": 333 }
+    },
+    {
+        "name": "a cash discount is negative: 5% off USD 10.00",
+        "portion": { "currency": "USD", "minor": 1000 },
+        "rule": { "type": "discount", "percent": "5" },
+        "expected": { "currency": "USD", "minor": -50 }
+    },
+    {
+        "name": "a discount is rounded half up before it is negated: 5% of USD 0.30 is 0.015 -> -0.02",
+        "portion": { "currency": "USD", "minor": 30 },
+        "rule": { "type": "discount", "percent": "5" },
+        "expected": { "currency": "USD", "minor": -2 }
+    },
+    {
+        "name": "a discount never exceeds the portion: USD 5.00 off USD 1.00",
+        "portion": { "currency": "USD", "minor": 100 },
+        "rule": { "type": "discount", "percent": "0", "fixed": { "currency": "USD", "minor": 500 } },
+        "expected": { "currency": "USD", "minor": -100 }
+    },
+    {
+        "name": "no surcharge: 0% and no fixed amount",
+        "portion": { "currency": "USD", "minor": 1000 },
+        "rule": { "type": "surcharge", "percent": "0" },
+        "expected": { "currency": "USD", "minor": 0 }
+    }
+]

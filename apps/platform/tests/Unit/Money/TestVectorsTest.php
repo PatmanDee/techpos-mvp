@@ -7,6 +7,10 @@ use App\Domain\Money\Cart\Discount;
 use App\Domain\Money\Cart\TaxCategory;
 use App\Domain\Money\ExchangeRates;
 use App\Domain\Money\Margin;
+use App\Domain\Money\Payments\FeeRule;
+use App\Domain\Money\Payments\MethodPrice;
+use App\Domain\Money\Payments\MethodPriceRule;
+use App\Domain\Money\Payments\PaymentFee;
 use App\Domain\Money\PriceStep;
 use App\Domain\Money\Pricing;
 use App\Domain\Money\PricingMode;
@@ -219,3 +223,25 @@ it('looks up the price for a level and currency', function (array $case) {
         ->and($found?->level)->toBe($case['expected']['level'])
         ->and($found?->derived)->toBe($case['expected']['derived']);
 })->with(vectors('price-lookup.json'));
+
+it('works out each payment fee on a tender, rounded on its own', function (array $case) {
+    $rules = array_map(
+        fn (array $rule) => FeeRule::of($rule['percent'], isset($rule['fixed']) ? vectorMoney($rule['fixed']) : null),
+        $case['rules'],
+    );
+    $fees = PaymentFee::breakdown(vectorMoney($case['tender']), $rules);
+
+    expect(array_map(fn (Money $part) => (string) $part, $fees->parts))
+        ->toBe(array_map(fn (array $part) => (string) vectorMoney($part), $case['expected']))
+        ->and((string) $fees->total)->toBe((string) vectorMoney($case['total']));
+})->with(vectors('payment-fees.json'));
+
+it('works out the price for a payment method', function (array $case) {
+    $fixed = isset($case['rule']['fixed']) ? vectorMoney($case['rule']['fixed']) : null;
+    $rule = $case['rule']['type'] === 'discount'
+        ? MethodPriceRule::discount($case['rule']['percent'], $fixed)
+        : MethodPriceRule::surcharge($case['rule']['percent'], $fixed);
+
+    expect((string) MethodPrice::adjustmentFor(vectorMoney($case['portion']), $rule))
+        ->toBe((string) vectorMoney($case['expected']));
+})->with(vectors('method-prices.json'));

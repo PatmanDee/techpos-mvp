@@ -24,5 +24,7 @@ Conventions:
 | `settlement.json` | Tender and change across currencies, rounding lines, drawer effects |
 | `derived-prices.json` | A price worked out from the base currency at a rate, rounded to a price step; never free when above zero (ADR 0018) |
 | `price-lookup.json` | Which price applies for a level and currency: typed, worked out, or Retail (ADR 0018) |
+| `payment-fees.json` | Fees on one tender (IMTT, provider), each rounded on its own, and their total (ADR 0019) |
+| `method-prices.json` | Surcharge or discount for the portion paid by a method; a discount never exceeds it (ADR 0019) |
 | `margin.json` | Profit and margin on one unit: shelf price less VAT less cost (ADR 0017). PHP only: costs never reach the tills |
 | `subscription.json` | Monthly licence charge: plan price per shop plus add-ons (ADR 0016). PHP only: `@pos/core` does not bill |

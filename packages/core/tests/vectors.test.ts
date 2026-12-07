@@ -9,12 +9,16 @@ import {
     isBalanced,
     largestRemainder,
     lookupPrice,
+    methodPriceAdjustment,
     money,
+    paymentFees,
     Settlement,
     taxAddedTo,
     taxIncludedIn,
     walletCredits,
     type Discount,
+    type FeeRule,
+    type MethodPriceRule,
     type Money,
     type PayoutKind,
     type PriceStep,
@@ -254,5 +258,37 @@ describe('price-lookup.json', () => {
             level: c.expected.level,
             derived: c.expected.derived,
         });
+    });
+});
+
+describe('payment-fees.json', () => {
+    it.each(vectors('payment-fees.json'))('$name', (c) => {
+        const rules: FeeRule[] = (
+            c.rules as { percent: string; fixed?: JsonMoney }[]
+        ).map((rule) =>
+            rule.fixed === undefined
+                ? { percent: rule.percent }
+                : { percent: rule.percent, fixed: m(rule.fixed) },
+        );
+        const fees = paymentFees(m(c.tender), rules);
+
+        expect(fees.parts).toEqual((c.expected as JsonMoney[]).map(m));
+        expect(fees.total).toEqual(m(c.total));
+    });
+});
+
+describe('method-prices.json', () => {
+    it.each(vectors('method-prices.json'))('$name', (c) => {
+        const rule: MethodPriceRule =
+            c.rule.fixed === undefined
+                ? { type: c.rule.type, percent: c.rule.percent }
+                : {
+                      type: c.rule.type,
+                      percent: c.rule.percent,
+                      fixed: m(c.rule.fixed),
+                  };
+        const adjustment = methodPriceAdjustment(m(c.portion), rule);
+
+        expect(adjustment).toEqual(m(c.expected));
     });
 });

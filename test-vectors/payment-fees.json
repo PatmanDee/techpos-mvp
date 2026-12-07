@@ -1,0 +1,70 @@
+[
+    {
+        "name": "(i) spec A.2: 2% fee on a USD 50.00 EcoCash tender",
+        "tender": { "currency": "USD", "minor": 5000 },
+        "rules": [{ "percent": "2" }],
+        "expected": [{ "currency": "USD", "minor": 100 }],
+        "total": { "currency": "USD", "minor": 100 }
+    },
+    {
+        "name": "IMTT 2% and a 1% provider fee on USD 50.00, one part each",
+        "tender": { "currency": "USD", "minor": 5000 },
+        "rules": [{ "percent": "2" }, { "percent": "1" }],
+        "expected": [
+            { "currency": "USD", "minor": 100 },
+            { "currency": "USD", "minor": 50 }
+        ],
+        "total": { "currency": "USD", "minor": 150 }
+    },
+    {
+        "name": "each fee is rounded on its own: 2% and 2% of USD 0.25 is 0.01 + 0.01, not 0.01",
+        "tender": { "currency": "USD", "minor": 25 },
+        "rules": [{ "percent": "2" }, { "percent": "2" }],
+        "expected": [
+            { "currency": "USD", "minor": 1 },
+            { "currency": "USD", "minor": 1 }
+        ],
+        "total": { "currency": "USD", "minor": 2 }
+    },
+    {
+        "name": "IMTT 1.5% on ZWG 333.33 (4.99995 -> 5.00) and 0.5% + ZWG 0.10 (1.66665 -> 1.67, + 0.10)",
+        "tender": { "currency": "ZWG", "minor": 33333 },
+        "rules": [
+            { "percent": "1.5" },
+            { "percent": "0.5", "fixed": { "currency": "ZWG", "minor": 10 } }
+        ],
+        "expected": [
+            { "currency": "ZWG", "minor": 500 },
+            { "currency": "ZWG", "minor": 177 }
+        ],
+        "total": { "currency": "ZWG", "minor": 677 }
+    },
+    {
+        "name": "a fixed fee only",
+        "tender": { "currency": "USD", "minor": 1000 },
+        "rules": [{ "percent": "0", "fixed": { "currency": "USD", "minor": 30 } }],
+        "expected": [{ "currency": "USD", "minor": 30 }],
+        "total": { "currency": "USD", "minor": 30 }
+    },
+    {
+        "name": "half up: 2% of USD 1.25 is 0.025 -> 0.03",
+        "tender": { "currency": "USD", "minor": 125 },
+        "rules": [{ "percent": "2" }],
+        "expected": [{ "currency": "USD", "minor": 3 }],
+        "total": { "currency": "USD", "minor": 3 }
+    },
+    {
+        "name": "a percentage with decimals: 1.25% of USD 9.99 is 0.124875 -> 0.12",
+        "tender": { "currency": "USD", "minor": 999 },
+        "rules": [{ "percent": "1.25" }],
+        "expected": [{ "currency": "USD", "minor": 12 }],
+        "total": { "currency": "USD", "minor": 12 }
+    },
+    {
+        "name": "no fee rules: no parts and a zero total",
+        "tender": { "currency": "USD", "minor": 5000 },
+        "rules": [],
+        "expected": [],
+        "total": { "currency": "USD", "minor": 0 }
+    }
+]
