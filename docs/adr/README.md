@@ -23,5 +23,6 @@ never rewrite an accepted one, supersede it with a new record instead.
 | [0016](0016-plans-modules-and-licences.md) | Plans, modules and licences: entitlements, limits, grace and suspension |
 | [0017](0017-catalogue-products-prices-and-vat-rates.md) | Catalogue: products, variants, prices, cost and national VAT rates (Stage 3a) |
 | [0018](0018-exchange-rates-and-derived-prices.md) | Exchange rates, derived prices and price steps (Stage 3c) |
+| [0019](0019-payment-methods-fees-and-method-prices.md) | Payment methods, fee rules and prices per method (Stage 3d) |
 
 Template: Title, Status, Date, Spec references, Context (optional), Decision, Consequences.

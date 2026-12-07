@@ -174,7 +174,16 @@ Built in slices, back office first; nothing goes to the tills until the phone sp
   product form; the setup checklist step. The lookup rule is shared with `@pos/core` through new
   test vectors. Still to come: the RBZ reference rate (fetched daily, adopted with one tap,
   optional margin) behind an interface; prices per shop moved to 3e.
-- 3d Payment methods, fee and surcharge rules (dated).
+- **3d Payment methods, fees and prices per method: built and passing** ([ADR 0019](adr/0019-payment-methods-fees-and-method-prices.md)).
+  Built-in methods (cash, card, bank transfer, EcoCash, OneMoney, account, store credit) turned on or
+  off with their currencies and reference; custom methods added, renamed and archived; only cash gives
+  change. A surcharge or discount per method and sale currency (CUR-09) and fee rules per method and
+  tender currency (PAY-12), both dated like exchange rates and never edited. Fee rules record only
+  what the business pays: the provider's fee, and IMTT at the national rate Techpos keeps (console
+  IMTT rates page) when the business bears it, each rounded on its own. The `payments.manage`
+  permission (owners), the Selling module, the setup checklist step (ONB-09). New shared vectors
+  `payment-fees.json` and `method-prices.json` pass in PHP and `@pos/core`. Wiring into sales and
+  tenders comes with Stage 5; Paynow and EcoCash with Stage 7.
 - 3e Bulk edit, CSV import, the shared barcode catalogue, prices per shop.
 
 Items, variants, barcodes, units and conversions, price levels, prices per currency, level and
