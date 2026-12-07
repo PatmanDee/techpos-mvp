@@ -165,7 +165,14 @@ Built in slices, back office first; nothing goes to the tills until the phone sp
   National VAT rates kept by Techpos (scheduled from the console), categories, Retail, Wholesale and
   custom price levels, products with variants, SKUs and barcodes (GS1 check digits), prices per
   level and currency, cost price per variant, margin and below-cost warning, price history.
-- 3b Units and conversions, weight and variable-price items, POS tiles, images.
+- **3b Units, packs, open prices, tiles and images: built and passing** ([ADR 0020](adr/0020-units-packs-open-prices-tiles-and-images.md)).
+  A base unit per variant from a fixed list (each, kg, g, litre, ml, metre; decimals only for
+  measures); packs on the variant (a name and factor, sold or bought, own barcodes and optional
+  prices, else the single price times the factor, with a below-cost warning); open-price items
+  typed at the till; a till button per product (12 colours, square or round, or the first image);
+  up to 5 images per product re-encoded to WebP with thumbnails on a private disk. The pack price
+  rule is shared with `@pos/core` through `pack-prices.json`. Scale barcodes (PRD-05) and bundles
+  (PRD-07) are P2; stock in packs and units on sale lines come with Stage 5.
 - **3c Exchange rates and derived prices: built and passing** ([ADR 0018](adr/0018-exchange-rates-and-derived-prices.md)).
   Shop exchange rates per currency for the business, with optional per-shop rates, starting now or
   at a later Harare time, never edited; a second confirmation for a change of more than 20%; the

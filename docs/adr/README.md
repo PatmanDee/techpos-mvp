@@ -24,5 +24,6 @@ never rewrite an accepted one, supersede it with a new record instead.
 | [0017](0017-catalogue-products-prices-and-vat-rates.md) | Catalogue: products, variants, prices, cost and national VAT rates (Stage 3a) |
 | [0018](0018-exchange-rates-and-derived-prices.md) | Exchange rates, derived prices and price steps (Stage 3c) |
 | [0019](0019-payment-methods-fees-and-method-prices.md) | Payment methods, fee rules and prices per method (Stage 3d) |
+| [0020](0020-units-packs-open-prices-tiles-and-images.md) | Units, packs, open prices, tiles and images (Stage 3b) |
 
 Template: Title, Status, Date, Spec references, Context (optional), Decision, Consequences.
