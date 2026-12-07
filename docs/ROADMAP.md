@@ -116,7 +116,7 @@ Carried forward, not blocking Stage 2.5:
   hard-coded English; they move to `lang/en` when next touched (ADR 0014).
 - Assigning employees to stores and counters (EMP-04), reactivating a deactivated employee, and
   the unsynced-records count on the devices page (DEV-03, needs Stage 4).
-- Shop exchange rates (CUR-02) come with Stage 3.
+- Shop exchange rates (CUR-02): done in Stage 3c (ADR 0018).
 
 - Remove the starter kit's Teams.
 - Businesses, stores, counters; users with memberships in many businesses; roles, custom roles,
@@ -166,10 +166,16 @@ Built in slices, back office first; nothing goes to the tills until the phone sp
   custom price levels, products with variants, SKUs and barcodes (GS1 check digits), prices per
   level and currency, cost price per variant, margin and below-cost warning, price history.
 - 3b Units and conversions, weight and variable-price items, POS tiles, images.
-- 3c Shop exchange rates and the RBZ reference rate, derived prices, rounding per currency, shop
-  prices (CUR-02, CUR-04, CUR-05).
+- **3c Exchange rates and derived prices: built and passing** ([ADR 0018](adr/0018-exchange-rates-and-derived-prices.md)).
+  Shop exchange rates per currency for the business, with optional per-shop rates, starting now or
+  at a later Harare time, never edited; a second confirmation for a change of more than 20%; the
+  `rates.manage` permission; the pricing mode (typed, or worked out from the main currency with typed
+  prices overriding); a price step and direction per currency; worked-out prices shown on the
+  product form; the setup checklist step. The lookup rule is shared with `@pos/core` through new
+  test vectors. Still to come: the RBZ reference rate (fetched daily, adopted with one tap,
+  optional margin) behind an interface; prices per shop moved to 3e.
 - 3d Payment methods, fee and surcharge rules (dated).
-- 3e Bulk edit, CSV import, the shared barcode catalogue.
+- 3e Bulk edit, CSV import, the shared barcode catalogue, prices per shop.
 
 Items, variants, barcodes, units and conversions, price levels, prices per currency, level and
 store, tax categories and dated rates, payment methods, fee rules and surcharge rules (dated),
