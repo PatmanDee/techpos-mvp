@@ -200,7 +200,15 @@ Built in slices, back office first; nothing goes to the tills until the phone sp
   business or one shop) by a percentage or amount rounded to a chosen step, or to an exact price,
   packs' own prices too when asked; a preview first, then one transaction of up to 5,000 variants,
   every price in the history and one audit entry. `price-adjustments.json` (server only).
-- 3e part 2: CSV import (MIG-03) and the shared barcode catalogue (MIG-01), decisions first.
+- **3e part 2: CSV import: built and passing** ([ADR 0022](adr/0022-csv-product-import.md)). A template
+  with a column per price level and currency and optional pack columns; up to 500 rows and 1 MB a file
+  (measured at about 11 ms a row a step); rows matched by SKU, else barcode, update only their filled
+  cells, other rows create products; every product saved through `SaveProduct`, each in its own
+  savepoint; a preview that saves nothing, then the good rows imported and the bad ones downloadable
+  as a CSV with the error; one `product.imported` audit entry; previews not imported expire after a
+  week. The shared barcode catalogue's rules are decided in the same ADR.
+- 3e part 3: the shared barcode catalogue (MIG-01): operators' CSV seed, published once 3 businesses
+  agree, console review, prefill on the product form.
 
 Items, variants, barcodes, units and conversions, price levels, prices per currency, level and
 store, tax categories and dated rates, payment methods, fee rules and surcharge rules (dated),
