@@ -4,6 +4,7 @@ use App\Domain\Catalogue\Models\Category;
 use App\Domain\Catalogue\Models\PriceChange;
 use App\Domain\Catalogue\Models\PriceLevel;
 use App\Domain\Catalogue\Models\Product;
+use App\Domain\Catalogue\Models\ProductImport;
 use App\Domain\Catalogue\Models\ProductVariant;
 use App\Domain\Catalogue\Models\VariantBarcode;
 use App\Domain\Catalogue\Models\VariantPrice;
@@ -87,3 +88,17 @@ it('refuses a shop price for a shop of another business', function () {
         ));
     });
 })->throws(QueryException::class, 'foreign key');
+
+// MIG-03, ADR 0022: product imports are a tenant table.
+it('hides another business\'s product imports and refuses to write one', function () {
+    inBusiness($this->b, fn () => ProductImport::query()->create(['file_name' => 'theirs.csv', 'status' => 'previewed']));
+    inBusiness($this->a);
+
+    expect(ProductImport::query()->count())->toBe(0)
+        ->and(count(DB::select('select id from product_imports where business_id = ?', [$this->b->id])))->toBe(0);
+
+    DB::transaction(fn () => DB::insert(
+        "insert into product_imports (id, business_id, file_name, status, created_at, updated_at) values (gen_random_uuid(), ?, 'planted.csv', 'previewed', now(), now())",
+        [$this->b->id],
+    ));
+})->throws(QueryException::class, 'row-level security');

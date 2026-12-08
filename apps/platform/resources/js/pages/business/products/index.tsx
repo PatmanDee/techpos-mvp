@@ -1,5 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, Pencil, Plus, Search } from 'lucide-react';
+import {
+    ChevronLeft,
+    ChevronRight,
+    Pencil,
+    Plus,
+    Search,
+    Upload,
+} from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
@@ -17,6 +24,7 @@ import {
 } from '@/components/ui/select';
 import { useTrans } from '@/hooks/use-trans';
 import productRoutes, { bulk, index } from '@/routes/business/products';
+import importRoutes from '@/routes/business/products/import';
 
 type Row = {
     id: string;
@@ -119,12 +127,24 @@ export default function Products({
                         title={t('backoffice.products.title')}
                         description={t('backoffice.products.description')}
                     />
-                    <Button asChild data-test="add-product">
-                        <Link href={productRoutes.create()}>
-                            <Plus />
-                            {t('backoffice.products.add')}
-                        </Link>
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            variant="outline"
+                            asChild
+                            data-test="import-products"
+                        >
+                            <Link href={importRoutes.index()}>
+                                <Upload />
+                                {t('backoffice.products.import.title')}
+                            </Link>
+                        </Button>
+                        <Button asChild data-test="add-product">
+                            <Link href={productRoutes.create()}>
+                                <Plus />
+                                {t('backoffice.products.add')}
+                            </Link>
+                        </Button>
+                    </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">

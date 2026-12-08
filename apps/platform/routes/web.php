@@ -16,6 +16,7 @@ use App\Http\Controllers\Business\PriceLevelController;
 use App\Http\Controllers\Business\ProductBulkController;
 use App\Http\Controllers\Business\ProductController;
 use App\Http\Controllers\Business\ProductImageController;
+use App\Http\Controllers\Business\ProductImportController;
 use App\Http\Controllers\Business\RoleController;
 use App\Http\Controllers\Business\ShopController;
 use App\Http\Controllers\DashboardController;
@@ -102,6 +103,14 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::post('products/{product}/archive', [ProductController::class, 'archive'])->name('products.archive');
         Route::post('products/{product}/restore', [ProductController::class, 'restore'])->name('products.restore');
+
+        // Import from a CSV file (MIG-03, ADR 0022).
+        Route::get('products/import', [ProductImportController::class, 'index'])->name('products.import.index');
+        Route::get('products/import/template', [ProductImportController::class, 'template'])->name('products.import.template');
+        Route::post('products/import', [ProductImportController::class, 'store'])->name('products.import.store');
+        Route::get('products/import/{import}', [ProductImportController::class, 'show'])->name('products.import.show');
+        Route::post('products/import/{import}', [ProductImportController::class, 'update'])->name('products.import.update');
+        Route::get('products/import/{import}/errors', [ProductImportController::class, 'errors'])->name('products.import.errors');
 
         // Bulk edit of prices and categories (PRD-14, ADR 0021).
         Route::get('products/bulk', [ProductBulkController::class, 'show'])->name('products.bulk');

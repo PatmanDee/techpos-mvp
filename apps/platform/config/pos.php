@@ -95,6 +95,12 @@ return [
         'disk' => env('POS_IMAGES_DISK', 'local'),
     ],
 
+    // Product imports (ADR 0022): the uploaded CSV files, kept until imported or a week old.
+    'imports' => [
+        'disk' => env('POS_IMPORTS_DISK', 'local'),
+        'keep_days' => 7,
+    ],
+
     'first_password' => [
         'prefix' => '@Techpos#',
         'valid_days' => (int) env('POS_FIRST_PASSWORD_DAYS', 7),
