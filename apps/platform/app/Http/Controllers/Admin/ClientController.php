@@ -51,7 +51,7 @@ class ClientController extends Controller
             $filter === null
                 ? $clients
                 : array_values(array_filter($clients, fn (array $client): bool => ClientDirectory::matches($client, $filter))),
-            self::PER_PAGE,
+            Pagination::perPage($request, self::PER_PAGE),
             $request,
         );
 

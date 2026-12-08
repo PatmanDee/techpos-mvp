@@ -257,7 +257,11 @@ export default function ProductImportPage({
                                 ))}
                             </TableBody>
                         </DataTable>
-                        <TableFooter pagination={pagination} href={pageHref} />
+                        <TableFooter
+                            pagination={pagination}
+                            href={pageHref}
+                            sizes
+                        />
                     </Card>
                 )}
             </div>

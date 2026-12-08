@@ -40,7 +40,7 @@ class SharedCatalogueController extends Controller
         $q = trim($request->string('q')->value());
         $status = $request->enum('status', SharedProductStatus::class);
 
-        $entries = SharedProduct::query()
+        $entries = Pagination::query(SharedProduct::query()
             ->when($q !== '', fn ($query) => $query->where(fn ($inner) => $inner
                 ->where('barcode', 'like', addcslashes($q, '%_\\').'%')
                 ->orWhere('name', 'ilike', '%'.addcslashes($q, '%_\\').'%')
@@ -49,9 +49,7 @@ class SharedCatalogueController extends Controller
             ->select('catalogue_products.*')
             ->selectSub(fn (Builder $sub) => $sub->from('catalogue_suggestions')->selectRaw('count(*)')->whereColumn('catalogue_suggestions.barcode', 'catalogue_products.barcode'), 'businesses')
             ->orderBy('name')
-            ->orderBy('barcode')
-            ->paginate(self::PER_PAGE)
-            ->withQueryString();
+            ->orderBy('barcode'), Pagination::perPage($request, self::PER_PAGE));
 
         return Inertia::render('admin/catalogue/index', [
             'entries' => array_values(array_map(fn (SharedProduct $entry): array => [

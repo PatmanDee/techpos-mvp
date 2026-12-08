@@ -38,7 +38,7 @@ class ProductImportController extends Controller
 
         $business = SetTenantContext::requireMembership($request)->business;
 
-        $page = Pagination::query(ProductImport::query()->latest('created_at')->latest('id'), self::PER_PAGE);
+        $page = Pagination::query(ProductImport::query()->latest('created_at')->latest('id'), Pagination::perPage($request, self::PER_PAGE));
 
         return Inertia::render('business/products/import', [
             'imports' => array_values($page->getCollection()

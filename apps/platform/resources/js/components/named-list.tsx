@@ -209,7 +209,7 @@ export function NamedList({
             </DataTable>
 
             {pagination && (
-                <TableFooter pagination={pagination} href={pageHref} />
+                <TableFooter pagination={pagination} href={pageHref} sizes />
             )}
         </Card>
     );

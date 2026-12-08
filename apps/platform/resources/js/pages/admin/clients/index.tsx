@@ -21,6 +21,7 @@ import {
     TableRow,
     Td,
     Th,
+    useListHref,
     usePageHref,
 } from '@/components/data-table';
 import type { Pagination } from '@/components/data-table';
@@ -59,6 +60,8 @@ export default function Clients({
 }: Props) {
     const { t } = useTrans();
     const pageHref = usePageHref();
+    // A filter keeps the rows-per-page the operator chose.
+    const listHref = useListHref();
 
     const filters: { key: Filter | null; label: string }[] = [
         { key: null, label: t('admin.clients.filters.all') },
@@ -139,11 +142,7 @@ export default function Clients({
                             {filters.map((item) => (
                                 <Link
                                     key={item.key ?? 'all'}
-                                    href={index({
-                                        query: item.key
-                                            ? { filter: item.key }
-                                            : {},
-                                    })}
+                                    href={listHref({ filter: item.key })}
                                     preserveScroll
                                     className={cn(
                                         'inline-flex h-[2.375rem] items-center gap-2 rounded-md px-4 text-[0.9375rem] font-medium transition-colors',
@@ -328,7 +327,11 @@ export default function Clients({
                         </TableBody>
                     </DataTable>
 
-                    <TableFooter pagination={pagination} href={pageHref} />
+                    <TableFooter
+                        pagination={pagination}
+                        href={pageHref}
+                        sizes
+                    />
                 </Card>
             </div>
         </>

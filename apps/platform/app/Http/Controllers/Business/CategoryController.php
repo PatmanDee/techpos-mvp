@@ -23,7 +23,7 @@ class CategoryController extends Controller
 {
     public const int PER_PAGE = 25;
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
         Gate::authorize('viewAny', Category::class);
 
@@ -33,7 +33,7 @@ class CategoryController extends Controller
         $page = Pagination::query(Category::query()
             ->orderByRaw('archived_at is not null')
             ->orderBy('name')
-            ->orderBy('id'), self::PER_PAGE);
+            ->orderBy('id'), Pagination::perPage($request, self::PER_PAGE));
 
         return Inertia::render('business/categories', [
             'pagination' => Pagination::props($page),

@@ -2,6 +2,9 @@
 
 use App\Domain\Catalogue\Models\Category;
 use App\Domain\Catalogue\Models\ProductImport;
+use App\Domain\Catalogue\Shared\Models\SharedProduct;
+use App\Domain\Catalogue\Shared\SharedProductSource;
+use App\Domain\Catalogue\Shared\SharedProductStatus;
 use App\Domain\Identity\SystemRole;
 use App\Http\Controllers\Admin\ClientController;
 use App\Http\Controllers\Business\CategoryController;
@@ -150,4 +153,45 @@ it('sends a page past the end to the last page instead of an empty list', functi
         ->assertInertia(fn (Assert $page) => $page
             ->has('employees', 1)
             ->where('pagination.page', 1));
+});
+
+it('lets categories, past imports, clients and the shared catalogue choose rows per page (ADR 0024)', function () {
+    inBusiness($this->business, function () {
+        foreach (range(1, 11) as $i) {
+            Category::query()->create(['name' => sprintf('Category %02d', $i)]);
+            ProductImport::query()->create(['file_name' => sprintf('file-%02d.csv', $i), 'status' => ProductImport::PREVIEWED]);
+        }
+    });
+
+    $this->get(route('business.categories.index', ['per_page' => 10]))
+        ->assertInertia(fn (Assert $page) => assertPage($page, 'categories', 10, 1, 11, 10));
+    $this->get(route('business.products.import.index', ['per_page' => 25]))
+        ->assertInertia(fn (Assert $page) => assertPage($page, 'imports', 11, 1, 11, 25));
+
+    // Only the offered sizes; anything else is the list's default.
+    $this->get(route('business.categories.index', ['per_page' => 5000]))
+        ->assertInertia(fn (Assert $page) => $page->where('pagination.per_page', CategoryController::PER_PAGE));
+
+    $operator = operator();
+    $operator->save();
+
+    foreach (range(1, 10) as $i) {
+        createBusiness(sprintf('Shop %02d', $i), sprintf('S%03d', $i));
+        SharedProduct::query()->create(['barcode' => sprintf('60098765432%02d', $i), 'name' => sprintf('Item %02d', $i), 'status' => SharedProductStatus::Published, 'source' => SharedProductSource::Agreement]);
+    }
+    SharedProduct::query()->create(['barcode' => '6009876543299', 'name' => 'Item 11', 'status' => SharedProductStatus::Published, 'source' => SharedProductSource::Agreement]);
+
+    $this->actingAs($operator)
+        ->get(route('admin.clients.index', ['per_page' => 10]))
+        ->assertInertia(fn (Assert $page) => assertPage($page, 'clients', 10, 1, 11, 10));
+
+    $this->actingAs($operator)
+        ->get(route('admin.catalogue.index', ['per_page' => 10, 'page' => 2]))
+        ->assertInertia(fn (Assert $page) => assertPage($page, 'entries', 1, 2, 11, 10)
+            ->where('entries.0.name', 'Item 11'));
+
+    // Past the end shows the last page, as on every other list.
+    $this->actingAs($operator)
+        ->get(route('admin.catalogue.index', ['per_page' => 10, 'page' => 9]))
+        ->assertInertia(fn (Assert $page) => $page->where('pagination.page', 2));
 });

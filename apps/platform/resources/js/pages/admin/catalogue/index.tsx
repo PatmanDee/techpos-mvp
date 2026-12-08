@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     ChevronRight,
     Download,
@@ -17,6 +17,7 @@ import {
     TableRow,
     Td,
     Th,
+    usePageHref,
 } from '@/components/data-table';
 import type { Pagination } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
@@ -83,6 +84,11 @@ export default function SharedCatalogue({
     const { t } = useTrans();
     const [q, setQ] = useState(filters.q);
     const upload = useForm<{ file: File | null }>({ file: null });
+    const pageHref = usePageHref();
+    // A search or filter keeps the rows-per-page the operator chose.
+    const perPage = new URL(usePage().url, 'http://localhost').searchParams.get(
+        'per_page',
+    );
 
     const query = (next: Partial<Props['filters']>, page = 1) => {
         const merged = { ...filters, ...next };
@@ -90,6 +96,7 @@ export default function SharedCatalogue({
         return {
             ...(merged.q ? { q: merged.q } : {}),
             ...(merged.status ? { status: merged.status } : {}),
+            ...(perPage ? { per_page: perPage } : {}),
             ...(page > 1 ? { page } : {}),
         };
     };
@@ -424,7 +431,8 @@ export default function SharedCatalogue({
 
                     <TableFooter
                         pagination={pagination}
-                        href={(page) => index.url({ query: query({}, page) })}
+                        href={pageHref}
+                        sizes
                     />
                 </Card>
             </div>
