@@ -1,79 +1,62 @@
 import { Link } from '@inertiajs/react';
+import { LockKeyhole, Palette, UserRound } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { useTrans } from '@/hooks/use-trans';
 import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
-import type { NavItem } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
-    {
-        title: 'Profile',
-        href: edit(),
-        icon: null,
-    },
-    {
-        title: 'Security',
-        href: editSecurity(),
-        icon: null,
-    },
-    {
-        title: 'Appearance',
-        href: editAppearance(),
-        icon: null,
-    },
-];
-
+/**
+ * Account settings (Sneat account page): pill tabs across the top, each
+ * section of the page in its own card below.
+ */
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { t } = useTrans();
+
+    const tabs = [
+        { key: 'profile', href: edit(), icon: UserRound },
+        { key: 'security', href: editSecurity(), icon: LockKeyhole },
+        { key: 'appearance', href: editAppearance(), icon: Palette },
+    ];
 
     return (
-        <div className="px-4 py-6">
+        <div className="w-full max-w-4xl px-4 py-6">
             <Heading
-                title="Settings"
-                description="Manage your profile and account settings"
+                title={t('backoffice.account.title')}
+                description={t('backoffice.account.description')}
             />
 
-            <div className="flex flex-col lg:flex-row lg:space-x-12">
-                <aside className="w-full max-w-xl lg:w-48">
-                    <nav
-                        className="flex flex-col space-y-1 space-x-0"
-                        aria-label="Settings"
-                    >
-                        {sidebarNavItems.map((item, index) => (
-                            <Button
-                                key={`${toUrl(item.href)}-${index}`}
-                                size="sm"
-                                variant="ghost"
-                                asChild
-                                className={cn('w-full justify-start', {
-                                    'bg-primary/16 text-primary':
-                                        isCurrentOrParentUrl(item.href),
-                                })}
-                            >
-                                <Link href={item.href}>
-                                    {item.icon && (
-                                        <item.icon className="h-4 w-4" />
-                                    )}
-                                    {item.title}
-                                </Link>
-                            </Button>
-                        ))}
-                    </nav>
-                </aside>
+            <nav
+                className="mb-6 flex flex-wrap gap-2"
+                aria-label={t('backoffice.account.title')}
+            >
+                {tabs.map(({ key, href, icon: Icon }) => {
+                    const current = isCurrentOrParentUrl(href);
 
-                <Separator className="my-6 lg:hidden" />
+                    return (
+                        <Link
+                            key={toUrl(href)}
+                            href={href}
+                            aria-current={current ? 'page' : undefined}
+                            className={cn(
+                                'inline-flex h-[2.375rem] items-center gap-2 rounded-md px-5 text-[0.9375rem] font-medium transition-colors',
+                                current
+                                    ? 'bg-primary text-primary-foreground shadow-[var(--primary-shadow)]'
+                                    : 'text-foreground hover:bg-primary/8 hover:text-primary',
+                            )}
+                        >
+                            <Icon className="size-[1.125rem]" />
+                            {t(`backoffice.account.tabs.${key}`)}
+                        </Link>
+                    );
+                })}
+            </nav>
 
-                <div className="flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-12">
-                        {children}
-                    </section>
-                </div>
-            </div>
+            <section className="space-y-6">{children}</section>
         </div>
     );
 }

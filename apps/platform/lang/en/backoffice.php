@@ -46,6 +46,37 @@ return [
         'price_levels' => 'Price levels',
     ],
 
+    'errors' => [
+        'home' => 'Back to home',
+        'expired' => 'The page expired. Please try again.',
+        'forbidden' => [
+            'title' => 'You are not allowed here',
+            'message' => 'Your role does not let you open this page. Ask the business owner if you need it.',
+        ],
+        'not_found' => [
+            'title' => 'Page not found',
+            'message' => 'We could not find the page you are looking for. Check the address or go back home.',
+        ],
+        'server_error' => [
+            'title' => 'Something went wrong',
+            'message' => 'We hit a problem on our side. Please try again in a moment.',
+        ],
+        'unavailable' => [
+            'title' => 'Back soon',
+            'message' => 'We are doing some maintenance. Please try again in a few minutes.',
+        ],
+    ],
+
+    'account' => [
+        'title' => 'Account settings',
+        'description' => 'Manage your profile, password and appearance.',
+        'tabs' => [
+            'profile' => 'Profile',
+            'security' => 'Security',
+            'appearance' => 'Appearance',
+        ],
+    ],
+
     'navbar' => [
         'dark_mode' => 'Switch to dark mode',
         'light_mode' => 'Switch to light mode',
