@@ -1,5 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Fragment } from 'react';
+import type { ReactNode } from 'react';
+import { Hint } from '@/components/hint';
 import { useBreadcrumbs } from '@/hooks/use-breadcrumbs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useTrans } from '@/hooks/use-trans';
@@ -9,17 +11,20 @@ import { useTrans } from '@/hooks/use-trans';
  * breadcrumb line, as in Sneat: the page's breadcrumbs that lead to another
  * page come first, muted, as links ("Products / New product"). Pass
  * `trail={false}` where the page shows its place another way (Settings tabs).
+ * `hint` explains, in one line, a word on the page people may not know.
  */
 export default function Heading({
     title,
     description,
     variant = 'default',
     trail = true,
+    hint,
 }: {
     title: string;
     description?: string;
     variant?: 'default' | 'small';
     trail?: boolean;
+    hint?: ReactNode;
 }) {
     const { t } = useTrans();
     const { isCurrentUrl } = useCurrentUrl();
@@ -60,6 +65,7 @@ export default function Heading({
                     {description}
                 </p>
             )}
+            {hint && <Hint className="pt-1">{hint}</Hint>}
         </header>
     );
 }

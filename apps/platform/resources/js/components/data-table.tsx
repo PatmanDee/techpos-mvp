@@ -49,7 +49,7 @@ export const PAGE_SIZES = [10, 25, 50, 100] as const;
  */
 export function DataTable({ children }: { children: ReactNode }) {
     return (
-        <div className="overflow-x-auto">
+        <div className="@container overflow-x-auto">
             <table className="w-full text-[0.9375rem]">{children}</table>
         </div>
     );
@@ -202,7 +202,12 @@ export function Td({
     );
 }
 
-/** "Nothing here" spanning the whole table. */
+/**
+ * "Nothing here" spanning the whole table. The content is pinned to the
+ * visible width of the scrolling wrapper (a CSS container), so on a phone
+ * it is not centred across columns that are off screen. The wrapper must
+ * have `@container` (DataTable's does).
+ */
 export function EmptyRow({
     columns,
     children,
@@ -212,11 +217,10 @@ export function EmptyRow({
 }) {
     return (
         <tr>
-            <td
-                colSpan={columns}
-                className="px-6 py-10 text-center text-muted-foreground"
-            >
-                {children}
+            <td colSpan={columns} className="p-0">
+                <div className="sticky left-0 w-[100cqw] max-w-full px-6 py-10 text-center text-muted-foreground has-[[data-test]]:py-0">
+                    {children}
+                </div>
             </td>
         </tr>
     );

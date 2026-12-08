@@ -15,6 +15,7 @@ import { type FormEvent, useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import { RowMenu } from '@/components/data-table';
 import Heading from '@/components/heading';
+import { Hint } from '@/components/hint';
 import InputError from '@/components/input-error';
 import {
     BarcodeLookupNote,
@@ -332,7 +333,7 @@ export default function ProductForm({
                 </div>
 
                 <div className="grid items-start gap-6 lg:grid-cols-3">
-                    <div className="space-y-6 lg:col-span-2">
+                    <div className="min-w-0 space-y-6 lg:col-span-2">
                         <Card>
                             <CardHeader>
                                 <CardTitle>
@@ -486,6 +487,13 @@ export default function ProductForm({
                                                             })
                                                         }
                                                     />
+                                                    {i === 0 && (
+                                                        <Hint>
+                                                            {t(
+                                                                'backoffice.products.sku_hint',
+                                                            )}
+                                                        </Hint>
+                                                    )}
                                                     <InputError
                                                         message={
                                                             errors[
@@ -914,7 +922,7 @@ export default function ProductForm({
                         )}
                     </div>
 
-                    <div className="space-y-6">
+                    <div className="min-w-0 space-y-6">
                         <Card>
                             <CardHeader>
                                 <CardTitle>
@@ -1014,6 +1022,11 @@ export default function ProductForm({
                                                 )}
                                             </SelectContent>
                                         </Select>
+                                        <Hint>
+                                            {t(
+                                                'backoffice.products.tax_category_hint',
+                                            )}
+                                        </Hint>
                                         <InputError
                                             message={errors.tax_category}
                                         />

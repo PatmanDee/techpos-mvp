@@ -1,6 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { SquarePen, Plus, Tag } from 'lucide-react';
-import type { FormEvent, ReactNode } from 'react';
+import type { ComponentType, FormEvent, ReactNode } from 'react';
 import { RowActions } from '@/components/row-actions';
 import {
     DataTable,
@@ -15,6 +15,7 @@ import {
     usePageHref,
 } from '@/components/data-table';
 import type { Pagination } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,7 @@ import { Card } from '@/components/ui/card';
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -56,6 +58,7 @@ export function NamedList({
     archiveUrl,
     labels,
     errorKey,
+    icon = Tag,
 }: {
     items: NamedItem[];
     pagination?: Pagination;
@@ -69,8 +72,13 @@ export function NamedList({
         archived: string;
         archiveTitle: (name: string) => string;
         archiveDescription: string;
+        /** The empty state: what the thing is, and a button to add one. */
         none: string;
+        noneHint: string;
+        /** One line under the dialog title saying what the thing is for. */
+        dialogHint?: string;
     };
+    icon?: ComponentType<{ className?: string }>;
     errorKey: string;
 }) {
     const { t } = useTrans();
@@ -83,6 +91,7 @@ export function NamedList({
                     url={storeUrl}
                     title={labels.add}
                     label={labels.name}
+                    description={labels.dialogHint}
                 />
             </div>
 
@@ -98,7 +107,21 @@ export function NamedList({
                 </TableHead>
                 <TableBody>
                     {items.length === 0 && (
-                        <EmptyRow columns={3}>{labels.none}</EmptyRow>
+                        <EmptyRow columns={3}>
+                            <EmptyState
+                                icon={icon}
+                                title={labels.none}
+                                description={labels.noneHint}
+                                action={
+                                    <NameDialog
+                                        url={storeUrl}
+                                        title={labels.add}
+                                        label={labels.name}
+                                        description={labels.dialogHint}
+                                    />
+                                }
+                            />
+                        </EmptyRow>
                     )}
                     {items.map((item) => (
                         <TableRow key={item.id} data-test="named-item">
@@ -154,6 +177,9 @@ export function NamedList({
                                                     method="put"
                                                     title={labels.editTitle}
                                                     label={labels.name}
+                                                    description={
+                                                        labels.dialogHint
+                                                    }
                                                     initial={item.name}
                                                     {...dialog}
                                                 />
@@ -199,6 +225,7 @@ export function NameDialog({
     title,
     label,
     initial = '',
+    description,
     trigger,
     open: shown,
     onOpenChange,
@@ -208,6 +235,7 @@ export function NameDialog({
     title: string;
     label: string;
     initial?: string;
+    description?: string;
     trigger?: ReactNode;
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
@@ -264,6 +292,9 @@ export function NameDialog({
                 <form onSubmit={submit} className="space-y-6">
                     <DialogHeader>
                         <DialogTitle>{title}</DialogTitle>
+                        {description && (
+                            <DialogDescription>{description}</DialogDescription>
+                        )}
                     </DialogHeader>
                     <div className="grid gap-2">
                         <Label htmlFor={`name-${url}`}>{label}</Label>

@@ -86,6 +86,7 @@ export default function Shops({ shops: list }: { shops: Shop[] }) {
                 <Heading
                     title={t('backoffice.shops.title')}
                     description={t('backoffice.shops.description')}
+                    hint={t('backoffice.shops.counter_term')}
                 />
 
                 <SummaryFigures
@@ -139,7 +140,9 @@ export default function Shops({ shops: list }: { shops: Shop[] }) {
                             {t('backoffice.shops.add')}
                         </span>
                         <span className="text-[0.8125rem]">
-                            {t('backoffice.shops.add_hint')}
+                            {active.length === 0
+                                ? t('backoffice.shops.add_first_hint')
+                                : t('backoffice.shops.add_hint')}
                         </span>
                     </button>
                     <ShopDialog open={adding} onOpenChange={setAdding} />

@@ -15,6 +15,7 @@ import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import {
+    EmptyRow,
     RowMenu,
     SortTh,
     SummaryFigures,
@@ -27,6 +28,7 @@ import {
     usePageHref,
 } from '@/components/data-table';
 import type { Figure, Pagination, Sort } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -199,6 +201,7 @@ export default function Products({
                 <Heading
                     title={t('backoffice.products.title')}
                     description={t('backoffice.products.description')}
+                    hint={t('backoffice.products.terms_hint')}
                 />
 
                 <SummaryFigures figures={figures} />
@@ -383,7 +386,7 @@ export default function Products({
                     )}
 
                     {/* Table */}
-                    <div className="overflow-x-auto">
+                    <div className="@container overflow-x-auto">
                         <table className="w-full text-[0.9375rem]">
                             <thead className="border-y text-left">
                                 <tr>
@@ -456,18 +459,69 @@ export default function Products({
                             </thead>
                             <tbody className="divide-y">
                                 {products.length === 0 && (
-                                    <tr>
-                                        <td
-                                            colSpan={columns}
-                                            className="px-6 py-10 text-center text-muted-foreground"
-                                        >
-                                            {filtered
-                                                ? t(
-                                                      'backoffice.products.none_found',
-                                                  )
-                                                : t('backoffice.products.none')}
-                                        </td>
-                                    </tr>
+                                    <EmptyRow columns={columns}>
+                                        {filtered ? (
+                                            <EmptyState
+                                                icon={Search}
+                                                tone="bg-secondary text-secondary-foreground"
+                                                title={t(
+                                                    'backoffice.products.none_found',
+                                                )}
+                                                description={t(
+                                                    'backoffice.products.none_found_hint',
+                                                )}
+                                                action={
+                                                    <Button
+                                                        variant="outline"
+                                                        asChild
+                                                    >
+                                                        <Link href={index()}>
+                                                            {t(
+                                                                'backoffice.products.show_all',
+                                                            )}
+                                                        </Link>
+                                                    </Button>
+                                                }
+                                            />
+                                        ) : (
+                                            <EmptyState
+                                                icon={Package}
+                                                title={t(
+                                                    'backoffice.products.none',
+                                                )}
+                                                description={t(
+                                                    'backoffice.products.none_hint',
+                                                )}
+                                                action={
+                                                    <div className="flex flex-wrap justify-center gap-3">
+                                                        <Button asChild>
+                                                            <Link
+                                                                href={productRoutes.create()}
+                                                            >
+                                                                <Plus />
+                                                                {t(
+                                                                    'backoffice.products.add',
+                                                                )}
+                                                            </Link>
+                                                        </Button>
+                                                        <Button
+                                                            variant="outline"
+                                                            asChild
+                                                        >
+                                                            <Link
+                                                                href={importRoutes.index()}
+                                                            >
+                                                                <Upload />
+                                                                {t(
+                                                                    'backoffice.products.import_instead',
+                                                                )}
+                                                            </Link>
+                                                        </Button>
+                                                    </div>
+                                                }
+                                            />
+                                        )}
+                                    </EmptyRow>
                                 )}
                                 {products.map((product) => (
                                     <TableRow

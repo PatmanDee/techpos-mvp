@@ -1,18 +1,23 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Banknote, SquarePen, Percent, Plus, ShieldCheck } from 'lucide-react';
+import {
+    Banknote,
+    Check,
+    Percent,
+    Plus,
+    ShieldCheck,
+    SquarePen,
+    Users,
+} from 'lucide-react';
 import type { FormEvent } from 'react';
+import { useState } from 'react';
+import { IconTile } from '@/components/data-table';
 import { RowActions } from '@/components/row-actions';
 import Heading from '@/components/heading';
+import { Hint } from '@/components/hint';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
@@ -57,6 +62,9 @@ type Props = {
     canEdit: boolean;
 };
 
+/** A limit of "0", "0.00" and so on: nothing may be given. Text only, no arithmetic. */
+const isZero = (value: string): boolean => /^0+(\.0+)?$/.test(value);
+
 export default function Roles({
     roles: list,
     permissionGroups,
@@ -70,112 +78,186 @@ export default function Roles({
         ),
     );
 
+    const [adding, setAdding] = useState(false);
+    const active = list.filter((role) => !role.archived);
+
     return (
         <>
             <Head title={t('backoffice.roles.title')} />
 
             <div className="space-y-6">
-                <div className="flex items-start justify-between gap-4">
-                    <Heading
-                        variant="small"
-                        title={t('backoffice.roles.title')}
-                        description={t('backoffice.roles.description')}
-                    />
-                    {canEdit && (
-                        <RoleDialog
-                            groups={permissionGroups}
-                            baseCurrency={baseCurrency}
-                            templates={list}
-                        />
-                    )}
-                </div>
+                <Heading
+                    title={t('backoffice.roles.title')}
+                    description={t('backoffice.roles.description')}
+                    hint={
+                        canEdit ? t('backoffice.roles.system_hint') : undefined
+                    }
+                />
 
-                {list
-                    .filter((role) => !role.archived)
-                    .map((role) => (
-                        <Card key={role.id} data-test={`role-${role.name}`}>
-                            <CardHeader className="flex flex-row items-start justify-between gap-4">
-                                <div className="space-y-1">
-                                    <CardTitle className="flex items-center gap-2">
-                                        {role.name}
-                                        <Badge variant="outline">
-                                            {role.system
-                                                ? t('backoffice.roles.system')
-                                                : t('backoffice.roles.custom')}
-                                        </Badge>
-                                    </CardTitle>
-                                    <CardDescription>
-                                        {t('backoffice.roles.members', {
-                                            count: role.members,
-                                        })}
-                                        {' · '}
-                                        {t('backoffice.roles.max_discount', {
-                                            percent:
+                <div className="grid items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
+                    {active.map((role) => (
+                        <Card
+                            key={role.id}
+                            className="gap-0 py-0"
+                            data-test={`role-${role.name}`}
+                        >
+                            <CardContent className="space-y-5 p-6">
+                                <div className="flex items-start gap-3">
+                                    <IconTile
+                                        icon={ShieldCheck}
+                                        tone={
+                                            role.system
+                                                ? 'bg-primary/16 text-primary'
+                                                : 'bg-info/16 text-info'
+                                        }
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                        <h2 className="truncate text-lg font-medium">
+                                            {role.name}
+                                        </h2>
+                                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                            <Badge variant="secondary">
+                                                {role.system
+                                                    ? t(
+                                                          'backoffice.roles.system',
+                                                      )
+                                                    : t(
+                                                          'backoffice.roles.custom',
+                                                      )}
+                                            </Badge>
+                                            <span className="flex items-center gap-1 text-[0.8125rem] text-muted-foreground">
+                                                <Users className="size-3.5" />
+                                                {t('backoffice.roles.members', {
+                                                    count: role.members,
+                                                })}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    {canEdit && !role.system && (
+                                        <div className="-mt-1 -mr-2 shrink-0">
+                                            <RowActions
+                                                label={t(
+                                                    'backoffice.table.more_actions',
+                                                    { name: role.name },
+                                                )}
+                                                edit={(dialog) => (
+                                                    <RoleDialog
+                                                        role={role}
+                                                        groups={
+                                                            permissionGroups
+                                                        }
+                                                        baseCurrency={
+                                                            baseCurrency
+                                                        }
+                                                        templates={list}
+                                                        {...dialog}
+                                                    />
+                                                )}
+                                                archive={{
+                                                    url: roles.archive.url(
+                                                        role.id,
+                                                    ),
+                                                    errorKey: 'role',
+                                                    title: t(
+                                                        'backoffice.roles.archive_title',
+                                                        { name: role.name },
+                                                    ),
+                                                    description: t(
+                                                        'backoffice.roles.archive_description',
+                                                    ),
+                                                }}
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+
+                                <dl className="grid grid-cols-2 gap-3 text-[0.9375rem]">
+                                    <div className="rounded-md bg-muted/60 px-3 py-2">
+                                        <dt className="text-[0.8125rem] text-muted-foreground">
+                                            {t('backoffice.roles.discounts')}
+                                        </dt>
+                                        <dd className="font-medium tabular-nums">
+                                            {isZero(
                                                 role.limits
                                                     .max_discount_percent,
-                                        })}
-                                        {' · '}
-                                        {role.limits.refund_limit === null
-                                            ? t(
-                                                  'backoffice.roles.no_refund_limit',
-                                              )
-                                            : t(
-                                                  'backoffice.roles.refund_limit',
-                                                  {
-                                                      amount: `${baseCurrency} ${role.limits.refund_limit}`,
-                                                  },
-                                              )}
-                                    </CardDescription>
-                                </div>
-                                {canEdit && !role.system && (
-                                    <RowActions
-                                        label={t(
-                                            'backoffice.table.more_actions',
-                                            { name: role.name },
-                                        )}
-                                        edit={(dialog) => (
-                                            <RoleDialog
-                                                role={role}
-                                                groups={permissionGroups}
-                                                baseCurrency={baseCurrency}
-                                                templates={list}
-                                                {...dialog}
-                                            />
-                                        )}
-                                        archive={{
-                                            url: roles.archive.url(role.id),
-                                            errorKey: 'role',
-                                            title: t(
-                                                'backoffice.roles.archive_title',
-                                                { name: role.name },
-                                            ),
-                                            description: t(
-                                                'backoffice.roles.archive_description',
-                                            ),
-                                        }}
-                                    />
-                                )}
-                            </CardHeader>
-                            <CardContent>
-                                <div className="flex flex-wrap gap-1">
-                                    {role.permissions.map((permission) => (
-                                        <Badge
-                                            key={permission}
-                                            variant="secondary"
-                                        >
-                                            {labels[permission] ?? permission}
-                                        </Badge>
-                                    ))}
+                                            )
+                                                ? t('backoffice.roles.none')
+                                                : t('backoffice.roles.up_to', {
+                                                      value: `${role.limits.max_discount_percent}%`,
+                                                  })}
+                                        </dd>
+                                    </div>
+                                    <div className="rounded-md bg-muted/60 px-3 py-2">
+                                        <dt className="text-[0.8125rem] text-muted-foreground">
+                                            {t('backoffice.roles.refunds')}
+                                        </dt>
+                                        <dd className="font-medium tabular-nums">
+                                            {role.limits.refund_limit === null
+                                                ? t('backoffice.roles.no_limit')
+                                                : isZero(
+                                                        role.limits
+                                                            .refund_limit,
+                                                    )
+                                                  ? t('backoffice.roles.none')
+                                                  : t(
+                                                        'backoffice.roles.up_to',
+                                                        {
+                                                            value: `${baseCurrency} ${role.limits.refund_limit}`,
+                                                        },
+                                                    )}
+                                        </dd>
+                                    </div>
+                                </dl>
+
+                                <div className="space-y-2">
+                                    <h3 className="text-[0.9375rem] font-medium">
+                                        {t('backoffice.roles.may')}
+                                    </h3>
+                                    <ul className="space-y-1.5 text-[0.875rem] text-muted-foreground">
+                                        {role.permissions.map((permission) => (
+                                            <li
+                                                key={permission}
+                                                className="flex items-start gap-2"
+                                            >
+                                                <Check className="mt-0.5 size-3.5 shrink-0 text-success" />
+                                                {labels[permission] ??
+                                                    permission}
+                                            </li>
+                                        ))}
+                                    </ul>
                                 </div>
                             </CardContent>
                         </Card>
                     ))}
 
-                {canEdit && (
-                    <p className="text-sm text-muted-foreground">
-                        {t('backoffice.roles.system_hint')}
-                    </p>
-                )}
+                    {canEdit && (
+                        <>
+                            <button
+                                type="button"
+                                onClick={() => setAdding(true)}
+                                className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-6 text-center text-muted-foreground transition-colors hover:border-primary hover:text-primary focus-visible:border-primary focus-visible:outline-none"
+                                data-test="add-role"
+                            >
+                                <span className="flex size-11 items-center justify-center rounded-md bg-primary/16 text-primary">
+                                    <Plus className="size-6" />
+                                </span>
+                                <span className="font-medium">
+                                    {t('backoffice.roles.add')}
+                                </span>
+                                <span className="text-[0.8125rem]">
+                                    {t('backoffice.roles.add_hint')}
+                                </span>
+                            </button>
+                            <RoleDialog
+                                groups={permissionGroups}
+                                baseCurrency={baseCurrency}
+                                templates={list}
+                                open={adding}
+                                onOpenChange={setAdding}
+                            />
+                        </>
+                    )}
+                </div>
             </div>
         </>
     );
@@ -379,7 +461,6 @@ function RoleDialog({
                                 icon={Percent}
                                 id="role-discount"
                                 inputMode="decimal"
-                                className="w-28"
                                 value={form.data.max_discount_percent}
                                 onChange={(e) =>
                                     form.setData(
@@ -388,6 +469,7 @@ function RoleDialog({
                                     )
                                 }
                             />
+                            <Hint>{t('backoffice.roles.discount_hint')}</Hint>
                             <InputError message={errors.max_discount_percent} />
                         </div>
                         <div className="grid gap-2">
@@ -400,7 +482,6 @@ function RoleDialog({
                                 icon={Banknote}
                                 id="role-refund"
                                 inputMode="decimal"
-                                className="w-32"
                                 placeholder={t(
                                     'backoffice.roles.no_refund_limit',
                                 )}
@@ -409,6 +490,7 @@ function RoleDialog({
                                     form.setData('refund_limit', e.target.value)
                                 }
                             />
+                            <Hint>{t('backoffice.roles.refund_hint')}</Hint>
                             <InputError message={errors.refund_limit} />
                         </div>
                     </div>

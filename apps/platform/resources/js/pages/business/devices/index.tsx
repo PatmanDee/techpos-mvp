@@ -18,6 +18,7 @@ import {
     usePageHref,
 } from '@/components/data-table';
 import type { Pagination, Sort } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -76,6 +77,7 @@ export default function Devices({
                 <Heading
                     title={t('backoffice.devices.title')}
                     description={t('backoffice.devices.description')}
+                    hint={t('backoffice.devices.sync_term')}
                 />
 
                 <SummaryFigures
@@ -126,7 +128,37 @@ export default function Devices({
                         <TableBody>
                             {list.length === 0 && (
                                 <EmptyRow columns={4}>
-                                    {t('backoffice.devices.none')}
+                                    <EmptyState
+                                        icon={Smartphone}
+                                        tone="bg-info/16 text-info"
+                                        title={t('backoffice.devices.none')}
+                                        description={t(
+                                            'backoffice.devices.none_hint',
+                                        )}
+                                        action={
+                                            <ol className="space-y-2 text-left text-[0.9375rem]">
+                                                {(
+                                                    [
+                                                        'install',
+                                                        'sign_in',
+                                                        'place',
+                                                    ] as const
+                                                ).map((step, i) => (
+                                                    <li
+                                                        key={step}
+                                                        className="flex gap-3"
+                                                    >
+                                                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/16 text-[0.8125rem] font-semibold text-primary">
+                                                            {i + 1}
+                                                        </span>
+                                                        {t(
+                                                            `backoffice.devices.how.${step}`,
+                                                        )}
+                                                    </li>
+                                                ))}
+                                            </ol>
+                                        }
+                                    />
                                 </EmptyRow>
                             )}
                             {list.map((device) => (

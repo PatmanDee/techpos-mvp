@@ -1,6 +1,7 @@
-import { Head, useForm } from '@inertiajs/react';
-import { ArrowLeftRight, CalendarClock } from 'lucide-react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { ArrowLeftRight } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { DateTimePicker, todayDay } from '@/components/ui/date-time-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -23,6 +25,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { useTrans } from '@/hooks/use-trans';
 import { formatHarare } from '@/lib/format';
+import { index as currenciesPage } from '@/routes/business/currencies';
 import { index, store } from '@/routes/business/exchange-rates';
 
 type Shop = { id: string; name: string; code: string };
@@ -86,6 +89,9 @@ export default function ExchangeRates({
                     description={t('backoffice.exchange_rates.description', {
                         base: baseCurrency,
                     })}
+                    hint={t('backoffice.exchange_rates.term', {
+                        base: baseCurrency,
+                    })}
                 />
 
                 <Card data-test="rates-current">
@@ -96,9 +102,38 @@ export default function ExchangeRates({
                     </CardHeader>
                     <CardContent>
                         {current.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                {t('backoffice.exchange_rates.none')}
-                            </p>
+                            currencies.length === 0 ? (
+                                <EmptyState
+                                    icon={ArrowLeftRight}
+                                    title={t(
+                                        'backoffice.exchange_rates.one_currency',
+                                        { base: baseCurrency },
+                                    )}
+                                    description={t(
+                                        'backoffice.exchange_rates.one_currency_hint',
+                                    )}
+                                    action={
+                                        <Button variant="outline" asChild>
+                                            <Link href={currenciesPage()}>
+                                                {t(
+                                                    'backoffice.exchange_rates.to_currencies',
+                                                )}
+                                            </Link>
+                                        </Button>
+                                    }
+                                    className="py-6"
+                                />
+                            ) : (
+                                <EmptyState
+                                    icon={ArrowLeftRight}
+                                    title={t('backoffice.exchange_rates.none')}
+                                    description={t(
+                                        'backoffice.exchange_rates.none_hint',
+                                        { base: baseCurrency },
+                                    )}
+                                    className="py-6"
+                                />
+                            )
                         ) : (
                             <ul className="space-y-2 text-sm">
                                 {current.map((row) => (
@@ -427,24 +462,19 @@ function SetRateForm({
                                 />
                                 {t('backoffice.exchange_rates.later')}
                             </label>
-                            {form.data.later && (
-                                <Input
-                                    icon={CalendarClock}
-                                    type="datetime-local"
-                                    aria-label={t(
-                                        'backoffice.exchange_rates.later',
-                                    )}
-                                    className="w-56"
-                                    value={form.data.effective_at}
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'effective_at',
-                                            e.target.value,
-                                        )
-                                    }
-                                />
-                            )}
                         </div>
+                        {form.data.later && (
+                            <DateTimePicker
+                                id="rate-starts"
+                                value={form.data.effective_at}
+                                onChange={(value) =>
+                                    form.setData('effective_at', value)
+                                }
+                                min={todayDay()}
+                                invalid={errors.effective_at !== undefined}
+                                className="max-w-md"
+                            />
+                        )}
                         <InputError message={errors.effective_at} />
                     </fieldset>
 

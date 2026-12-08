@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import { FolderTree } from 'lucide-react';
 import type { Pagination } from '@/components/data-table';
 import Heading from '@/components/heading';
 import { NamedList } from '@/components/named-list';
@@ -43,6 +44,7 @@ export default function Categories({
                     updateUrl={(id) => categoryRoutes.update.url(id)}
                     archiveUrl={(id) => categoryRoutes.archive.url(id)}
                     errorKey="category"
+                    icon={FolderTree}
                     labels={{
                         add: t('backoffice.categories.add'),
                         name: t('backoffice.categories.name'),
@@ -54,6 +56,8 @@ export default function Categories({
                             'backoffice.categories.archive_description',
                         ),
                         none: t('backoffice.categories.none'),
+                        noneHint: t('backoffice.categories.none_hint'),
+                        dialogHint: t('backoffice.categories.dialog_hint'),
                     }}
                 />
             </div>

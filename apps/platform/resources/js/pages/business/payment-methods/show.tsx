@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Banknote, CalendarClock, CreditCard, Percent } from 'lucide-react';
+import { Banknote, CreditCard, Percent } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import Heading from '@/components/heading';
@@ -13,6 +13,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateTimePicker, todayDay } from '@/components/ui/date-time-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -625,17 +626,17 @@ function StartsField({
                     />
                     {t('backoffice.payment_methods.later')}
                 </label>
-                {later && (
-                    <Input
-                        icon={CalendarClock}
-                        type="datetime-local"
-                        aria-label={t('backoffice.payment_methods.later')}
-                        className="w-56"
-                        value={effectiveAt}
-                        onChange={(e) => onEffectiveAt(e.target.value)}
-                    />
-                )}
             </div>
+            {later && (
+                <DateTimePicker
+                    id={`${name}-at`}
+                    value={effectiveAt}
+                    onChange={onEffectiveAt}
+                    min={todayDay()}
+                    invalid={error !== undefined}
+                    className="max-w-md"
+                />
+            )}
             <InputError message={error} />
         </fieldset>
     );

@@ -86,6 +86,7 @@ export default function ProductImportPage({
                     description={t('backoffice.products.import.description', {
                         max: maxRows.toLocaleString(),
                     })}
+                    hint={t('backoffice.products.import.csv_term')}
                 />
 
                 <Card>
@@ -151,7 +152,7 @@ export default function ProductImportPage({
                             onSubmit={upload}
                             className="flex flex-wrap items-start gap-3"
                         >
-                            <div className="grid gap-1">
+                            <div className="grid w-full gap-1 sm:w-auto">
                                 <Input
                                     type="file"
                                     accept=".csv,text/csv"

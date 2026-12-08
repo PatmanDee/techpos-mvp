@@ -6,6 +6,7 @@ import {
     User,
     UserCheck,
     UserX,
+    Users,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
@@ -25,6 +26,8 @@ import {
 } from '@/components/data-table';
 import type { Pagination, Sort } from '@/components/data-table';
 import Heading from '@/components/heading';
+import { EmptyState } from '@/components/empty-state';
+import { Hint } from '@/components/hint';
 import InputError from '@/components/input-error';
 import { PinField } from '@/components/pin-field';
 import { Badge } from '@/components/ui/badge';
@@ -95,6 +98,7 @@ export default function Employees({
                 <Heading
                     title={t('backoffice.employees.title')}
                     description={t('backoffice.employees.description')}
+                    hint={t('backoffice.employees.pin_term')}
                 />
 
                 <SummaryFigures
@@ -157,6 +161,20 @@ export default function Employees({
                             ))}
                         </TableBody>
                     </DataTable>
+                    {/* Only the owner so far: say what to do next. */}
+                    {pagination.total === 1 && list[0]?.is_you && (
+                        <EmptyState
+                            icon={Users}
+                            tone="bg-info/16 text-info"
+                            title={t('backoffice.employees.only_you')}
+                            description={t(
+                                'backoffice.employees.only_you_hint',
+                            )}
+                            action={<AddEmployeeDialog roles={roles} />}
+                            className="border-t"
+                            test="only-you"
+                        />
+                    )}
                     <TableFooter
                         pagination={pagination}
                         href={pageHref}
@@ -480,6 +498,7 @@ function AddEmployeeDialog({ roles }: { roles: RoleOption[] }) {
                                 form.setData('phone', e.target.value)
                             }
                         />
+                        <Hint>{t('backoffice.employees.phone_hint')}</Hint>
                         <InputError message={form.errors.phone} />
                     </div>
                     <div className="grid gap-2">
@@ -492,7 +511,10 @@ function AddEmployeeDialog({ roles }: { roles: RoleOption[] }) {
                                 form.setData('role_id', value)
                             }
                         >
-                            <SelectTrigger id="employee-role" className="w-60">
+                            <SelectTrigger
+                                id="employee-role"
+                                className="w-full"
+                            >
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -503,6 +525,7 @@ function AddEmployeeDialog({ roles }: { roles: RoleOption[] }) {
                                 ))}
                             </SelectContent>
                         </Select>
+                        <Hint>{t('backoffice.employees.role_hint')}</Hint>
                         <InputError message={form.errors.role_id} />
                     </div>
                     <PinField

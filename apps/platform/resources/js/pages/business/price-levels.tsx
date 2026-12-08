@@ -42,6 +42,7 @@ export default function PriceLevels({
                 <Heading
                     title={t('backoffice.price_levels.title')}
                     description={t('backoffice.price_levels.description')}
+                    hint={t('backoffice.price_levels.what_hint')}
                 />
 
                 <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
@@ -57,6 +58,7 @@ export default function PriceLevels({
                         url={levelRoutes.store.url()}
                         title={t('backoffice.price_levels.add')}
                         label={t('backoffice.price_levels.name')}
+                        description={t('backoffice.price_levels.add_hint')}
                         trigger={
                             <button
                                 type="button"

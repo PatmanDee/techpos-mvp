@@ -8,8 +8,10 @@ import {
     CreditCard,
     KeyRound,
     ShieldCheck,
+    Package,
     Smartphone,
     Store,
+    Users,
 } from 'lucide-react';
 import illustrationDark from '@/../images/sneat/cards/illustration-john-dark.png';
 import illustrationLight from '@/../images/sneat/cards/illustration-john-light.png';
@@ -37,6 +39,7 @@ import { index as devices } from '@/routes/business/devices';
 import { index as employees } from '@/routes/business/employees';
 import { index as exchangeRates } from '@/routes/business/exchange-rates';
 import { index as paymentMethods } from '@/routes/business/payment-methods';
+import { create as newProduct } from '@/routes/business/products';
 import { index as shops } from '@/routes/business/shops';
 import { edit as security } from '@/routes/security';
 import type { RouteDefinition } from '@/wayfinder';
@@ -55,7 +58,11 @@ type Props = {
     checklist: {
         details: boolean;
         shop: boolean;
+        /** Anyone besides the first person; optional for a one-person shop. */
+        staff: boolean;
         pins: boolean;
+        /** Null when the plan has neither selling nor stock (ADR 0017). */
+        products: boolean | null;
         device: boolean;
         two_factor: boolean;
         /** Null when the business sells in one currency only (CUR-02). */
@@ -73,6 +80,7 @@ type Step = {
     href: Href | null;
     icon: LucideIcon;
     tone: string;
+    optional?: boolean;
 };
 
 /**
@@ -86,14 +94,9 @@ export default function Dashboard({ business, counts, checklist }: Props) {
     const { auth } = usePage().props;
     const { resolvedAppearance } = useAppearance();
 
+    // The order a new owner sets up in (ADR 0024): shop, staff, PINs,
+    // products, then what the till needs, and the first till last.
     const steps: Step[] = [
-        {
-            key: 'details',
-            done: checklist.details,
-            href: can('settings.manage') ? businessDetails() : null,
-            icon: Building2,
-            tone: 'bg-primary/16 text-primary',
-        },
         {
             key: 'shop',
             done: checklist.shop,
@@ -102,25 +105,37 @@ export default function Dashboard({ business, counts, checklist }: Props) {
             tone: 'bg-success/16 text-success',
         },
         {
+            key: 'staff',
+            done: checklist.staff,
+            href: can('employees.manage') ? employees() : null,
+            icon: Users,
+            tone: 'bg-info/16 text-info',
+            optional: true,
+        },
+        {
             key: 'pins',
             done: checklist.pins,
             href: can('employees.manage') ? employees() : null,
             icon: KeyRound,
             tone: 'bg-warning/16 text-warning',
         },
+        ...(checklist.products === null
+            ? []
+            : [
+                  {
+                      key: 'products',
+                      done: checklist.products,
+                      href: can('catalogue.manage') ? newProduct() : null,
+                      icon: Package,
+                      tone: 'bg-primary/16 text-primary',
+                  },
+              ]),
         {
-            key: 'device',
-            done: checklist.device,
-            href: can('devices.manage') ? devices() : null,
-            icon: Smartphone,
-            tone: 'bg-info/16 text-info',
-        },
-        {
-            key: 'two_factor',
-            done: checklist.two_factor,
-            href: security(),
-            icon: ShieldCheck,
-            tone: 'bg-destructive/16 text-destructive-foreground',
+            key: 'details',
+            done: checklist.details,
+            href: can('settings.manage') ? businessDetails() : null,
+            icon: Building2,
+            tone: 'bg-primary/16 text-primary',
         },
         ...(checklist.rates === null
             ? []
@@ -144,10 +159,26 @@ export default function Dashboard({ business, counts, checklist }: Props) {
                       tone: 'bg-primary/16 text-primary',
                   },
               ]),
+        {
+            key: 'device',
+            done: checklist.device,
+            href: can('devices.manage') ? devices() : null,
+            icon: Smartphone,
+            tone: 'bg-success/16 text-success',
+        },
+        {
+            key: 'two_factor',
+            done: checklist.two_factor,
+            href: security(),
+            icon: ShieldCheck,
+            tone: 'bg-destructive/16 text-destructive-foreground',
+        },
     ];
-    const remaining = steps.filter((step) => !step.done).length;
-    const finished = steps.length - remaining;
-    const next = steps.find((step) => !step.done && step.href !== null);
+    // An optional step (staff, for a one-person shop) never holds up selling.
+    const required = steps.filter((step) => !step.optional);
+    const remaining = required.filter((step) => !step.done).length;
+    const finished = required.length - remaining;
+    const next = required.find((step) => !step.done && step.href !== null);
     const businessName = business.trading_name ?? business.name;
     const firstName = auth.user.name.split(' ')[0];
 
@@ -242,12 +273,12 @@ export default function Dashboard({ business, counts, checklist }: Props) {
                                 <span>
                                     {t('backoffice.dashboard.setup.progress', {
                                         done: finished,
-                                        total: steps.length,
+                                        total: required.length,
                                     })}
                                 </span>
                                 <span className="tabular-nums">
                                     {Math.round(
-                                        (finished / steps.length) * 100,
+                                        (finished / required.length) * 100,
                                     )}
                                     %
                                 </span>
@@ -256,23 +287,29 @@ export default function Dashboard({ business, counts, checklist }: Props) {
                                 className="h-2 overflow-hidden rounded-full bg-primary/16"
                                 role="progressbar"
                                 aria-valuemin={0}
-                                aria-valuemax={steps.length}
+                                aria-valuemax={required.length}
                                 aria-valuenow={finished}
                             >
                                 <div
                                     className="h-full rounded-full bg-primary transition-[width]"
                                     style={{
-                                        width: `${(finished / steps.length) * 100}%`,
+                                        width: `${(finished / required.length) * 100}%`,
                                     }}
                                 />
                             </div>
                         </div>
 
-                        <ul className="space-y-5">
-                            {steps.map((step) => (
-                                <SetupStep key={step.key} step={step} />
+                        <ol className="space-y-3">
+                            {steps.map((step, index) => (
+                                <SetupStep
+                                    key={step.key}
+                                    step={step}
+                                    number={index + 1}
+                                    current={step === next}
+                                    base={business.base_currency}
+                                />
                             ))}
-                        </ul>
+                        </ol>
                     </CardContent>
                 </Card>
 
@@ -411,47 +448,86 @@ function StatTile({
     );
 }
 
-/** One checklist row, like the lists on Sneat's dashboard cards. */
-function SetupStep({ step }: { step: Step }) {
+/**
+ * One checklist row, numbered. The next step to do is highlighted with its
+ * explanation and a filled button; other open steps keep a plain button;
+ * done steps get a tick.
+ */
+function SetupStep({
+    step,
+    number,
+    current,
+    base,
+}: {
+    step: Step;
+    number: number;
+    current: boolean;
+    base: string;
+}) {
     const { t } = useTrans();
     const Icon = step.icon;
 
     return (
         <li
-            className="flex items-center gap-4"
+            className={cn(
+                'flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg p-3 sm:flex-nowrap',
+                current && 'bg-primary/8 ring-1 ring-primary/30',
+            )}
             data-test={`setup-${step.key}`}
             data-done={step.done}
+            aria-current={current ? 'step' : undefined}
         >
             <span
                 className={cn(
-                    'flex size-10 shrink-0 items-center justify-center rounded-md',
+                    'relative flex size-10 shrink-0 items-center justify-center rounded-md',
                     step.tone,
                 )}
             >
                 <Icon className="size-5" />
+                <span className="absolute -top-1.5 -left-1.5 flex size-5 items-center justify-center rounded-full bg-card text-[0.6875rem] font-semibold text-muted-foreground shadow-sm ring-1 ring-border">
+                    {number}
+                </span>
             </span>
             <div className="min-w-0 flex-1">
-                <p className="font-medium">
-                    {t(`backoffice.dashboard.setup.steps.${step.key}`)}
+                <p className="flex flex-wrap items-center gap-2 font-medium">
+                    <span className={cn(step.done && 'text-muted-foreground')}>
+                        {t(`backoffice.dashboard.setup.steps.${step.key}`)}
+                    </span>
+                    {step.optional && !step.done && (
+                        <Badge variant="secondary">
+                            {t('backoffice.dashboard.setup.optional')}
+                        </Badge>
+                    )}
                 </p>
                 {!step.done && (
                     <p className="text-[0.8125rem] text-muted-foreground">
-                        {t(`backoffice.dashboard.setup.hints.${step.key}`)}
+                        {t(`backoffice.dashboard.setup.hints.${step.key}`, {
+                            base,
+                        })}
                     </p>
                 )}
             </div>
             {step.done ? (
-                <Badge variant="success">
+                <Badge variant="success" className="ml-auto">
                     <CheckCircle2 />
                     {t('backoffice.dashboard.setup.done')}
                 </Badge>
             ) : (
                 step.href && (
-                    <Button asChild size="sm" variant="outline">
-                        <Link href={step.href}>
-                            {t('backoffice.dashboard.setup.go')}
-                        </Link>
-                    </Button>
+                    // On a phone the button gets its own row under the text.
+                    <div className="basis-full pl-14 sm:ml-auto sm:basis-auto sm:pl-0">
+                        <Button
+                            asChild
+                            size="sm"
+                            variant={current ? 'default' : 'outline'}
+                        >
+                            <Link href={step.href}>
+                                {t(
+                                    `backoffice.dashboard.setup.actions.${step.key}`,
+                                )}
+                            </Link>
+                        </Button>
+                    </div>
                 )
             )}
         </li>
