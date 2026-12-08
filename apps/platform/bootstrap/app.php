@@ -11,6 +11,7 @@ use App\Http\Middleware\EnsurePlatformOperator;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetTenantContext;
+use App\Support\Http\ErrorPage;
 use App\Support\Http\ProblemDetails;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +19,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -66,5 +68,10 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Throwable $e, Request $request) => $request->is('api', 'api/*')
                 ? ProblemDetails::fromThrowable($e, (bool) config('app.debug'))
                 : null,
+        );
+
+        // Browser errors use the back office's own error page.
+        $exceptions->respond(
+            fn (Response $response, Throwable $e, Request $request): Response => ErrorPage::respond($response, $request),
         );
     })->create();
