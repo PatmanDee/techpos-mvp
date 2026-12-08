@@ -21,6 +21,7 @@ use Brick\Money\Money;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 /**
  * PRD-01 to PRD-04, PRD-06, PRD-09, PRD-10, PRD-15, ADR 0017, ADR 0020: adds
@@ -50,9 +51,42 @@ final readonly class SaveProduct
 
     public function handle(?Product $product, ProductData $data, bool $mayChangeCosts): Product
     {
+        return DB::transaction(function () use ($product, $data, $mayChangeCosts): Product {
+            $saved = $this->save($product, $data, $mayChangeCosts);
+
+            if ($saved->created) {
+                $this->audit->record('product.created', $saved->product, after: [
+                    'name' => $saved->product->name,
+                    'variants' => count($data->variants),
+                    'packs' => array_sum(array_map(fn (VariantData $variant): int => count($variant->packs), $data->variants)),
+                ]);
+            } elseif ($saved->changed()) {
+                $this->audit->record('product.updated', $saved->product, after: [
+                    'fields' => $saved->changedFields,
+                    ...$saved->counts,
+                ]);
+            }
+
+            return $saved->product;
+        });
+    }
+
+    /**
+     * Saves without an audit entry, for a caller that writes its own (the
+     * CSV import, ADR 0022), and says what changed. Runs inside the
+     * caller's transaction: it opens none of its own, because thousands of
+     * nested Laravel transactions in one import cost time that grows with
+     * the square of their number.
+     */
+    public function save(?Product $product, ProductData $data, bool $mayChangeCosts): SavedProduct
+    {
+        if (DB::transactionLevel() === 0) {
+            throw new LogicException('SaveProduct::save runs inside a transaction.');
+        }
+
         $businessId = $this->tenant->requireBusinessId();
 
-        return DB::transaction(function () use ($product, $data, $mayChangeCosts, $businessId): Product {
+        return (function () use ($product, $data, $mayChangeCosts, $businessId): SavedProduct {
             // Serialises SKU numbering and the uniqueness checks per business.
             $business = Business::query()->whereKey($businessId)->lockForUpdate()->firstOrFail();
 
@@ -83,6 +117,7 @@ final readonly class SaveProduct
                 'price_changes' => 0, 'shop_price_changes' => 0, 'cost_changes' => 0,
                 'variants_added' => 0, 'variants_changed' => 0, 'variants_archived' => 0,
                 'packs_added' => 0, 'packs_changed' => 0, 'packs_archived' => 0,
+                'barcodes_changed' => 0,
             ];
             $kept = [];
             /** @var list<string> $shops */
@@ -111,24 +146,11 @@ final readonly class SaveProduct
                 $current = $variant->id === null ? null : $existing->get($variant->id);
                 $saved = $this->saveVariant($product, $current, $variant, $index, $mayChangeCosts, $business->base_currency, $shops, $counts);
                 $packIds = $this->savePacks($saved, $current, $variant, $index, $shops, $counts);
-                $this->syncBarcodes($saved, $variant, $packIds, $index);
+                $counts['barcodes_changed'] += $this->syncBarcodes($saved, $variant, $packIds, $index);
             }
 
-            if ($creating) {
-                $this->audit->record('product.created', $product, after: [
-                    'name' => $product->name,
-                    'variants' => count($data->variants),
-                    'packs' => array_sum(array_map(fn (VariantData $variant): int => count($variant->packs), $data->variants)),
-                ]);
-            } elseif ($changedFields !== [] || array_sum($counts) > 0) {
-                $this->audit->record('product.updated', $product, after: [
-                    'fields' => $changedFields,
-                    ...$counts,
-                ]);
-            }
-
-            return $product;
-        });
+            return new SavedProduct($product, $creating, $changedFields, $counts);
+        })();
     }
 
     public function archive(Product $product): Product
@@ -356,9 +378,11 @@ final readonly class SaveProduct
      * a barcode may move between the single and a pack of the same variant.
      *
      * @param  list<string>  $packIds  The saved packs' ids, in the form's order.
+     * @return int The barcodes added, moved or removed.
      */
-    private function syncBarcodes(ProductVariant $variant, VariantData $data, array $packIds, int $index): void
+    private function syncBarcodes(ProductVariant $variant, VariantData $data, array $packIds, int $index): int
     {
+        $changes = 0;
         /** @var array<string, array{pack: string|null, field: string}> $wanted */
         $wanted = [];
         $add = function (string $barcode, ?string $packId, string $field) use (&$wanted): void {
@@ -392,16 +416,21 @@ final readonly class SaveProduct
         foreach ($have as $barcode => $row) {
             if (! isset($wanted[(string) $barcode])) {
                 $row->delete();
+                $changes++;
             } elseif ($row->pack_id !== $wanted[(string) $barcode]['pack']) {
                 $row->forceFill(['pack_id' => $wanted[(string) $barcode]['pack']])->save();
+                $changes++;
             }
         }
 
         foreach ($wanted as $barcode => $target) {
             if (! $have->has($barcode)) {
                 VariantBarcode::query()->create(['variant_id' => $variant->id, 'pack_id' => $target['pack'], 'barcode' => (string) $barcode]);
+                $changes++;
             }
         }
+
+        return $changes;
     }
 
     private function history(ProductVariant $variant, ?string $packId, string $kind, ?string $levelId, string $currency, ?int $old, ?int $new, ?string $shopId = null): void
@@ -421,14 +450,11 @@ final readonly class SaveProduct
 
     private function nextSku(): string
     {
-        $highest = 0;
+        // Worked out in the database: an import adds thousands of SKUs in one go (ADR 0022).
+        $highest = ProductVariant::query()
+            ->whereRaw("sku ~ '^SKU-[0-9]{1,18}$'")
+            ->max(DB::raw('substring(sku from 5)::bigint'));
 
-        foreach (ProductVariant::query()->where('sku', 'like', 'SKU-%')->pluck('sku') as $sku) {
-            if (is_string($sku) && preg_match('/^SKU-(\d+)$/D', $sku, $m) === 1) {
-                $highest = max($highest, (int) $m[1]);
-            }
-        }
-
-        return sprintf('SKU-%05d', $highest + 1);
+        return sprintf('SKU-%05d', (is_numeric($highest) ? (int) $highest : 0) + 1);
     }
 }
