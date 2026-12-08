@@ -101,6 +101,13 @@ return [
         'keep_days' => 7,
     ],
 
+    // The shared barcode catalogue (ADR 0023): businesses that must agree on a
+    // name before it is published, and the largest operators' CSV upload.
+    'shared_catalogue' => [
+        'agreement' => 3,
+        'import_max_rows' => 5000,
+    ],
+
     'first_password' => [
         'prefix' => '@Techpos#',
         'valid_days' => (int) env('POS_FIRST_PASSWORD_DAYS', 7),

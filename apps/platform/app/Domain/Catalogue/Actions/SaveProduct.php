@@ -12,6 +12,7 @@ use App\Domain\Catalogue\Models\ProductVariant;
 use App\Domain\Catalogue\Models\VariantBarcode;
 use App\Domain\Catalogue\Models\VariantPack;
 use App\Domain\Catalogue\Models\VariantPrice;
+use App\Domain\Catalogue\Shared\Actions\SuggestBarcodes;
 use App\Domain\Tax\TaxCategory;
 use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\Models\Store;
@@ -41,12 +42,15 @@ use LogicException;
  *   (TAX-01): it sees no tax settings.
  * - The tile shows the first image only when the product has one.
  * - One audit entry for the product, and none when nothing changed.
+ * - Its manufacturers' barcodes are suggested to the shared catalogue
+ *   (MIG-01, ADR 0023).
  */
 final readonly class SaveProduct
 {
     public function __construct(
         private TenantContext $tenant,
         private Audit $audit,
+        private SuggestBarcodes $suggestions,
     ) {}
 
     public function handle(?Product $product, ProductData $data, bool $mayChangeCosts): Product
@@ -148,6 +152,8 @@ final readonly class SaveProduct
                 $packIds = $this->savePacks($saved, $current, $variant, $index, $shops, $counts);
                 $counts['barcodes_changed'] += $this->syncBarcodes($saved, $variant, $packIds, $index);
             }
+
+            $this->suggestions->handle($business, $data);
 
             return new SavedProduct($product, $creating, $changedFields, $counts);
         })();

@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property bool $prices_include_tax
  * @property RoundingDirection $change_rounding
  * @property string $plan
+ * @property bool $shares_barcodes Suggest GS1 barcodes to the shared catalogue (ADR 0023)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $archived_at
@@ -50,6 +51,7 @@ class Business extends Model
             'business_type' => BusinessType::class,
             'vat_registered' => 'boolean',
             'prices_include_tax' => 'boolean',
+            'shares_barcodes' => 'boolean',
             'change_rounding' => RoundingDirection::class,
             'pricing_mode' => PricingMode::class,
             'archived_at' => 'datetime',

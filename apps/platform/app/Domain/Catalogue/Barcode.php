@@ -24,6 +24,29 @@ final class Barcode
     }
 
     /**
+     * A manufacturer's GS1 number, which the shared catalogue may hold
+     * (MIG-01, ADR 0023). Restricted circulation numbers are a shop's own
+     * or a scale's, the same digits meaning different things in different
+     * shops: EAN-13 (and GTIN-14 after its indicator digit) starting with 2,
+     * UPC-A starting with 2 or 4, EAN-8 starting with 0 or 2.
+     */
+    public static function isShareable(string $barcode): bool
+    {
+        if (preg_match('/^(\d{8}|\d{12,14})$/D', $barcode) !== 1 || ! self::isValid($barcode)) {
+            return false;
+        }
+
+        $restricted = match (strlen($barcode)) {
+            8 => ['0', '2'],
+            12 => ['2', '4'],
+            default => ['2'],
+        };
+        $first = strlen($barcode) === 14 ? $barcode[1] : $barcode[0];
+
+        return ! in_array($first, $restricted, true);
+    }
+
+    /**
      * The GS1 check digit: weights 3 and 1 from the right.
      */
     private static function checkDigit(string $digits): int
