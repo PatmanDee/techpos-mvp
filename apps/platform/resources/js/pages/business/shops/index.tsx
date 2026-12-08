@@ -1,14 +1,18 @@
 import { Head, useForm } from '@inertiajs/react';
 import {
+    Archive,
     Hash,
     Lock,
     MapPin,
     Monitor,
-    SquarePen,
     Plus,
+    Smartphone,
+    SquarePen,
     Store,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { useState } from 'react';
+import { IconTile, SummaryFigures } from '@/components/data-table';
 import { RowActions } from '@/components/row-actions';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -56,42 +60,121 @@ type Shop = {
     counters: CounterRow[];
 };
 
+/**
+ * ONB-04, LOC-01, ADR 0024: the shops, a card each like the price levels:
+ * its short code, address and devices, and its counters (the till points
+ * inside it). Figures above, a dashed card to add a shop, and archived
+ * shops at the end. Edit and Archive are in each "⋮" menu.
+ */
 export default function Shops({ shops: list }: { shops: Shop[] }) {
     const { t } = useTrans();
+    const [adding, setAdding] = useState(false);
     const active = list.filter((shop) => !shop.archived);
     const archived = list.filter((shop) => shop.archived);
+    const counterCount = active.reduce(
+        (sum, shop) =>
+            sum + shop.counters.filter((counter) => !counter.archived).length,
+        0,
+    );
+    const deviceCount = active.reduce((sum, shop) => sum + shop.devices, 0);
 
     return (
         <>
             <Head title={t('backoffice.shops.title')} />
 
             <div className="space-y-6">
-                <div className="flex items-start justify-between gap-4">
-                    <Heading
-                        variant="small"
-                        title={t('backoffice.shops.title')}
-                        description={t('backoffice.shops.description')}
-                    />
-                    <ShopDialog />
+                <Heading
+                    title={t('backoffice.shops.title')}
+                    description={t('backoffice.shops.description')}
+                />
+
+                <SummaryFigures
+                    figures={[
+                        {
+                            key: 'shops',
+                            label: t('backoffice.shops.summary.shops'),
+                            value: active.length,
+                            icon: Store,
+                            tone: 'bg-primary/16 text-primary',
+                        },
+                        {
+                            key: 'counters',
+                            label: t('backoffice.shops.summary.counters'),
+                            value: counterCount,
+                            icon: Monitor,
+                            tone: 'bg-info/16 text-info',
+                        },
+                        {
+                            key: 'devices',
+                            label: t('backoffice.shops.summary.devices'),
+                            value: deviceCount,
+                            icon: Smartphone,
+                            tone: 'bg-success/16 text-success',
+                        },
+                        {
+                            key: 'archived',
+                            label: t('backoffice.shops.summary.archived'),
+                            value: archived.length,
+                            icon: Archive,
+                            tone: 'bg-secondary text-secondary-foreground',
+                        },
+                    ]}
+                />
+
+                <div className="grid items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
+                    {active.map((shop) => (
+                        <ShopCard key={shop.id} shop={shop} />
+                    ))}
+
+                    <button
+                        type="button"
+                        onClick={() => setAdding(true)}
+                        className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-6 text-center text-muted-foreground transition-colors hover:border-primary hover:text-primary focus-visible:border-primary focus-visible:outline-none"
+                        data-test="add-shop"
+                    >
+                        <span className="flex size-11 items-center justify-center rounded-md bg-primary/16 text-primary">
+                            <Plus className="size-6" />
+                        </span>
+                        <span className="font-medium">
+                            {t('backoffice.shops.add')}
+                        </span>
+                        <span className="text-[0.8125rem]">
+                            {t('backoffice.shops.add_hint')}
+                        </span>
+                    </button>
+                    <ShopDialog open={adding} onOpenChange={setAdding} />
                 </div>
 
-                {active.map((shop) => (
-                    <ShopCard key={shop.id} shop={shop} />
-                ))}
-
                 {archived.length > 0 && (
-                    <div className="space-y-2">
-                        <h3 className="text-sm font-medium text-muted-foreground">
-                            {t('backoffice.shops.archived')}
-                        </h3>
-                        <ul className="space-y-1 text-sm text-muted-foreground">
+                    <Card className="gap-0 py-0">
+                        <CardHeader className="py-5">
+                            <CardTitle className="text-base">
+                                {t('backoffice.shops.archived')}
+                            </CardTitle>
+                            <CardDescription>
+                                {t('backoffice.shops.archived_hint')}
+                            </CardDescription>
+                        </CardHeader>
+                        <ul className="divide-y border-t">
                             {archived.map((shop) => (
-                                <li key={shop.id}>
-                                    {shop.name} ({shop.code})
+                                <li
+                                    key={shop.id}
+                                    className="flex items-center gap-3 px-6 py-3 text-[0.9375rem] text-muted-foreground"
+                                >
+                                    <Store className="size-4 shrink-0" />
+                                    <span className="text-foreground">
+                                        {shop.name}
+                                    </span>
+                                    <Badge
+                                        variant="secondary"
+                                        className="font-mono"
+                                    >
+                                        {shop.code}
+                                    </Badge>
                                 </li>
                             ))}
                         </ul>
-                    </div>
+                    </Card>
                 )}
             </div>
         </>
@@ -103,89 +186,128 @@ function ShopCard({ shop }: { shop: Shop }) {
     const liveCounters = shop.counters.filter((counter) => !counter.archived);
 
     return (
-        <Card data-test={`shop-${shop.code}`}>
-            <CardHeader className="flex flex-row items-start justify-between gap-4">
-                <div className="space-y-1">
-                    <CardTitle className="flex items-center gap-2">
-                        {shop.name}
-                        <Badge variant="outline" className="font-mono">
-                            {shop.code_locked && <Lock />}
-                            {shop.code}
-                        </Badge>
-                    </CardTitle>
-                    <CardDescription>
-                        {shop.address ?? t('backoffice.shops.no_address')}
-                        {' · '}
-                        {t('backoffice.shops.devices', {
-                            count: shop.devices,
-                        })}
-                    </CardDescription>
+        <Card className="gap-0 py-0" data-test={`shop-${shop.code}`}>
+            <CardContent className="space-y-5 p-6">
+                <div className="flex items-start gap-3">
+                    <IconTile icon={Store} />
+                    <div className="min-w-0 flex-1">
+                        <h2 className="truncate text-lg font-medium">
+                            {shop.name}
+                        </h2>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <Badge
+                                variant="secondary"
+                                className="font-mono"
+                                title={
+                                    shop.code_locked
+                                        ? t('backoffice.shops.code_locked')
+                                        : t('backoffice.shops.code_hint')
+                                }
+                            >
+                                {shop.code_locked && <Lock />}
+                                {shop.code}
+                            </Badge>
+                            <span className="flex items-center gap-1 text-[0.8125rem] text-muted-foreground">
+                                <Smartphone className="size-3.5" />
+                                {t('backoffice.shops.devices', {
+                                    count: shop.devices,
+                                })}
+                            </span>
+                        </div>
+                    </div>
+                    <div className="-mt-1 -mr-2 shrink-0">
+                        <RowActions
+                            label={t('backoffice.table.more_actions', {
+                                name: shop.name,
+                            })}
+                            test={`menu-shop-${shop.code}`}
+                            edit={(dialog) => (
+                                <ShopDialog shop={shop} {...dialog} />
+                            )}
+                            archive={{
+                                url: shops.archive.url(shop.id),
+                                errorKey: 'shop',
+                                title: t('backoffice.shops.archive_title', {
+                                    name: shop.name,
+                                }),
+                                description: t(
+                                    'backoffice.shops.archive_description',
+                                ),
+                                test: `archive-shop-${shop.code}`,
+                            }}
+                        />
+                    </div>
                 </div>
-                <RowActions
-                    label={t('backoffice.table.more_actions', {
-                        name: shop.name,
-                    })}
-                    test={`menu-shop-${shop.code}`}
-                    edit={(dialog) => <ShopDialog shop={shop} {...dialog} />}
-                    archive={{
-                        url: shops.archive.url(shop.id),
-                        errorKey: 'shop',
-                        title: t('backoffice.shops.archive_title', {
-                            name: shop.name,
-                        }),
-                        description: t('backoffice.shops.archive_description'),
-                        test: `archive-shop-${shop.code}`,
-                    }}
-                />
-            </CardHeader>
-            <CardContent className="space-y-3">
-                <h4 className="text-sm font-medium">
-                    {t('backoffice.shops.counters')}
-                </h4>
-                <ul className="divide-y rounded-md border">
-                    {liveCounters.map((counter) => (
-                        <li
-                            key={counter.id}
-                            className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
-                        >
-                            <span>
-                                {counter.name}
-                                {counter.devices > 0 && (
-                                    <span className="ml-2 text-muted-foreground">
+
+                <p className="flex items-start gap-2 text-[0.9375rem] text-muted-foreground">
+                    <MapPin className="mt-0.5 size-4 shrink-0" />
+                    {shop.address ?? t('backoffice.shops.no_address')}
+                </p>
+
+                <div className="space-y-2">
+                    <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-[0.9375rem] font-medium">
+                            {t('backoffice.shops.counters')}
+                        </h3>
+                        <span className="text-[0.8125rem] text-muted-foreground">
+                            {t('backoffice.shops.counters_caption')}
+                        </span>
+                    </div>
+                    {liveCounters.length === 0 ? (
+                        <p className="rounded-md border border-dashed px-3 py-4 text-center text-[0.875rem] text-muted-foreground">
+                            {t('backoffice.shops.no_counters')}
+                        </p>
+                    ) : (
+                        <ul className="divide-y rounded-md border">
+                            {liveCounters.map((counter) => (
+                                <li
+                                    key={counter.id}
+                                    className="flex items-center gap-3 py-1.5 pr-1.5 pl-3 text-[0.9375rem]"
+                                >
+                                    <Monitor className="size-4 shrink-0 text-muted-foreground" />
+                                    <span className="min-w-0 flex-1 truncate">
+                                        {counter.name}
+                                    </span>
+                                    <span className="text-[0.8125rem] whitespace-nowrap text-muted-foreground">
                                         {t('backoffice.shops.devices', {
                                             count: counter.devices,
                                         })}
                                     </span>
-                                )}
-                            </span>
-                            <RowActions
-                                label={t('backoffice.table.more_actions', {
-                                    name: counter.name,
-                                })}
-                                editLabel={t('backoffice.common.rename')}
-                                edit={(dialog) => (
-                                    <CounterDialog
-                                        shopId={shop.id}
-                                        counter={counter}
-                                        {...dialog}
+                                    <RowActions
+                                        label={t(
+                                            'backoffice.table.more_actions',
+                                            { name: counter.name },
+                                        )}
+                                        editLabel={t(
+                                            'backoffice.common.rename',
+                                        )}
+                                        edit={(dialog) => (
+                                            <CounterDialog
+                                                shopId={shop.id}
+                                                counter={counter}
+                                                {...dialog}
+                                            />
+                                        )}
+                                        archive={{
+                                            url: counters.archive.url(
+                                                counter.id,
+                                            ),
+                                            errorKey: 'counter',
+                                            title: t(
+                                                'backoffice.shops.archive_counter_title',
+                                                { name: counter.name },
+                                            ),
+                                            description: t(
+                                                'backoffice.shops.archive_counter_description',
+                                            ),
+                                        }}
                                     />
-                                )}
-                                archive={{
-                                    url: counters.archive.url(counter.id),
-                                    errorKey: 'counter',
-                                    title: t(
-                                        'backoffice.shops.archive_counter_title',
-                                        { name: counter.name },
-                                    ),
-                                    description: t(
-                                        'backoffice.shops.archive_counter_description',
-                                    ),
-                                }}
-                            />
-                        </li>
-                    ))}
-                </ul>
-                <CounterDialog shopId={shop.id} />
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    <CounterDialog shopId={shop.id} />
+                </div>
             </CardContent>
         </Card>
     );

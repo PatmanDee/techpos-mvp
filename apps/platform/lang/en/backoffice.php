@@ -100,6 +100,15 @@ return [
         'more_actions' => 'More actions for :name',
     ],
 
+    // ADR 0024: the date field's calendar.
+    'date_picker' => [
+        'placeholder' => 'Pick a date',
+        'today' => 'Today',
+        'clear' => 'Clear',
+        'previous' => 'Previous month',
+        'next' => 'Next month',
+    ],
+
     'navbar' => [
         'dark_mode' => 'Switch to dark mode',
         'light_mode' => 'Switch to light mode',
@@ -195,8 +204,17 @@ return [
 
     'shops' => [
         'title' => 'Shops and counters',
-        'description' => 'Where you sell, and the tills in each shop.',
+        'description' => 'Each place you sell, and its counters: the till points inside it.',
         'add' => 'Add a shop',
+        'add_hint' => 'Another branch, kiosk or market stall',
+        'no_counters' => 'No counters yet. Add one for each till point.',
+        'archived_hint' => 'They no longer sell, but their sales and receipts are kept.',
+        'summary' => [
+            'shops' => 'Shops',
+            'counters' => 'Counters',
+            'devices' => 'Devices signed in',
+            'archived' => 'Archived shops',
+        ],
         'edit_title' => 'Edit shop',
         'name' => 'Shop name',
         'code' => 'Short code',
@@ -209,7 +227,8 @@ return [
         'add_counter' => 'Add a counter',
         'rename_counter' => 'Rename counter',
         'counter_name' => 'Counter name',
-        'counter_hint' => 'A counter is a till position, used in reports.',
+        'counter_hint' => 'A counter is a till point in the shop, such as Till 1 or the front desk. Reports use it.',
+        'counters_caption' => 'Till points in this shop',
         'archive_title' => 'Archive :name?',
         'archive_description' => 'The shop disappears from new sales and device registration. Its sales and receipts stay.',
         'archive_counter_title' => 'Archive :name?',

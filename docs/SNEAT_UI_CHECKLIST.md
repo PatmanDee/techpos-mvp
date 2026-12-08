@@ -80,6 +80,9 @@ so nobody re-opens them by accident.
 - [x] Status badges, tinted tiles for rows, edit button per row; chosen rows tinted
 - [x] Applied to products, clients, employees, devices, categories, import history, shared catalogue, catalogue
   suggestions
+- [x] Shops and counters in the same style: figures (shops, counters, devices signed in, archived), a card per shop
+  with its code, address, devices and counters, "⋮" menus, a dashed "Add a shop" card, archived shops in their own
+  card
 - [x] Price levels as cards (like Sneat's role cards): what the level is for, Default and Built-in badges, how many
   active products have a price on it with a bar, rename (pen-to-square) and archive in the "⋮" menu, and a dashed
   "Add a price level" card
@@ -104,6 +107,11 @@ so nobody re-opens them by accident.
 ## 6. Forms
 
 - [x] Vertical forms with an icon in every field; icon turns primary on focus
+- [x] Date fields use our own calendar (`components/ui/date-picker.tsx`, Sneat-style look, no new package): date in
+  words, month arrows, today ringed, chosen day filled, min/max greyed, Today and Clear, full keyboard. Used on
+  Activity, licences, VAT and IMTT rates. Checked light and dark.
+- [ ] Do: a date-and-time picker for exchange rates and payment method fees and prices (still the browser's
+  `datetime-local`)
 - [x] Account settings: pill tabs and each section in a card
 - [x] Business settings pages on cards
 - [x] Product form in two columns: details, images, variants (with their prices) and price history on the left;
