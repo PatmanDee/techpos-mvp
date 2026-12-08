@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Catalogue\Models\Product;
 use App\Domain\Identity\Actions\SetPin;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Permission;
@@ -96,7 +97,9 @@ it('shows a setup checklist that follows what is done', function () {
         ->assertInertia(fn (Assert $page) => $page->where('checklist', [
             'details' => false,
             'shop' => true,
+            'staff' => false,
             'pins' => false,
+            'products' => false,
             'device' => false,
             'two_factor' => true,
             'rates' => false,
@@ -109,6 +112,7 @@ it('shows a setup checklist that follows what is done', function () {
         app(SetPin::class)->handle($owner, $owner, '2580');
     });
     addDevice($this->business);
+    inBusiness($this->business, fn () => Product::query()->create(['name' => 'Cement 50kg', 'tax_category' => 'standard', 'available_for_sale' => true]));
     foreach (['ZWG' => '26.75', 'ZAR' => '18.5'] as $currency => $rate) {
         $this->post(route('business.exchange-rates.store'), ['currency' => $currency, 'rate' => $rate, 'store_id' => null, 'effective_at' => null, 'confirmed' => false])
             ->assertSessionHasNoErrors();
@@ -121,7 +125,9 @@ it('shows a setup checklist that follows what is done', function () {
         ->assertInertia(fn (Assert $page) => $page->where('checklist', [
             'details' => true,
             'shop' => true,
+            'staff' => false,
             'pins' => true,
+            'products' => true,
             'device' => true,
             'two_factor' => true,
             'rates' => true,
@@ -173,4 +179,40 @@ it('shows a manager without 2FA that it is still to do', function () {
     $this->actingAs($manager)
         ->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page->where('checklist.two_factor', false));
+});
+
+it('counts staff as added once someone besides the first person is active (ONB-07, EMP-01)', function () {
+    $this->actingAs($this->owner)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('checklist.staff', false));
+
+    $cashier = addMember($this->business, User::factory()->create(), SystemRole::Cashier);
+
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('checklist.staff', true));
+
+    inBusiness($this->business, fn () => $cashier->forceFill(['deactivated_at' => now()])->save());
+
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('checklist.staff', false));
+});
+
+it('counts products as added only while one is not archived (PRD-01)', function () {
+    $product = inBusiness($this->business, fn () => Product::query()->create(['name' => 'Cement 50kg', 'tax_category' => 'standard', 'available_for_sale' => true]));
+
+    $this->actingAs($this->owner)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('checklist.products', true));
+
+    inBusiness($this->business, fn () => $product->forceFill(['archived_at' => now()])->save());
+
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('checklist.products', false));
+});
+
+it('leaves out the products step when the plan has neither selling nor stock (ADR 0017)', function () {
+    $plan = plan('stock_only');
+    $plan->forceFill(['modules' => ['core']])->save();
+    setLicence($this->business, ['plan_id' => $plan->id]);
+
+    $this->actingAs($this->owner)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('checklist.products', null));
 });
