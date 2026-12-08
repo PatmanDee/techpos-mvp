@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { CalendarDays, Percent } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -179,6 +180,7 @@ export default function ImttRates({
                                     {t('admin.imtt_rates.rate')}
                                 </Label>
                                 <Input
+                                    icon={Percent}
                                     id="imtt-rate"
                                     inputMode="decimal"
                                     className="w-28"
@@ -195,6 +197,7 @@ export default function ImttRates({
                                     {t('admin.imtt_rates.effective_from')}
                                 </Label>
                                 <Input
+                                    icon={CalendarDays}
                                     id="imtt-from"
                                     type="date"
                                     required

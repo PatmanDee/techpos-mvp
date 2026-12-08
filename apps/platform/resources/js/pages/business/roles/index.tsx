@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Pencil, Plus } from 'lucide-react';
+import { Banknote, Pencil, Percent, Plus, ShieldCheck } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
@@ -300,6 +300,7 @@ function RoleDialog({
                             {t('backoffice.roles.name')}
                         </Label>
                         <Input
+                            icon={ShieldCheck}
                             id="role-name"
                             required
                             value={form.data.name}
@@ -375,6 +376,7 @@ function RoleDialog({
                                 {t('backoffice.roles.max_discount_label')}
                             </Label>
                             <Input
+                                icon={Percent}
                                 id="role-discount"
                                 inputMode="decimal"
                                 className="w-28"
@@ -395,6 +397,7 @@ function RoleDialog({
                                 })}
                             </Label>
                             <Input
+                                icon={Banknote}
                                 id="role-refund"
                                 inputMode="decimal"
                                 className="w-32"

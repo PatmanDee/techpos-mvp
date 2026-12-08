@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Calculator } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
@@ -450,6 +451,7 @@ export default function BulkEdit({
                                               )}
                                     </Label>
                                     <Input
+                                        icon={Calculator}
                                         id="bulk-value"
                                         inputMode="decimal"
                                         className="w-32"

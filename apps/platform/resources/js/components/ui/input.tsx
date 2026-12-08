@@ -3,6 +3,8 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+const SIZING = /^(?:[a-z0-9-]+:)*(?:w|min-w|max-w|flex|basis|grow|shrink)(?:-|$)/
+
 /**
  * A text field. With `icon`, the icon sits inside the field on the left and
  * turns primary while the field has focus (Sneat "vertical form with icons").
@@ -13,6 +15,12 @@ function Input({
   icon: Icon,
   ...props
 }: React.ComponentProps<"input"> & { icon?: LucideIcon }) {
+  // With an icon the field sits in a wrapper: sizing classes (w-32,
+  // min-w-60, flex-1...) belong on the wrapper, the rest on the input.
+  const classes = (className ?? "").split(/\s+/).filter(Boolean)
+  const sizing = Icon ? classes.filter((c) => SIZING.test(c)) : []
+  const own = Icon ? classes.filter((c) => !SIZING.test(c)) : classes
+
   const input = (
     <input
       type={type}
@@ -22,7 +30,7 @@ function Input({
         "focus-visible:border-primary focus-visible:shadow-[var(--primary-shadow)] focus-visible:hover:border-primary",
         "aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
         Icon && "pl-10",
-        className
+        own
       )}
       {...props}
     />
@@ -33,7 +41,7 @@ function Input({
   }
 
   return (
-    <div className="relative w-full">
+    <div className={cn("relative", sizing.length > 0 ? sizing : "w-full")}>
       {input}
       <Icon
         aria-hidden="true"

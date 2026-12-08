@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { Pencil, Plus } from 'lucide-react';
+import { Pencil, Plus, Tag } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
@@ -211,6 +211,7 @@ function NameDialog({
                     <div className="grid gap-2">
                         <Label htmlFor={`name-${url}`}>{label}</Label>
                         <Input
+                            icon={Tag}
                             id={`name-${url}`}
                             required
                             maxLength={64}

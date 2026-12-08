@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { CalendarDays, Percent } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -173,6 +174,7 @@ export default function TaxRates({ categories }: { categories: Category[] }) {
                                     {t('admin.tax_rates.rate')}
                                 </Label>
                                 <Input
+                                    icon={Percent}
                                     id="tax-rate"
                                     inputMode="decimal"
                                     className="w-28"
@@ -189,6 +191,7 @@ export default function TaxRates({ categories }: { categories: Category[] }) {
                                     {t('admin.tax_rates.effective_from')}
                                 </Label>
                                 <Input
+                                    icon={CalendarDays}
                                     id="tax-from"
                                     type="date"
                                     required

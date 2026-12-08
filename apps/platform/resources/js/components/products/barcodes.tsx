@@ -1,4 +1,4 @@
-import { Plus, X } from 'lucide-react';
+import { Plus, ScanBarcode, X } from 'lucide-react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,6 +33,7 @@ export function Barcodes({
             {shown.map((barcode, j) => (
                 <div key={j} className="flex items-center gap-2">
                     <Input
+                        icon={ScanBarcode}
                         aria-label={`${t('backoffice.products.barcodes')} ${j + 1}`}
                         className="w-64 font-mono"
                         maxLength={64}

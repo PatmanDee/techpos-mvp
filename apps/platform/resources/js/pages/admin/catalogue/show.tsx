@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { FolderTree, Package, Ruler, Tag } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import Heading from '@/components/heading';
@@ -19,6 +20,14 @@ import { useTrans } from '@/hooks/use-trans';
 import { formatMoment } from '@/lib/format';
 import catalogue, { index } from '@/routes/admin/catalogue';
 import { show as client } from '@/routes/admin/clients';
+
+/** Field icons (vertical form with icons). */
+const CATALOGUE_FIELD_ICONS = {
+    name: Package,
+    brand: Tag,
+    size: Ruler,
+    category_name: FolderTree,
+} as const;
 
 type Entry = {
     name: string;
@@ -79,6 +88,7 @@ export default function CatalogueEntry({
         <div className="grid gap-2">
             <Label htmlFor={key}>{t(`admin.catalogue.fields.${key}`)}</Label>
             <Input
+                icon={CATALOGUE_FIELD_ICONS[key]}
                 id={key}
                 maxLength={max}
                 required={key === 'name'}

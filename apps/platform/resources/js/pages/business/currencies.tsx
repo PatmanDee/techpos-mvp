@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { Coins, Ruler } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -253,6 +254,7 @@ function CurrencyRow({
                             {t('backoffice.currencies.smallest_cash')}
                         </Label>
                         <Input
+                            icon={Coins}
                             id={`${id}-cash`}
                             inputMode="decimal"
                             className="w-32"
@@ -272,6 +274,7 @@ function CurrencyRow({
                                     {t('backoffice.currencies.price_step')}
                                 </Label>
                                 <Input
+                                    icon={Ruler}
                                     id={`${id}-step`}
                                     inputMode="decimal"
                                     className="w-32"

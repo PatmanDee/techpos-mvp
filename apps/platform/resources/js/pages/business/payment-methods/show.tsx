@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Banknote, CalendarClock, CreditCard, Percent } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import Heading from '@/components/heading';
@@ -403,6 +404,7 @@ function SettingsForm({
                                 {t('backoffice.payment_methods.name')}
                             </Label>
                             <Input
+                                icon={CreditCard}
                                 id="method-name"
                                 required
                                 maxLength={40}
@@ -551,9 +553,10 @@ function AmountFields({
                 </Label>
                 <div className="flex items-center gap-1">
                     <Input
+                        icon={Percent}
                         id={`${idPrefix}-percent`}
                         inputMode="decimal"
-                        className="w-24"
+                        className="w-28"
                         placeholder="0"
                         value={percent}
                         onChange={(e) => onPercent(e.target.value)}
@@ -567,6 +570,7 @@ function AmountFields({
                     {t('backoffice.payment_methods.fixed', { currency })}
                 </Label>
                 <Input
+                    icon={Banknote}
                     id={`${idPrefix}-fixed`}
                     inputMode="decimal"
                     className="w-32"
@@ -623,6 +627,7 @@ function StartsField({
                 </label>
                 {later && (
                     <Input
+                        icon={CalendarClock}
                         type="datetime-local"
                         aria-label={t('backoffice.payment_methods.later')}
                         className="w-56"

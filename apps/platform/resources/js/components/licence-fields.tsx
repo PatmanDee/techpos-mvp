@@ -1,4 +1,5 @@
 import InputError from '@/components/input-error';
+import { CalendarDays, Hourglass } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -145,6 +146,7 @@ export function LicenceFields({
                         {t('admin.licence.starts_on')}
                     </Label>
                     <Input
+                        icon={CalendarDays}
                         id="starts_on"
                         type="date"
                         value={value.starts_on}
@@ -157,6 +159,7 @@ export function LicenceFields({
                         {t('admin.licence.ends_on')}
                     </Label>
                     <Input
+                        icon={CalendarDays}
                         id="ends_on"
                         type="date"
                         value={value.ends_on}
@@ -172,6 +175,7 @@ export function LicenceFields({
                         {t('admin.licence.grace_days')}
                     </Label>
                     <Input
+                        icon={Hourglass}
                         id="grace_days"
                         type="number"
                         min={0}

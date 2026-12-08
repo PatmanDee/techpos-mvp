@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Hash, PackageOpen, Plus, Trash2 } from 'lucide-react';
 import InputError from '@/components/input-error';
 import { Barcodes } from '@/components/products/barcodes';
 import { MarginNote, type Margin } from '@/components/products/margin-note';
@@ -107,6 +107,7 @@ export function Packs({
                                     {t('backoffice.products.pack_name')}
                                 </Label>
                                 <Input
+                                    icon={PackageOpen}
                                     id={`${field}-name`}
                                     className="w-48"
                                     maxLength={32}
@@ -127,6 +128,7 @@ export function Packs({
                                     })}
                                 </Label>
                                 <Input
+                                    icon={Hash}
                                     id={`${field}-factor`}
                                     className="w-32"
                                     inputMode="decimal"

@@ -1,5 +1,13 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Package, Plus, Trash2 } from 'lucide-react';
+import {
+    AlignLeft,
+    Banknote,
+    Hash,
+    Layers,
+    Package,
+    Plus,
+    Trash2,
+} from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import Heading from '@/components/heading';
@@ -403,6 +411,7 @@ export default function ProductForm({
                                 {t('backoffice.products.description_label')}
                             </Label>
                             <Input
+                                icon={AlignLeft}
                                 id="description"
                                 value={form.data.description}
                                 onChange={(e) =>
@@ -547,6 +556,7 @@ export default function ProductForm({
                                                     )}
                                                 </Label>
                                                 <Input
+                                                    icon={Layers}
                                                     id={`variant-${i}-name`}
                                                     placeholder={t(
                                                         'backoffice.products.variant_name_placeholder',
@@ -575,6 +585,7 @@ export default function ProductForm({
                                                 {t('backoffice.products.sku')}
                                             </Label>
                                             <Input
+                                                icon={Hash}
                                                 id={`variant-${i}-sku`}
                                                 className="font-mono"
                                                 maxLength={32}
@@ -726,6 +737,7 @@ export default function ProductForm({
                                                 )}
                                             </Label>
                                             <Input
+                                                icon={Banknote}
                                                 id={`variant-${i}-cost`}
                                                 inputMode="decimal"
                                                 value={variant.cost}

@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { ArrowLeftRight, CalendarClock } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -373,6 +374,7 @@ function SetRateForm({
                                 })}
                             </Label>
                             <Input
+                                icon={ArrowLeftRight}
                                 id="rate-value"
                                 inputMode="decimal"
                                 className="w-40"
@@ -427,6 +429,7 @@ function SetRateForm({
                             </label>
                             {form.data.later && (
                                 <Input
+                                    icon={CalendarClock}
                                     type="datetime-local"
                                     aria-label={t(
                                         'backoffice.exchange_rates.later',

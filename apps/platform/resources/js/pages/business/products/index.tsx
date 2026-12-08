@@ -148,14 +148,10 @@ export default function Products({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
-                    <form
-                        onSubmit={search}
-                        className="relative min-w-60 flex-1"
-                    >
-                        <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+                    <form onSubmit={search} className="min-w-60 flex-1">
                         <Input
+                            icon={Search}
                             type="search"
-                            className="pl-8"
                             placeholder={t('backoffice.products.search')}
                             aria-label={t('backoffice.products.search')}
                             value={q}

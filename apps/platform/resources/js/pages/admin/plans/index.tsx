@@ -1,5 +1,13 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Pencil, Plus } from 'lucide-react';
+import {
+    BadgeCheck,
+    Banknote,
+    Pencil,
+    Plus,
+    Smartphone,
+    Store,
+    Users,
+} from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
@@ -31,6 +39,13 @@ import { Spinner } from '@/components/ui/spinner';
 import { useTrans } from '@/hooks/use-trans';
 import addOnRoutes from '@/routes/admin/add-ons';
 import plansRoutes, { index } from '@/routes/admin/plans';
+
+/** Field icons (vertical form with icons). */
+const LIMIT_ICONS = {
+    max_shops: Store,
+    max_devices: Smartphone,
+    max_staff: Users,
+} as const;
 
 type Plan = PlanOption & { archived: boolean; clients: number };
 
@@ -208,6 +223,7 @@ function PlanDialog({
                 {t(`admin.plans.${name}`)}
             </Label>
             <Input
+                icon={LIMIT_ICONS[name]}
                 id={`${plan?.key ?? 'new'}-${name}`}
                 type="number"
                 min={name === 'max_devices' ? 0 : 1}
@@ -266,6 +282,7 @@ function PlanDialog({
                                 {t('admin.plans.name')}
                             </Label>
                             <Input
+                                icon={BadgeCheck}
                                 id={`${plan?.key ?? 'new'}-name`}
                                 required
                                 maxLength={64}
@@ -281,6 +298,7 @@ function PlanDialog({
                                 {t('admin.plans.price')}
                             </Label>
                             <Input
+                                icon={Banknote}
                                 id={`${plan?.key ?? 'new'}-price`}
                                 required
                                 inputMode="decimal"
@@ -389,6 +407,7 @@ function AddOnPrice({ addOn }: { addOn: AddOnOption }) {
                     {t('admin.plans.add_on_price')}
                 </Label>
                 <Input
+                    icon={Banknote}
                     id={`add-on-price-${addOn.key}`}
                     inputMode="decimal"
                     className="w-32"

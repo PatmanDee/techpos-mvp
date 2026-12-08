@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { CreditCard } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -197,6 +198,7 @@ function AddMethodForm({
                             {t('backoffice.payment_methods.name')}
                         </Label>
                         <Input
+                            icon={CreditCard}
                             id="method-name"
                             required
                             maxLength={40}

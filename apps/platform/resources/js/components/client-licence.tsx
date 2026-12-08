@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { CalendarDays, Hourglass, StickyNote } from 'lucide-react';
 import type { FormEvent } from 'react';
 import type { ClientSummary } from '@/components/client-owner-status';
 import { DaysLeft } from '@/components/client-owner-status';
@@ -470,6 +471,7 @@ function Renew({
                                 {t('admin.licence.ends_on')}
                             </Label>
                             <Input
+                                icon={CalendarDays}
                                 id="renew-ends-on"
                                 type="date"
                                 required
@@ -485,6 +487,7 @@ function Renew({
                                 {t('admin.licence.grace_days')}
                             </Label>
                             <Input
+                                icon={Hourglass}
                                 id="renew-grace"
                                 type="number"
                                 min={0}
@@ -504,6 +507,7 @@ function Renew({
                             {t('admin.show.note')}
                         </Label>
                         <Input
+                            icon={StickyNote}
                             id="renew-note"
                             maxLength={500}
                             placeholder={t('admin.show.note_placeholder')}

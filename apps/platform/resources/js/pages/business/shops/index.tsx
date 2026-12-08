@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Hash, Lock, MapPin, Pencil, Plus, Store } from 'lucide-react';
+import { Hash, Lock, MapPin, Monitor, Pencil, Plus, Store } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
@@ -397,6 +397,7 @@ function CounterDialog({
                             {t('backoffice.shops.counter_name')}
                         </Label>
                         <Input
+                            icon={Monitor}
                             id={`counter-${counter?.id ?? shopId}`}
                             required
                             value={form.data.name}

@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { Building2, Hash, Smartphone, Store, User } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -17,6 +18,16 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { useTrans } from '@/hooks/use-trans';
 import clients, { index } from '@/routes/admin/clients';
+
+/** Field icons (vertical form with icons). */
+const CLIENT_FIELD_ICONS = {
+    business_name: Building2,
+    trading_name: Store,
+    owner_name: User,
+    owner_phone: Smartphone,
+    shop_name: Store,
+    shop_code: Hash,
+} as const;
 
 type Props = {
     businessTypes: { value: string; label: string }[];
@@ -75,6 +86,7 @@ export default function CreateClient({
         <div className="grid gap-2">
             <Label htmlFor={name}>{label}</Label>
             <Input
+                icon={CLIENT_FIELD_ICONS[name]}
                 id={name}
                 type={extra.type ?? 'text'}
                 value={data[name]}

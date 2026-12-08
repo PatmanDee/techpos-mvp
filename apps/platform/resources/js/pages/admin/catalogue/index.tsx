@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Download, Upload } from 'lucide-react';
+import { Download, Search, Upload } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -217,6 +217,7 @@ export default function SharedCatalogue({
                 <div className="flex flex-wrap items-center gap-3">
                     <form onSubmit={search} className="flex gap-2">
                         <Input
+                            icon={Search}
                             className="w-72"
                             value={q}
                             placeholder={t('admin.catalogue.search')}
