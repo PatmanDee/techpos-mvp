@@ -8,6 +8,7 @@ use App\Domain\Tenancy\Models\Counter;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetTenantContext;
 use App\Models\User;
+use App\Support\Http\Pagination;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -21,15 +22,17 @@ use Inertia\Response;
  */
 class DeviceController extends Controller
 {
+    public const int PER_PAGE = 25;
+
     public function index(): Response
     {
         Gate::authorize('viewAny', Device::class);
 
-        $devices = Device::query()
+        $page = Pagination::query(Device::query()
             ->with('store')
             ->orderByRaw('status <> ?', [Device::ACTIVE])
-            ->orderBy('code')
-            ->get();
+            ->orderBy('code'), self::PER_PAGE);
+        $devices = $page->getCollection();
 
         $counters = Counter::query()->whereIn('id', $devices->pluck('counter_id')->filter())->pluck('name', 'id');
         // People are global (not tenant data), so their names are read by id.
@@ -50,7 +53,8 @@ class DeviceController extends Controller
                 'registered_by' => $people->get($device->registered_by_user_id),
                 'registered_at' => $device->created_at?->toIso8601String(),
                 'deactivated_at' => $device->deactivated_at?->toIso8601String(),
-            ])->all(),
+            ])->values()->all(),
+            'pagination' => Pagination::props($page),
         ]);
     }
 

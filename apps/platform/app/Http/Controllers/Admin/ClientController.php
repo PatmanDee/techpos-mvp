@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\Concerns\ActsAsOperator;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreClientRequest;
 use App\Models\User;
+use App\Support\Http\Pagination;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -31,6 +32,8 @@ class ClientController extends Controller
 {
     use ActsAsOperator;
 
+    public const int PER_PAGE = 25;
+
     private const string FIRST_PASSWORD = 'admin.first_password';
 
     public function index(Request $request, ClientDirectory $directory): Response
@@ -44,10 +47,17 @@ class ClientController extends Controller
             $counts[$name] = count(array_filter($clients, fn (array $client): bool => ClientDirectory::matches($client, $name)));
         }
 
-        return Inertia::render('admin/clients/index', [
-            'clients' => $filter === null
+        $page = Pagination::items(
+            $filter === null
                 ? $clients
                 : array_values(array_filter($clients, fn (array $client): bool => ClientDirectory::matches($client, $filter))),
+            self::PER_PAGE,
+            $request,
+        );
+
+        return Inertia::render('admin/clients/index', [
+            'clients' => array_values($page->items()),
+            'pagination' => Pagination::props($page),
             'filter' => $filter,
             'counts' => $counts,
             'endingSoonDays' => LicenceTerms::config('ending_soon_days', 14),

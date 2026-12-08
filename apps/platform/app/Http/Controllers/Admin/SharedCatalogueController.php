@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\Concerns\ActsAsOperator;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SharedCatalogueImportRequest;
 use App\Http\Requests\Admin\SharedProductRequest;
+use App\Support\Http\Pagination;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,7 +64,7 @@ class SharedCatalogueController extends Controller
                 'source' => $entry->source->value,
                 'businesses' => is_numeric($entry->getAttribute('businesses')) ? (int) $entry->getAttribute('businesses') : 0,
             ], $entries->items())),
-            'pagination' => self::pagination($entries->currentPage(), $entries->lastPage(), $entries->total()),
+            'pagination' => Pagination::props($entries),
             'filters' => ['q' => $q, 'status' => $status?->value],
             'suggestionsWaiting' => $suggestions->waitingCount(),
             'importResult' => $request->session()->get('catalogueImport'),
@@ -79,7 +80,7 @@ class SharedCatalogueController extends Controller
 
         return Inertia::render('admin/catalogue/suggestions', [
             'suggestions' => array_values($page->items()),
-            'pagination' => self::pagination($page->currentPage(), $page->lastPage(), $page->total()),
+            'pagination' => Pagination::props($page),
             'agreement' => config()->integer('pos.shared_catalogue.agreement'),
         ]);
     }
@@ -161,13 +162,5 @@ class SharedCatalogueController extends Controller
     private function shareable(string $barcode): void
     {
         abort_unless(Barcode::isShareable($barcode), 404);
-    }
-
-    /**
-     * @return array{page: int, last_page: int, total: int}
-     */
-    private static function pagination(int $page, int $lastPage, int $total): array
-    {
-        return ['page' => $page, 'last_page' => $lastPage, 'total' => $total];
     }
 }

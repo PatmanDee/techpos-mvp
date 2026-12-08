@@ -7,6 +7,7 @@ use App\Domain\Catalogue\Models\Category;
 use App\Domain\Catalogue\Models\Product;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Business\CatalogueNameRequest;
+use App\Support\Http\Pagination;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -17,6 +18,8 @@ use Inertia\Response;
  */
 class CategoryController extends Controller
 {
+    public const int PER_PAGE = 25;
+
     public function index(): Response
     {
         Gate::authorize('viewAny', Category::class);
@@ -24,11 +27,14 @@ class CategoryController extends Controller
         $counts = Product::query()->whereNull('archived_at')->whereNotNull('category_id')->get(['category_id'])
             ->countBy(fn (Product $product): string => (string) $product->category_id);
 
+        $page = Pagination::query(Category::query()
+            ->orderByRaw('archived_at is not null')
+            ->orderBy('name')
+            ->orderBy('id'), self::PER_PAGE);
+
         return Inertia::render('business/categories', [
-            'categories' => array_values(Category::query()
-                ->orderByRaw('archived_at is not null')
-                ->orderBy('name')
-                ->get()
+            'pagination' => Pagination::props($page),
+            'categories' => array_values($page->getCollection()
                 ->map(fn (Category $category): array => [
                     'id' => $category->id,
                     'name' => $category->name,

@@ -28,6 +28,7 @@ use App\Http\Middleware\SetTenantContext;
 use App\Http\Requests\Business\ProductRequest;
 use App\Models\User;
 use App\Policies\CataloguePolicy;
+use App\Support\Http\Pagination;
 use Brick\Math\BigDecimal;
 use Brick\Money\Money;
 use Illuminate\Database\Eloquent\Collection;
@@ -59,21 +60,12 @@ class ProductController extends Controller
         $q = trim($request->string('q')->value());
         $categoryId = $request->string('category_id')->value();
 
-        $products = ProductSearch::query($q, $categoryId, $request->boolean('archived'))
-            ->with(['category', 'variants.prices', 'variants.barcodes', 'variants.packs.prices'])
-            ->paginate(self::PER_PAGE)
-            ->withQueryString();
+        $products = Pagination::query(ProductSearch::query($q, $categoryId, $request->boolean('archived'))
+            ->with(['category', 'variants.prices', 'variants.barcodes', 'variants.packs.prices']), self::PER_PAGE);
 
         return Inertia::render('business/products/index', [
             'products' => array_values(array_map(fn (Product $product): array => $this->row($product, $business, $retail, $seesCosts, $taxRates, $derived, $levels), $products->items())),
-            'pagination' => [
-                'page' => $products->currentPage(),
-                'last_page' => $products->lastPage(),
-                'per_page' => $products->perPage(),
-                'total' => $products->total(),
-                'from' => $products->firstItem(),
-                'to' => $products->lastItem(),
-            ],
+            'pagination' => Pagination::props($products),
             'categories' => $this->categories(),
             'filters' => [
                 'q' => $q,

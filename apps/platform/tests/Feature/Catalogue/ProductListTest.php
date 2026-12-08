@@ -67,10 +67,13 @@ it('counts only the products that match the filters', function () {
         ->where('pagination.total', 10));
 });
 
-it('shows an empty last page rather than failing past the end', function () {
+it('shows the last page rather than failing past the end', function () {
     listedProducts(3);
 
+    // Like every list (App\Support\Http\Pagination): after archiving the
+    // last product on a page, the person lands on the page before it.
     $this->get(route('business.products.index', ['page' => 9]))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->has('products', 0)
+        ->has('products', 3)
+        ->where('pagination.page', 1)
         ->where('pagination.total', 3));
 });

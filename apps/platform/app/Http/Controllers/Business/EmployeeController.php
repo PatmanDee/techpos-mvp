@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetTenantContext;
 use App\Http\Requests\Business\EmployeeRequest;
 use App\Http\Requests\Business\SetPinRequest;
+use App\Support\Http\Pagination;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,18 +27,21 @@ use Inertia\Response;
  */
 class EmployeeController extends Controller
 {
+    public const int PER_PAGE = 25;
+
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', Membership::class);
 
         $actor = SetTenantContext::requireMembership($request);
 
-        $employees = Membership::query()
+        $page = Pagination::query(Membership::query()
             ->with(['user', 'role'])
             ->orderByRaw('deactivated_at is not null')
             ->orderBy('created_at')
-            ->orderBy('id')
-            ->get()
+            ->orderBy('id'), self::PER_PAGE);
+
+        $employees = $page->getCollection()
             ->map(fn (Membership $membership): array => [
                 'id' => $membership->id,
                 'name' => $membership->user->name,
@@ -54,7 +58,8 @@ class EmployeeController extends Controller
             ->all();
 
         return Inertia::render('business/employees/index', [
-            'employees' => $employees,
+            'employees' => array_values($employees),
+            'pagination' => Pagination::props($page),
             'roles' => array_map(
                 fn (Role $role): array => ['id' => $role->id, 'name' => $role->name, 'key' => $role->key?->value],
                 Role::inDisplayOrder(Role::assignableBy($actor)->get()),

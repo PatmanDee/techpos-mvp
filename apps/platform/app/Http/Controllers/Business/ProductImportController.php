@@ -13,6 +13,7 @@ use App\Http\Middleware\SetTenantContext;
 use App\Http\Requests\Business\ProductImportRequest;
 use App\Models\User;
 use App\Policies\CataloguePolicy;
+use App\Support\Http\Pagination;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -29,15 +30,20 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ProductImportController extends Controller
 {
+    public const int PER_PAGE = 10;
+
     public function index(Request $request): Response
     {
         $this->authorizeImport();
 
         $business = SetTenantContext::requireMembership($request)->business;
 
+        $page = Pagination::query(ProductImport::query()->latest('created_at')->latest('id'), self::PER_PAGE);
+
         return Inertia::render('business/products/import', [
-            'imports' => array_values(ProductImport::query()->latest('created_at')->latest('id')->limit(10)->get()
+            'imports' => array_values($page->getCollection()
                 ->map(fn (ProductImport $import): array => $this->summary($import))->all()),
+            'pagination' => Pagination::props($page),
             'columns' => ImportColumns::for($business)->template(),
             'maxRows' => ImportProducts::MAX_ROWS,
         ]);
