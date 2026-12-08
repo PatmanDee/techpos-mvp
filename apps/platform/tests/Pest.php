@@ -156,7 +156,8 @@ function addDevice(Business $business, string $code = 'POS1', ?Store $store = nu
 {
     return inBusiness($business, function () use ($code, $store) {
         return Device::query()->create([
-            'store_id' => ($store ?? Store::query()->oldest()->firstOrFail())->id,
+            // Shops made in the same second tie on created_at; the UUIDv7 id breaks it.
+            'store_id' => ($store ?? Store::query()->oldest()->oldest('id')->firstOrFail())->id,
             'code' => $code,
             'name' => 'Till phone '.$code,
             'platform' => 'android',
