@@ -30,6 +30,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     return (
         <div className="w-full max-w-5xl px-4 py-6">
             <Heading
+                trail={false}
                 title={t('backoffice.nav.settings')}
                 description={t('backoffice.nav.settings_description')}
             />

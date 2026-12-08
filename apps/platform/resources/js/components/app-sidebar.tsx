@@ -68,9 +68,9 @@ export function AppSidebar() {
             <SidebarHeader className="gap-3 px-3 pt-4">
                 <Link
                     href={home()}
-                    className="flex h-10 items-center gap-2.5 px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+                    className="flex h-12 items-center gap-2.5 px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
                 >
-                    <AppLogo className="h-10 w-auto group-data-[collapsible=icon]:hidden" />
+                    <AppLogo className="h-12 w-auto group-data-[collapsible=icon]:hidden" />
                     <AppLogoIcon className="hidden size-8 group-data-[collapsible=icon]:block" />
                 </Link>
                 <BusinessSwitcher />

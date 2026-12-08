@@ -30,22 +30,29 @@ so nobody re-opens them by accident.
 - [x] Direct links for frequent actions: Add a product, Import from CSV
 - [x] Collapsed icon rail with the logo mark; hover or keyboard focus opens it over the page
 - [x] Indigo marker on the sidebar edge for the current section
+- [x] One lit link per list: the longest match wins (the console's /admin no longer lights up on every console page)
+- [x] Larger wordmark in the sidebar header
 - [x] Section headings with a short leading line
 - [ ] Do: count badges on items, from real data only: employees without a PIN, devices not synced for a day, catalogue
   suggestions waiting (operators). Needs one cheap shared count per request.
+- [x] Checked in the browser (2026-12-08): folding groups, Settings tabs, rail and peek, light and dark
 - [ ] Do: check the rail and peek with the business switcher menu open (the menu may close the peek)
 - [ ] Skip: third menu level. Our groups are short enough with two levels.
 
 ## 3. Navbar and page frame
 
 - [x] Floating navbar card with menu toggle, theme switch and the user menu with an online dot
-- [ ] Do: align the navbar with the content column (both 1440px wide and centred); today the navbar spans the full width
-- [ ] Do: page title as a breadcrumb line inside the page ("Products / **Add a product**"), and take breadcrumbs out of
-  the navbar
+- [x] Navbar, page and footer share one centred 1440px column (measured: navbar, title and first card start at the same
+  pixel)
+- [x] Page title is the breadcrumb line ("Products / **New product**", parents as links); breadcrumbs are out of the
+  navbar. The Settings page heading opts out (its tabs show the place).
+- [ ] Do: one content width. Console pages stop at 1152px, business settings at 896px, lists at the full column;
+  Sneat fills the column. Decide: lists full width, forms narrow.
 - [ ] Do: search in the navbar with Ctrl+/ : pages, and products by name, SKU or barcode
 - [ ] Do: notifications bell: licence grace and suspension, tills not synced, imports finished
-- [ ] Do: footer with © year and Help and Support links (and the ThemeSelection credit their README asks for, if the
-  owner agrees; MIT does not require it)
+- [x] Footer with © year and the app name, in the content column
+- [ ] Do: Help and Support links in the footer (need the URLs or email from the owner), and the ThemeSelection credit
+  their README asks for, if the owner agrees (MIT does not require it)
 - [ ] Later: language switcher, when the back office is translated into Shona or Ndebele
 - [ ] Skip: shortcuts grid in the navbar; the sidebar's direct links and search cover it
 
