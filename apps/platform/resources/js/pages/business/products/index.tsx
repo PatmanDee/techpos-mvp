@@ -1,20 +1,38 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Pencil, Plus, Search, Upload } from 'lucide-react';
+import {
+    Archive,
+    ArchiveRestore,
+    Download,
+    Package,
+    PackageX,
+    Pencil,
+    Plus,
+    Search,
+    TrendingDown,
+    Upload,
+} from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { ConfirmAction } from '@/components/confirm-action';
 import {
-    InitialsTile,
+    RowMenu,
+    SortTh,
+    SummaryFigures,
     TableFooter,
     TableRow,
     Td,
     Th,
+    Thumb,
+    useListHref,
+    usePageHref,
 } from '@/components/data-table';
-import type { Pagination } from '@/components/data-table';
+import type { Figure, Pagination, Sort } from '@/components/data-table';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -24,7 +42,11 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useTrans } from '@/hooks/use-trans';
-import productRoutes, { bulk, index } from '@/routes/business/products';
+import productRoutes, {
+    bulk,
+    exportMethod,
+    index,
+} from '@/routes/business/products';
 import importRoutes from '@/routes/business/products/import';
 
 type Row = {
@@ -43,11 +65,18 @@ type Row = {
     below_cost: boolean;
     available_for_sale: boolean;
     archived: boolean;
+    /** The first photo's 200 px thumbnail (ADR 0020). */
+    thumb_url: string | null;
 };
 
 type Props = {
     products: Row[];
     pagination: Pagination;
+    sort: Sort;
+    /** The business's products in figures, whatever the filters. */
+    summary: { products: number; not_for_sale: number; archived: number };
+    /** Deferred; only for people who may see costs. */
+    belowCost?: number;
     categories: { id: string; name: string; archived: boolean }[];
     filters: { q: string; category_id: string | null; archived: boolean };
     canSeeCosts: boolean;
@@ -60,14 +89,18 @@ const ARCHIVED = 'archived';
 
 /**
  * PRD-01, ADR 0017: the products, with the Retail price, and for people who
- * may see costs the cost, the margin and a below-cost warning. Pages of 50;
- * products ticked on a page, or every product matching the filters, can be
- * bulk edited (PRD-14, ADR 0021). Laid out like Sneat's list tables: one card
- * with filters, a toolbar, the table and a numbered pager.
+ * may see costs the cost, the margin and a below-cost warning. Pages of 50
+ * (or the chosen size), sorted on the server; products ticked on a page, or
+ * every product matching the filters, can be bulk edited (PRD-14, ADR 0021)
+ * or downloaded as a CSV (ADR 0024). Laid out like Sneat's list tables: the
+ * figures, then one card with filters, a toolbar, the table and the pager.
  */
 export default function Products({
     products,
     pagination,
+    sort,
+    summary,
+    belowCost,
     categories,
     filters,
     canSeeCosts,
@@ -76,25 +109,58 @@ export default function Products({
     const { t } = useTrans();
     const [q, setQ] = useState(filters.q);
     const [chosen, setChosen] = useState<string[]>([]);
+    const listHref = useListHref();
+    const pageHref = usePageHref();
 
-    const query = (
-        merged: Props['filters'],
-    ): Record<string, string | number> => ({
-        ...(merged.q ? { q: merged.q } : {}),
-        ...(merged.category_id ? { category_id: merged.category_id } : {}),
-        ...(merged.archived ? { archived: 1 } : {}),
-    });
-
-    // A filter change starts again from page 1.
+    // A filter change starts again from page 1, keeping the sort and size.
     const go = (next: Partial<Props['filters']>): void => {
         const merged = { ...filters, q, ...next };
         setChosen([]);
         router.get(
-            index.url({ query: query(merged) }),
+            listHref({
+                q: merged.q,
+                category_id: merged.category_id,
+                archived: merged.archived ? 1 : null,
+            }),
             {},
             { preserveState: true, replace: true },
         );
     };
+
+    const figures: Figure[] = [
+        {
+            key: 'products',
+            label: t('backoffice.products.summary.products'),
+            value: summary.products,
+            icon: Package,
+            tone: 'bg-primary/16 text-primary',
+        },
+        {
+            key: 'not_for_sale',
+            label: t('backoffice.products.summary.not_for_sale'),
+            value: summary.not_for_sale,
+            icon: PackageX,
+            tone: 'bg-warning/16 text-warning',
+        },
+        ...(canSeeCosts
+            ? [
+                  {
+                      key: 'below_cost',
+                      label: t('backoffice.products.summary.below_cost'),
+                      value: belowCost ?? null,
+                      icon: TrendingDown,
+                      tone: 'bg-destructive/16 text-destructive',
+                  },
+              ]
+            : []),
+        {
+            key: 'archived',
+            label: t('backoffice.products.summary.archived'),
+            value: summary.archived,
+            icon: Archive,
+            tone: 'bg-secondary text-secondary-foreground',
+        },
+    ];
 
     const selectable = !filters.archived;
     const pageIds = products.map((product) => product.id);
@@ -110,8 +176,20 @@ export default function Products({
 
     const filtered =
         filters.q !== '' || filters.category_id !== null || filters.archived;
-    // Product, SKU, price, status and actions, plus the optional columns.
-    const columns = 5 + (selectable ? 1 : 0) + (canSeeCosts ? 2 : 0);
+    // Product, category, SKU, price, status and actions, plus the optional columns.
+    const columns = 6 + (selectable ? 1 : 0) + (canSeeCosts ? 2 : 0);
+    // The CSV has what the list shows: the same filters and order.
+    const exportUrl = exportMethod.url({
+        query: {
+            ...(filters.q ? { q: filters.q } : {}),
+            ...(filters.category_id
+                ? { category_id: filters.category_id }
+                : {}),
+            ...(filters.archived ? { archived: 1 } : {}),
+            sort: sort.key,
+            direction: sort.direction,
+        },
+    });
 
     return (
         <>
@@ -122,6 +200,8 @@ export default function Products({
                     title={t('backoffice.products.title')}
                     description={t('backoffice.products.description')}
                 />
+
+                <SummaryFigures figures={figures} />
 
                 <Card className="gap-0 py-0">
                     {/* Filters */}
@@ -203,6 +283,18 @@ export default function Products({
                             />
                         </form>
                         <div className="flex flex-wrap gap-3 sm:ml-auto">
+                            {pagination.total > 0 && (
+                                <Button
+                                    variant="secondary"
+                                    asChild
+                                    data-test="export-products"
+                                >
+                                    <a href={exportUrl} download>
+                                        <Download />
+                                        {t('backoffice.products.export')}
+                                    </a>
+                                </Button>
+                            )}
                             <Button
                                 variant="secondary"
                                 asChild
@@ -323,10 +415,19 @@ export default function Products({
                                             />
                                         </th>
                                     )}
-                                    <Th first={!selectable}>
+                                    <SortTh
+                                        column="name"
+                                        sort={sort}
+                                        first={!selectable}
+                                    >
                                         {t('backoffice.products.details')}
-                                    </Th>
-                                    <Th>{t('backoffice.products.sku')}</Th>
+                                    </SortTh>
+                                    <SortTh column="category" sort={sort}>
+                                        {t('backoffice.products.category')}
+                                    </SortTh>
+                                    <SortTh column="sku" sort={sort}>
+                                        {t('backoffice.products.sku')}
+                                    </SortTh>
                                     <Th className="text-right">
                                         {t('backoffice.products.price')} (
                                         {baseCurrency})
@@ -343,7 +444,9 @@ export default function Products({
                                             </Th>
                                         </>
                                     )}
-                                    <Th>{t('backoffice.products.status')}</Th>
+                                    <SortTh column="status" sort={sort}>
+                                        {t('backoffice.products.status')}
+                                    </SortTh>
                                     <Th className="pr-6 text-right">
                                         <span className="sr-only">
                                             {t('backoffice.table.actions')}
@@ -395,7 +498,8 @@ export default function Products({
                                         )}
                                         <Td first={!selectable}>
                                             <div className="flex items-center gap-3">
-                                                <InitialsTile
+                                                <Thumb
+                                                    src={product.thumb_url}
                                                     id={product.id}
                                                     name={product.name}
                                                 />
@@ -410,7 +514,6 @@ export default function Products({
                                                     </Link>
                                                     <div className="text-[0.8125rem] text-muted-foreground">
                                                         {[
-                                                            product.category,
                                                             product.variants > 1
                                                                 ? t(
                                                                       'backoffice.products.variants',
@@ -433,6 +536,15 @@ export default function Products({
                                                     </div>
                                                 </div>
                                             </div>
+                                        </Td>
+                                        <Td>
+                                            {product.category ?? (
+                                                <span className="text-muted-foreground">
+                                                    {t(
+                                                        'backoffice.products.no_category',
+                                                    )}
+                                                </span>
+                                            )}
                                         </Td>
                                         <Td>
                                             <span className="font-mono text-[0.8125rem]">
@@ -497,24 +609,31 @@ export default function Products({
                                             <StatusBadge product={product} />
                                         </Td>
                                         <Td className="pr-6 text-right">
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="size-9"
-                                                asChild
-                                            >
-                                                <Link
-                                                    href={productRoutes.edit(
-                                                        product.id,
-                                                    )}
-                                                    aria-label={t(
-                                                        'backoffice.products.edit_title',
-                                                        { name: product.name },
-                                                    )}
+                                            <div className="flex justify-end">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="size-9"
+                                                    asChild
                                                 >
-                                                    <Pencil className="size-[1.125rem]" />
-                                                </Link>
-                                            </Button>
+                                                    <Link
+                                                        href={productRoutes.edit(
+                                                            product.id,
+                                                        )}
+                                                        aria-label={t(
+                                                            'backoffice.products.edit_title',
+                                                            {
+                                                                name: product.name,
+                                                            },
+                                                        )}
+                                                    >
+                                                        <Pencil className="size-[1.125rem]" />
+                                                    </Link>
+                                                </Button>
+                                                <ProductMenu
+                                                    product={product}
+                                                />
+                                            </div>
                                         </Td>
                                     </TableRow>
                                 ))}
@@ -524,17 +643,61 @@ export default function Products({
 
                     <TableFooter
                         pagination={pagination}
-                        href={(page) =>
-                            index.url({
-                                query: {
-                                    ...query(filters),
-                                    ...(page > 1 ? { page } : {}),
-                                },
-                            })
-                        }
+                        href={pageHref}
+                        sizes
                     />
                 </Card>
             </div>
+        </>
+    );
+}
+
+/** The row's "⋮" menu: archive, or restore an archived product. */
+function ProductMenu({ product }: { product: Row }) {
+    const { t } = useTrans();
+    const [asking, setAsking] = useState(false);
+
+    return (
+        <>
+            <RowMenu
+                label={t('backoffice.table.more_actions', {
+                    name: product.name,
+                })}
+                test={`menu-${product.id}`}
+            >
+                <DropdownMenuItem onSelect={() => setAsking(true)}>
+                    {product.archived ? <ArchiveRestore /> : <Archive />}
+                    {product.archived
+                        ? t('backoffice.products.restore')
+                        : t('backoffice.products.archive')}
+                </DropdownMenuItem>
+            </RowMenu>
+            {product.archived ? (
+                <ConfirmAction
+                    url={productRoutes.restore.url(product.id)}
+                    open={asking}
+                    onOpenChange={setAsking}
+                    tone="default"
+                    title={t('backoffice.products.restore_title', {
+                        name: product.name,
+                    })}
+                    description={t('backoffice.products.restore_description')}
+                    confirmLabel={t('backoffice.products.restore')}
+                    errorKey="product"
+                />
+            ) : (
+                <ConfirmAction
+                    url={productRoutes.archive.url(product.id)}
+                    open={asking}
+                    onOpenChange={setAsking}
+                    title={t('backoffice.products.archive_title', {
+                        name: product.name,
+                    })}
+                    description={t('backoffice.products.archive_description')}
+                    confirmLabel={t('backoffice.products.archive')}
+                    errorKey="product"
+                />
+            )}
         </>
     );
 }

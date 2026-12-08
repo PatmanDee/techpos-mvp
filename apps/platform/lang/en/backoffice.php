@@ -91,6 +91,9 @@ return [
         'actions' => 'Actions',
         'status' => 'Status',
         'active' => 'Active',
+        'sort' => '(sort)',
+        'rows_per_page' => 'Rows per page',
+        'more_actions' => 'More actions for :name',
     ],
 
     'navbar' => [
@@ -353,6 +356,12 @@ return [
         'deactivate' => 'Deactivate',
         'deactivate_title' => 'Deactivate :name?',
         'deactivate_description' => 'Their PIN stops working on every till after the next sync, and they can no longer open the back office. Their sales stay.',
+        'summary' => [
+            'active' => 'Active staff',
+            'no_pin' => 'Without a PIN',
+            'no_pin_hint' => 'They cannot use a till yet',
+            'deactivated' => 'Deactivated',
+        ],
     ],
 
     'roles' => [
@@ -393,6 +402,12 @@ return [
         'deactivate_title' => 'Deactivate :name?',
         'deactivate_description' => 'It stops syncing and selling at once and must be registered again to be used. Sales it has not uploaded yet stay on the phone.',
         'deactivated' => 'Deactivated :when',
+        'summary' => [
+            'active' => 'Active devices',
+            'not_synced' => 'Not synced in a day',
+            'not_synced_hint' => 'Or never synced',
+            'deactivated' => 'Deactivated',
+        ],
     ],
 
     // Server-side labels for the permission matrix (EMP-02).
@@ -465,6 +480,15 @@ return [
         'archive_title' => 'Archive :name?',
         'archive_description' => 'It is hidden from the list and cannot be sold. Its history is kept, and you can restore it.',
         'restore' => 'Restore',
+        'restore_title' => 'Restore :name?',
+        'restore_description' => 'It comes back to the products list, and to the tills at their next sync if it is available for sale.',
+        'export' => 'Export CSV',
+        'summary' => [
+            'products' => 'Products',
+            'not_for_sale' => 'Not for sale',
+            'below_cost' => 'Below cost',
+            'archived' => 'Archived',
+        ],
         'history' => 'Price history',
         'history_none' => 'No changes yet.',
         'history_price' => ':level price in :currency',

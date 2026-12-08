@@ -19,7 +19,8 @@ import { useTrans } from '@/hooks/use-trans';
 /**
  * A button that asks before it posts: archive a shop, deactivate a device.
  * A refusal from the server (for example "deactivate its devices first")
- * shows in the dialog.
+ * shows in the dialog. Without a trigger, `open` and `onOpenChange` drive
+ * it, for example from an item in a row's "⋮" menu.
  */
 export function ConfirmAction({
     url,
@@ -29,18 +30,30 @@ export function ConfirmAction({
     confirmLabel,
     errorKey,
     test,
+    tone = 'destructive',
+    open: shown,
+    onOpenChange,
 }: {
     url: string;
-    trigger: ReactNode;
+    trigger?: ReactNode;
     title: string;
     description: string;
     confirmLabel: string;
     /** The validation key the server uses to refuse, e.g. 'shop'. */
     errorKey: string;
     test?: string;
+    /** 'default' for an action that undoes, such as restore. */
+    tone?: 'destructive' | 'default';
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
 }) {
     const { t } = useTrans();
-    const [open, setOpen] = useState(false);
+    const [own, setOwn] = useState(false);
+    const open = shown ?? own;
+    const setOpen = (next: boolean): void => {
+        setOwn(next);
+        onOpenChange?.(next);
+    };
     const form = useForm({});
     const errors = form.errors as Record<string, string | undefined>;
 
@@ -59,7 +72,7 @@ export function ConfirmAction({
                 form.clearErrors();
             }}
         >
-            <DialogTrigger asChild>{trigger}</DialogTrigger>
+            {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
@@ -73,7 +86,7 @@ export function ConfirmAction({
                         </Button>
                     </DialogClose>
                     <Button
-                        variant="destructive"
+                        variant={tone}
                         disabled={form.processing}
                         onClick={confirm}
                         data-test={test}

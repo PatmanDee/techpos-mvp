@@ -1,10 +1,20 @@
 import { Head, useForm } from '@inertiajs/react';
-import { KeyRound, Plus, Smartphone, User } from 'lucide-react';
+import {
+    KeyRound,
+    Plus,
+    Smartphone,
+    User,
+    UserCheck,
+    UserX,
+} from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import {
     DataTable,
+    RowMenu,
+    SortTh,
+    SummaryFigures,
     TableBody,
     TableFooter,
     TableHead,
@@ -13,7 +23,7 @@ import {
     Th,
     usePageHref,
 } from '@/components/data-table';
-import type { Pagination } from '@/components/data-table';
+import type { Pagination, Sort } from '@/components/data-table';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { PinField } from '@/components/pin-field';
@@ -29,6 +39,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -62,10 +73,14 @@ type RoleOption = { id: string; name: string; key?: string | null };
 export default function Employees({
     employees: list,
     pagination,
+    sort,
+    summary,
     roles,
 }: {
     employees: Employee[];
     pagination: Pagination;
+    sort: Sort;
+    summary: { active: number; no_pin: number; deactivated: number };
     roles: RoleOption[];
 }) {
     const { t } = useTrans();
@@ -81,17 +96,50 @@ export default function Employees({
                     description={t('backoffice.employees.description')}
                 />
 
+                <SummaryFigures
+                    figures={[
+                        {
+                            key: 'active',
+                            label: t('backoffice.employees.summary.active'),
+                            value: summary.active,
+                            icon: UserCheck,
+                            tone: 'bg-primary/16 text-primary',
+                        },
+                        {
+                            key: 'no_pin',
+                            label: t('backoffice.employees.summary.no_pin'),
+                            hint: t('backoffice.employees.summary.no_pin_hint'),
+                            value: summary.no_pin,
+                            icon: KeyRound,
+                            tone: 'bg-warning/16 text-warning',
+                        },
+                        {
+                            key: 'deactivated',
+                            label: t(
+                                'backoffice.employees.summary.deactivated',
+                            ),
+                            value: summary.deactivated,
+                            icon: UserX,
+                            tone: 'bg-secondary text-secondary-foreground',
+                        },
+                    ]}
+                />
+
                 <Card className="gap-0 py-0">
                     <div className="flex justify-end px-6 py-4">
                         <AddEmployeeDialog roles={roles} />
                     </div>
                     <DataTable>
                         <TableHead>
-                            <Th first>
+                            <SortTh column="name" sort={sort} first>
                                 {t('backoffice.employees.columns.person')}
-                            </Th>
-                            <Th>{t('backoffice.employees.columns.role')}</Th>
-                            <Th>{t('backoffice.employees.columns.pin')}</Th>
+                            </SortTh>
+                            <SortTh column="role" sort={sort}>
+                                {t('backoffice.employees.columns.role')}
+                            </SortTh>
+                            <SortTh column="pin" sort={sort}>
+                                {t('backoffice.employees.columns.pin')}
+                            </SortTh>
                             <Th last className="text-right">
                                 <span className="sr-only">
                                     {t('backoffice.table.actions')}
@@ -108,7 +156,11 @@ export default function Employees({
                             ))}
                         </TableBody>
                     </DataTable>
-                    <TableFooter pagination={pagination} href={pageHref} />
+                    <TableFooter
+                        pagination={pagination}
+                        href={pageHref}
+                        sizes
+                    />
                 </Card>
             </div>
         </>
@@ -123,6 +175,7 @@ function EmployeeRow({
     roles: RoleOption[];
 }) {
     const { t } = useTrans();
+    const [asking, setAsking] = useState(false);
     const form = useForm({ role_id: employee.role_id });
     const errors = form.errors as Record<string, string | undefined>;
     const editable = employee.active && employee.can_manage;
@@ -207,25 +260,40 @@ function EmployeeRow({
             </Td>
 
             <Td last>
-                <div className="flex justify-end gap-1">
+                <div className="flex items-center justify-end gap-1">
                     {editable && <PinDialog employee={employee} />}
                     {editable && !employee.is_you && (
-                        <ConfirmAction
-                            url={employees.deactivate.url(employee.id)}
-                            errorKey="employee"
-                            title={t('backoffice.employees.deactivate_title', {
-                                name: employee.name,
-                            })}
-                            description={t(
-                                'backoffice.employees.deactivate_description',
-                            )}
-                            confirmLabel={t('backoffice.employees.deactivate')}
-                            trigger={
-                                <Button variant="ghost" size="sm">
+                        <>
+                            <RowMenu
+                                label={t('backoffice.table.more_actions', {
+                                    name: employee.name,
+                                })}
+                            >
+                                <DropdownMenuItem
+                                    variant="destructive"
+                                    onSelect={() => setAsking(true)}
+                                >
+                                    <UserX />
                                     {t('backoffice.employees.deactivate')}
-                                </Button>
-                            }
-                        />
+                                </DropdownMenuItem>
+                            </RowMenu>
+                            <ConfirmAction
+                                url={employees.deactivate.url(employee.id)}
+                                open={asking}
+                                onOpenChange={setAsking}
+                                errorKey="employee"
+                                title={t(
+                                    'backoffice.employees.deactivate_title',
+                                    { name: employee.name },
+                                )}
+                                description={t(
+                                    'backoffice.employees.deactivate_description',
+                                )}
+                                confirmLabel={t(
+                                    'backoffice.employees.deactivate',
+                                )}
+                            />
+                        </>
                     )}
                 </div>
             </Td>

@@ -1,10 +1,14 @@
 import { Head } from '@inertiajs/react';
-import { Smartphone } from 'lucide-react';
+import { Ban, CloudOff, Smartphone } from 'lucide-react';
+import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import {
     DataTable,
     EmptyRow,
     IconTile,
+    RowMenu,
+    SortTh,
+    SummaryFigures,
     TableBody,
     TableFooter,
     TableHead,
@@ -13,11 +17,11 @@ import {
     Th,
     usePageHref,
 } from '@/components/data-table';
-import type { Pagination } from '@/components/data-table';
+import type { Pagination, Sort } from '@/components/data-table';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { useTrans } from '@/hooks/use-trans';
 import devices, { index } from '@/routes/business/devices';
 
@@ -46,13 +50,20 @@ function when(iso: string | null): string | null {
           });
 }
 
-/** DEV-01: the till phones registered to the business, 25 to a page. */
+/**
+ * DEV-01, DEV-03: the till phones registered to the business, 25 to a page
+ * (or the chosen size), with figures above and sortable columns (ADR 0024).
+ */
 export default function Devices({
     devices: list,
     pagination,
+    sort,
+    summary,
 }: {
     devices: Device[];
     pagination: Pagination;
+    sort: Sort;
+    summary: { active: number; not_synced: number; deactivated: number };
 }) {
     const { t } = useTrans();
     const pageHref = usePageHref();
@@ -67,14 +78,47 @@ export default function Devices({
                     description={t('backoffice.devices.description')}
                 />
 
+                <SummaryFigures
+                    figures={[
+                        {
+                            key: 'active',
+                            label: t('backoffice.devices.summary.active'),
+                            value: summary.active,
+                            icon: Smartphone,
+                            tone: 'bg-info/16 text-info',
+                        },
+                        {
+                            key: 'not_synced',
+                            label: t('backoffice.devices.summary.not_synced'),
+                            hint: t(
+                                'backoffice.devices.summary.not_synced_hint',
+                            ),
+                            value: summary.not_synced,
+                            icon: CloudOff,
+                            tone: 'bg-warning/16 text-warning',
+                        },
+                        {
+                            key: 'deactivated',
+                            label: t('backoffice.devices.summary.deactivated'),
+                            value: summary.deactivated,
+                            icon: Ban,
+                            tone: 'bg-secondary text-secondary-foreground',
+                        },
+                    ]}
+                />
+
                 <Card className="gap-0 py-0">
                     <DataTable>
                         <TableHead>
-                            <Th first>
+                            <SortTh column="name" sort={sort} first>
                                 {t('backoffice.devices.columns.device')}
-                            </Th>
-                            <Th>{t('backoffice.devices.columns.shop')}</Th>
-                            <Th>{t('backoffice.devices.columns.sync')}</Th>
+                            </SortTh>
+                            <SortTh column="shop" sort={sort}>
+                                {t('backoffice.devices.columns.shop')}
+                            </SortTh>
+                            <SortTh column="synced" sort={sort}>
+                                {t('backoffice.devices.columns.sync')}
+                            </SortTh>
                             <Th last className="text-right">
                                 {t('backoffice.devices.columns.status')}
                             </Th>
@@ -151,34 +195,8 @@ export default function Devices({
                                                             'backoffice.devices.active',
                                                         )}
                                                     </Badge>
-                                                    <ConfirmAction
-                                                        url={devices.deactivate.url(
-                                                            device.id,
-                                                        )}
-                                                        errorKey="device"
-                                                        title={t(
-                                                            'backoffice.devices.deactivate_title',
-                                                            {
-                                                                name: device.name,
-                                                            },
-                                                        )}
-                                                        description={t(
-                                                            'backoffice.devices.deactivate_description',
-                                                        )}
-                                                        confirmLabel={t(
-                                                            'backoffice.devices.deactivate',
-                                                        )}
-                                                        test={`deactivate-${device.code}`}
-                                                        trigger={
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="sm"
-                                                            >
-                                                                {t(
-                                                                    'backoffice.devices.deactivate',
-                                                                )}
-                                                            </Button>
-                                                        }
+                                                    <DeviceMenu
+                                                        device={device}
                                                     />
                                                 </>
                                             ) : (
@@ -200,9 +218,50 @@ export default function Devices({
                             ))}
                         </TableBody>
                     </DataTable>
-                    <TableFooter pagination={pagination} href={pageHref} />
+                    <TableFooter
+                        pagination={pagination}
+                        href={pageHref}
+                        sizes
+                    />
                 </Card>
             </div>
+        </>
+    );
+}
+
+/** The row's "⋮" menu: deactivate a lost or stolen device. */
+function DeviceMenu({ device }: { device: Device }) {
+    const { t } = useTrans();
+    const [asking, setAsking] = useState(false);
+
+    return (
+        <>
+            <RowMenu
+                label={t('backoffice.table.more_actions', {
+                    name: device.name,
+                })}
+                test={`menu-${device.code}`}
+            >
+                <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => setAsking(true)}
+                >
+                    <Ban />
+                    {t('backoffice.devices.deactivate')}
+                </DropdownMenuItem>
+            </RowMenu>
+            <ConfirmAction
+                url={devices.deactivate.url(device.id)}
+                open={asking}
+                onOpenChange={setAsking}
+                errorKey="device"
+                title={t('backoffice.devices.deactivate_title', {
+                    name: device.name,
+                })}
+                description={t('backoffice.devices.deactivate_description')}
+                confirmLabel={t('backoffice.devices.deactivate')}
+                test={`deactivate-${device.code}`}
+            />
         </>
     );
 }
