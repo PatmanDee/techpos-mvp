@@ -33,7 +33,9 @@ enum SystemRole: string
     {
         return match ($this) {
             self::Owner => Permission::cases(),
-            self::Manager => self::allExcept(Permission::ManageBilling, Permission::ManageSettings, Permission::ManagePayments),
+            // The activity record is the owner's to share (ADR 0024): a manager
+            // sees it only through a role the owner gives "View activity".
+            self::Manager => self::allExcept(Permission::ManageBilling, Permission::ManageSettings, Permission::ManagePayments, Permission::ViewActivity),
             self::Cashier => [Permission::Sell, Permission::ApplyDiscount],
             self::StockClerk => [Permission::CountStock, Permission::ReceiveStock],
             self::Accountant => [Permission::AccessBackOffice, Permission::ViewReports, Permission::ViewCostPrices],

@@ -35,6 +35,7 @@ enum Permission: string
     case ManageDevices = 'devices.manage';
     case ManageSettings = 'settings.manage';
     case ManageBilling = 'billing.manage';
+    case ViewActivity = 'activity.view';
 
     /**
      * Where the permission is used: at the till, in stock work or in the

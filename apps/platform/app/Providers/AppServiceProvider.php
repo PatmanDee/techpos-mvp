@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Domain\Audit\Models\AuditLogEntry;
 use App\Domain\Catalogue\Models\Category;
 use App\Domain\Catalogue\Models\PriceLevel;
 use App\Domain\Catalogue\Models\Product;
@@ -21,6 +22,7 @@ use App\Domain\Tenancy\Models\BusinessCurrency;
 use App\Domain\Tenancy\Models\Counter;
 use App\Domain\Tenancy\Models\Store;
 use App\Domain\Tenancy\TenantContext;
+use App\Policies\AuditLogPolicy;
 use App\Policies\BusinessCurrencyPolicy;
 use App\Policies\BusinessPolicy;
 use App\Policies\CataloguePolicy;
@@ -115,6 +117,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(PriceLevel::class, CataloguePolicy::class);
         Gate::policy(ExchangeRate::class, ExchangeRatePolicy::class);
         Gate::policy(PaymentMethod::class, PaymentMethodPolicy::class);
+        Gate::policy(AuditLogEntry::class, AuditLogPolicy::class);
     }
 
     /**

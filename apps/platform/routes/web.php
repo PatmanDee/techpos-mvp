@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Tenancy\Data\NewBusiness;
+use App\Http\Controllers\Business\ActivityController;
 use App\Http\Controllers\Business\BarcodeLookupController;
 use App\Http\Controllers\Business\BusinessDetailsController;
 use App\Http\Controllers\Business\CategoryController;
@@ -99,6 +100,9 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
         Route::put('roles/{role}', [RoleController::class, 'update'])->name('roles.update');
         Route::post('roles/{role}/archive', [RoleController::class, 'archive'])->name('roles.archive');
+
+        // Who did what, and when (LPV-03, ADR 0024).
+        Route::get('activity', [ActivityController::class, 'index'])->name('activity');
 
         // The navbar: search (Ctrl+/) and the notifications bell (ADR 0024).
         Route::get('search', SearchController::class)->middleware('throttle:60,1')->name('search');

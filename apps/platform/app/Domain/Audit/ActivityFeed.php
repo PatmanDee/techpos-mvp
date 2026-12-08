@@ -1,0 +1,245 @@
+<?php
+
+namespace App\Domain\Audit;
+
+use App\Domain\Audit\Models\AuditLogEntry;
+use App\Domain\Catalogue\Models\Category;
+use App\Domain\Catalogue\Models\PriceLevel;
+use App\Domain\Catalogue\Models\Product;
+use App\Domain\Devices\Models\Device;
+use App\Domain\Identity\Models\Membership;
+use App\Domain\Identity\Models\Role;
+use App\Domain\Payments\Models\PaymentMethod;
+use App\Domain\Payments\PaymentMethodKey;
+use App\Domain\Tenancy\Models\BusinessCurrency;
+use App\Domain\Tenancy\Models\Counter;
+use App\Domain\Tenancy\Models\Store;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
+
+/**
+ * LPV-03, ADR 0024: the audit log as the Activity page shows it. Each entry
+ * becomes one plain sentence ("Added the category Bakery"), the person who
+ * did it, and the till it came from. Sentences are built only from fields
+ * known to be safe to show: names, codes, counts, currencies and rates.
+ * Never raw ids, PIN data or cost amounts; an action this class does not
+ * know is described by its name alone. Reads the current business.
+ */
+final class ActivityFeed
+{
+    /**
+     * The areas to filter by, each the action prefixes it covers.
+     */
+    public const array AREAS = [
+        'products' => ['product.', 'category.', 'price_level.'],
+        'staff' => ['employee.', 'role.', 'pin.'],
+        'shops' => ['store.', 'counter.', 'device.'],
+        'money' => ['currency.', 'exchange_rate.', 'payment_method.', 'payment_fee.', 'payment_method_price.'],
+        'business' => ['business.'],
+    ];
+
+    /**
+     * The column that names each kind of subject, for entries whose own
+     * fields do not carry a name.
+     */
+    private const array LABELS = [
+        Product::class => 'name',
+        Category::class => 'name',
+        PriceLevel::class => 'name',
+        Role::class => 'name',
+        Store::class => 'name',
+        Counter::class => 'name',
+        Device::class => 'name',
+        BusinessCurrency::class => 'currency',
+    ];
+
+    /** @var array<string, string> */
+    private array $labels = [];
+
+    /** @var array<string, string> */
+    private array $people = [];
+
+    /** @var array<string, string> */
+    private array $devices = [];
+
+    /**
+     * The entries in one area, by action prefix.
+     *
+     * @param  Builder<AuditLogEntry>  $query
+     * @return Builder<AuditLogEntry>
+     */
+    public static function inArea(Builder $query, string $area): Builder
+    {
+        return $query->where(function (Builder $inner) use ($area): void {
+            foreach (self::AREAS[$area] ?? [] as $prefix) {
+                $inner->orWhere('action', 'like', addcslashes($prefix, '\\%_').'%');
+            }
+        });
+    }
+
+    public static function area(string $action): ?string
+    {
+        foreach (self::AREAS as $area => $prefixes) {
+            foreach ($prefixes as $prefix) {
+                if (str_starts_with($action, $prefix)) {
+                    return $area;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  Collection<int, AuditLogEntry>  $entries
+     * @return list<array{id: string, at: string, actor: string|null, via: string|null, area: string|null, summary: string}>
+     */
+    public function rows(Collection $entries): array
+    {
+        $this->load($entries);
+
+        return array_values($entries->map(fn (AuditLogEntry $entry): array => [
+            'id' => $entry->id,
+            'at' => $entry->created_at->toIso8601String(),
+            'actor' => $entry->actor_user_id === null ? null : ($this->people[$entry->actor_user_id] ?? null),
+            'via' => $entry->device_id === null ? null : ($this->devices[$entry->device_id] ?? null),
+            'area' => self::area($entry->action),
+            'summary' => $this->summary($entry),
+        ])->all());
+    }
+
+    /**
+     * Names for the page's people, tills and subjects: one query per kind.
+     *
+     * @param  Collection<int, AuditLogEntry>  $entries
+     */
+    private function load(Collection $entries): void
+    {
+        $memberships = Membership::query()
+            ->whereIn('id', $entries->where('subject_type', Membership::class)->pluck('subject_id')->filter()->unique()->values())
+            ->get(['id', 'user_id']);
+
+        $userIds = $entries->pluck('actor_user_id')
+            ->merge($memberships->pluck('user_id'))
+            ->merge($entries->map(fn (AuditLogEntry $entry): mixed => $entry->after['user_id'] ?? null))
+            ->filter(fn (mixed $id): bool => is_string($id) && Str::isUuid($id))
+            ->unique()
+            ->values();
+
+        // People are global (not tenant data), so their names are read by id.
+        foreach (User::query()->whereIn('id', $userIds)->pluck('name', 'id') as $id => $name) {
+            $this->people[(string) $id] = self::text($name);
+        }
+
+        foreach ($memberships as $membership) {
+            $this->labels[Membership::class.':'.$membership->id] = $this->people[$membership->user_id] ?? '';
+        }
+
+        $deviceIds = $entries->pluck('device_id')
+            ->merge($entries->where('subject_type', Device::class)->pluck('subject_id'))
+            ->filter()
+            ->unique()
+            ->values();
+
+        foreach (Device::query()->whereIn('id', $deviceIds)->pluck('name', 'id') as $id => $name) {
+            $this->devices[(string) $id] = self::text($name);
+            $this->labels[Device::class.':'.$id] = self::text($name);
+        }
+
+        foreach (self::LABELS as $class => $column) {
+            if ($class === Device::class) {
+                continue;
+            }
+
+            $ids = $entries->where('subject_type', $class)->pluck('subject_id')->filter()->unique()->values();
+
+            if ($ids->isEmpty()) {
+                continue;
+            }
+
+            foreach ($class::query()->whereIn('id', $ids)->pluck($column, 'id') as $id => $label) {
+                $this->labels[$class.':'.$id] = self::text($label);
+            }
+        }
+
+        $methodIds = $entries->where('subject_type', PaymentMethod::class)->pluck('subject_id')->filter()->unique()->values();
+
+        foreach (PaymentMethod::query()->whereIn('id', $methodIds)->get() as $method) {
+            $this->labels[PaymentMethod::class.':'.$method->id] = $method->displayName();
+        }
+    }
+
+    private function summary(AuditLogEntry $entry): string
+    {
+        $after = $entry->after ?? [];
+        $before = $entry->before ?? [];
+        $text = fn (string $key, array $from = []): string => self::text(($from === [] ? $after : $from)[$key] ?? null);
+        $name = fn (): string => self::first($text('name'), $text('name', $before), $this->subject($entry));
+        $person = fn (): string => self::first($this->subject($entry), $this->people[self::text($after['user_id'] ?? null)] ?? '');
+        $method = fn (string $value): string => PaymentMethodKey::tryFrom($value)?->label() ?? $value;
+
+        [$key, $params] = match ($entry->action) {
+            'product.created', 'product.archived', 'product.restored',
+            'category.created', 'category.archived',
+            'price_level.created', 'price_level.archived',
+            'role.created', 'role.updated', 'role.archived',
+            'counter.created', 'counter.archived',
+            'store.created', 'store.updated',
+            'payment_method.created', 'payment_method.updated', 'payment_method.archived', 'payment_method.restored',
+            'device.registered', 'device.deactivated',
+            'business.created' => [$entry->action, ['name' => $name()]],
+            'product.updated' => [$entry->action, ['name' => $this->subject($entry)]],
+            'product.image_added', 'product.image_removed', 'product.images_reordered' => [$entry->action, ['name' => self::first($text('product'), $this->subject($entry))]],
+            'product.imported' => [$entry->action, ['file' => $text('file'), 'created' => $text('created'), 'updated' => $text('updated')]],
+            'product.bulk_updated' => [$entry->action, ['count' => $text('products')]],
+            'category.updated', 'price_level.updated', 'counter.updated' => [$entry->action, ['from' => $text('name', $before), 'name' => $text('name')]],
+            'store.archived' => [$entry->action, ['name' => self::first($this->subject($entry), $text('code'))]],
+            'employee.added' => [$entry->action, ['name' => $person(), 'role' => $text('role')]],
+            'employee.role_changed' => [$entry->action, ['name' => $person(), 'from' => $text('role', $before), 'to' => $text('role')]],
+            'employee.pin_set', 'employee.deactivated', 'pin.failed' => [$entry->action, ['name' => $person()]],
+            'currency.enabled', 'currency.disabled', 'currency.updated' => [$entry->action, ['currency' => self::first($text('currency'), $this->subject($entry))]],
+            'exchange_rate.set' => [
+                $text('rate') === '' ? 'exchange_rate.removed' : ($text('shop') === '' ? $entry->action : 'exchange_rate.set_shop'),
+                ['currency' => $text('currency'), 'rate' => $text('rate'), 'shop' => $text('shop')],
+            ],
+            'payment_fee.set', 'payment_method_price.set' => [$entry->action, ['method' => $method($text('method')), 'currency' => $text('currency')]],
+            'business.pricing_mode_changed' => [$entry->action, []],
+            'business.barcode_sharing' => [($after['shares_barcodes'] ?? false) === true ? 'business.barcode_sharing_on' : 'business.barcode_sharing_off', []],
+            default => [null, []],
+        };
+
+        if ($key === null) {
+            return Str::ucfirst(str_replace(['.', '_'], ' ', $entry->action));
+        }
+
+        $params = array_map(fn (string $value): string => $value === '' ? __('backoffice.activity.unknown_item') : $value, $params);
+        $line = __('backoffice.activity.actions.'.str_replace('.', '_', $key), $params);
+
+        return is_string($line) ? $line : $entry->action;
+    }
+
+    private function subject(AuditLogEntry $entry): string
+    {
+        return $entry->subject_type === null || $entry->subject_id === null
+            ? ''
+            : ($this->labels[$entry->subject_type.':'.$entry->subject_id] ?? '');
+    }
+
+    private static function text(mixed $value): string
+    {
+        return is_string($value) || is_int($value) ? (string) $value : '';
+    }
+
+    private static function first(string ...$values): string
+    {
+        foreach ($values as $value) {
+            if ($value !== '') {
+                return $value;
+            }
+        }
+
+        return '';
+    }
+}

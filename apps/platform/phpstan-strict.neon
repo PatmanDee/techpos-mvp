@@ -48,6 +48,7 @@ parameters:
         - database/migrations/2026_12_08_000001_add_shop_prices.php
         - database/migrations/2026_12_09_000001_create_product_imports_table.php
         - database/migrations/2026_12_10_000001_create_shared_catalogue_tables.php
+        - database/migrations/2026_12_11_000001_add_activity_view_permission.php
         - config/pos.php
         - routes/admin.php
         - routes/api.php
