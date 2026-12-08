@@ -166,9 +166,12 @@ final readonly class ImportColumns
     }
 
     /**
+     * One column per active price level and priced-in currency, in the
+     * template's order ("Retail USD"; packs add "Pack " in front).
+     *
      * @return list<array{label: string, level: string, currency: string}>
      */
-    private function priceColumns(): array
+    public function priceColumns(): array
     {
         $columns = [];
 

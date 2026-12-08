@@ -16,6 +16,7 @@ use App\Http\Controllers\Business\PlanController;
 use App\Http\Controllers\Business\PriceLevelController;
 use App\Http\Controllers\Business\ProductBulkController;
 use App\Http\Controllers\Business\ProductController;
+use App\Http\Controllers\Business\ProductExportController;
 use App\Http\Controllers\Business\ProductImageController;
 use App\Http\Controllers\Business\ProductImportController;
 use App\Http\Controllers\Business\RoleController;
@@ -100,6 +101,7 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         // The catalogue (ADR 0017).
         Route::get('products', [ProductController::class, 'index'])->name('products.index');
         Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
+        Route::get('products/export', ProductExportController::class)->name('products.export');
         Route::post('products', [ProductController::class, 'store'])->name('products.store');
         Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
         Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
