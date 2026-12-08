@@ -444,6 +444,7 @@ return [
         'edit_title' => 'Edit :name',
         'new_title' => 'New product',
         'details' => 'Product',
+        'organisation' => 'Organisation',
         'name' => 'Name',
         'category' => 'Category',
         'no_category' => 'No category',

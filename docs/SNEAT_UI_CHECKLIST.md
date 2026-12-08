@@ -94,9 +94,13 @@ so nobody re-opens them by accident.
 - [x] Vertical forms with an icon in every field; icon turns primary on focus
 - [x] Account settings: pill tabs and each section in a card
 - [x] Business settings pages on cards
-- [ ] Do: product form in two columns: details on the left; prices and organisation (category, VAT, availability) in
-  cards on the right
-- [ ] Do: page header with the title on the left and the actions (Cancel, Save) on the right, instead of Save at the end
-- [ ] Do: "Add a category" link next to the category field, opening the name dialog in place
+- [x] Product form in two columns: details, images, variants (with their prices) and price history on the left;
+  Organisation (category, VAT, availability) and the till button on the right. Prices stay inside each variant, because
+  every variant has its own; Sneat's separate Pricing card does not fit.
+- [x] Page header with the title on the left and Cancel, Save on the right (Save no longer at the end); archive and
+  restore in the header's "⋮" menu
+- [x] "Add a category" link next to the category field: the name dialog opens in place, the server goes back to the
+  form (`for_product`), and the new category is chosen. Checked: dialog opens, light and dark. Not yet clicked through
+  with a real save in the browser (it would add a category to the signed-in business); covered by Pest.
 - [ ] Skip: "Save draft / Publish". A product is either available for sale or not; drafts would confuse tills.
 - [ ] Skip: rich-text description editor. Descriptions are short and print on nothing.
