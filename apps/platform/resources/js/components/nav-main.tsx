@@ -1,36 +1,24 @@
 import { Link } from '@inertiajs/react';
-import {
-    SidebarGroup,
-    SidebarGroupLabel,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
-} from '@/components/ui/sidebar';
+import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import type { NavItem } from '@/types';
 
-export function NavMain({ label, items }: { label: string; items: NavItem[] }) {
+/** Top-level sidebar links that sit outside any group (e.g. Dashboard). */
+export function NavMain({ items }: { items: NavItem[] }) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
-    return (
-        <SidebarGroup className="px-3 py-0 pt-3">
-            <SidebarGroupLabel>{label}</SidebarGroupLabel>
-            <SidebarMenu>
-                {items.map((item) => (
-                    <SidebarMenuItem key={item.title}>
-                        <SidebarMenuButton
-                            asChild
-                            isActive={isCurrentOrParentUrl(item.href)}
-                            tooltip={{ children: item.title }}
-                        >
-                            <Link href={item.href} prefetch>
-                                {item.icon && <item.icon />}
-                                <span>{item.title}</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                ))}
-            </SidebarMenu>
-        </SidebarGroup>
-    );
+    return items.map((item) => (
+        <SidebarMenuItem key={item.title}>
+            <SidebarMenuButton
+                asChild
+                isActive={isCurrentOrParentUrl(item.href)}
+                tooltip={{ children: item.title }}
+            >
+                <Link href={item.href} prefetch>
+                    {item.icon && <item.icon />}
+                    <span>{item.title}</span>
+                </Link>
+            </SidebarMenuButton>
+        </SidebarMenuItem>
+    ));
 }

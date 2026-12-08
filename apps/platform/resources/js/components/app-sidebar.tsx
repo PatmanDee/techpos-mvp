@@ -1,18 +1,25 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    Boxes,
     Building,
     Landmark,
     Package,
     Percent,
     ScanBarcode,
+    Settings,
+    ShieldCheck,
 } from 'lucide-react';
+import AppLogo from '@/components/app-logo';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { BusinessSwitcher } from '@/components/business-switcher';
+import { NavGroup } from '@/components/nav-group';
 import { NavMain } from '@/components/nav-main';
 import {
     Sidebar,
     SidebarContent,
+    SidebarGroup,
     SidebarHeader,
+    SidebarMenu,
 } from '@/components/ui/sidebar';
 import { useBusinessNavigation } from '@/hooks/use-business-navigation';
 import { useTrans } from '@/hooks/use-trans';
@@ -24,7 +31,7 @@ import { index as plans } from '@/routes/admin/plans';
 import { index as taxRates } from '@/routes/admin/tax-rates';
 
 export function AppSidebar() {
-    const { auth, name } = usePage().props;
+    const { auth } = usePage().props;
     const { t } = useTrans();
     const { main, catalogue, settings } = useBusinessNavigation();
 
@@ -35,68 +42,69 @@ export function AppSidebar() {
                     href={home()}
                     className="flex h-10 items-center gap-2.5 px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
                 >
-                    <AppLogoIcon className="size-7 shrink-0 fill-current text-primary" />
-                    <span className="truncate text-[1.375rem] font-bold tracking-tight group-data-[collapsible=icon]:hidden">
-                        {name}
-                    </span>
+                    <AppLogo className="h-10 w-auto group-data-[collapsible=icon]:hidden" />
+                    <AppLogoIcon className="hidden size-8 group-data-[collapsible=icon]:block" />
                 </Link>
                 <BusinessSwitcher />
             </SidebarHeader>
 
             <SidebarContent>
-                {auth.user.is_platform_operator && (
-                    <NavMain
-                        label={t('admin.nav.console')}
-                        items={[
-                            {
-                                title: t('admin.nav.clients'),
-                                href: clients(),
-                                icon: Building,
-                            },
-                            {
-                                title: t('admin.nav.plans'),
-                                href: plans(),
-                                icon: Package,
-                            },
-                            {
-                                title: t('admin.nav.tax_rates'),
-                                href: taxRates(),
-                                icon: Percent,
-                            },
-                            {
-                                title: t('admin.nav.imtt_rates'),
-                                href: imttRates(),
-                                icon: Landmark,
-                            },
-                            {
-                                title: t('admin.nav.catalogue'),
-                                href: sharedCatalogue(),
-                                icon: ScanBarcode,
-                            },
-                        ]}
-                    />
-                )}
-                {/* Before a business is chosen (onboarding, the chooser) there is nothing to navigate to. */}
-                {auth.business && (
-                    <>
-                        <NavMain
-                            label={t('backoffice.nav.overview')}
-                            items={main}
-                        />
-                        {catalogue.length > 0 && (
-                            <NavMain
-                                label={t('backoffice.nav.catalogue')}
+                <SidebarGroup className="px-3 pt-3">
+                    <SidebarMenu>
+                        {auth.business && <NavMain items={main} />}
+                        {auth.user.is_platform_operator && (
+                            <NavGroup
+                                title={t('admin.nav.console')}
+                                icon={ShieldCheck}
+                                test="nav-group-console"
+                                items={[
+                                    {
+                                        title: t('admin.nav.clients'),
+                                        href: clients(),
+                                        icon: Building,
+                                    },
+                                    {
+                                        title: t('admin.nav.plans'),
+                                        href: plans(),
+                                        icon: Package,
+                                    },
+                                    {
+                                        title: t('admin.nav.tax_rates'),
+                                        href: taxRates(),
+                                        icon: Percent,
+                                    },
+                                    {
+                                        title: t('admin.nav.imtt_rates'),
+                                        href: imttRates(),
+                                        icon: Landmark,
+                                    },
+                                    {
+                                        title: t('admin.nav.catalogue'),
+                                        href: sharedCatalogue(),
+                                        icon: ScanBarcode,
+                                    },
+                                ]}
+                            />
+                        )}
+                        {/* Before a business is chosen (onboarding, the chooser) there is nothing to navigate to. */}
+                        {auth.business && catalogue.length > 0 && (
+                            <NavGroup
+                                title={t('backoffice.nav.catalogue')}
+                                icon={Boxes}
+                                test="nav-group-catalogue"
                                 items={catalogue}
                             />
                         )}
-                        {settings.length > 0 && (
-                            <NavMain
-                                label={t('backoffice.nav.settings')}
+                        {auth.business && settings.length > 0 && (
+                            <NavGroup
+                                title={t('backoffice.nav.settings')}
+                                icon={Settings}
+                                test="nav-group-settings"
                                 items={settings}
                             />
                         )}
-                    </>
-                )}
+                    </SidebarMenu>
+                </SidebarGroup>
             </SidebarContent>
         </Sidebar>
     );
