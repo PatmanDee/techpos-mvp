@@ -69,7 +69,7 @@ export default function Employees({
                     <AddEmployeeDialog roles={roles} />
                 </div>
 
-                <div className="divide-y rounded-md border">
+                <div className="divide-y rounded-lg bg-card shadow-card">
                     {list.map((employee) => (
                         <EmployeeRow
                             key={employee.id}
@@ -110,7 +110,7 @@ function EmployeeRow({
 
     return (
         <div
-            className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3"
+            className="flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4"
             data-test={`employee-${employee.phone ?? employee.id}`}
         >
             <div className="min-w-48 flex-1">

@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { Card, CardContent } from '@/components/ui/card';
 import { Building2, FileText, MapPin, Receipt, Store } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
@@ -65,150 +66,179 @@ export default function BusinessDetails({
         <>
             <Head title={t('backoffice.details.title')} />
 
-            <form onSubmit={submit} className="max-w-xl space-y-8">
-                <Heading
-                    variant="small"
-                    title={t('backoffice.details.title')}
-                    description={t('backoffice.details.description')}
-                />
-
-                <div className="grid gap-2">
-                    <Label htmlFor="name">{t('backoffice.details.name')}</Label>
-                    <Input
-                        icon={Building2}
-                        id="name"
-                        required
-                        value={data.name}
-                        onChange={(e) => setData('name', e.target.value)}
-                    />
-                    <InputError message={errors.name} />
-                </div>
-
-                <div className="grid gap-2">
-                    <Label htmlFor="trading_name">
-                        {t('backoffice.details.trading_name')}
-                    </Label>
-                    <Input
-                        icon={Store}
-                        id="trading_name"
-                        value={data.trading_name}
-                        onChange={(e) =>
-                            setData('trading_name', e.target.value)
-                        }
-                    />
-                    <InputError message={errors.trading_name} />
-                </div>
-
-                <div className="grid gap-2">
-                    <Label htmlFor="address">
-                        {t('backoffice.details.address')}
-                    </Label>
-                    <Input
-                        icon={MapPin}
-                        id="address"
-                        value={data.address}
-                        onChange={(e) => setData('address', e.target.value)}
-                        placeholder={t('backoffice.details.address_hint')}
-                    />
-                    <InputError message={errors.address} />
-                </div>
-
-                <div className="grid gap-2">
-                    <Label htmlFor="business_type">
-                        {t('backoffice.details.business_type')}
-                    </Label>
-                    <Select
-                        value={data.business_type}
-                        onValueChange={(value) =>
-                            setData('business_type', value)
-                        }
-                    >
-                        <SelectTrigger id="business_type" className="w-60">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {businessTypes.map((type) => (
-                                <SelectItem key={type.value} value={type.value}>
-                                    {type.label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <InputError message={errors.business_type} />
-                </div>
-
-                <div className="space-y-4">
-                    <div className="flex items-center space-x-3">
-                        <Checkbox
-                            id="vat_registered"
-                            checked={data.vat_registered}
-                            onCheckedChange={(checked) =>
-                                setData('vat_registered', checked === true)
-                            }
+            <Card>
+                <CardContent>
+                    <form onSubmit={submit} className="space-y-6">
+                        <Heading
+                            variant="small"
+                            title={t('backoffice.details.title')}
+                            description={t('backoffice.details.description')}
                         />
-                        <Label htmlFor="vat_registered">
-                            {t('backoffice.details.vat_registered')}
-                        </Label>
-                    </div>
-                    <InputError message={errors.vat_registered} />
 
-                    {data.vat_registered && (
-                        <div className="grid gap-6 sm:grid-cols-2">
-                            <div className="grid gap-2">
-                                <Label htmlFor="tin">
-                                    {t('backoffice.details.tin', {
-                                        digits: tinDigits,
-                                    })}
-                                </Label>
-                                <Input
-                                    icon={FileText}
-                                    id="tin"
-                                    required
-                                    inputMode="numeric"
-                                    value={data.tin}
-                                    onChange={(e) =>
-                                        setData('tin', e.target.value)
-                                    }
-                                />
-                                <InputError message={errors.tin} />
-                            </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="vat_number">
-                                    {t('backoffice.details.vat_number', {
-                                        digits: vatNumberDigits,
-                                    })}
-                                </Label>
-                                <Input
-                                    icon={Receipt}
-                                    id="vat_number"
-                                    required
-                                    inputMode="numeric"
-                                    value={data.vat_number}
-                                    onChange={(e) =>
-                                        setData('vat_number', e.target.value)
-                                    }
-                                />
-                                <InputError message={errors.vat_number} />
-                            </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="name">
+                                {t('backoffice.details.name')}
+                            </Label>
+                            <Input
+                                icon={Building2}
+                                id="name"
+                                required
+                                value={data.name}
+                                onChange={(e) =>
+                                    setData('name', e.target.value)
+                                }
+                            />
+                            <InputError message={errors.name} />
                         </div>
-                    )}
-                </div>
 
-                <p className="text-sm text-muted-foreground">
-                    {t('backoffice.details.base_currency', {
-                        currency: business.base_currency,
-                    })}
-                </p>
+                        <div className="grid gap-2">
+                            <Label htmlFor="trading_name">
+                                {t('backoffice.details.trading_name')}
+                            </Label>
+                            <Input
+                                icon={Store}
+                                id="trading_name"
+                                value={data.trading_name}
+                                onChange={(e) =>
+                                    setData('trading_name', e.target.value)
+                                }
+                            />
+                            <InputError message={errors.trading_name} />
+                        </div>
 
-                <Button
-                    type="submit"
-                    disabled={processing || !isDirty}
-                    data-test="save-business-details"
-                >
-                    {processing && <Spinner />}
-                    {t('backoffice.common.save')}
-                </Button>
-            </form>
+                        <div className="grid gap-2">
+                            <Label htmlFor="address">
+                                {t('backoffice.details.address')}
+                            </Label>
+                            <Input
+                                icon={MapPin}
+                                id="address"
+                                value={data.address}
+                                onChange={(e) =>
+                                    setData('address', e.target.value)
+                                }
+                                placeholder={t(
+                                    'backoffice.details.address_hint',
+                                )}
+                            />
+                            <InputError message={errors.address} />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="business_type">
+                                {t('backoffice.details.business_type')}
+                            </Label>
+                            <Select
+                                value={data.business_type}
+                                onValueChange={(value) =>
+                                    setData('business_type', value)
+                                }
+                            >
+                                <SelectTrigger
+                                    id="business_type"
+                                    className="w-60"
+                                >
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {businessTypes.map((type) => (
+                                        <SelectItem
+                                            key={type.value}
+                                            value={type.value}
+                                        >
+                                            {type.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <InputError message={errors.business_type} />
+                        </div>
+
+                        <div className="space-y-4">
+                            <div className="flex items-center space-x-3">
+                                <Checkbox
+                                    id="vat_registered"
+                                    checked={data.vat_registered}
+                                    onCheckedChange={(checked) =>
+                                        setData(
+                                            'vat_registered',
+                                            checked === true,
+                                        )
+                                    }
+                                />
+                                <Label htmlFor="vat_registered">
+                                    {t('backoffice.details.vat_registered')}
+                                </Label>
+                            </div>
+                            <InputError message={errors.vat_registered} />
+
+                            {data.vat_registered && (
+                                <div className="grid gap-6 sm:grid-cols-2">
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="tin">
+                                            {t('backoffice.details.tin', {
+                                                digits: tinDigits,
+                                            })}
+                                        </Label>
+                                        <Input
+                                            icon={FileText}
+                                            id="tin"
+                                            required
+                                            inputMode="numeric"
+                                            value={data.tin}
+                                            onChange={(e) =>
+                                                setData('tin', e.target.value)
+                                            }
+                                        />
+                                        <InputError message={errors.tin} />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="vat_number">
+                                            {t(
+                                                'backoffice.details.vat_number',
+                                                {
+                                                    digits: vatNumberDigits,
+                                                },
+                                            )}
+                                        </Label>
+                                        <Input
+                                            icon={Receipt}
+                                            id="vat_number"
+                                            required
+                                            inputMode="numeric"
+                                            value={data.vat_number}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'vat_number',
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                        <InputError
+                                            message={errors.vat_number}
+                                        />
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <p className="text-sm text-muted-foreground">
+                            {t('backoffice.details.base_currency', {
+                                currency: business.base_currency,
+                            })}
+                        </p>
+
+                        <Button
+                            type="submit"
+                            disabled={processing || !isDirty}
+                            data-test="save-business-details"
+                        >
+                            {processing && <Spinner />}
+                            {t('backoffice.common.save')}
+                        </Button>
+                    </form>
+                </CardContent>
+            </Card>
 
             <BarcodeSharing shares={business.shares_barcodes} />
         </>
@@ -232,40 +262,49 @@ function BarcodeSharing({ shares }: { shares: boolean }) {
     };
 
     return (
-        <form onSubmit={submit} className="mt-10 max-w-xl space-y-4">
-            <Heading
-                variant="small"
-                title={t('backoffice.details.sharing_title')}
-                description={t('backoffice.details.sharing_description')}
-            />
-            <div className="flex items-center space-x-3">
-                <Checkbox
-                    id="shares_barcodes"
-                    checked={form.data.shares_barcodes}
-                    onCheckedChange={(checked) =>
-                        form.setData('shares_barcodes', checked === true)
-                    }
-                />
-                <Label htmlFor="shares_barcodes">
-                    {t('backoffice.details.sharing')}
-                </Label>
-            </div>
-            {shares && !form.data.shares_barcodes && (
-                <p className="text-sm text-muted-foreground">
-                    {t('backoffice.details.sharing_off_hint')}
-                </p>
-            )}
-            <InputError message={form.errors.shares_barcodes} />
-            <Button
-                type="submit"
-                variant="outline"
-                disabled={form.processing || !form.isDirty}
-                data-test="save-barcode-sharing"
-            >
-                {form.processing && <Spinner />}
-                {t('backoffice.details.sharing_save')}
-            </Button>
-        </form>
+        <Card className="mt-6">
+            <CardContent>
+                <form onSubmit={submit} className="space-y-4">
+                    <Heading
+                        variant="small"
+                        title={t('backoffice.details.sharing_title')}
+                        description={t(
+                            'backoffice.details.sharing_description',
+                        )}
+                    />
+                    <div className="flex items-center space-x-3">
+                        <Checkbox
+                            id="shares_barcodes"
+                            checked={form.data.shares_barcodes}
+                            onCheckedChange={(checked) =>
+                                form.setData(
+                                    'shares_barcodes',
+                                    checked === true,
+                                )
+                            }
+                        />
+                        <Label htmlFor="shares_barcodes">
+                            {t('backoffice.details.sharing')}
+                        </Label>
+                    </div>
+                    {shares && !form.data.shares_barcodes && (
+                        <p className="text-sm text-muted-foreground">
+                            {t('backoffice.details.sharing_off_hint')}
+                        </p>
+                    )}
+                    <InputError message={form.errors.shares_barcodes} />
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        disabled={form.processing || !form.isDirty}
+                        data-test="save-barcode-sharing"
+                    >
+                        {form.processing && <Spinner />}
+                        {t('backoffice.details.sharing_save')}
+                    </Button>
+                </form>
+            </CardContent>
+        </Card>
     );
 }
 

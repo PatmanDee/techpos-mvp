@@ -268,18 +268,18 @@ export default function Products({
                 )}
 
                 {products.length === 0 ? (
-                    <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">
+                    <p className="rounded-lg bg-card p-6 text-[0.9375rem] text-muted-foreground shadow-card">
                         {filtered
                             ? t('backoffice.products.none_found')
                             : t('backoffice.products.none')}
                     </p>
                 ) : (
-                    <div className="overflow-x-auto rounded-md border">
+                    <div className="overflow-x-auto rounded-lg bg-card shadow-card">
                         <table className="w-full text-sm">
-                            <thead className="bg-muted/50 text-left text-muted-foreground">
+                            <thead className="border-b text-left">
                                 <tr>
                                     {selectable && (
-                                        <th className="w-10 px-4 py-2">
+                                        <th className="w-10 px-5 py-3">
                                             <Checkbox
                                                 aria-label={t(
                                                     'backoffice.products.choose_page',
@@ -305,22 +305,22 @@ export default function Products({
                                             />
                                         </th>
                                     )}
-                                    <th className="px-4 py-2 font-medium">
+                                    <th className="px-5 py-3 font-medium">
                                         {t('backoffice.products.name')}
                                     </th>
-                                    <th className="px-4 py-2 font-medium">
+                                    <th className="px-5 py-3 font-medium">
                                         {t('backoffice.products.sku')}
                                     </th>
-                                    <th className="px-4 py-2 text-right font-medium">
+                                    <th className="px-5 py-3 text-right font-medium">
                                         {t('backoffice.products.price')} (
                                         {baseCurrency})
                                     </th>
                                     {canSeeCosts && (
                                         <>
-                                            <th className="px-4 py-2 text-right font-medium">
+                                            <th className="px-5 py-3 text-right font-medium">
                                                 {t('backoffice.products.cost')}
                                             </th>
-                                            <th className="px-4 py-2 text-right font-medium">
+                                            <th className="px-5 py-3 text-right font-medium">
                                                 {t(
                                                     'backoffice.products.margin',
                                                 )}
@@ -337,7 +337,7 @@ export default function Products({
                                         data-test="product-row"
                                     >
                                         {selectable && (
-                                            <td className="px-4 py-2">
+                                            <td className="px-5 py-3">
                                                 <Checkbox
                                                     aria-label={t(
                                                         'backoffice.products.choose',
@@ -357,7 +357,7 @@ export default function Products({
                                                 />
                                             </td>
                                         )}
-                                        <td className="px-4 py-2">
+                                        <td className="px-5 py-3">
                                             <Link
                                                 href={productRoutes.edit(
                                                     product.id,
@@ -408,7 +408,7 @@ export default function Products({
                                                 )}
                                             </div>
                                         </td>
-                                        <td className="px-4 py-2 font-mono text-xs">
+                                        <td className="px-5 py-3 font-mono text-xs">
                                             {product.sku}
                                             {product.barcode && (
                                                 <div className="text-muted-foreground">
@@ -416,7 +416,7 @@ export default function Products({
                                                 </div>
                                             )}
                                         </td>
-                                        <td className="px-4 py-2 text-right tabular-nums">
+                                        <td className="px-5 py-3 text-right tabular-nums">
                                             {product.price}
                                             {product.price !== null &&
                                                 product.unit !== null &&
@@ -433,7 +433,7 @@ export default function Products({
                                         </td>
                                         {canSeeCosts && (
                                             <>
-                                                <td className="px-4 py-2 text-right tabular-nums">
+                                                <td className="px-5 py-3 text-right tabular-nums">
                                                     {product.cost ?? (
                                                         <span className="text-muted-foreground">
                                                             {t(
@@ -442,7 +442,7 @@ export default function Products({
                                                         </span>
                                                     )}
                                                 </td>
-                                                <td className="px-4 py-2 text-right tabular-nums">
+                                                <td className="px-5 py-3 text-right tabular-nums">
                                                     {product.margin !== null &&
                                                         t(
                                                             'backoffice.products.margin_value',

@@ -47,16 +47,16 @@ export default function Devices({ devices: list }: { devices: Device[] }) {
                 />
 
                 {list.length === 0 ? (
-                    <div className="flex items-center gap-3 rounded-md border border-dashed p-6 text-sm text-muted-foreground">
+                    <div className="flex items-center gap-3 rounded-lg bg-card p-6 text-[0.9375rem] text-muted-foreground shadow-card">
                         <Smartphone className="size-5 shrink-0" />
                         {t('backoffice.devices.none')}
                     </div>
                 ) : (
-                    <div className="divide-y rounded-md border">
+                    <div className="divide-y rounded-lg bg-card shadow-card">
                         {list.map((device) => (
                             <div
                                 key={device.id}
-                                className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3"
+                                className="flex flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4"
                                 data-test={`device-${device.code}`}
                             >
                                 <div className="min-w-56 flex-1">

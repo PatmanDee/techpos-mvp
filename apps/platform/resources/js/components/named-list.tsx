@@ -69,15 +69,15 @@ export function NamedList({
             </div>
 
             {items.length === 0 ? (
-                <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">
+                <p className="rounded-lg bg-card p-6 text-[0.9375rem] text-muted-foreground shadow-card">
                     {labels.none}
                 </p>
             ) : (
-                <ul className="divide-y rounded-md border">
+                <ul className="divide-y rounded-lg bg-card shadow-card">
                     {items.map((item) => (
                         <li
                             key={item.id}
-                            className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                            className="flex flex-wrap items-center justify-between gap-3 px-6 py-4"
                             data-test="named-item"
                         >
                             <div className="flex items-center gap-2">
