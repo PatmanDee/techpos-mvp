@@ -34,8 +34,11 @@ so nobody re-opens them by accident.
 - [x] One lit link per list: the longest match wins (the console's /admin no longer lights up on every console page)
 - [x] Larger wordmark in the sidebar header
 - [x] Section headings with a short leading line
-- [ ] Do: count badges on items, from real data only: employees without a PIN, devices not synced for a day, catalogue
-  suggestions waiting (operators). Needs one cheap shared count per request.
+- [x] Count badges on items, from real data: employees without a PIN, tills not synced for a day (or never, a day after
+  registering), catalogue barcodes waiting for review (operators). One count query each, shared as `navCounts`; null
+  (no badge) where the person may not open the page. A folded group shows its items' total; the icon rail shows a
+  dot. Checked: counts reach the page (all zero for the signed-in business, so no badge showed); Pest covers the
+  numbers.
 - [x] Checked in the browser (2026-12-08): folding groups, Settings tabs, rail and peek, light and dark
 - [ ] Do: check the rail and peek with the business switcher menu open (the menu may close the peek)
 - [ ] Skip: third menu level. Our groups are short enough with two levels.
@@ -90,8 +93,9 @@ so nobody re-opens them by accident.
   shop, last sync). Inactive employees and devices stay last.
 - [x] Export to CSV (products; the import template's columns, the list's filters and order; costs only for those who
   see them). A variant's second and later packs are on their own rows, which the import refuses as they are.
-- [x] "⋮" menu per row: archive or restore products; deactivate employees and devices. The pencil and Reset PIN stay
-  visible.
+- [x] "⋮" menu per row: Edit (or Rename) and Archive together (`RowActions`) on products, categories, price levels,
+  shops, counters, roles and plans; Reset PIN and Deactivate for employees; Deactivate for devices. "Set PIN" stays
+  in view while someone has none, as the next step. The product name still links to its edit page.
 - [x] Product photo thumbnails in the products table (first image; initials without one)
 - [x] Checked the products table with real rows (2 products, thumbnails, row menu) at full width
 - [ ] Later: exchange-rate history in pages (grows slowly)

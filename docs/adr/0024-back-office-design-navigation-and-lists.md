@@ -68,8 +68,11 @@ had also grown to one long Settings group of nine pages.
 12. **Lists sort, resize and summarise on the server.** `App\Support\Http\Sorting` takes `sort` and `direction`
     for the columns a list names (anything else is the default); `Pagination::perPage()` takes `per_page` from
     `Pagination::SIZES` (10, 25, 50, 100). Figures above a list count the whole business, not the filtered rows, in
-    one query; a costly figure (products below cost) is an Inertia deferred prop. Less common row actions go in a "⋮"
-    menu (`RowMenu`), with the confirm dialog opened from it.
+    one query; a costly figure (products below cost) is an Inertia deferred prop. Row actions, Edit included, go in
+    one "⋮" menu (`RowActions`, `RowMenu`); dialogs open from it (`useDialogState`). Only a next step the row is
+    missing (a till PIN) stays in view as a button.
+    Sidebar count badges come from `navCounts`, one count query each, null where the person may not open the page.
+    "Not synced for a day" is one rule, `Device::notSynced()`, for the badge, the bell and the devices figures.
 13. **Products download as a CSV** with the import template's columns (ADR 0022) and the list's filters and order, so
     the file can be edited and imported again. Text a spreadsheet would run as a formula gets a leading quote.
 14. **One content width.** Lists, tables and the two-column product form fill the 1440px column; settings forms and
