@@ -3,6 +3,7 @@
 use App\Domain\Audit\Models\AuditLogEntry;
 use App\Domain\Catalogue\Models\Category;
 use App\Domain\Catalogue\Models\PriceLevel;
+use App\Domain\Catalogue\Models\Product;
 use App\Domain\Identity\SystemRole;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -82,5 +83,30 @@ describe('categories', function () {
 
         expect(inBusiness($this->business, fn () => AuditLogEntry::query()->where('action', 'category.created')->count()))->toBe(2)
             ->and(audited($this->business, 'category.archived'))->not->toBeNull();
+    });
+
+    // ADR 0024: "Add a category" on the product form adds it in place and
+    // goes back to the form, which then offers it.
+    it('goes back to the product form a category was added from', function () {
+        $this->post(route('business.categories.store'), ['name' => 'Tools', 'for_product' => 'new'])
+            ->assertRedirect(route('business.products.create'));
+
+        $product = inBusiness($this->business, fn () => Product::query()->create(['name' => 'Hammer', 'tax_category' => 'standard', 'available_for_sale' => true]));
+
+        $this->post(route('business.categories.store'), ['name' => 'Hardware', 'for_product' => $product->id])
+            ->assertRedirect(route('business.products.edit', $product));
+
+        $this->get(route('business.products.edit', $product))
+            ->assertInertia(fn (Assert $page) => $page->where('categories', fn ($categories) => collect($categories)->pluck('name')->all() === ['Hardware', 'Tools']));
+    });
+
+    it('goes to the categories list for a product it cannot find', function () {
+        $other = createBusiness('Other Shop', 'OTH1');
+        $theirs = inBusiness($other, fn () => Product::query()->create(['name' => 'Theirs', 'tax_category' => 'standard', 'available_for_sale' => true]));
+
+        $this->post(route('business.categories.store'), ['name' => 'Tools', 'for_product' => $theirs->id])
+            ->assertRedirect(route('business.categories.index'));
+        $this->post(route('business.categories.store'), ['name' => 'Paint', 'for_product' => 'not-a-uuid'])
+            ->assertRedirect(route('business.categories.index'));
     });
 });

@@ -9,12 +9,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Business\CatalogueNameRequest;
 use App\Support\Http\Pagination;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * PRD-01, ADR 0017: product categories.
+ * PRD-01, ADR 0017: product categories. A category added from the product
+ * form ("Add a category", ADR 0024) goes back to that form.
  */
 class CategoryController extends Controller
 {
@@ -48,7 +51,9 @@ class CategoryController extends Controller
     {
         $categories->create($request->name());
 
-        return $this->done(__('Category added.'));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Category added.')]);
+
+        return $this->productForm($request) ?? to_route('business.categories.index');
     }
 
     public function update(CatalogueNameRequest $request, Category $category, ManageCategories $categories): RedirectResponse
@@ -65,6 +70,23 @@ class CategoryController extends Controller
         $categories->archive($category);
 
         return $this->done(__('Category archived.'));
+    }
+
+    /**
+     * Back to the product form named by `for_product`: "new", or the id of
+     * one of the business's products. Null for anything else.
+     */
+    private function productForm(Request $request): ?RedirectResponse
+    {
+        $for = $request->string('for_product')->value();
+
+        if ($for === 'new') {
+            return to_route('business.products.create');
+        }
+
+        $product = Str::isUuid($for) ? Product::query()->find($for) : null;
+
+        return $product === null ? null : to_route('business.products.edit', $product);
     }
 
     private function done(string $message): RedirectResponse
