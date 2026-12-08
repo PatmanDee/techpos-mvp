@@ -173,17 +173,20 @@ describe('summary figures', function () {
     it('counts devices: active, not synced in a day, deactivated', function () {
         $fresh = addDevice($this->business, 'POS1');
         $stale = addDevice($this->business, 'POS2');
-        addDevice($this->business, 'POS3');
+        $never = addDevice($this->business, 'POS3');
         $off = addDevice($this->business, 'POS4');
-        inBusiness($this->business, function () use ($fresh, $stale, $off) {
+        // Registered just now and not synced yet: not counted.
+        addDevice($this->business, 'POS5');
+        inBusiness($this->business, function () use ($fresh, $stale, $never, $off) {
             Device::query()->whereKey($fresh->id)->update(['last_sync_at' => now()->subHours(2)]);
             Device::query()->whereKey($stale->id)->update(['last_sync_at' => now()->subHours(25)]);
+            Device::query()->whereKey($never->id)->update(['created_at' => now()->subDays(2)]);
             Device::query()->whereKey($off->id)->update(['status' => 'deactivated', 'deactivated_at' => now()]);
         });
 
-        // POS2 synced over a day ago and POS3 never did.
+        // POS2 synced over a day ago; POS3 never did, two days after registering.
         $this->get(route('business.devices.index'))->assertInertia(fn (Assert $page) => $page
-            ->where('summary', ['active' => 3, 'not_synced' => 2, 'deactivated' => 1]));
+            ->where('summary', ['active' => 4, 'not_synced' => 2, 'deactivated' => 1]));
     });
 });
 

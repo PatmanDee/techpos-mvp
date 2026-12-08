@@ -2,12 +2,17 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Catalogue\Shared\SuggestionReview;
+use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Permission;
 use App\Domain\Licensing\Entitlements;
 use App\Domain\Licensing\LicenceStatus;
 use App\Domain\Licensing\Module;
+use App\Domain\Tenancy\TenantContext;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Middleware;
 
@@ -69,6 +74,8 @@ class HandleInertiaRequests extends Middleware
                 'backoffice' => trans('backoffice'),
                 'admin' => trans('admin'),
             ]),
+            // ADR 0024: the sidebar's count badges; null where the person may not see one.
+            'navCounts' => fn (): array => self::navCounts($user instanceof User ? $user : null, $membership),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
@@ -87,6 +94,30 @@ class HandleInertiaRequests extends Middleware
             'days_left' => $state->daysLeft,
             'grace_days_left' => $state->graceDaysLeft,
             'read_only' => $state->status === LicenceStatus::Suspended,
+        ];
+    }
+
+    /**
+     * One cheap count per badge: active staff without a till PIN, tills not
+     * synced for a day (Device's notSynced rule), and for operators the
+     * catalogue barcodes waiting for review across every business.
+     *
+     * @return array{employees_without_pin: int|null, devices_not_synced: int|null, catalogue_suggestions: int|null}
+     */
+    private static function navCounts(?User $user, ?Membership $membership): array
+    {
+        $inBusiness = $user !== null && $membership !== null;
+
+        return [
+            'employees_without_pin' => $inBusiness && Gate::forUser($user)->allows('viewAny', Membership::class)
+                ? Membership::query()->whereNull('deactivated_at')->whereNull('pin_hash')->count()
+                : null,
+            'devices_not_synced' => $inBusiness && Gate::forUser($user)->allows('viewAny', Device::class)
+                ? Device::query()->notSynced()->count()
+                : null,
+            'catalogue_suggestions' => $user?->is_platform_operator === true
+                ? app(TenantContext::class)->asPlatformOperator(fn (): int => app(SuggestionReview::class)->waitingCount())
+                : null,
         ];
     }
 

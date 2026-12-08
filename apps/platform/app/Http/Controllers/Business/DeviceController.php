@@ -31,9 +31,6 @@ class DeviceController extends Controller
     /** The columns the list sorts by (ADR 0024). */
     private const array SORTS = ['code', 'name', 'shop', 'synced'];
 
-    /** A till that has not synced for this long is counted as not synced. */
-    private const int STALE_HOURS = 24;
-
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', Device::class);
@@ -92,8 +89,9 @@ class DeviceController extends Controller
     }
 
     /**
-     * The devices in figures: active, active but not synced for a day
-     * (or never), deactivated.
+     * The devices in figures: active, not synced for a day (Device's
+     * notSynced rule, shared with the sidebar badge and the bell),
+     * deactivated.
      *
      * @return array{active: int, not_synced: int, deactivated: int}
      */
@@ -101,14 +99,13 @@ class DeviceController extends Controller
     {
         $row = Device::query()->toBase()->selectRaw(
             'count(*) filter (where status = ?) as active,'
-            .' count(*) filter (where status = ? and (last_sync_at is null or last_sync_at < ?)) as not_synced,'
             .' count(*) filter (where status <> ?) as deactivated',
-            [Device::ACTIVE, Device::ACTIVE, now()->subHours(self::STALE_HOURS), Device::ACTIVE],
+            [Device::ACTIVE, Device::ACTIVE],
         )->first();
 
         $count = fn (string $column): int => is_object($row) && is_numeric($row->{$column} ?? null) ? (int) $row->{$column} : 0;
 
-        return ['active' => $count('active'), 'not_synced' => $count('not_synced'), 'deactivated' => $count('deactivated')];
+        return ['active' => $count('active'), 'not_synced' => Device::query()->notSynced()->count(), 'deactivated' => $count('deactivated')];
     }
 
     public function deactivate(Request $request, Device $device, DeactivateDevice $deactivate): RedirectResponse

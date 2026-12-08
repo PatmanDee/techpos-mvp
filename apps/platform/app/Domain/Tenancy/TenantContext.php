@@ -21,6 +21,8 @@ final class TenantContext
 
     private ?string $userId = null;
 
+    private bool $platformOperator = false;
+
     public function businessId(): ?string
     {
         return $this->businessId;
@@ -62,7 +64,29 @@ final class TenantContext
      */
     public function setPlatformOperator(bool $operator): void
     {
+        $this->platformOperator = $operator;
         $this->applyToDatabase('app.platform_operator', $operator ? 'on' : '');
+    }
+
+    /**
+     * Runs a read as a platform operator and puts the previous setting back,
+     * for an operator's figure shown on a business page (ADR 0024).
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public function asPlatformOperator(Closure $callback): mixed
+    {
+        $previous = $this->platformOperator;
+        $this->setPlatformOperator(true);
+
+        try {
+            return $callback();
+        } finally {
+            $this->setPlatformOperator($previous);
+        }
     }
 
     public function forget(): void

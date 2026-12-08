@@ -26,9 +26,6 @@ class NotificationController extends Controller
     /** A licence ending within this many days is mentioned. */
     private const int ENDING_DAYS = 7;
 
-    /** A till that has not synced for this long is mentioned. */
-    private const int STALE_HOURS = 24;
-
     /** At most this many waiting imports are listed. */
     private const int IMPORTS = 3;
 
@@ -90,13 +87,7 @@ class NotificationController extends Controller
             return null;
         }
 
-        $cutoff = now()->subHours(self::STALE_HOURS);
-        $stale = Device::query()
-            ->where('status', Device::ACTIVE)
-            ->where(fn ($query) => $query
-                ->where('last_sync_at', '<', $cutoff)
-                ->orWhere(fn ($never) => $never->whereNull('last_sync_at')->where('created_at', '<', $cutoff)))
-            ->count();
+        $stale = Device::query()->notSynced()->count();
 
         if ($stale === 0) {
             return null;
