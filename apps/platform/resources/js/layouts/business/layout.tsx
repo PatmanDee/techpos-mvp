@@ -1,9 +1,10 @@
 import type { PropsWithChildren } from 'react';
 
 /**
- * Business settings pages. The sidebar lists them (ADR 0014), so the page
- * itself carries only its content.
+ * Back-office pages outside Settings: lists, tables and the two-column
+ * product form fill the content column (ADR 0024). Settings forms stay
+ * narrower in their own layout.
  */
 export default function BusinessLayout({ children }: PropsWithChildren) {
-    return <div className="w-full max-w-4xl px-4 py-6">{children}</div>;
+    return <div className="w-full px-4 py-6">{children}</div>;
 }

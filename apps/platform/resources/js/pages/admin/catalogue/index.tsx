@@ -119,7 +119,7 @@ export default function SharedCatalogue({
         <>
             <Head title={t('admin.catalogue.title')} />
 
-            <div className="w-full max-w-6xl space-y-6 px-4 py-6">
+            <div className="w-full space-y-6 px-4 py-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <Heading
                         variant="small"

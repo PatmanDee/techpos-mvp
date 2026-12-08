@@ -61,7 +61,7 @@ export default function Clients({
         <>
             <Head title={t('admin.clients.title')} />
 
-            <div className="w-full max-w-6xl space-y-6 px-4 py-6">
+            <div className="w-full space-y-6 px-4 py-6">
                 <Heading
                     title={t('admin.clients.title')}
                     description={t('admin.clients.description', {

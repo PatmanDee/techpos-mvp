@@ -2,7 +2,7 @@ import { Head, useForm } from '@inertiajs/react';
 import {
     BadgeCheck,
     Banknote,
-    Pencil,
+    SquarePen,
     Plus,
     Smartphone,
     Store,
@@ -251,7 +251,7 @@ function PlanDialog({
                         size="sm"
                         data-test={`edit-plan-${plan.key}`}
                     >
-                        <Pencil />
+                        <SquarePen />
                         {t('admin.plans.edit')}
                     </Button>
                 ) : (

@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Banknote, Pencil, Percent, Plus, ShieldCheck } from 'lucide-react';
+import { Banknote, SquarePen, Percent, Plus, ShieldCheck } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
@@ -266,7 +266,7 @@ function RoleDialog({
             <DialogTrigger asChild>
                 {role ? (
                     <Button variant="ghost" size="sm">
-                        <Pencil />
+                        <SquarePen />
                         {t('backoffice.common.edit')}
                     </Button>
                 ) : (

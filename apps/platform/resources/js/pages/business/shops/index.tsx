@@ -1,5 +1,13 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Hash, Lock, MapPin, Monitor, Pencil, Plus, Store } from 'lucide-react';
+import {
+    Hash,
+    Lock,
+    MapPin,
+    Monitor,
+    SquarePen,
+    Plus,
+    Store,
+} from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
@@ -228,7 +236,7 @@ function ShopDialog({ shop }: { shop?: Shop }) {
             <DialogTrigger asChild>
                 {shop ? (
                     <Button variant="ghost" size="sm">
-                        <Pencil />
+                        <SquarePen />
                         {t('backoffice.common.edit')}
                     </Button>
                 ) : (

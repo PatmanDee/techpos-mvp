@@ -47,7 +47,7 @@ export default function CatalogueSuggestions({
         <>
             <Head title={t('admin.catalogue.suggestions.title')} />
 
-            <div className="w-full max-w-6xl space-y-6 px-4 py-6">
+            <div className="w-full space-y-6 px-4 py-6">
                 <Heading
                     title={t('admin.catalogue.suggestions.title')}
                     description={t('admin.catalogue.suggestions.description', {

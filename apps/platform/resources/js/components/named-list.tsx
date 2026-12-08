@@ -1,6 +1,6 @@
 import { useForm } from '@inertiajs/react';
-import { Pencil, Plus, Tag } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { SquarePen, Plus, Tag } from 'lucide-react';
+import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import {
@@ -187,18 +187,24 @@ export function NamedList({
     );
 }
 
-function NameDialog({
+/**
+ * A dialog that adds (post) or renames (put) something by its name. A
+ * `trigger` replaces the default button.
+ */
+export function NameDialog({
     url,
     method = 'post',
     title,
     label,
     initial = '',
+    trigger,
 }: {
     url: string;
     method?: 'post' | 'put';
     title: string;
     label: string;
     initial?: string;
+    trigger?: ReactNode;
 }) {
     const { t } = useTrans();
     const [open, setOpen] = useState(false);
@@ -233,17 +239,18 @@ function NameDialog({
             }}
         >
             <DialogTrigger asChild>
-                {method === 'put' ? (
-                    <Button variant="ghost" size="sm">
-                        <Pencil />
-                        {t('backoffice.common.rename')}
-                    </Button>
-                ) : (
-                    <Button>
-                        <Plus />
-                        {title}
-                    </Button>
-                )}
+                {trigger ??
+                    (method === 'put' ? (
+                        <Button variant="ghost" size="sm">
+                            <SquarePen />
+                            {t('backoffice.common.rename')}
+                        </Button>
+                    ) : (
+                        <Button>
+                            <Plus />
+                            {title}
+                        </Button>
+                    ))}
             </DialogTrigger>
             <DialogContent>
                 <form onSubmit={submit} className="space-y-6">
