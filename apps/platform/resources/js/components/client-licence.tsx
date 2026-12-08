@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { CalendarDays, Hourglass, StickyNote } from 'lucide-react';
+import { Hourglass, StickyNote } from 'lucide-react';
 import type { FormEvent } from 'react';
 import type { ClientSummary } from '@/components/client-owner-status';
 import { DaysLeft } from '@/components/client-owner-status';
@@ -17,6 +17,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -470,15 +471,13 @@ function Renew({
                             <Label htmlFor="renew-ends-on">
                                 {t('admin.licence.ends_on')}
                             </Label>
-                            <Input
-                                icon={CalendarDays}
+                            <DatePicker
                                 id="renew-ends-on"
-                                type="date"
-                                required
-                                value={form.data.ends_on}
-                                onChange={(e) =>
-                                    form.setData('ends_on', e.target.value)
+                                value={form.data.ends_on || null}
+                                onChange={(day) =>
+                                    form.setData('ends_on', day ?? '')
                                 }
+                                clearable={false}
                             />
                             <InputError message={form.errors.ends_on} />
                         </div>

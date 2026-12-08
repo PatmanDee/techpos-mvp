@@ -27,7 +27,7 @@ import type { Pagination } from '@/components/data-table';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -123,7 +123,7 @@ export default function Activity({
                         <h2 className="text-lg font-medium">
                             {t('backoffice.activity.filters')}
                         </h2>
-                        <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_10rem_10rem_auto]">
+                        <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_11rem_11rem_auto]">
                             <div className="grid gap-2">
                                 <Label htmlFor="activity-person">
                                     {t('backoffice.activity.person')}
@@ -196,28 +196,24 @@ export default function Activity({
                                 <Label htmlFor="activity-from">
                                     {t('backoffice.activity.from')}
                                 </Label>
-                                <Input
+                                <DatePicker
                                     id="activity-from"
-                                    type="date"
-                                    value={filters.from ?? ''}
-                                    max={filters.to ?? undefined}
-                                    onChange={(event) =>
-                                        go({ from: event.target.value || null })
-                                    }
+                                    value={filters.from}
+                                    max={filters.to}
+                                    onChange={(day) => go({ from: day })}
+                                    test="filter-from"
                                 />
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="activity-to">
                                     {t('backoffice.activity.to')}
                                 </Label>
-                                <Input
+                                <DatePicker
                                     id="activity-to"
-                                    type="date"
-                                    value={filters.to ?? ''}
-                                    min={filters.from ?? undefined}
-                                    onChange={(event) =>
-                                        go({ to: event.target.value || null })
-                                    }
+                                    value={filters.to}
+                                    min={filters.from}
+                                    onChange={(day) => go({ to: day })}
+                                    test="filter-to"
                                 />
                             </div>
                             {filtered && (

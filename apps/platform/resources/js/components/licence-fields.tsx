@@ -1,6 +1,7 @@
 import InputError from '@/components/input-error';
-import { CalendarDays, Hourglass } from 'lucide-react';
+import { Hourglass } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -145,12 +146,10 @@ export function LicenceFields({
                     <Label htmlFor="starts_on">
                         {t('admin.licence.starts_on')}
                     </Label>
-                    <Input
-                        icon={CalendarDays}
+                    <DatePicker
                         id="starts_on"
-                        type="date"
-                        value={value.starts_on}
-                        onChange={(e) => onChange('starts_on', e.target.value)}
+                        value={value.starts_on || null}
+                        onChange={(day) => onChange('starts_on', day ?? '')}
                     />
                     <InputError message={errors.starts_on} />
                 </div>
@@ -158,12 +157,10 @@ export function LicenceFields({
                     <Label htmlFor="ends_on">
                         {t('admin.licence.ends_on')}
                     </Label>
-                    <Input
-                        icon={CalendarDays}
+                    <DatePicker
                         id="ends_on"
-                        type="date"
-                        value={value.ends_on}
-                        onChange={(e) => onChange('ends_on', e.target.value)}
+                        value={value.ends_on || null}
+                        onChange={(day) => onChange('ends_on', day ?? '')}
                     />
                     <p className="text-xs text-muted-foreground">
                         {t('admin.licence.ends_on_hint')}

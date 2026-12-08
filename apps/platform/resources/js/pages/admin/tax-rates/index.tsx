@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { CalendarDays, Percent } from 'lucide-react';
+import { Percent } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -12,6 +12,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -190,18 +191,16 @@ export default function TaxRates({ categories }: { categories: Category[] }) {
                                 <Label htmlFor="tax-from">
                                     {t('admin.tax_rates.effective_from')}
                                 </Label>
-                                <Input
-                                    icon={CalendarDays}
+                                <DatePicker
                                     id="tax-from"
-                                    type="date"
-                                    required
-                                    value={form.data.effective_from}
-                                    onChange={(e) =>
+                                    value={form.data.effective_from || null}
+                                    onChange={(day) =>
                                         form.setData(
                                             'effective_from',
-                                            e.target.value,
+                                            day ?? '',
                                         )
                                     }
+                                    clearable={false}
                                 />
                                 <InputError
                                     message={form.errors.effective_from}
