@@ -191,7 +191,16 @@ Built in slices, back office first; nothing goes to the tills until the phone sp
   permission (owners), the Selling module, the setup checklist step (ONB-09). New shared vectors
   `payment-fees.json` and `method-prices.json` pass in PHP and `@pos/core`. Wiring into sales and
   tenders comes with Stage 5; Paynow and EcoCash with Stage 7.
-- 3e Bulk edit, CSV import, the shared barcode catalogue, prices per shop.
+- **3e part 1: prices per shop, bulk edit and list pages: built and passing** ([ADR 0021](adr/0021-shop-prices-bulk-edit-and-product-pages.md)).
+  A shop's own price per level and currency (LOC-01), on singles and packs, laid over the business
+  price before the usual lookup (`withShopPrices`, shared through `shop-prices.json`), entered on the
+  product form when the business has two or more shops and kept in the price history with the shop.
+  The products list has pages of 50 with the filters kept. Bulk edit (PRD-14): tick products or take
+  every product listed, then set or clear the category and change one price (level, currency,
+  business or one shop) by a percentage or amount rounded to a chosen step, or to an exact price,
+  packs' own prices too when asked; a preview first, then one transaction of up to 5,000 variants,
+  every price in the history and one audit entry. `price-adjustments.json` (server only).
+- 3e part 2: CSV import (MIG-03) and the shared barcode catalogue (MIG-01), decisions first.
 
 Items, variants, barcodes, units and conversions, price levels, prices per currency, level and
 store, tax categories and dated rates, payment methods, fee rules and surcharge rules (dated),
