@@ -230,9 +230,13 @@ describe('the clients list', function () {
     beforeEach(function () {
         $this->actingAs($this->operator);
 
+        // A second apart, so the list's order (oldest client first) is certain under the frozen clock.
         $this->ending = addClient(['business_name' => 'Ending Soon', 'trading_name' => 'Ending Soon', 'shop_code' => 'END1', 'owner_phone' => '0772555201', 'ends_on' => '2026-12-10']);
+        $this->travel(1)->seconds();
         $this->later = addClient(['business_name' => 'Ends Later', 'trading_name' => 'Ends Later', 'shop_code' => 'LAT1', 'owner_phone' => '0772555202', 'ends_on' => '2027-06-30']);
+        $this->travel(1)->seconds();
         $this->grace = addClient(['business_name' => 'In Grace', 'trading_name' => 'In Grace', 'shop_code' => 'GRC1', 'owner_phone' => '0772555203', 'starts_on' => '2026-11-01', 'ends_on' => '2026-11-28']);
+        $this->travel(1)->seconds();
         $this->suspended = addClient(['business_name' => 'Suspended', 'trading_name' => 'Suspended', 'shop_code' => 'SUS1', 'owner_phone' => '0772555204']);
         $this->post(route('admin.clients.suspend', $this->suspended));
     });

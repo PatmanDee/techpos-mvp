@@ -55,6 +55,8 @@ final readonly class ClientDirectory
     {
         return array_values(Business::query()
             ->orderBy('created_at')
+            // Two clients made in the same second keep the order they were made in.
+            ->orderBy('id')
             ->get()
             ->map(fn (Business $business): array => $this->summary($business))
             ->all());
