@@ -276,8 +276,12 @@ function RoleDialog({
                     </Button>
                 )}
             </DialogTrigger>
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-                <form onSubmit={submit} className="space-y-6">
+            <DialogContent className="sm:max-w-2xl">
+                {/* The form scrolls, not the dialog, so the corner close button is not clipped. */}
+                <form
+                    onSubmit={submit}
+                    className="-mx-2 max-h-[calc(90svh-5rem)] space-y-6 overflow-y-auto px-2"
+                >
                     <DialogHeader>
                         <DialogTitle>
                             {role
