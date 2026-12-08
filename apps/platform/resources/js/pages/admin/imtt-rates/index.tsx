@@ -1,7 +1,8 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Percent } from 'lucide-react';
+import { CalendarPlus, Percent } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
+import { Hint } from '@/components/hint';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -64,13 +65,15 @@ export default function ImttRates({
             <Head title={t('admin.imtt_rates.title')} />
 
             <div className="w-full max-w-4xl space-y-6 px-4 py-6">
-                <Heading
-                    variant="small"
-                    title={t('admin.imtt_rates.title')}
-                    description={t('admin.imtt_rates.description')}
-                />
+                <div>
+                    <Heading
+                        title={t('admin.imtt_rates.title')}
+                        description={t('admin.imtt_rates.description')}
+                    />
+                    <Hint className="-mt-3">{t('admin.imtt_rates.hint')}</Hint>
+                </div>
 
-                <div className="grid gap-4 md:grid-cols-3">
+                <div className="grid items-start gap-6 md:grid-cols-3">
                     {currencies.map((currency) => {
                         const { current, history } = rates[currency];
                         const inForceAt = history.findIndex(
@@ -90,6 +93,25 @@ export default function ImttRates({
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent>
+                                    {history.length === 0 && (
+                                        <div className="space-y-3 rounded-md border border-dashed px-3 py-4 text-center text-[0.875rem] text-muted-foreground">
+                                            <p>
+                                                {t('admin.imtt_rates.no_rates')}
+                                            </p>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                asChild
+                                            >
+                                                <a href="#schedule">
+                                                    <CalendarPlus />
+                                                    {t(
+                                                        'admin.imtt_rates.schedule_one',
+                                                    )}
+                                                </a>
+                                            </Button>
+                                        </div>
+                                    )}
                                     <ul className="space-y-2 text-sm">
                                         {history.map((rate, i) => (
                                             <li
@@ -138,14 +160,17 @@ export default function ImttRates({
                     })}
                 </div>
 
-                <Card>
+                <Card id="schedule" className="scroll-mt-6">
                     <CardHeader>
                         <CardTitle>{t('admin.imtt_rates.schedule')}</CardTitle>
+                        <CardDescription>
+                            {t('admin.imtt_rates.schedule_hint')}
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form
                             onSubmit={submit}
-                            className="flex flex-wrap items-end gap-4"
+                            className="grid items-end gap-4 sm:flex sm:flex-wrap"
                         >
                             <div className="grid gap-2">
                                 <Label htmlFor="imtt-currency">
@@ -159,7 +184,7 @@ export default function ImttRates({
                                 >
                                     <SelectTrigger
                                         id="imtt-currency"
-                                        className="w-28"
+                                        className="w-full sm:w-28"
                                     >
                                         <SelectValue />
                                     </SelectTrigger>
@@ -184,7 +209,7 @@ export default function ImttRates({
                                     icon={Percent}
                                     id="imtt-rate"
                                     inputMode="decimal"
-                                    className="w-28"
+                                    className="w-full sm:w-28"
                                     required
                                     value={form.data.rate}
                                     onChange={(e) =>
@@ -212,7 +237,11 @@ export default function ImttRates({
                                     message={form.errors.effective_from}
                                 />
                             </div>
-                            <Button type="submit" disabled={form.processing}>
+                            <Button
+                                type="submit"
+                                disabled={form.processing}
+                                className="justify-self-start"
+                            >
                                 {form.processing && <Spinner />}
                                 {t('admin.imtt_rates.save')}
                             </Button>

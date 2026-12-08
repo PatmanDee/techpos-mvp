@@ -8,6 +8,7 @@ import type {
 import { OwnerStatus } from '@/components/client-owner-status';
 import type { ClientSummary } from '@/components/client-owner-status';
 import Heading from '@/components/heading';
+import { Hint } from '@/components/hint';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import type { AddOnOption, PlanOption } from '@/components/licence-fields';
@@ -42,6 +43,11 @@ type Props = {
     } | null;
 };
 
+/**
+ * ADR 0015, ADR 0016, ADR 0024: one client. The first password when one was
+ * just issued, the licence (with what its words mean), the owner and the
+ * business.
+ */
 export default function ShowClient({
     client,
     firstPassword,
@@ -77,8 +83,8 @@ export default function ShowClient({
                                     phone: firstPassword.phone ?? '',
                                 })}
                             </p>
-                            <div className="flex items-center gap-3">
-                                <code className="rounded-md bg-muted px-3 py-2 font-mono text-lg font-semibold text-foreground">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <code className="rounded-md bg-muted px-3 py-2 font-mono text-lg font-semibold break-all text-foreground">
                                     {firstPassword.password}
                                 </code>
                                 <Button
@@ -109,6 +115,8 @@ export default function ShowClient({
                     </Alert>
                 )}
 
+                <Hint>{t('admin.show.licence_hint')}</Hint>
+
                 <ClientLicence
                     client={client}
                     history={history}
@@ -131,7 +139,7 @@ export default function ShowClient({
                                 {client.owner?.phone}
                             </div>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
                             <OwnerStatus owner={client.owner} />
                             {client.owner && (
                                 <Button

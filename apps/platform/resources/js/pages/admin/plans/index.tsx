@@ -1,16 +1,22 @@
 import { Head, useForm } from '@inertiajs/react';
 import {
+    Archive,
     BadgeCheck,
     Banknote,
-    SquarePen,
+    Building2,
+    PackagePlus,
     Plus,
     Smartphone,
     Store,
     Users,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { RowActions } from '@/components/row-actions';
+import { useState } from 'react';
+import { IconTile, SummaryFigures } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
+import { Hint } from '@/components/hint';
+import { RowActions } from '@/components/row-actions';
 import InputError from '@/components/input-error';
 import type { AddOnOption, PlanOption } from '@/components/licence-fields';
 import { Badge } from '@/components/ui/badge';
@@ -30,7 +36,6 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -57,109 +62,138 @@ type Props = {
 };
 
 /**
- * ADR 0016: plans (modules, limits, USD price per shop a month) and the
- * add-on prices. Prices are typed as decimals and stored in cents.
+ * ADR 0016, ADR 0024: plans (modules, limits, USD price per shop a month)
+ * and the add-on prices. Prices are typed as decimals and stored in cents.
+ * Figures above, a card per plan with Edit and Archive in its "⋮" menu, and
+ * archived plans at the end.
  */
 export default function Plans({ plans, addOns, modules }: Props) {
     const { t } = useTrans();
+    const [adding, setAdding] = useState(false);
+    const active = plans.filter((plan) => !plan.archived);
+    const archived = plans.filter((plan) => plan.archived);
+    const clientCount = plans.reduce((sum, plan) => sum + plan.clients, 0);
 
     return (
         <>
             <Head title={t('admin.plans.title')} />
 
             <div className="w-full max-w-5xl space-y-6 px-4 py-6">
-                <div className="flex items-start justify-between gap-4">
-                    <Heading
-                        variant="small"
-                        title={t('admin.plans.title')}
-                        description={t('admin.plans.description')}
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="min-w-0 flex-1 basis-72">
+                        <Heading
+                            title={t('admin.plans.title')}
+                            description={t('admin.plans.description')}
+                        />
+                        <Hint className="-mt-3">{t('admin.plans.hint')}</Hint>
+                    </div>
+                    <Button
+                        onClick={() => setAdding(true)}
+                        data-test="add-plan"
+                    >
+                        <Plus />
+                        {t('admin.plans.add')}
+                    </Button>
+                    <PlanDialog
+                        modules={modules}
+                        open={adding}
+                        onOpenChange={setAdding}
                     />
-                    <PlanDialog modules={modules} />
                 </div>
 
-                <div className="grid gap-4 md:grid-cols-2">
-                    {plans.map((plan) => (
-                        <Card
-                            key={plan.id}
-                            className={plan.archived ? 'opacity-60' : ''}
-                            data-test={`plan-${plan.key}`}
-                        >
-                            <CardHeader>
-                                <CardTitle className="flex items-center justify-between gap-2">
-                                    <span className="flex items-center gap-2">
+                <SummaryFigures
+                    figures={[
+                        {
+                            key: 'plans',
+                            label: t('admin.plans.summary.plans'),
+                            value: active.length,
+                            icon: BadgeCheck,
+                            tone: 'bg-primary/16 text-primary',
+                        },
+                        {
+                            key: 'clients',
+                            label: t('admin.plans.summary.clients'),
+                            value: clientCount,
+                            icon: Building2,
+                            tone: 'bg-info/16 text-info',
+                        },
+                        {
+                            key: 'add_ons',
+                            label: t('admin.plans.summary.add_ons'),
+                            value: addOns.length,
+                            icon: PackagePlus,
+                            tone: 'bg-success/16 text-success',
+                        },
+                        {
+                            key: 'archived',
+                            label: t('admin.plans.summary.archived'),
+                            value: archived.length,
+                            icon: Archive,
+                            tone: 'bg-secondary text-secondary-foreground',
+                        },
+                    ]}
+                />
+
+                {active.length === 0 ? (
+                    <Card className="gap-0 py-0">
+                        <EmptyState
+                            icon={BadgeCheck}
+                            title={t('admin.plans.none_title')}
+                            description={t('admin.plans.none')}
+                            action={
+                                <Button onClick={() => setAdding(true)}>
+                                    <Plus />
+                                    {t('admin.plans.add')}
+                                </Button>
+                            }
+                        />
+                    </Card>
+                ) : (
+                    <div className="grid items-start gap-6 md:grid-cols-2">
+                        {active.map((plan) => (
+                            <PlanCard
+                                key={plan.id}
+                                plan={plan}
+                                modules={modules}
+                            />
+                        ))}
+                    </div>
+                )}
+
+                {archived.length > 0 && (
+                    <Card className="gap-0 py-0">
+                        <CardHeader className="py-5">
+                            <CardTitle className="text-base">
+                                {t('admin.plans.archived')}
+                            </CardTitle>
+                            <CardDescription>
+                                {t('admin.plans.archived_hint')}
+                            </CardDescription>
+                        </CardHeader>
+                        <ul className="divide-y border-t">
+                            {archived.map((plan) => (
+                                <li
+                                    key={plan.id}
+                                    className="flex flex-wrap items-center gap-x-3 gap-y-1 px-6 py-3 text-[0.9375rem] text-muted-foreground"
+                                    data-test={`plan-${plan.key}`}
+                                >
+                                    <BadgeCheck className="size-4 shrink-0" />
+                                    <span className="text-foreground">
                                         {plan.name}
-                                        {plan.archived && (
-                                            <Badge variant="outline">
-                                                {t('admin.plans.archived')}
-                                            </Badge>
-                                        )}
                                     </span>
                                     <span className="tabular-nums">
                                         USD {plan.price}
                                     </span>
-                                </CardTitle>
-                                <CardDescription>
-                                    {t('admin.price_units.shop')}
-                                    {' · '}
-                                    {t('admin.plans.clients', {
-                                        count: plan.clients,
-                                    })}
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-3 text-sm">
-                                <div className="flex flex-wrap gap-1">
-                                    {plan.modules.map((key) => (
-                                        <Badge key={key} variant="secondary">
-                                            {t(`admin.modules.${key}`)}
-                                        </Badge>
-                                    ))}
-                                </div>
-                                <p className="text-muted-foreground">
-                                    {t('admin.plans.limits', {
-                                        shops:
-                                            plan.max_shops ??
-                                            t('admin.plans.no_limit'),
-                                        devices:
-                                            plan.max_devices ??
-                                            t('admin.plans.no_limit'),
-                                        staff:
-                                            plan.max_staff ??
-                                            t('admin.plans.no_limit'),
-                                    })}
-                                </p>
-                                {!plan.archived && (
-                                    <RowActions
-                                        label={t(
-                                            'backoffice.table.more_actions',
-                                            { name: plan.name },
-                                        )}
-                                        test={`menu-plan-${plan.key}`}
-                                        edit={(dialog) => (
-                                            <PlanDialog
-                                                modules={modules}
-                                                plan={plan}
-                                                {...dialog}
-                                            />
-                                        )}
-                                        archive={{
-                                            url: plansRoutes.archive.url(
-                                                plan.id,
-                                            ),
-                                            errorKey: 'plan',
-                                            title: t(
-                                                'admin.plans.archive_title',
-                                                { name: plan.name },
-                                            ),
-                                            description: t(
-                                                'admin.plans.archive_description',
-                                            ),
-                                        }}
-                                    />
-                                )}
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
+                                    <span className="text-[0.8125rem]">
+                                        {t('admin.plans.clients', {
+                                            count: plan.clients,
+                                        })}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </Card>
+                )}
 
                 <Card>
                     <CardHeader>
@@ -169,13 +203,120 @@ export default function Plans({ plans, addOns, modules }: Props) {
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="divide-y">
-                        {addOns.map((addOn) => (
-                            <AddOnPrice key={addOn.key} addOn={addOn} />
-                        ))}
+                        {addOns.length === 0 ? (
+                            <p className="py-3 text-[0.9375rem] text-muted-foreground">
+                                {t('admin.plans.no_add_ons')}
+                            </p>
+                        ) : (
+                            addOns.map((addOn) => (
+                                <AddOnPrice key={addOn.key} addOn={addOn} />
+                            ))
+                        )}
                     </CardContent>
                 </Card>
             </div>
         </>
+    );
+}
+
+function PlanCard({
+    plan,
+    modules,
+}: {
+    plan: Plan;
+    modules: { key: string }[];
+}) {
+    const { t } = useTrans();
+
+    return (
+        <Card className="gap-0 py-0" data-test={`plan-${plan.key}`}>
+            <CardContent className="space-y-5 p-6">
+                <div className="flex items-start gap-3">
+                    <IconTile icon={BadgeCheck} />
+                    <div className="min-w-0 flex-1">
+                        <h2 className="truncate text-lg font-medium">
+                            {plan.name}
+                        </h2>
+                        <p className="text-[0.8125rem] text-muted-foreground">
+                            {t('admin.plans.clients', {
+                                count: plan.clients,
+                            })}
+                        </p>
+                    </div>
+                    <div className="-mt-1 -mr-2 shrink-0">
+                        <RowActions
+                            label={t('backoffice.table.more_actions', {
+                                name: plan.name,
+                            })}
+                            test={`menu-plan-${plan.key}`}
+                            edit={(dialog) => (
+                                <PlanDialog
+                                    modules={modules}
+                                    plan={plan}
+                                    {...dialog}
+                                />
+                            )}
+                            archive={{
+                                url: plansRoutes.archive.url(plan.id),
+                                errorKey: 'plan',
+                                title: t('admin.plans.archive_title', {
+                                    name: plan.name,
+                                }),
+                                description: t(
+                                    'admin.plans.archive_description',
+                                ),
+                            }}
+                        />
+                    </div>
+                </div>
+
+                <p className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-2xl font-medium tabular-nums">
+                        USD {plan.price}
+                    </span>
+                    <span className="text-[0.9375rem] text-muted-foreground">
+                        {t('admin.price_units.shop')}
+                    </span>
+                </p>
+
+                <div className="space-y-2">
+                    <h3 className="text-[0.9375rem] font-medium">
+                        {t('admin.plans.modules')}
+                    </h3>
+                    <div className="flex flex-wrap gap-1.5">
+                        {plan.modules.map((key) => (
+                            <Badge key={key} variant="secondary">
+                                {t(`admin.modules.${key}`)}
+                            </Badge>
+                        ))}
+                    </div>
+                </div>
+
+                <ul className="grid gap-2 text-[0.9375rem] text-muted-foreground sm:grid-cols-3">
+                    {(['max_shops', 'max_devices', 'max_staff'] as const).map(
+                        (name) => {
+                            const Icon = LIMIT_ICONS[name];
+
+                            return (
+                                <li
+                                    key={name}
+                                    className="flex items-center gap-2"
+                                >
+                                    <Icon className="size-4 shrink-0" />
+                                    <span>
+                                        {t(`admin.plans.${name}`)}:{' '}
+                                        <span className="text-foreground tabular-nums">
+                                            {plan[name] ??
+                                                t('admin.plans.no_limit')}
+                                        </span>
+                                    </span>
+                                </li>
+                            );
+                        },
+                    )}
+                </ul>
+            </CardContent>
+        </Card>
     );
 }
 
@@ -245,27 +386,11 @@ function PlanDialog({
                 form.clearErrors();
             }}
         >
-            {shown === undefined && (
-                <DialogTrigger asChild>
-                    {plan ? (
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            data-test={`edit-plan-${plan.key}`}
-                        >
-                            <SquarePen />
-                            {t('admin.plans.edit')}
-                        </Button>
-                    ) : (
-                        <Button data-test="add-plan">
-                            <Plus />
-                            {t('admin.plans.add')}
-                        </Button>
-                    )}
-                </DialogTrigger>
-            )}
             <DialogContent>
-                <form onSubmit={submit} className="space-y-5">
+                <form
+                    onSubmit={submit}
+                    className="-mx-1 max-h-[calc(100dvh-5rem)] space-y-5 overflow-y-auto px-1"
+                >
                     <DialogHeader>
                         <DialogTitle>
                             {plan
@@ -319,9 +444,7 @@ function PlanDialog({
                         <legend className="mb-1 text-sm font-medium">
                             {t('admin.plans.modules')}
                         </legend>
-                        <p className="text-sm text-muted-foreground">
-                            {t('admin.plans.core_always')}
-                        </p>
+                        <Hint>{t('admin.plans.core_always')}</Hint>
                         {modules.map((module) => (
                             <div
                                 key={module.key}

@@ -2,10 +2,18 @@ import { Head, useForm } from '@inertiajs/react';
 import { Building2, Hash, Smartphone, Store, User } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
+import { Hint } from '@/components/hint';
 import InputError from '@/components/input-error';
 import { LicenceFields } from '@/components/licence-fields';
 import type { AddOnOption, PlanOption } from '@/components/licence-fields';
 import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -110,94 +118,119 @@ export default function CreateClient({
 
             <form
                 onSubmit={submit}
-                className="w-full max-w-2xl space-y-10 px-4 py-6"
+                className="w-full max-w-3xl space-y-6 px-4 py-6"
             >
                 <Heading
                     title={t('admin.create.title')}
                     description={t('admin.create.description')}
                 />
 
-                <section className="space-y-6">
-                    <Heading
-                        variant="small"
-                        title={t('admin.create.business')}
-                    />
-                    {field('business_name', t('admin.create.business_name'))}
-                    {field('trading_name', t('admin.create.trading_name'))}
-                    <div className="grid gap-2">
-                        <Label htmlFor="business_type">
-                            {t('admin.create.business_type')}
-                        </Label>
-                        <Select
-                            value={data.business_type}
-                            onValueChange={(value) =>
-                                setData('business_type', value)
-                            }
-                        >
-                            <SelectTrigger id="business_type" className="w-60">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {businessTypes.map((type) => (
-                                    <SelectItem
-                                        key={type.value}
-                                        value={type.value}
-                                    >
-                                        {type.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                </section>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>{t('admin.create.business')}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        {field(
+                            'business_name',
+                            t('admin.create.business_name'),
+                        )}
+                        {field('trading_name', t('admin.create.trading_name'))}
+                        <div className="grid gap-2">
+                            <Label htmlFor="business_type">
+                                {t('admin.create.business_type')}
+                            </Label>
+                            <Select
+                                value={data.business_type}
+                                onValueChange={(value) =>
+                                    setData('business_type', value)
+                                }
+                            >
+                                <SelectTrigger
+                                    id="business_type"
+                                    className="w-full sm:w-60"
+                                >
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {businessTypes.map((type) => (
+                                        <SelectItem
+                                            key={type.value}
+                                            value={type.value}
+                                        >
+                                            {type.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </CardContent>
+                </Card>
 
-                <section className="space-y-6">
-                    <Heading
-                        variant="small"
-                        title={t('admin.create.owner')}
-                        description={t('admin.create.owner_hint')}
-                    />
-                    {field('owner_name', t('admin.create.owner_name'))}
-                    {field('owner_phone', t('admin.create.owner_phone'), {
-                        type: 'tel',
-                        placeholder: '0772 123 456',
-                    })}
-                </section>
-
-                <section className="space-y-6">
-                    <Heading variant="small" title={t('admin.create.shop')} />
-                    <div className="grid gap-6 sm:grid-cols-2">
-                        {field('shop_name', t('admin.create.shop_name'))}
-                        {field('shop_code', t('admin.create.shop_code'), {
-                            placeholder: 'HRE1',
-                            upper: true,
+                <Card>
+                    <CardHeader>
+                        <CardTitle>{t('admin.create.owner')}</CardTitle>
+                        <CardDescription>
+                            {t('admin.create.owner_hint')}
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        {field('owner_name', t('admin.create.owner_name'))}
+                        {field('owner_phone', t('admin.create.owner_phone'), {
+                            type: 'tel',
+                            placeholder: '0772 123 456',
                         })}
-                    </div>
-                </section>
+                    </CardContent>
+                </Card>
 
-                <section className="space-y-6">
-                    <Heading
-                        variant="small"
-                        title={t('admin.create.licence')}
-                        description={t('admin.create.licence_hint')}
-                    />
-                    <LicenceFields
-                        plans={plans}
-                        addOns={addOns}
-                        value={data}
-                        errors={errors as Record<string, string | undefined>}
-                        onChange={(key, value) => setData(key, value as never)}
-                    />
-                </section>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>{t('admin.create.shop')}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                        <div className="grid gap-6 sm:grid-cols-2">
+                            {field('shop_name', t('admin.create.shop_name'))}
+                            {field('shop_code', t('admin.create.shop_code'), {
+                                placeholder: 'HRE1',
+                                upper: true,
+                            })}
+                        </div>
+                        <Hint>{t('admin.create.shop_code_hint')}</Hint>
+                    </CardContent>
+                </Card>
 
-                <Button
-                    type="submit"
-                    disabled={processing}
-                    data-test="create-client"
-                >
-                    {processing && <Spinner />}
-                    {t('admin.create.submit')}
-                </Button>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>{t('admin.create.licence')}</CardTitle>
+                        <CardDescription>
+                            {t('admin.create.licence_hint')}
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <Hint>{t('admin.create.licence_terms')}</Hint>
+                        <LicenceFields
+                            plans={plans}
+                            addOns={addOns}
+                            value={data}
+                            errors={
+                                errors as Record<string, string | undefined>
+                            }
+                            onChange={(key, value) =>
+                                setData(key, value as never)
+                            }
+                        />
+                    </CardContent>
+                </Card>
+
+                <div className="flex flex-wrap gap-3">
+                    <Button
+                        type="submit"
+                        disabled={processing}
+                        data-test="create-client"
+                    >
+                        {processing && <Spinner />}
+                        {t('admin.create.submit')}
+                    </Button>
+                </div>
             </form>
         </>
     );

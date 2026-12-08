@@ -1,11 +1,20 @@
 import { Head, Link } from '@inertiajs/react';
-import { ChevronRight, Plus } from 'lucide-react';
+import {
+    Building2,
+    CalendarClock,
+    ChevronRight,
+    Hourglass,
+    Plus,
+    Search,
+    ShieldOff,
+} from 'lucide-react';
 import { DaysLeft, OwnerStatus } from '@/components/client-owner-status';
 import type { ClientSummary } from '@/components/client-owner-status';
 import {
     DataTable,
     EmptyRow,
     InitialsTile,
+    SummaryFigures,
     TableBody,
     TableFooter,
     TableHead,
@@ -15,7 +24,9 @@ import {
     usePageHref,
 } from '@/components/data-table';
 import type { Pagination } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
+import { Hint } from '@/components/hint';
 import { LicenceStatusBadge } from '@/components/licence-status-badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -34,7 +45,11 @@ type Props = {
     endingSoonDays: number;
 };
 
-/** ADR 0015, ADR 0016: the operator's clients, 25 to a page. */
+/**
+ * ADR 0015, ADR 0016, ADR 0024: the operator's clients, 25 to a page, with
+ * figures for the whole list above, filters, and an empty state that says
+ * what a client is and how to add one.
+ */
 export default function Clients({
     clients: list,
     pagination,
@@ -62,11 +77,57 @@ export default function Clients({
             <Head title={t('admin.clients.title')} />
 
             <div className="w-full space-y-6 px-4 py-6">
-                <Heading
-                    title={t('admin.clients.title')}
-                    description={t('admin.clients.description', {
-                        count: counts.all,
-                    })}
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="min-w-0 flex-1 basis-72">
+                        <Heading
+                            title={t('admin.clients.title')}
+                            description={t('admin.clients.description')}
+                        />
+                        <Hint className="-mt-3">
+                            {t('admin.clients.licence_hint')}
+                        </Hint>
+                    </div>
+                    <Button asChild data-test="add-client">
+                        <Link href={clients.create()}>
+                            <Plus />
+                            {t('admin.clients.add')}
+                        </Link>
+                    </Button>
+                </div>
+
+                <SummaryFigures
+                    figures={[
+                        {
+                            key: 'all',
+                            label: t('admin.clients.summary.all'),
+                            value: counts.all,
+                            icon: Building2,
+                            tone: 'bg-primary/16 text-primary',
+                        },
+                        {
+                            key: 'ending_soon',
+                            label: t('admin.clients.summary.ending_soon', {
+                                days: endingSoonDays,
+                            }),
+                            value: counts.ending_soon,
+                            icon: CalendarClock,
+                            tone: 'bg-info/16 text-info',
+                        },
+                        {
+                            key: 'grace',
+                            label: t('admin.clients.summary.grace'),
+                            value: counts.grace,
+                            icon: Hourglass,
+                            tone: 'bg-warning/16 text-warning',
+                        },
+                        {
+                            key: 'suspended',
+                            label: t('admin.clients.summary.suspended'),
+                            value: counts.suspended,
+                            icon: ShieldOff,
+                            tone: 'bg-destructive/16 text-destructive',
+                        },
+                    ]}
                 />
 
                 <Card className="gap-0 py-0">
@@ -99,16 +160,6 @@ export default function Clients({
                                 </Link>
                             ))}
                         </nav>
-                        <Button
-                            asChild
-                            className="sm:ml-auto"
-                            data-test="add-client"
-                        >
-                            <Link href={clients.create()}>
-                                <Plus />
-                                {t('admin.clients.add')}
-                            </Link>
-                        </Button>
                     </div>
 
                     <DataTable>
@@ -125,9 +176,49 @@ export default function Clients({
                         <TableBody>
                             {list.length === 0 && (
                                 <EmptyRow columns={4}>
-                                    {counts.all === 0
-                                        ? t('admin.clients.none')
-                                        : t('admin.clients.none_filtered')}
+                                    {counts.all === 0 ? (
+                                        <EmptyState
+                                            icon={Building2}
+                                            title={t(
+                                                'admin.clients.none_title',
+                                            )}
+                                            description={t(
+                                                'admin.clients.none',
+                                            )}
+                                            action={
+                                                <Button asChild>
+                                                    <Link
+                                                        href={clients.create()}
+                                                    >
+                                                        <Plus />
+                                                        {t('admin.clients.add')}
+                                                    </Link>
+                                                </Button>
+                                            }
+                                        />
+                                    ) : (
+                                        <EmptyState
+                                            icon={Search}
+                                            title={t(
+                                                'admin.clients.none_filtered_title',
+                                            )}
+                                            description={t(
+                                                'admin.clients.none_filtered',
+                                            )}
+                                            action={
+                                                <Button
+                                                    variant="outline"
+                                                    asChild
+                                                >
+                                                    <Link href={index()}>
+                                                        {t(
+                                                            'admin.clients.show_all',
+                                                        )}
+                                                    </Link>
+                                                </Button>
+                                            }
+                                        />
+                                    )}
                                 </EmptyRow>
                             )}
                             {list.map((client) => (

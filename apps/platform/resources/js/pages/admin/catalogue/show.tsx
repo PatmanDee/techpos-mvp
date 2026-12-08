@@ -1,8 +1,10 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { FolderTree, Package, Ruler, Tag } from 'lucide-react';
+import { FolderTree, Package, Ruler, Store, Tag } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
+import { Hint } from '@/components/hint';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -56,7 +58,7 @@ type Props = {
 };
 
 /**
- * MIG-01, ADR 0023: one barcode in the shared catalogue. Edit and publish
+ * MIG-01, ADR 0023, ADR 0024: one barcode in the shared catalogue. Edit and publish
  * its entry, or reject it so businesses agreeing never publish it; see each
  * business's suggestion. Businesses never see who else suggested it.
  */
@@ -104,9 +106,8 @@ export default function CatalogueEntry({
             <Head title={barcode} />
 
             <div className="w-full max-w-4xl space-y-6 px-4 py-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="flex flex-wrap items-start justify-between gap-x-4">
                     <Heading
-                        variant="small"
                         title={barcode}
                         description={
                             entry
@@ -147,6 +148,7 @@ export default function CatalogueEntry({
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={submit} className="space-y-4">
+                            <Hint>{t('admin.catalogue.show.status_hint')}</Hint>
                             <div className="grid gap-4 sm:grid-cols-2">
                                 {field('name', 128)}
                                 {field('brand', 64)}
@@ -214,11 +216,19 @@ export default function CatalogueEntry({
                             </CardDescription>
                         )}
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="space-y-3">
+                        <Hint>{t('admin.catalogue.show.privacy')}</Hint>
                         {suggestions.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                {t('admin.catalogue.show.no_suggestions')}
-                            </p>
+                            <EmptyState
+                                icon={Store}
+                                className="py-6"
+                                title={t(
+                                    'admin.catalogue.show.no_suggestions_title',
+                                )}
+                                description={t(
+                                    'admin.catalogue.show.no_suggestions',
+                                )}
+                            />
                         ) : (
                             <ul className="divide-y text-sm">
                                 {suggestions.map((suggestion) => (

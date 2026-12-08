@@ -19,7 +19,9 @@ import {
     Th,
 } from '@/components/data-table';
 import type { Pagination } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
+import { Hint } from '@/components/hint';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -66,7 +68,7 @@ type Props = {
 };
 
 /**
- * MIG-01, ADR 0023: the shared barcode catalogue in the console. Search the
+ * MIG-01, ADR 0023, ADR 0024: the shared barcode catalogue in the console. Search the
  * entries, open one to edit, publish or reject it, see the barcodes
  * businesses suggested, and upload entries from a CSV.
  */
@@ -121,13 +123,15 @@ export default function SharedCatalogue({
 
             <div className="w-full space-y-6 px-4 py-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        variant="small"
-                        title={t('admin.catalogue.title')}
-                        description={t('admin.catalogue.description', {
-                            count: pagination.total,
-                        })}
-                    />
+                    <div className="min-w-0 flex-1 basis-72">
+                        <Heading
+                            title={t('admin.catalogue.title')}
+                            description={t('admin.catalogue.description')}
+                        />
+                        <Hint className="-mt-3">
+                            {t('admin.catalogue.hint')}
+                        </Hint>
+                    </div>
                     <Button variant="outline" asChild>
                         <Link
                             href={catalogue.suggestions()}
@@ -140,7 +144,7 @@ export default function SharedCatalogue({
                     </Button>
                 </div>
 
-                <Card>
+                <Card id="upload" className="scroll-mt-6">
                     <CardHeader>
                         <CardTitle>
                             {t('admin.catalogue.upload.title')}
@@ -156,7 +160,7 @@ export default function SharedCatalogue({
                             onSubmit={send}
                             className="flex flex-wrap items-start gap-3"
                         >
-                            <div className="grid gap-1">
+                            <div className="grid w-full gap-1 sm:w-auto">
                                 <Input
                                     type="file"
                                     accept=".csv,text/csv"
@@ -208,7 +212,7 @@ export default function SharedCatalogue({
                                         {importResult.errors.map((error) => (
                                             <li
                                                 key={error.row}
-                                                className="grid grid-cols-[5rem_10rem_1fr] gap-3 px-3 py-2"
+                                                className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 px-3 py-2 sm:grid-cols-[5rem_10rem_1fr]"
                                             >
                                                 <span className="text-muted-foreground">
                                                     {t(
@@ -216,10 +220,10 @@ export default function SharedCatalogue({
                                                         { row: error.row },
                                                     )}
                                                 </span>
-                                                <span className="font-mono">
+                                                <span className="font-mono break-all">
                                                     {error.barcode}
                                                 </span>
-                                                <span className="text-destructive">
+                                                <span className="col-span-2 text-destructive sm:col-span-1">
                                                     {error.message}
                                                 </span>
                                             </li>
@@ -233,10 +237,13 @@ export default function SharedCatalogue({
 
                 <Card className="gap-0 py-0">
                     <div className="flex flex-wrap items-center gap-3 px-6 py-4">
-                        <form onSubmit={search} className="flex gap-2">
+                        <form
+                            onSubmit={search}
+                            className="flex w-full gap-2 sm:w-auto"
+                        >
                             <Input
                                 icon={Search}
-                                className="w-72"
+                                className="min-w-0 flex-1 sm:w-72 sm:flex-none"
                                 value={q}
                                 placeholder={t('admin.catalogue.search')}
                                 aria-label={t('admin.catalogue.search')}
@@ -284,7 +291,49 @@ export default function SharedCatalogue({
                         <TableBody>
                             {entries.length === 0 && (
                                 <EmptyRow columns={5}>
-                                    {t('admin.catalogue.none')}
+                                    {filters.q || filters.status ? (
+                                        <EmptyState
+                                            icon={Search}
+                                            title={t(
+                                                'admin.catalogue.none_title',
+                                            )}
+                                            description={t(
+                                                'admin.catalogue.none',
+                                            )}
+                                            action={
+                                                <Button
+                                                    variant="outline"
+                                                    asChild
+                                                >
+                                                    <Link href={index()}>
+                                                        {t(
+                                                            'admin.catalogue.clear',
+                                                        )}
+                                                    </Link>
+                                                </Button>
+                                            }
+                                        />
+                                    ) : (
+                                        <EmptyState
+                                            icon={ScanBarcode}
+                                            title={t(
+                                                'admin.catalogue.empty_title',
+                                            )}
+                                            description={t(
+                                                'admin.catalogue.empty',
+                                            )}
+                                            action={
+                                                <Button asChild>
+                                                    <a href="#upload">
+                                                        <Upload />
+                                                        {t(
+                                                            'admin.catalogue.upload.title',
+                                                        )}
+                                                    </a>
+                                                </Button>
+                                            }
+                                        />
+                                    )}
                                 </EmptyRow>
                             )}
                             {entries.map((entry) => (

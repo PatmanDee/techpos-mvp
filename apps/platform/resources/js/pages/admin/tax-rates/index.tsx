@@ -1,7 +1,8 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Percent } from 'lucide-react';
+import { CalendarPlus, Percent } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
+import { Hint } from '@/components/hint';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -59,13 +60,15 @@ export default function TaxRates({ categories }: { categories: Category[] }) {
             <Head title={t('admin.tax_rates.title')} />
 
             <div className="w-full max-w-4xl space-y-6 px-4 py-6">
-                <Heading
-                    variant="small"
-                    title={t('admin.tax_rates.title')}
-                    description={t('admin.tax_rates.description')}
-                />
+                <div>
+                    <Heading
+                        title={t('admin.tax_rates.title')}
+                        description={t('admin.tax_rates.description')}
+                    />
+                    <Hint className="-mt-3">{t('admin.tax_rates.hint')}</Hint>
+                </div>
 
-                <div className="grid gap-4 md:grid-cols-3">
+                <div className="grid items-start gap-6 md:grid-cols-3">
                     {categories.map((category) => {
                         const inForceAt = category.rates.findIndex(
                             (rate) => rate.in_force,
@@ -85,6 +88,25 @@ export default function TaxRates({ categories }: { categories: Category[] }) {
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent>
+                                    {category.rates.length === 0 && (
+                                        <div className="space-y-3 rounded-md border border-dashed px-3 py-4 text-center text-[0.875rem] text-muted-foreground">
+                                            <p>
+                                                {t('admin.tax_rates.no_rates')}
+                                            </p>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                asChild
+                                            >
+                                                <a href="#schedule">
+                                                    <CalendarPlus />
+                                                    {t(
+                                                        'admin.tax_rates.schedule_one',
+                                                    )}
+                                                </a>
+                                            </Button>
+                                        </div>
+                                    )}
                                     <ul className="space-y-2 text-sm">
                                         {category.rates.map((rate, i) => (
                                             <li
@@ -132,14 +154,17 @@ export default function TaxRates({ categories }: { categories: Category[] }) {
                     })}
                 </div>
 
-                <Card>
+                <Card id="schedule" className="scroll-mt-6">
                     <CardHeader>
                         <CardTitle>{t('admin.tax_rates.schedule')}</CardTitle>
+                        <CardDescription>
+                            {t('admin.tax_rates.schedule_hint')}
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form
                             onSubmit={submit}
-                            className="flex flex-wrap items-end gap-4"
+                            className="grid items-end gap-4 sm:flex sm:flex-wrap"
                         >
                             <div className="grid gap-2">
                                 <Label htmlFor="tax-category">
@@ -153,7 +178,7 @@ export default function TaxRates({ categories }: { categories: Category[] }) {
                                 >
                                     <SelectTrigger
                                         id="tax-category"
-                                        className="w-48"
+                                        className="w-full sm:w-48"
                                     >
                                         <SelectValue />
                                     </SelectTrigger>
@@ -178,7 +203,7 @@ export default function TaxRates({ categories }: { categories: Category[] }) {
                                     icon={Percent}
                                     id="tax-rate"
                                     inputMode="decimal"
-                                    className="w-28"
+                                    className="w-full sm:w-28"
                                     required
                                     value={form.data.rate}
                                     onChange={(e) =>
@@ -206,7 +231,11 @@ export default function TaxRates({ categories }: { categories: Category[] }) {
                                     message={form.errors.effective_from}
                                 />
                             </div>
-                            <Button type="submit" disabled={form.processing}>
+                            <Button
+                                type="submit"
+                                disabled={form.processing}
+                                className="justify-self-start"
+                            >
                                 {form.processing && <Spinner />}
                                 {t('admin.tax_rates.save')}
                             </Button>

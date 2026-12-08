@@ -12,7 +12,9 @@ import {
     Th,
 } from '@/components/data-table';
 import type { Pagination } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
+import { Hint } from '@/components/hint';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -48,12 +50,19 @@ export default function CatalogueSuggestions({
             <Head title={t('admin.catalogue.suggestions.title')} />
 
             <div className="w-full space-y-6 px-4 py-6">
-                <Heading
-                    title={t('admin.catalogue.suggestions.title')}
-                    description={t('admin.catalogue.suggestions.description', {
-                        count: agreement,
-                    })}
-                />
+                <div>
+                    <Heading
+                        title={t('admin.catalogue.suggestions.title')}
+                        description={t(
+                            'admin.catalogue.suggestions.description',
+                        )}
+                    />
+                    <Hint className="-mt-3">
+                        {t('admin.catalogue.suggestions.hint', {
+                            count: agreement,
+                        })}
+                    </Hint>
+                </div>
 
                 <Card className="gap-0 py-0">
                     <DataTable>
@@ -71,7 +80,16 @@ export default function CatalogueSuggestions({
                         <TableBody>
                             {suggestions.length === 0 && (
                                 <EmptyRow columns={3}>
-                                    {t('admin.catalogue.suggestions.none')}
+                                    <EmptyState
+                                        icon={ScanBarcode}
+                                        tone="bg-success/16 text-success"
+                                        title={t(
+                                            'admin.catalogue.suggestions.none_title',
+                                        )}
+                                        description={t(
+                                            'admin.catalogue.suggestions.none',
+                                        )}
+                                    />
                                 </EmptyRow>
                             )}
                             {suggestions.map((suggestion) => (
