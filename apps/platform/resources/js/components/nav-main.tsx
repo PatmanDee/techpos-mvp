@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { NavActiveMarker } from '@/components/nav-active-marker';
+import { NavBadge } from '@/components/nav-badge';
 import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { useNavMatch } from '@/hooks/use-nav-match';
 import type { NavItem } from '@/types';
@@ -26,6 +27,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
                     <Link href={item.href} prefetch>
                         {item.icon && <item.icon />}
                         <span>{item.title}</span>
+                        <NavBadge badge={item.badge} />
                     </Link>
                 </SidebarMenuButton>
                 {active && <NavActiveMarker />}

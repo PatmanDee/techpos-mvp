@@ -13,13 +13,14 @@ import { index as imttRates } from '@/routes/admin/imtt-rates';
 import { index as plans } from '@/routes/admin/plans';
 import { index as taxRates } from '@/routes/admin/tax-rates';
 import type { NavItem } from '@/types';
+import { navBadge } from '@/lib/nav-badge';
 
 /**
  * The operator console's pages (ADR 0015), for the sidebar and the navbar
  * search. Empty for anyone who is not a platform operator.
  */
 export function useConsoleNavigation(): NavItem[] {
-    const { auth } = usePage().props;
+    const { auth, navCounts } = usePage().props;
     const { t } = useTrans();
 
     if (!auth.user.is_platform_operator) {
@@ -35,6 +36,9 @@ export function useConsoleNavigation(): NavItem[] {
             title: t('admin.nav.catalogue'),
             href: sharedCatalogue(),
             icon: ScanBarcode,
+            badge: navBadge(navCounts?.catalogue_suggestions, (count) =>
+                t('backoffice.nav.badge_suggestions', { count }),
+            ),
         },
     ];
 }

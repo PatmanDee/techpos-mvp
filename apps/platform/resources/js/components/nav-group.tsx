@@ -16,6 +16,7 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import { NavActiveMarker } from '@/components/nav-active-marker';
+import { NavBadge } from '@/components/nav-badge';
 import { useNavMatch } from '@/hooks/use-nav-match';
 import { cn } from '@/lib/utils';
 import type { NavItem } from '@/types';
@@ -55,6 +56,15 @@ export function NavGroup({
     // On the icon rail (not while it peeks), clicking widens the sidebar.
     const iconsOnly = state === 'collapsed' && !isMobile && !peek;
 
+    // The group row shows its items' counts added up, so a folded group
+    // still says something needs a look.
+    const badges = items.flatMap((item) => (item.badge ? [item.badge] : []));
+    const total = badges.reduce((sum, badge) => sum + badge.count, 0);
+    const groupBadge =
+        total > 0
+            ? { count: total, label: badges.map((b) => b.label).join('; ') }
+            : null;
+
     return (
         <Collapsible
             asChild
@@ -81,7 +91,14 @@ export function NavGroup({
                     >
                         <Icon />
                         <span>{title}</span>
-                        <ChevronRight className="ml-auto size-4! transition-transform duration-200 group-data-[collapsible=icon]:hidden group-data-[state=open]/collapsible:rotate-90" />
+                        {!open && <NavBadge badge={groupBadge} />}
+                        <ChevronRight
+                            className={cn(
+                                'size-4! transition-transform duration-200 group-data-[collapsible=icon]:hidden group-data-[state=open]/collapsible:rotate-90',
+                                // A badge already pushes the chevron right.
+                                !(groupBadge && !open) && 'ml-auto',
+                            )}
+                        />
                     </SidebarMenuButton>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
@@ -107,6 +124,7 @@ export function NavGroup({
                                                 )}
                                             />
                                             <span>{item.title}</span>
+                                            <NavBadge badge={item.badge} />
                                         </Link>
                                     </SidebarMenuSubButton>
                                 </SidebarMenuSubItem>

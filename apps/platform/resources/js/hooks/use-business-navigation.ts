@@ -37,6 +37,7 @@ import { index as productImport } from '@/routes/business/products/import';
 import { index as roles } from '@/routes/business/roles';
 import { index as shops } from '@/routes/business/shops';
 import type { NavItem } from '@/types';
+import { navBadge } from '@/lib/nav-badge';
 
 type Entry = NavItem & {
     permission: string;
@@ -68,7 +69,7 @@ export type BusinessNavigation = {
 export function useBusinessNavigation(): BusinessNavigation {
     const { t } = useTrans();
     const { can } = usePermissions();
-    const { auth } = usePage().props;
+    const { auth, navCounts } = usePage().props;
 
     const visible = (entries: Entry[]): NavItem[] =>
         entries
@@ -163,6 +164,9 @@ export function useBusinessNavigation(): BusinessNavigation {
                 href: employees(),
                 icon: Users,
                 permission: 'employees.manage',
+                badge: navBadge(navCounts?.employees_without_pin, (count) =>
+                    t('backoffice.nav.badge_no_pin', { count }),
+                ),
             },
             {
                 title: t('backoffice.nav.roles'),
@@ -183,6 +187,9 @@ export function useBusinessNavigation(): BusinessNavigation {
                 href: devices(),
                 icon: Smartphone,
                 permission: 'devices.manage',
+                badge: navBadge(navCounts?.devices_not_synced, (count) =>
+                    t('backoffice.nav.badge_not_synced', { count }),
+                ),
             },
         ]),
         settings,
