@@ -1,5 +1,5 @@
-import { Link, usePage } from '@inertiajs/react';
-import AppLogoIcon from '@/components/app-logo-icon';
+import { Link } from '@inertiajs/react';
+import AppLogo from '@/components/app-logo';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
 
@@ -12,8 +12,6 @@ export default function AuthSimpleLayout({
     title,
     description,
 }: AuthLayoutProps) {
-    const { name } = usePage().props;
-
     return (
         <div className="flex min-h-svh items-center justify-center bg-background p-4 sm:p-10">
             <div className="relative w-full max-w-[28.75rem]">
@@ -23,12 +21,9 @@ export default function AuthSimpleLayout({
                 <div className="relative z-10 flex flex-col gap-6 rounded-lg bg-card p-6 shadow-card sm:p-12">
                     <Link
                         href={home()}
-                        className="flex items-center justify-center gap-2.5"
+                        className="flex items-center justify-center"
                     >
-                        <AppLogoIcon className="size-8 fill-current text-primary" />
-                        <span className="text-[1.625rem] font-bold tracking-tight">
-                            {name}
-                        </span>
+                        <AppLogo className="h-16 w-auto" />
                     </Link>
 
                     <div className="space-y-1.5">
