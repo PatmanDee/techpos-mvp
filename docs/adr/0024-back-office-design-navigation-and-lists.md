@@ -65,7 +65,14 @@ had also grown to one long Settings group of nine pages.
     `page, last_page, per_page, total, from, to`. Clients, employees, devices and categories show 25; products and the
     shared catalogue 50; import history 10. A page past the end shows the last page, so archiving the last row on a page
     never leaves an empty list.
-12. **Browser errors use our own page** (`ErrorPage`, Inertia component `error`) for 403, 404, 500 and 503, with its
+12. **Lists sort, resize and summarise on the server.** `App\Support\Http\Sorting` takes `sort` and `direction`
+    for the columns a list names (anything else is the default); `Pagination::perPage()` takes `per_page` from
+    `Pagination::SIZES` (10, 25, 50, 100). Figures above a list count the whole business, not the filtered rows, in
+    one query; a costly figure (products below cost) is an Inertia deferred prop. Less common row actions go in a "⋮"
+    menu (`RowMenu`), with the confirm dialog opened from it.
+13. **Products download as a CSV** with the import template's columns (ADR 0022) and the list's filters and order, so
+    the file can be edited and imported again. Text a spreadsheet would run as a formula gets a leading quote.
+14. **Browser errors use our own page** (`ErrorPage`, Inertia component `error`) for 403, 404, 500 and 503, with its
     strings sent as props because a missing page never reaches the web middleware. A 500 keeps Laravel's screen while
     debugging. An expired form (419) goes back with a message. API and JSON requests keep RFC 9457 problem documents.
 

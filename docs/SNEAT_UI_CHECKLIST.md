@@ -71,13 +71,21 @@ so nobody re-opens them by accident.
 - [x] Status badges, tinted tiles for rows, edit button per row; chosen rows tinted
 - [x] Applied to products, clients, employees, devices, categories, price levels, import history, shared catalogue,
   catalogue suggestions
-- [ ] Do: summary figures above lists (products: total, below cost, not for sale, archived; employees: active, no PIN,
-  deactivated; devices: active, not synced in 24h)
-- [ ] Do: rows-per-page selector
-- [ ] Do: sortable columns (server-side, so pages stay right)
-- [ ] Do: Export to CSV (products first; the import template's columns)
-- [ ] Do: "⋮" menu per row for less common actions (archive, restore), leaving the pencil visible
-- [ ] Do: product photo thumbnails in the products table (images exist, ADR 0020)
+- [x] Summary figures above lists, from real data (products: total, not for sale, below cost (loaded after the page,
+  only for people who see costs), archived; employees: active, no PIN, deactivated; devices: active, not synced in 24h
+  or never, deactivated)
+- [x] Rows-per-page selector (10, 25, 50, 100) on products, employees and devices
+- [ ] Do: rows-per-page on the other lists (categories, clients, import history, shared catalogue): their servers do
+  not read `per_page` yet
+- [x] Sortable columns, server-side (products: name, category, SKU, status; employees: name, role, PIN; devices: name,
+  shop, last sync). Inactive employees and devices stay last.
+- [x] Export to CSV (products; the import template's columns, the list's filters and order; costs only for those who
+  see them). A variant's second and later packs are on their own rows, which the import refuses as they are.
+- [x] "⋮" menu per row: archive or restore products; deactivate employees and devices. The pencil and Reset PIN stay
+  visible.
+- [x] Product photo thumbnails in the products table (first image; initials without one)
+- [ ] Do: check the products table with real rows in the browser (the signed-in business has no products yet;
+  covered by Pest only)
 - [ ] Later: exchange-rate history in pages (grows slowly)
 - [ ] Skip: inline stock toggle in the table. Availability changes are audited and should be deliberate (edit page).
 
