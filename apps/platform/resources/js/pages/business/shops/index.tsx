@@ -9,8 +9,7 @@ import {
     Store,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useState } from 'react';
-import { ConfirmAction } from '@/components/confirm-action';
+import { RowActions } from '@/components/row-actions';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -34,6 +33,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useDialogState } from '@/hooks/use-dialog-state';
 import { useTrans } from '@/hooks/use-trans';
 import counters from '@/routes/business/counters';
 import shops, { index } from '@/routes/business/shops';
@@ -121,24 +121,22 @@ function ShopCard({ shop }: { shop: Shop }) {
                         })}
                     </CardDescription>
                 </div>
-                <div className="flex gap-2">
-                    <ShopDialog shop={shop} />
-                    <ConfirmAction
-                        url={shops.archive.url(shop.id)}
-                        errorKey="shop"
-                        title={t('backoffice.shops.archive_title', {
+                <RowActions
+                    label={t('backoffice.table.more_actions', {
+                        name: shop.name,
+                    })}
+                    test={`menu-shop-${shop.code}`}
+                    edit={(dialog) => <ShopDialog shop={shop} {...dialog} />}
+                    archive={{
+                        url: shops.archive.url(shop.id),
+                        errorKey: 'shop',
+                        title: t('backoffice.shops.archive_title', {
                             name: shop.name,
-                        })}
-                        description={t('backoffice.shops.archive_description')}
-                        confirmLabel={t('backoffice.common.archive')}
-                        test={`archive-shop-${shop.code}`}
-                        trigger={
-                            <Button variant="ghost" size="sm">
-                                {t('backoffice.common.archive')}
-                            </Button>
-                        }
-                    />
-                </div>
+                        }),
+                        description: t('backoffice.shops.archive_description'),
+                        test: `archive-shop-${shop.code}`,
+                    }}
+                />
             </CardHeader>
             <CardContent className="space-y-3">
                 <h4 className="text-sm font-medium">
@@ -160,33 +158,30 @@ function ShopCard({ shop }: { shop: Shop }) {
                                     </span>
                                 )}
                             </span>
-                            <span className="flex gap-1">
-                                <CounterDialog
-                                    shopId={shop.id}
-                                    counter={counter}
-                                />
-                                <ConfirmAction
-                                    url={counters.archive.url(counter.id)}
-                                    errorKey="counter"
-                                    title={t(
+                            <RowActions
+                                label={t('backoffice.table.more_actions', {
+                                    name: counter.name,
+                                })}
+                                editLabel={t('backoffice.common.rename')}
+                                edit={(dialog) => (
+                                    <CounterDialog
+                                        shopId={shop.id}
+                                        counter={counter}
+                                        {...dialog}
+                                    />
+                                )}
+                                archive={{
+                                    url: counters.archive.url(counter.id),
+                                    errorKey: 'counter',
+                                    title: t(
                                         'backoffice.shops.archive_counter_title',
-                                        {
-                                            name: counter.name,
-                                        },
-                                    )}
-                                    description={t(
+                                        { name: counter.name },
+                                    ),
+                                    description: t(
                                         'backoffice.shops.archive_counter_description',
-                                    )}
-                                    confirmLabel={t(
-                                        'backoffice.common.archive',
-                                    )}
-                                    trigger={
-                                        <Button variant="ghost" size="sm">
-                                            {t('backoffice.common.archive')}
-                                        </Button>
-                                    }
-                                />
-                            </span>
+                                    ),
+                                }}
+                            />
                         </li>
                     ))}
                 </ul>
@@ -196,9 +191,17 @@ function ShopCard({ shop }: { shop: Shop }) {
     );
 }
 
-function ShopDialog({ shop }: { shop?: Shop }) {
+function ShopDialog({
+    shop,
+    open: shown,
+    onOpenChange,
+}: {
+    shop?: Shop;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+}) {
     const { t } = useTrans();
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useDialogState(shown, onOpenChange);
     const form = useForm({
         name: shop?.name ?? '',
         code: shop?.code ?? '',
@@ -233,19 +236,21 @@ function ShopDialog({ shop }: { shop?: Shop }) {
                 form.clearErrors();
             }}
         >
-            <DialogTrigger asChild>
-                {shop ? (
-                    <Button variant="ghost" size="sm">
-                        <SquarePen />
-                        {t('backoffice.common.edit')}
-                    </Button>
-                ) : (
-                    <Button data-test="add-shop">
-                        <Plus />
-                        {t('backoffice.shops.add')}
-                    </Button>
-                )}
-            </DialogTrigger>
+            {shown === undefined && (
+                <DialogTrigger asChild>
+                    {shop ? (
+                        <Button variant="ghost" size="sm">
+                            <SquarePen />
+                            {t('backoffice.common.edit')}
+                        </Button>
+                    ) : (
+                        <Button data-test="add-shop">
+                            <Plus />
+                            {t('backoffice.shops.add')}
+                        </Button>
+                    )}
+                </DialogTrigger>
+            )}
             <DialogContent>
                 <form onSubmit={submit} className="space-y-6">
                     <DialogHeader>
@@ -340,12 +345,16 @@ function ShopDialog({ shop }: { shop?: Shop }) {
 function CounterDialog({
     shopId,
     counter,
+    open: shown,
+    onOpenChange,
 }: {
     shopId: string;
     counter?: CounterRow;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
 }) {
     const { t } = useTrans();
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useDialogState(shown, onOpenChange);
     const form = useForm({ name: counter?.name ?? '' });
 
     const submit = (event: FormEvent): void => {
@@ -376,18 +385,20 @@ function CounterDialog({
                 form.clearErrors();
             }}
         >
-            <DialogTrigger asChild>
-                {counter ? (
-                    <Button variant="ghost" size="sm">
-                        {t('backoffice.common.rename')}
-                    </Button>
-                ) : (
-                    <Button variant="outline" size="sm">
-                        <Plus />
-                        {t('backoffice.shops.add_counter')}
-                    </Button>
-                )}
-            </DialogTrigger>
+            {shown === undefined && (
+                <DialogTrigger asChild>
+                    {counter ? (
+                        <Button variant="ghost" size="sm">
+                            {t('backoffice.common.rename')}
+                        </Button>
+                    ) : (
+                        <Button variant="outline" size="sm">
+                            <Plus />
+                            {t('backoffice.shops.add_counter')}
+                        </Button>
+                    )}
+                </DialogTrigger>
+            )}
             <DialogContent>
                 <form onSubmit={submit} className="space-y-6">
                     <DialogHeader>

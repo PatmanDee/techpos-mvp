@@ -49,6 +49,9 @@ return [
         'products' => 'Products',
         'categories' => 'Categories',
         'price_levels' => 'Price levels',
+        'badge_no_pin' => '{1} 1 employee without a till PIN|[2,*] :count employees without a till PIN',
+        'badge_not_synced' => '{1} 1 till not synced for a day|[2,*] :count tills not synced for a day',
+        'badge_suggestions' => '{1} 1 barcode waiting for review|[2,*] :count barcodes waiting for review',
     ],
 
     'errors' => [
@@ -415,7 +418,7 @@ return [
         'summary' => [
             'active' => 'Active devices',
             'not_synced' => 'Not synced in a day',
-            'not_synced_hint' => 'Or never synced',
+            'not_synced_hint' => 'Or never, a day after registering',
             'deactivated' => 'Deactivated',
         ],
     ],

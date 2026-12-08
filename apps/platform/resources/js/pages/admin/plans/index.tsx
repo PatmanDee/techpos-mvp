@@ -9,8 +9,7 @@ import {
     Users,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useState } from 'react';
-import { ConfirmAction } from '@/components/confirm-action';
+import { RowActions } from '@/components/row-actions';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import type { AddOnOption, PlanOption } from '@/components/licence-fields';
@@ -36,6 +35,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useDialogState } from '@/hooks/use-dialog-state';
 import { useTrans } from '@/hooks/use-trans';
 import addOnRoutes from '@/routes/admin/add-ons';
 import plansRoutes, { index } from '@/routes/admin/plans';
@@ -128,36 +128,33 @@ export default function Plans({ plans, addOns, modules }: Props) {
                                     })}
                                 </p>
                                 {!plan.archived && (
-                                    <div className="flex gap-2">
-                                        <PlanDialog
-                                            modules={modules}
-                                            plan={plan}
-                                        />
-                                        <ConfirmAction
-                                            url={plansRoutes.archive.url(
+                                    <RowActions
+                                        label={t(
+                                            'backoffice.table.more_actions',
+                                            { name: plan.name },
+                                        )}
+                                        test={`menu-plan-${plan.key}`}
+                                        edit={(dialog) => (
+                                            <PlanDialog
+                                                modules={modules}
+                                                plan={plan}
+                                                {...dialog}
+                                            />
+                                        )}
+                                        archive={{
+                                            url: plansRoutes.archive.url(
                                                 plan.id,
-                                            )}
-                                            trigger={
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                >
-                                                    {t('admin.plans.archive')}
-                                                </Button>
-                                            }
-                                            title={t(
+                                            ),
+                                            errorKey: 'plan',
+                                            title: t(
                                                 'admin.plans.archive_title',
                                                 { name: plan.name },
-                                            )}
-                                            description={t(
+                                            ),
+                                            description: t(
                                                 'admin.plans.archive_description',
-                                            )}
-                                            confirmLabel={t(
-                                                'admin.plans.archive',
-                                            )}
-                                            errorKey="plan"
-                                        />
-                                    </div>
+                                            ),
+                                        }}
+                                    />
                                 )}
                             </CardContent>
                         </Card>
@@ -185,12 +182,16 @@ export default function Plans({ plans, addOns, modules }: Props) {
 function PlanDialog({
     modules,
     plan,
+    open: shown,
+    onOpenChange,
 }: {
     modules: { key: string }[];
     plan?: Plan;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
 }) {
     const { t } = useTrans();
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useDialogState(shown, onOpenChange);
     const limit = (value: number | null | undefined): string =>
         value === null || value === undefined ? '' : String(value);
     const form = useForm({
@@ -244,23 +245,25 @@ function PlanDialog({
                 form.clearErrors();
             }}
         >
-            <DialogTrigger asChild>
-                {plan ? (
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        data-test={`edit-plan-${plan.key}`}
-                    >
-                        <SquarePen />
-                        {t('admin.plans.edit')}
-                    </Button>
-                ) : (
-                    <Button data-test="add-plan">
-                        <Plus />
-                        {t('admin.plans.add')}
-                    </Button>
-                )}
-            </DialogTrigger>
+            {shown === undefined && (
+                <DialogTrigger asChild>
+                    {plan ? (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            data-test={`edit-plan-${plan.key}`}
+                        >
+                            <SquarePen />
+                            {t('admin.plans.edit')}
+                        </Button>
+                    ) : (
+                        <Button data-test="add-plan">
+                            <Plus />
+                            {t('admin.plans.add')}
+                        </Button>
+                    )}
+                </DialogTrigger>
+            )}
             <DialogContent>
                 <form onSubmit={submit} className="space-y-5">
                     <DialogHeader>

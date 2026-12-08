@@ -1,14 +1,11 @@
 import { Head } from '@inertiajs/react';
-import { Archive, Plus, SquarePen } from 'lucide-react';
-import { useState } from 'react';
-import { ConfirmAction } from '@/components/confirm-action';
-import { InitialsTile, RowMenu } from '@/components/data-table';
+import { Plus } from 'lucide-react';
+import { InitialsTile } from '@/components/data-table';
 import Heading from '@/components/heading';
 import { NameDialog } from '@/components/named-list';
+import { RowActions } from '@/components/row-actions';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { useTrans } from '@/hooks/use-trans';
 import { cn } from '@/lib/utils';
 import levelRoutes, { index } from '@/routes/business/price-levels';
@@ -86,7 +83,6 @@ export default function PriceLevels({
 
 function LevelCard({ level, total }: { level: Level; total: number }) {
     const { t } = useTrans();
-    const [asking, setAsking] = useState(false);
     const retail = level.key === 'retail';
     const share = total === 0 ? 0 : Math.round((level.products / total) * 100);
 
@@ -121,43 +117,45 @@ function LevelCard({ level, total }: { level: Level; total: number }) {
                         </div>
                     </div>
                     {!level.archived && (
-                        <div className="-mt-1 -mr-2 flex shrink-0">
-                            <NameDialog
-                                url={levelRoutes.update.url(level.id)}
-                                method="put"
-                                initial={level.name}
-                                title={t('backoffice.price_levels.edit_title')}
-                                label={t('backoffice.price_levels.name')}
-                                trigger={
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="size-9"
-                                        aria-label={t(
-                                            'backoffice.price_levels.rename',
-                                            { name: level.name },
+                        <div className="-mt-1 -mr-2 shrink-0">
+                            <RowActions
+                                label={t('backoffice.table.more_actions', {
+                                    name: level.name,
+                                })}
+                                test={`menu-${level.key ?? level.name}`}
+                                editLabel={t('backoffice.common.rename')}
+                                edit={(dialog) => (
+                                    <NameDialog
+                                        url={levelRoutes.update.url(level.id)}
+                                        method="put"
+                                        initial={level.name}
+                                        title={t(
+                                            'backoffice.price_levels.edit_title',
                                         )}
-                                    >
-                                        <SquarePen className="size-[1.125rem]" />
-                                    </Button>
+                                        label={t(
+                                            'backoffice.price_levels.name',
+                                        )}
+                                        {...dialog}
+                                    />
+                                )}
+                                archive={
+                                    retail
+                                        ? undefined
+                                        : {
+                                              url: levelRoutes.archive.url(
+                                                  level.id,
+                                              ),
+                                              errorKey: 'level',
+                                              title: t(
+                                                  'backoffice.price_levels.archive_title',
+                                                  { name: level.name },
+                                              ),
+                                              description: t(
+                                                  'backoffice.price_levels.archive_description',
+                                              ),
+                                          }
                                 }
                             />
-                            {!retail && (
-                                <RowMenu
-                                    label={t('backoffice.table.more_actions', {
-                                        name: level.name,
-                                    })}
-                                    test={`menu-${level.key ?? level.name}`}
-                                >
-                                    <DropdownMenuItem
-                                        variant="destructive"
-                                        onSelect={() => setAsking(true)}
-                                    >
-                                        <Archive />
-                                        {t('backoffice.common.archive')}
-                                    </DropdownMenuItem>
-                                </RowMenu>
-                            )}
                         </div>
                     )}
                 </div>
@@ -200,22 +198,6 @@ function LevelCard({ level, total }: { level: Level; total: number }) {
                     )}
                 </div>
             </CardContent>
-
-            {!retail && (
-                <ConfirmAction
-                    url={levelRoutes.archive.url(level.id)}
-                    open={asking}
-                    onOpenChange={setAsking}
-                    errorKey="level"
-                    title={t('backoffice.price_levels.archive_title', {
-                        name: level.name,
-                    })}
-                    description={t(
-                        'backoffice.price_levels.archive_description',
-                    )}
-                    confirmLabel={t('backoffice.common.archive')}
-                />
-            )}
         </Card>
     );
 }

@@ -51,6 +51,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { UserAvatar } from '@/components/user-avatar';
+import { useDialogState } from '@/hooks/use-dialog-state';
 import { useTrans } from '@/hooks/use-trans';
 import employees, { index } from '@/routes/business/employees';
 
@@ -176,6 +177,7 @@ function EmployeeRow({
 }) {
     const { t } = useTrans();
     const [asking, setAsking] = useState(false);
+    const [resetting, setResetting] = useState(false);
     const form = useForm({ role_id: employee.role_id });
     const errors = form.errors as Record<string, string | undefined>;
     const editable = employee.active && employee.can_manage;
@@ -261,22 +263,42 @@ function EmployeeRow({
 
             <Td last>
                 <div className="flex items-center justify-end gap-1">
-                    {editable && <PinDialog employee={employee} />}
-                    {editable && !employee.is_you && (
+                    {/* No PIN yet: setting one is the next step, so it stays in view. */}
+                    {editable && !employee.has_pin && (
+                        <PinDialog employee={employee} />
+                    )}
+                    {editable && (employee.has_pin || !employee.is_you) && (
                         <>
                             <RowMenu
                                 label={t('backoffice.table.more_actions', {
                                     name: employee.name,
                                 })}
                             >
-                                <DropdownMenuItem
-                                    variant="destructive"
-                                    onSelect={() => setAsking(true)}
-                                >
-                                    <UserX />
-                                    {t('backoffice.employees.deactivate')}
-                                </DropdownMenuItem>
+                                {employee.has_pin && (
+                                    <DropdownMenuItem
+                                        onSelect={() => setResetting(true)}
+                                    >
+                                        <KeyRound />
+                                        {t('backoffice.employees.reset_pin')}
+                                    </DropdownMenuItem>
+                                )}
+                                {!employee.is_you && (
+                                    <DropdownMenuItem
+                                        variant="destructive"
+                                        onSelect={() => setAsking(true)}
+                                    >
+                                        <UserX />
+                                        {t('backoffice.employees.deactivate')}
+                                    </DropdownMenuItem>
+                                )}
                             </RowMenu>
+                            {employee.has_pin && (
+                                <PinDialog
+                                    employee={employee}
+                                    open={resetting}
+                                    onOpenChange={setResetting}
+                                />
+                            )}
                             <ConfirmAction
                                 url={employees.deactivate.url(employee.id)}
                                 open={asking}
@@ -301,9 +323,17 @@ function EmployeeRow({
     );
 }
 
-function PinDialog({ employee }: { employee: Employee }) {
+function PinDialog({
+    employee,
+    open: shown,
+    onOpenChange,
+}: {
+    employee: Employee;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+}) {
     const { t } = useTrans();
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useDialogState(shown, onOpenChange);
     const form = useForm({ pin: '' });
     const errors = form.errors as Record<string, string | undefined>;
 
@@ -327,14 +357,16 @@ function PinDialog({ employee }: { employee: Employee }) {
                 form.clearErrors();
             }}
         >
-            <DialogTrigger asChild>
-                <Button variant="outline" size="sm">
-                    <KeyRound />
-                    {employee.has_pin
-                        ? t('backoffice.employees.reset_pin')
-                        : t('backoffice.employees.set_pin')}
-                </Button>
-            </DialogTrigger>
+            {shown === undefined && (
+                <DialogTrigger asChild>
+                    <Button variant="outline" size="sm">
+                        <KeyRound />
+                        {employee.has_pin
+                            ? t('backoffice.employees.reset_pin')
+                            : t('backoffice.employees.set_pin')}
+                    </Button>
+                </DialogTrigger>
+            )}
             <DialogContent>
                 <form onSubmit={submit} className="space-y-6">
                     <DialogHeader>

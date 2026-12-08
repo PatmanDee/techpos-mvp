@@ -1,8 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { SquarePen, Plus, Tag } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
-import { useState } from 'react';
-import { ConfirmAction } from '@/components/confirm-action';
+import { RowActions } from '@/components/row-actions';
 import {
     DataTable,
     EmptyRow,
@@ -31,6 +30,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useDialogState } from '@/hooks/use-dialog-state';
 import { useTrans } from '@/hooks/use-trans';
 
 export type NamedItem = {
@@ -139,39 +139,41 @@ export function NamedList({
                             </Td>
                             <Td last>
                                 {!item.archived && (
-                                    <div className="flex justify-end gap-1">
-                                        <NameDialog
-                                            url={updateUrl(item.id)}
-                                            method="put"
-                                            title={labels.editTitle}
-                                            label={labels.name}
-                                            initial={item.name}
+                                    <div className="flex justify-end">
+                                        <RowActions
+                                            label={t(
+                                                'backoffice.table.more_actions',
+                                                { name: item.name },
+                                            )}
+                                            editLabel={t(
+                                                'backoffice.common.rename',
+                                            )}
+                                            edit={(dialog) => (
+                                                <NameDialog
+                                                    url={updateUrl(item.id)}
+                                                    method="put"
+                                                    title={labels.editTitle}
+                                                    label={labels.name}
+                                                    initial={item.name}
+                                                    {...dialog}
+                                                />
+                                            )}
+                                            archive={
+                                                item.locked
+                                                    ? undefined
+                                                    : {
+                                                          url: archiveUrl(
+                                                              item.id,
+                                                          ),
+                                                          errorKey,
+                                                          title: labels.archiveTitle(
+                                                              item.name,
+                                                          ),
+                                                          description:
+                                                              labels.archiveDescription,
+                                                      }
+                                            }
                                         />
-                                        {!item.locked && (
-                                            <ConfirmAction
-                                                url={archiveUrl(item.id)}
-                                                trigger={
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                    >
-                                                        {t(
-                                                            'backoffice.common.archive',
-                                                        )}
-                                                    </Button>
-                                                }
-                                                title={labels.archiveTitle(
-                                                    item.name,
-                                                )}
-                                                description={
-                                                    labels.archiveDescription
-                                                }
-                                                confirmLabel={t(
-                                                    'backoffice.common.archive',
-                                                )}
-                                                errorKey={errorKey}
-                                            />
-                                        )}
                                     </div>
                                 )}
                             </Td>
@@ -198,6 +200,8 @@ export function NameDialog({
     label,
     initial = '',
     trigger,
+    open: shown,
+    onOpenChange,
 }: {
     url: string;
     method?: 'post' | 'put';
@@ -205,9 +209,11 @@ export function NameDialog({
     label: string;
     initial?: string;
     trigger?: ReactNode;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
 }) {
     const { t } = useTrans();
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useDialogState(shown, onOpenChange);
     const form = useForm({ name: initial });
 
     const submit = (event: FormEvent): void => {
@@ -238,20 +244,22 @@ export function NameDialog({
                 form.clearErrors();
             }}
         >
-            <DialogTrigger asChild>
-                {trigger ??
-                    (method === 'put' ? (
-                        <Button variant="ghost" size="sm">
-                            <SquarePen />
-                            {t('backoffice.common.rename')}
-                        </Button>
-                    ) : (
-                        <Button>
-                            <Plus />
-                            {title}
-                        </Button>
-                    ))}
-            </DialogTrigger>
+            {shown === undefined && (
+                <DialogTrigger asChild>
+                    {trigger ??
+                        (method === 'put' ? (
+                            <Button variant="ghost" size="sm">
+                                <SquarePen />
+                                {t('backoffice.common.rename')}
+                            </Button>
+                        ) : (
+                            <Button>
+                                <Plus />
+                                {title}
+                            </Button>
+                        ))}
+                </DialogTrigger>
+            )}
             <DialogContent>
                 <form onSubmit={submit} className="space-y-6">
                     <DialogHeader>

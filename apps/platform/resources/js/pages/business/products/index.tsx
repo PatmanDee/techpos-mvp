@@ -610,26 +610,6 @@ export default function Products({
                                         </Td>
                                         <Td className="pr-6 text-right">
                                             <div className="flex justify-end">
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="size-9"
-                                                    asChild
-                                                >
-                                                    <Link
-                                                        href={productRoutes.edit(
-                                                            product.id,
-                                                        )}
-                                                        aria-label={t(
-                                                            'backoffice.products.edit_title',
-                                                            {
-                                                                name: product.name,
-                                                            },
-                                                        )}
-                                                    >
-                                                        <SquarePen className="size-[1.125rem]" />
-                                                    </Link>
-                                                </Button>
                                                 <ProductMenu
                                                     product={product}
                                                 />
@@ -665,6 +645,12 @@ function ProductMenu({ product }: { product: Row }) {
                 })}
                 test={`menu-${product.id}`}
             >
+                <DropdownMenuItem asChild>
+                    <Link href={productRoutes.edit(product.id)}>
+                        <SquarePen />
+                        {t('backoffice.common.edit')}
+                    </Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setAsking(true)}>
                     {product.archived ? <ArchiveRestore /> : <Archive />}
                     {product.archived

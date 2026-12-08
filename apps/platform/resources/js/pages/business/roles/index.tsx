@@ -1,8 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 import { Banknote, SquarePen, Percent, Plus, ShieldCheck } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useState } from 'react';
-import { ConfirmAction } from '@/components/confirm-action';
+import { RowActions } from '@/components/row-actions';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -27,6 +26,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useDialogState } from '@/hooks/use-dialog-state';
 import { useTrans } from '@/hooks/use-trans';
 import roles, { index } from '@/routes/business/roles';
 
@@ -128,38 +128,32 @@ export default function Roles({
                                     </CardDescription>
                                 </div>
                                 {canEdit && !role.system && (
-                                    <div className="flex gap-2">
-                                        <RoleDialog
-                                            role={role}
-                                            groups={permissionGroups}
-                                            baseCurrency={baseCurrency}
-                                            templates={list}
-                                        />
-                                        <ConfirmAction
-                                            url={roles.archive.url(role.id)}
-                                            errorKey="role"
-                                            title={t(
+                                    <RowActions
+                                        label={t(
+                                            'backoffice.table.more_actions',
+                                            { name: role.name },
+                                        )}
+                                        edit={(dialog) => (
+                                            <RoleDialog
+                                                role={role}
+                                                groups={permissionGroups}
+                                                baseCurrency={baseCurrency}
+                                                templates={list}
+                                                {...dialog}
+                                            />
+                                        )}
+                                        archive={{
+                                            url: roles.archive.url(role.id),
+                                            errorKey: 'role',
+                                            title: t(
                                                 'backoffice.roles.archive_title',
                                                 { name: role.name },
-                                            )}
-                                            description={t(
+                                            ),
+                                            description: t(
                                                 'backoffice.roles.archive_description',
-                                            )}
-                                            confirmLabel={t(
-                                                'backoffice.common.archive',
-                                            )}
-                                            trigger={
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                >
-                                                    {t(
-                                                        'backoffice.common.archive',
-                                                    )}
-                                                </Button>
-                                            }
-                                        />
-                                    </div>
+                                            ),
+                                        }}
+                                    />
                                 )}
                             </CardHeader>
                             <CardContent>
@@ -192,14 +186,18 @@ function RoleDialog({
     groups,
     baseCurrency,
     templates,
+    open: shown,
+    onOpenChange,
 }: {
     role?: Role;
     groups: PermissionGroup[];
     baseCurrency: string;
     templates: Role[];
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
 }) {
     const { t } = useTrans();
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useDialogState(shown, onOpenChange);
     const form = useForm({
         name: role?.name ?? '',
         permissions: role?.permissions ?? ['sales.sell'],
@@ -263,19 +261,21 @@ function RoleDialog({
                 form.clearErrors();
             }}
         >
-            <DialogTrigger asChild>
-                {role ? (
-                    <Button variant="ghost" size="sm">
-                        <SquarePen />
-                        {t('backoffice.common.edit')}
-                    </Button>
-                ) : (
-                    <Button data-test="add-role">
-                        <Plus />
-                        {t('backoffice.roles.add')}
-                    </Button>
-                )}
-            </DialogTrigger>
+            {shown === undefined && (
+                <DialogTrigger asChild>
+                    {role ? (
+                        <Button variant="ghost" size="sm">
+                            <SquarePen />
+                            {t('backoffice.common.edit')}
+                        </Button>
+                    ) : (
+                        <Button data-test="add-role">
+                            <Plus />
+                            {t('backoffice.roles.add')}
+                        </Button>
+                    )}
+                </DialogTrigger>
+            )}
             <DialogContent className="sm:max-w-2xl">
                 {/* The form scrolls, not the dialog, so the corner close button is not clipped. */}
                 <form
