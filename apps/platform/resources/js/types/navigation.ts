@@ -11,4 +11,6 @@ export type NavItem = {
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon | null;
     isActive?: boolean;
+    /** Other pages that count as this item (e.g. every Settings tab). */
+    matches?: NonNullable<InertiaLinkProps['href']>[];
 };

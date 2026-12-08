@@ -38,6 +38,9 @@ type SidebarContext = {
   setOpenMobile: (open: boolean) => void
   isMobile: boolean
   toggleSidebar: () => void
+  /** The collapsed icon rail is showing the full menu over the page. */
+  peek: boolean
+  setPeek: (peek: boolean) => void
 }
 
 const SidebarContext = React.createContext<SidebarContext | null>(null)
@@ -66,6 +69,7 @@ function SidebarProvider({
 }) {
   const isMobile = useIsMobile()
   const [openMobile, setOpenMobile] = React.useState(false)
+  const [peek, setPeek] = React.useState(false)
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
@@ -120,8 +124,10 @@ function SidebarProvider({
       openMobile,
       setOpenMobile,
       toggleSidebar,
+      peek: peek && !open,
+      setPeek,
     }),
-    [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
+    [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar, peek]
   )
 
   return (
@@ -159,7 +165,12 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset"
   collapsible?: "offcanvas" | "icon" | "none"
 }) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const { isMobile, state, openMobile, setOpenMobile, peek, setPeek } =
+    useSidebar()
+  // Collapsed to icons, the rail opens over the page on hover or keyboard
+  // focus (Sneat), while the space it keeps stays rail-wide.
+  const iconRail = collapsible === "icon" && state === "collapsed"
+  const peeking = iconRail && peek
 
   if (collapsible === "none") {
     return (
@@ -205,7 +216,8 @@ function Sidebar({
     <div
       className="group peer text-sidebar-foreground hidden md:block"
       data-state={state}
-      data-collapsible={state === "collapsed" ? collapsible : ""}
+      data-collapsible={state === "collapsed" && !peeking ? collapsible : ""}
+      data-peek={peeking}
       data-variant={variant}
       data-side={side}
       data-slot="sidebar"
@@ -218,7 +230,7 @@ function Sidebar({
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
             ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
-            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
+            : iconRail && "w-(--sidebar-width-icon)"
         )}
       />
       <div
@@ -231,8 +243,21 @@ function Sidebar({
           variant === "floating" || variant === "inset"
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
             : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) shadow-navbar",
+          peeking && "z-30 shadow-popover",
           className
         )}
+        onMouseEnter={iconRail ? () => setPeek(true) : undefined}
+        onMouseLeave={iconRail ? () => setPeek(false) : undefined}
+        onFocusCapture={iconRail ? () => setPeek(true) : undefined}
+        onBlurCapture={
+          iconRail
+            ? (event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                  setPeek(false)
+                }
+              }
+            : undefined
+        }
         {...props}
       >
         <div
@@ -502,7 +527,7 @@ function SidebarMenuButton({
   tooltip?: string | React.ComponentProps<typeof TooltipContent>
 } & VariantProps<typeof sidebarMenuButtonVariants>) {
   const Comp = asChild ? Slot : "button"
-  const { isMobile, state } = useSidebar()
+  const { isMobile, state, peek } = useSidebar()
 
   const button = (
     <Comp
@@ -531,7 +556,7 @@ function SidebarMenuButton({
       <TooltipContent
         side="right"
         align="center"
-        hidden={state !== "collapsed" || isMobile}
+        hidden={state !== "collapsed" || isMobile || peek}
         {...tooltip}
       />
     </Tooltip>

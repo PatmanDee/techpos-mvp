@@ -50,6 +50,7 @@ export default function Plan({ plan, modules, usage, licence }: Props) {
 
             <div className="space-y-6">
                 <Heading
+                    variant="small"
                     title={t('backoffice.plan.title')}
                     description={t('backoffice.plan.description')}
                 />

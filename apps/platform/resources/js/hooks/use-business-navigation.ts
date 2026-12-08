@@ -7,11 +7,14 @@ import {
     CreditCard,
     FolderTree,
     LayoutGrid,
-    Package,
+    List,
+    Plus,
+    Settings,
     ShieldCheck,
     Smartphone,
     Store,
     Tags,
+    Upload,
     Users,
 } from 'lucide-react';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -26,7 +29,11 @@ import { index as employees } from '@/routes/business/employees';
 import { index as exchangeRates } from '@/routes/business/exchange-rates';
 import { index as paymentMethods } from '@/routes/business/payment-methods';
 import { index as priceLevels } from '@/routes/business/price-levels';
-import { index as products } from '@/routes/business/products';
+import {
+    create as newProduct,
+    index as products,
+} from '@/routes/business/products';
+import { index as productImport } from '@/routes/business/products/import';
 import { index as roles } from '@/routes/business/roles';
 import { index as shops } from '@/routes/business/shops';
 import type { NavItem } from '@/types';
@@ -43,16 +50,22 @@ type Entry = NavItem & {
 /** The catalogue serves both the till and stock (ADR 0017). */
 const CATALOGUE_MODULES = ['selling', 'inventory'];
 
-/**
- * The back-office navigation, showing only the pages the person may open
- * in the current business (ADR 0014) and the modules its plan includes
- * (ADR 0016).
- */
-export function useBusinessNavigation(): {
+export type BusinessNavigation = {
+    /** Top-level links: the dashboard, and Settings when any tab is open to the person. */
     main: NavItem[];
-    catalogue: NavItem[];
+    products: NavItem[];
+    staff: NavItem[];
+    shops: NavItem[];
+    /** The Settings page's tabs (ADR 0024). */
     settings: NavItem[];
-} {
+};
+
+/**
+ * The back-office navigation (ADR 0014, ADR 0024), showing only the pages
+ * the person may open in the current business and the modules its plan
+ * includes (ADR 0016). The server checks again on every request.
+ */
+export function useBusinessNavigation(): BusinessNavigation {
     const { t } = useTrans();
     const { can } = usePermissions();
     const { auth } = usePage().props;
@@ -72,41 +85,23 @@ export function useBusinessNavigation(): {
                     item,
             );
 
-    const catalogue: Entry[] = [
-        {
-            title: t('backoffice.nav.products'),
-            href: products(),
-            icon: Package,
-            permission: 'catalogue.manage',
-            modules: CATALOGUE_MODULES,
-        },
-        {
-            title: t('backoffice.nav.categories'),
-            href: categories(),
-            icon: FolderTree,
-            permission: 'catalogue.manage',
-            modules: CATALOGUE_MODULES,
-        },
-        {
-            title: t('backoffice.nav.price_levels'),
-            href: priceLevels(),
-            icon: Tags,
-            permission: 'catalogue.manage',
-            modules: CATALOGUE_MODULES,
-        },
-    ];
+    const catalogue = (
+        title: string,
+        href: NavItem['href'],
+        icon: NavItem['icon'],
+    ): Entry => ({
+        title,
+        href,
+        icon,
+        permission: 'catalogue.manage',
+        modules: CATALOGUE_MODULES,
+    });
 
-    const settings: Entry[] = [
+    const settings = visible([
         {
             title: t('backoffice.nav.business'),
             href: businessDetails(),
             icon: Building2,
-            permission: 'settings.manage',
-        },
-        {
-            title: t('backoffice.nav.shops'),
-            href: shops(),
-            icon: Store,
             permission: 'settings.manage',
         },
         {
@@ -130,30 +125,12 @@ export function useBusinessNavigation(): {
             modules: ['selling'],
         },
         {
-            title: t('backoffice.nav.employees'),
-            href: employees(),
-            icon: Users,
-            permission: 'employees.manage',
-        },
-        {
-            title: t('backoffice.nav.roles'),
-            href: roles(),
-            icon: ShieldCheck,
-            permission: 'employees.manage',
-        },
-        {
-            title: t('backoffice.nav.devices'),
-            href: devices(),
-            icon: Smartphone,
-            permission: 'devices.manage',
-        },
-        {
             title: t('backoffice.nav.plan'),
             href: plan(),
             icon: BadgeCheck,
             permission: 'billing.manage',
         },
-    ];
+    ]);
 
     return {
         main: [
@@ -162,8 +139,52 @@ export function useBusinessNavigation(): {
                 href: dashboard(),
                 icon: LayoutGrid,
             },
+            ...(settings.length > 0
+                ? [
+                      {
+                          title: t('backoffice.nav.settings'),
+                          href: settings[0].href,
+                          icon: Settings,
+                          matches: settings.map((tab) => tab.href),
+                      },
+                  ]
+                : []),
         ],
-        catalogue: visible(catalogue),
-        settings: visible(settings),
+        products: visible([
+            catalogue(t('backoffice.nav.all_products'), products(), List),
+            catalogue(t('backoffice.nav.add_product'), newProduct(), Plus),
+            catalogue(t('backoffice.nav.import'), productImport(), Upload),
+            catalogue(t('backoffice.nav.categories'), categories(), FolderTree),
+            catalogue(t('backoffice.nav.price_levels'), priceLevels(), Tags),
+        ]),
+        staff: visible([
+            {
+                title: t('backoffice.nav.employees'),
+                href: employees(),
+                icon: Users,
+                permission: 'employees.manage',
+            },
+            {
+                title: t('backoffice.nav.roles'),
+                href: roles(),
+                icon: ShieldCheck,
+                permission: 'employees.manage',
+            },
+        ]),
+        shops: visible([
+            {
+                title: t('backoffice.nav.shops'),
+                href: shops(),
+                icon: Store,
+                permission: 'settings.manage',
+            },
+            {
+                title: t('backoffice.nav.devices'),
+                href: devices(),
+                icon: Smartphone,
+                permission: 'devices.manage',
+            },
+        ]),
+        settings,
     };
 }

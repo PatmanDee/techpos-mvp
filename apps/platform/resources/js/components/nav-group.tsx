@@ -15,7 +15,8 @@ import {
     SidebarMenuSubItem,
     useSidebar,
 } from '@/components/ui/sidebar';
-import { useCurrentUrl } from '@/hooks/use-current-url';
+import { NavActiveMarker } from '@/components/nav-active-marker';
+import { useNavMatch } from '@/hooks/use-nav-match';
 import { cn } from '@/lib/utils';
 import type { NavItem } from '@/types';
 
@@ -34,9 +35,10 @@ export function NavGroup({
     items: NavItem[];
     test?: string;
 }) {
-    const { isCurrentOrParentUrl } = useCurrentUrl();
-    const { state, isMobile, setOpen: setSidebarOpen } = useSidebar();
-    const hasCurrent = items.some((item) => isCurrentOrParentUrl(item.href));
+    const { current } = useNavMatch();
+    const { state, isMobile, peek, setOpen: setSidebarOpen } = useSidebar();
+    const currentItem = current(items);
+    const hasCurrent = currentItem !== null;
     const [open, setOpen] = useState(hasCurrent);
     const [hadCurrent, setHadCurrent] = useState(hasCurrent);
 
@@ -50,7 +52,8 @@ export function NavGroup({
         }
     }
 
-    const iconsOnly = state === 'collapsed' && !isMobile;
+    // On the icon rail (not while it peeks), clicking widens the sidebar.
+    const iconsOnly = state === 'collapsed' && !isMobile && !peek;
 
     return (
         <Collapsible
@@ -84,7 +87,7 @@ export function NavGroup({
                 <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
                     <SidebarMenuSub className="mx-0 translate-x-0 gap-1 border-0 px-0 pt-1">
                         {items.map((item) => {
-                            const current = isCurrentOrParentUrl(item.href);
+                            const current = item === currentItem;
 
                             return (
                                 <SidebarMenuSubItem key={item.title}>
@@ -111,6 +114,7 @@ export function NavGroup({
                         })}
                     </SidebarMenuSub>
                 </CollapsibleContent>
+                {hasCurrent && <NavActiveMarker />}
             </SidebarMenuItem>
         </Collapsible>
     );
