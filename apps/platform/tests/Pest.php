@@ -139,7 +139,7 @@ function inBusiness(Business $business, ?Closure $callback = null): mixed
 function addMember(Business $business, User $person, SystemRole $role = SystemRole::Cashier): Membership
 {
     $membership = inBusiness($business, function () use ($person, $role) {
-        $owner = Membership::query()->with('role')->oldest()->firstOrFail();
+        $owner = Membership::query()->with('role')->oldest()->oldest('id')->firstOrFail();
 
         return app(AddEmployee::class)->handle($owner, $person->name, $person->phone, $role);
     });
@@ -161,7 +161,7 @@ function addDevice(Business $business, string $code = 'POS1', ?Store $store = nu
             'name' => 'Till phone '.$code,
             'platform' => 'android',
             'app_version' => '1.0.0',
-            'registered_by_user_id' => Membership::query()->oldest()->firstOrFail()->user_id,
+            'registered_by_user_id' => Membership::query()->oldest()->oldest('id')->firstOrFail()->user_id,
         ]);
     });
 }
