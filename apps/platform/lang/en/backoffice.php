@@ -100,6 +100,16 @@ return [
         'dark_mode' => 'Switch to dark mode',
         'light_mode' => 'Switch to light mode',
         'account' => 'Your account',
+        'search' => 'Search',
+        'search_placeholder' => 'Search pages, or products by name, SKU or barcode',
+        'search_hint' => 'Type a page name, or a product name, SKU or barcode.',
+        'no_results' => 'Nothing found for ":q".',
+        'pages' => 'Pages',
+        'products' => 'Products',
+        'notifications' => 'Notifications',
+        'notifications_count' => '{1} Notifications, 1 needs attention|[2,*] Notifications, :count need attention',
+        'notifications_new' => '{1} 1 new|[2,*] :count new',
+        'no_notifications' => 'Nothing needs your attention.',
     ],
 
     'switcher' => [
@@ -683,6 +693,13 @@ return [
         'archive_title' => 'Archive :name?',
         'archive_description' => 'Its prices are kept, but it is no longer offered.',
         'edit_title' => 'Rename price level',
+        'rename' => 'Rename :name',
+        'default' => 'Default',
+        'add_hint' => 'For example Contractors or Staff',
+        'retail_use' => 'The normal price at the till, used whenever no other level applies.',
+        'other_use' => 'For chosen customers, or picked by a manager on a sale.',
+        'priced' => '{0} No products priced yet|{1} Priced on 1 of :total products|[2,*] Priced on :count of :total products',
+        'falls_back' => 'Products without a price here sell at Retail.',
     ],
 
     // ADR 0016: the business's plan and licence, read-only for the owner.

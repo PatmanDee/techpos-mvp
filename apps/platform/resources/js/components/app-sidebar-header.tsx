@@ -1,5 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { Moon, Sun } from 'lucide-react';
+import { NavbarSearch } from '@/components/navbar-search';
+import { NotificationsBell } from '@/components/notifications-bell';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -14,8 +16,9 @@ import { useTrans } from '@/hooks/use-trans';
 
 /**
  * The floating top bar over the page (Sneat layout), in the same centred
- * column as the page: the menu toggle on the left, the theme switch and the
- * user's menu on the right. Page titles carry the breadcrumbs (ADR 0024).
+ * column as the page: the menu toggle and search (Ctrl+/) on the left; the
+ * theme switch, the notifications bell and the user's menu on the right.
+ * Page titles carry the breadcrumbs (ADR 0024).
  */
 export function AppSidebarHeader() {
     const { auth } = usePage().props;
@@ -31,6 +34,7 @@ export function AppSidebarHeader() {
             <div className="mx-auto w-full max-w-[1440px] px-4 md:px-6">
                 <header className="flex h-16 shrink-0 items-center gap-2 rounded-md bg-card/95 px-3 shadow-navbar backdrop-blur-sm md:px-4">
                     <SidebarTrigger className="size-9 rounded-full" />
+                    <NavbarSearch />
                     <div className="flex-1" />
 
                     <Button
@@ -48,6 +52,8 @@ export function AppSidebarHeader() {
                             <Moon className="size-5" />
                         )}
                     </Button>
+
+                    <NotificationsBell />
 
                     <DropdownMenu>
                         <DropdownMenuTrigger

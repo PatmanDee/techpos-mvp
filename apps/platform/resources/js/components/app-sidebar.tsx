@@ -1,14 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import {
-    Boxes,
-    Building,
-    Landmark,
-    Package,
-    Percent,
-    ScanBarcode,
-    Store,
-    Users,
-} from 'lucide-react';
+import { Boxes, Store, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { BusinessSwitcher } from '@/components/business-switcher';
@@ -23,13 +14,9 @@ import {
     SidebarMenu,
 } from '@/components/ui/sidebar';
 import { useBusinessNavigation } from '@/hooks/use-business-navigation';
+import { useConsoleNavigation } from '@/hooks/use-console-navigation';
 import { useTrans } from '@/hooks/use-trans';
 import { home } from '@/routes';
-import { index as sharedCatalogue } from '@/routes/admin/catalogue';
-import { index as clients } from '@/routes/admin/clients';
-import { index as imttRates } from '@/routes/admin/imtt-rates';
-import { index as plans } from '@/routes/admin/plans';
-import { index as taxRates } from '@/routes/admin/tax-rates';
 
 /** A sidebar section heading with Sneat's short leading line. */
 function Section({ children }: { children: React.ReactNode }) {
@@ -51,17 +38,7 @@ export function AppSidebar() {
     const { main, products, staff, shops } = useBusinessNavigation();
     const [dashboardLink, ...settingsLink] = main;
 
-    const console = [
-        { title: t('admin.nav.clients'), href: clients(), icon: Building },
-        { title: t('admin.nav.plans'), href: plans(), icon: Package },
-        { title: t('admin.nav.tax_rates'), href: taxRates(), icon: Percent },
-        { title: t('admin.nav.imtt_rates'), href: imttRates(), icon: Landmark },
-        {
-            title: t('admin.nav.catalogue'),
-            href: sharedCatalogue(),
-            icon: ScanBarcode,
-        },
-    ];
+    const console = useConsoleNavigation();
 
     return (
         <Sidebar collapsible="icon" variant="sidebar">
@@ -114,7 +91,7 @@ export function AppSidebar() {
                     </SidebarGroup>
                 )}
 
-                {auth.user.is_platform_operator && (
+                {console.length > 0 && (
                     <SidebarGroup className="px-3 pb-3">
                         <Section>{t('admin.nav.console')}</Section>
                         <SidebarMenu>

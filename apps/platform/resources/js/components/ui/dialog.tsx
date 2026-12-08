@@ -47,8 +47,12 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
+  showCloseButton = true,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content>) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  /** False for a panel that closes with Escape or a click outside, such as the search. */
+  showCloseButton?: boolean
+}) {
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -62,10 +66,12 @@ function DialogContent({
       >
         {children}
         {/* Sneat close button: a small white square over the top-right corner. */}
+        {showCloseButton && (
         <DialogPrimitive.Close className="bg-card text-muted-foreground shadow-navbar focus-visible:ring-ring absolute top-0 right-0 flex size-8 translate-x-2 -translate-y-2 items-center justify-center rounded-sm transition-transform duration-150 hover:translate-x-1.25 hover:-translate-y-1.25 hover:text-foreground focus-visible:ring-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5">
           <XIcon />
           <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
+        )}
       </DialogPrimitive.Content>
     </DialogPortal>
   )

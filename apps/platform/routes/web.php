@@ -10,6 +10,7 @@ use App\Http\Controllers\Business\CurrentBusinessController;
 use App\Http\Controllers\Business\DeviceController;
 use App\Http\Controllers\Business\EmployeeController;
 use App\Http\Controllers\Business\ExchangeRateController;
+use App\Http\Controllers\Business\NotificationController;
 use App\Http\Controllers\Business\OnboardingController;
 use App\Http\Controllers\Business\PaymentMethodController;
 use App\Http\Controllers\Business\PlanController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Business\ProductExportController;
 use App\Http\Controllers\Business\ProductImageController;
 use App\Http\Controllers\Business\ProductImportController;
 use App\Http\Controllers\Business\RoleController;
+use App\Http\Controllers\Business\SearchController;
 use App\Http\Controllers\Business\ShopController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Http\RedirectResponse;
@@ -97,6 +99,10 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
         Route::put('roles/{role}', [RoleController::class, 'update'])->name('roles.update');
         Route::post('roles/{role}/archive', [RoleController::class, 'archive'])->name('roles.archive');
+
+        // The navbar: search (Ctrl+/) and the notifications bell (ADR 0024).
+        Route::get('search', SearchController::class)->middleware('throttle:60,1')->name('search');
+        Route::get('notifications', NotificationController::class)->middleware('throttle:60,1')->name('notifications');
 
         // The catalogue (ADR 0017).
         Route::get('products', [ProductController::class, 'index'])->name('products.index');

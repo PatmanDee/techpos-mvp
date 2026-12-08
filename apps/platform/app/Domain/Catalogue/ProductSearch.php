@@ -23,14 +23,18 @@ final class ProductSearch
     public const array SORTS = ['name', 'sku', 'category', 'status'];
 
     /**
+     * Archived products only, active ones only, or (null) both, as the
+     * navbar search wants (ADR 0024).
+     *
      * @return Builder<Product>
      */
-    public static function query(string $q, ?string $categoryId, bool $archived): Builder
+    public static function query(string $q, ?string $categoryId, ?bool $archived): Builder
     {
         $q = trim($q);
 
         return Product::query()
-            ->when($archived, fn (Builder $query) => $query->whereNotNull('archived_at'), fn (Builder $query) => $query->whereNull('archived_at'))
+            ->when($archived === true, fn (Builder $query) => $query->whereNotNull('archived_at'))
+            ->when($archived === false, fn (Builder $query) => $query->whereNull('archived_at'))
             ->when($categoryId !== null && Str::isUuid($categoryId), fn (Builder $query) => $query->where('category_id', $categoryId))
             ->when($q !== '', fn (Builder $query) => $query->where(fn (Builder $inner) => $inner
                 ->where('name', 'ilike', '%'.self::escaped($q).'%')
