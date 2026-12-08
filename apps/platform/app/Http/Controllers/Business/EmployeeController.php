@@ -13,7 +13,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetTenantContext;
 use App\Http\Requests\Business\EmployeeRequest;
 use App\Http\Requests\Business\SetPinRequest;
+use App\Models\User;
 use App\Support\Http\Pagination;
+use App\Support\Http\Sorting;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,11 +26,15 @@ use Inertia\Response;
 
 /**
  * ONB-07, EMP-01, EMP-03: staff, their roles and PINs. Replaces the
- * stop-gap `pos:set-pin` command (ADR 0014).
+ * stop-gap `pos:set-pin` command (ADR 0014). The list sorts on the server
+ * and shows the staff in figures above the table (ADR 0024).
  */
 class EmployeeController extends Controller
 {
     public const int PER_PAGE = 25;
+
+    /** The columns the list sorts by (ADR 0024). */
+    private const array SORTS = ['added', 'name', 'role', 'pin'];
 
     public function index(Request $request): Response
     {
@@ -35,11 +42,12 @@ class EmployeeController extends Controller
 
         $actor = SetTenantContext::requireMembership($request);
 
-        $page = Pagination::query(Membership::query()
+        $sorting = Sorting::from($request, self::SORTS, 'added');
+
+        $page = Pagination::query(self::sorted(Membership::query()
             ->with(['user', 'role'])
-            ->orderByRaw('deactivated_at is not null')
-            ->orderBy('created_at')
-            ->orderBy('id'), self::PER_PAGE);
+            // Deactivated people stay at the end, whatever the order.
+            ->orderByRaw('deactivated_at is not null'), $sorting), Pagination::perPage($request, self::PER_PAGE));
 
         $employees = $page->getCollection()
             ->map(fn (Membership $membership): array => [
@@ -60,6 +68,8 @@ class EmployeeController extends Controller
         return Inertia::render('business/employees/index', [
             'employees' => array_values($employees),
             'pagination' => Pagination::props($page),
+            'sort' => $sorting->props(),
+            'summary' => self::counts(),
             'roles' => array_map(
                 fn (Role $role): array => ['id' => $role->id, 'name' => $role->name, 'key' => $role->key?->value],
                 Role::inDisplayOrder(Role::assignableBy($actor)->get()),
@@ -118,6 +128,44 @@ class EmployeeController extends Controller
         $deactivate->handle(SetTenantContext::requireMembership($request), $membership);
 
         return $this->done(__('Employee deactivated.'));
+    }
+
+    /**
+     * @param  Builder<Membership>  $query
+     * @return Builder<Membership>
+     */
+    private static function sorted(Builder $query, Sorting $sorting): Builder
+    {
+        $direction = $sorting->direction();
+
+        match ($sorting->key) {
+            // People are global (not tenant data), so their names are read by id.
+            'name' => $query->orderBy(User::query()->select('name')->whereColumn('users.id', 'memberships.user_id')->limit(1), $direction),
+            'role' => $query->orderBy(Role::query()->select('name')->whereColumn('roles.id', 'memberships.role_id')->limit(1), $direction),
+            // Without a PIN first: they cannot use a till yet.
+            'pin' => $query->orderByRaw($sorting->descending ? 'pin_hash is not null desc' : 'pin_hash is not null asc'),
+            default => $query->orderBy('created_at', $direction),
+        };
+
+        return $query->orderBy('created_at')->orderBy('id');
+    }
+
+    /**
+     * The staff in figures: active, active without a PIN, deactivated.
+     *
+     * @return array{active: int, no_pin: int, deactivated: int}
+     */
+    private static function counts(): array
+    {
+        $row = Membership::query()->toBase()->selectRaw(
+            'count(*) filter (where deactivated_at is null) as active,'
+            .' count(*) filter (where deactivated_at is null and pin_hash is null) as no_pin,'
+            .' count(*) filter (where deactivated_at is not null) as deactivated',
+        )->first();
+
+        $count = fn (string $column): int => is_object($row) && is_numeric($row->{$column} ?? null) ? (int) $row->{$column} : 0;
+
+        return ['active' => $count('active'), 'no_pin' => $count('no_pin'), 'deactivated' => $count('deactivated')];
     }
 
     private function done(string $message): RedirectResponse

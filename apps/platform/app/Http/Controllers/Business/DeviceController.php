@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Business;
 use App\Domain\Devices\Actions\DeactivateDevice;
 use App\Domain\Devices\Models\Device;
 use App\Domain\Tenancy\Models\Counter;
+use App\Domain\Tenancy\Models\Store;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetTenantContext;
 use App\Models\User;
 use App\Support\Http\Pagination;
+use App\Support\Http\Sorting;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -18,20 +21,29 @@ use Inertia\Response;
 /**
  * DEV-02, DEV-03: the registered devices, and remote deactivation from the
  * back office. The count of unsynced records needs the device to report it
- * (Stage 4).
+ * (Stage 4). The list sorts on the server and shows the devices in figures
+ * above the table (ADR 0024).
  */
 class DeviceController extends Controller
 {
     public const int PER_PAGE = 25;
 
-    public function index(): Response
+    /** The columns the list sorts by (ADR 0024). */
+    private const array SORTS = ['code', 'name', 'shop', 'synced'];
+
+    /** A till that has not synced for this long is counted as not synced. */
+    private const int STALE_HOURS = 24;
+
+    public function index(Request $request): Response
     {
         Gate::authorize('viewAny', Device::class);
 
-        $page = Pagination::query(Device::query()
+        $sorting = Sorting::from($request, self::SORTS, 'code');
+
+        $page = Pagination::query(self::sorted(Device::query()
             ->with('store')
-            ->orderByRaw('status <> ?', [Device::ACTIVE])
-            ->orderBy('code'), self::PER_PAGE);
+            // Deactivated devices stay at the end, whatever the order.
+            ->orderByRaw('status <> ?', [Device::ACTIVE]), $sorting), Pagination::perPage($request, self::PER_PAGE));
         $devices = $page->getCollection();
 
         $counters = Counter::query()->whereIn('id', $devices->pluck('counter_id')->filter())->pluck('name', 'id');
@@ -55,7 +67,48 @@ class DeviceController extends Controller
                 'deactivated_at' => $device->deactivated_at?->toIso8601String(),
             ])->values()->all(),
             'pagination' => Pagination::props($page),
+            'sort' => $sorting->props(),
+            'summary' => self::counts(),
         ]);
+    }
+
+    /**
+     * @param  Builder<Device>  $query
+     * @return Builder<Device>
+     */
+    private static function sorted(Builder $query, Sorting $sorting): Builder
+    {
+        $direction = $sorting->direction();
+
+        match ($sorting->key) {
+            'name' => $query->orderBy('name', $direction),
+            'shop' => $query->orderBy(Store::query()->select('name')->whereColumn('stores.id', 'devices.store_id')->limit(1), $direction),
+            // Never synced last, either way.
+            'synced' => $query->orderByRaw($sorting->descending ? 'last_sync_at desc nulls last' : 'last_sync_at asc nulls last'),
+            default => $query->orderBy('code', $direction),
+        };
+
+        return $query->orderBy('code')->orderBy('id');
+    }
+
+    /**
+     * The devices in figures: active, active but not synced for a day
+     * (or never), deactivated.
+     *
+     * @return array{active: int, not_synced: int, deactivated: int}
+     */
+    private static function counts(): array
+    {
+        $row = Device::query()->toBase()->selectRaw(
+            'count(*) filter (where status = ?) as active,'
+            .' count(*) filter (where status = ? and (last_sync_at is null or last_sync_at < ?)) as not_synced,'
+            .' count(*) filter (where status <> ?) as deactivated',
+            [Device::ACTIVE, Device::ACTIVE, now()->subHours(self::STALE_HOURS), Device::ACTIVE],
+        )->first();
+
+        $count = fn (string $column): int => is_object($row) && is_numeric($row->{$column} ?? null) ? (int) $row->{$column} : 0;
+
+        return ['active' => $count('active'), 'not_synced' => $count('not_synced'), 'deactivated' => $count('deactivated')];
     }
 
     public function deactivate(Request $request, Device $device, DeactivateDevice $deactivate): RedirectResponse

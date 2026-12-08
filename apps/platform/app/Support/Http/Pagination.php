@@ -15,6 +15,22 @@ use Illuminate\Pagination\LengthAwarePaginator;
 final class Pagination
 {
     /**
+     * The page sizes a person may choose (the table's rows-per-page menu).
+     */
+    public const array SIZES = [10, 25, 50, 100];
+
+    /**
+     * The page size asked for in `per_page`, if it is one of SIZES, else
+     * the list's own size. Anything else (a page of 5,000) is ignored.
+     */
+    public static function perPage(Request $request, int $default): int
+    {
+        $asked = $request->integer('per_page');
+
+        return in_array($asked, self::SIZES, true) ? $asked : $default;
+    }
+
+    /**
      * @template TModel of Model
      *
      * @param  Builder<TModel>  $query

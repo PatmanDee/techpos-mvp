@@ -29,6 +29,7 @@ use App\Http\Requests\Business\ProductRequest;
 use App\Models\User;
 use App\Policies\CataloguePolicy;
 use App\Support\Http\Pagination;
+use App\Support\Http\Sorting;
 use Brick\Math\BigDecimal;
 use Brick\Money\Money;
 use Illuminate\Database\Eloquent\Collection;
@@ -42,7 +43,8 @@ use Inertia\Response;
  * PRD-01, PRD-02, PRD-09, PRD-10, ADR 0017: the products list and the
  * product form. Costs and margins are shown only to people who may see
  * cost prices; a price below cost is flagged, never refused. The list has
- * pages of 50 (ADR 0021).
+ * pages of 50 (ADR 0021), sorts on the server and shows the business's
+ * figures above the table (ADR 0024).
  */
 class ProductController extends Controller
 {
@@ -60,12 +62,16 @@ class ProductController extends Controller
         $q = trim($request->string('q')->value());
         $categoryId = $request->string('category_id')->value();
 
-        $products = Pagination::query(ProductSearch::query($q, $categoryId, $request->boolean('archived'))
-            ->with(['category', 'variants.prices', 'variants.barcodes', 'variants.packs.prices']), self::PER_PAGE);
+        $sorting = Sorting::from($request, ProductSearch::SORTS, 'name');
 
-        return Inertia::render('business/products/index', [
+        $products = Pagination::query(ProductSearch::sorted(ProductSearch::query($q, $categoryId, $request->boolean('archived')), $sorting->key, $sorting->descending)
+            ->with(['category', 'variants.prices', 'variants.barcodes', 'variants.packs.prices', 'images']), Pagination::perPage($request, self::PER_PAGE));
+
+        $props = [
             'products' => array_values(array_map(fn (Product $product): array => $this->row($product, $business, $retail, $seesCosts, $taxRates, $derived, $levels), $products->items())),
             'pagination' => Pagination::props($products),
+            'sort' => $sorting->props(),
+            'summary' => ProductSearch::counts(),
             'categories' => $this->categories(),
             'filters' => [
                 'q' => $q,
@@ -74,7 +80,14 @@ class ProductController extends Controller
             ],
             'canSeeCosts' => $seesCosts,
             'baseCurrency' => $business->base_currency,
-        ]);
+        ];
+
+        if ($seesCosts) {
+            // Every active product's margins: loaded after the page shows.
+            $props['belowCost'] = Inertia::defer(fn (): int => $this->belowCostCount($business, $retail, $taxRates, $derived, $levels));
+        }
+
+        return Inertia::render('business/products/index', $props);
     }
 
     public function create(Request $request): Response
@@ -131,31 +144,10 @@ class ProductController extends Controller
     {
         $first = $product->variants->first();
         $price = $first === null ? null : $this->retailPrice($first, $retail, $business->base_currency);
-        $margin = null;
-        $belowCost = false;
-
-        if ($seesCosts) {
-            $rate = $business->vat_registered ? $taxRates->today($product->tax_category) : '0';
-
-            foreach ($product->variants as $variant) {
-                $variantPrice = $this->retailPrice($variant, $retail, $business->base_currency);
-
-                if ($variantPrice === null || $variant->cost_minor === null) {
-                    continue;
-                }
-
-                $result = Margin::of($variantPrice, Money::ofMinor($variant->cost_minor, $business->base_currency), $rate, $business->prices_include_tax);
-                $belowCost = $belowCost || $result->isBelowCost();
-
-                if ($variant->is($first)) {
-                    $margin = $result->percent === null ? null : (string) $result->percent;
-                }
-
-                foreach ($variant->packs as $pack) {
-                    $belowCost = $belowCost || ($this->packMargin($variant, $pack, $business, $rate, $derived, $levels)['below_cost'] ?? false);
-                }
-            }
-        }
+        ['margin' => $margin, 'below_cost' => $belowCost] = $seesCosts
+            ? $this->margins($product, $business, $retail, $taxRates, $derived, $levels)
+            : ['margin' => null, 'below_cost' => false];
+        $image = $product->images->first();
 
         return [
             'id' => $product->id,
@@ -172,7 +164,68 @@ class ProductController extends Controller
             'below_cost' => $belowCost,
             'available_for_sale' => $product->available_for_sale,
             'archived' => $product->archived_at !== null,
+            'thumb_url' => $image === null ? null : route('business.products.images.show', [$product, $image, 'thumb']),
         ];
+    }
+
+    /**
+     * The first variant's Retail margin, and whether any variant or pack
+     * sells below cost (ADR 0017, ADR 0020). Needs the variants' prices and
+     * packs loaded.
+     *
+     * @param  Collection<int, PriceLevel>  $levels
+     * @return array{margin: string|null, below_cost: bool}
+     */
+    private function margins(Product $product, Business $business, ?PriceLevel $retail, TaxRates $taxRates, DerivedPrices $derived, Collection $levels): array
+    {
+        $first = $product->variants->first();
+        $rate = $business->vat_registered ? $taxRates->today($product->tax_category) : '0';
+        $margin = null;
+        $belowCost = false;
+
+        foreach ($product->variants as $variant) {
+            $variantPrice = $this->retailPrice($variant, $retail, $business->base_currency);
+
+            if ($variantPrice === null || $variant->cost_minor === null) {
+                continue;
+            }
+
+            $result = Margin::of($variantPrice, Money::ofMinor($variant->cost_minor, $business->base_currency), $rate, $business->prices_include_tax);
+            $belowCost = $belowCost || $result->isBelowCost();
+
+            if ($variant->is($first)) {
+                $margin = $result->percent === null ? null : (string) $result->percent;
+            }
+
+            foreach ($variant->packs as $pack) {
+                $belowCost = $belowCost || ($this->packMargin($variant, $pack, $business, $rate, $derived, $levels)['below_cost'] ?? false);
+            }
+        }
+
+        return ['margin' => $margin, 'below_cost' => $belowCost];
+    }
+
+    /**
+     * How many active products sell something below cost, for the summary
+     * figures. Reads the catalogue in chunks.
+     *
+     * @param  Collection<int, PriceLevel>  $levels
+     */
+    private function belowCostCount(Business $business, ?PriceLevel $retail, TaxRates $taxRates, DerivedPrices $derived, Collection $levels): int
+    {
+        $count = 0;
+
+        ProductSearch::query('', null, false)
+            ->with(['variants.prices', 'variants.packs.prices'])
+            ->chunk(200, function (Collection $products) use (&$count, $business, $retail, $taxRates, $derived, $levels): void {
+                foreach ($products as $product) {
+                    if ($this->margins($product, $business, $retail, $taxRates, $derived, $levels)['below_cost']) {
+                        $count++;
+                    }
+                }
+            });
+
+        return $count;
     }
 
     private function retailPrice(ProductVariant $variant, ?PriceLevel $retail, string $currency): ?Money
