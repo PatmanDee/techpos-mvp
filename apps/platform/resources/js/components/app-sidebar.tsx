@@ -1,5 +1,11 @@
 import { usePage } from '@inertiajs/react';
-import { Building, Landmark, Package, Percent } from 'lucide-react';
+import {
+    Building,
+    Landmark,
+    Package,
+    Percent,
+    ScanBarcode,
+} from 'lucide-react';
 import { BusinessSwitcher } from '@/components/business-switcher';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -11,6 +17,7 @@ import {
 } from '@/components/ui/sidebar';
 import { useBusinessNavigation } from '@/hooks/use-business-navigation';
 import { useTrans } from '@/hooks/use-trans';
+import { index as sharedCatalogue } from '@/routes/admin/catalogue';
 import { index as clients } from '@/routes/admin/clients';
 import { index as imttRates } from '@/routes/admin/imtt-rates';
 import { index as plans } from '@/routes/admin/plans';
@@ -51,6 +58,11 @@ export function AppSidebar() {
                                 title: t('admin.nav.imtt_rates'),
                                 href: imttRates(),
                                 icon: Landmark,
+                            },
+                            {
+                                title: t('admin.nav.catalogue'),
+                                href: sharedCatalogue(),
+                                icon: ScanBarcode,
                             },
                         ]}
                     />

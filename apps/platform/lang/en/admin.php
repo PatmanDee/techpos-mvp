@@ -12,6 +12,13 @@ return [
         'plans' => 'Plans',
         'tax_rates' => 'VAT rates',
         'imtt_rates' => 'IMTT rates',
+        'catalogue' => 'Barcode catalogue',
+    ],
+
+    'pager' => [
+        'page' => 'Page :page of :last',
+        'previous' => 'Previous',
+        'next' => 'Next',
     ],
 
     'modules' => [
@@ -210,5 +217,61 @@ return [
         'rate' => 'Rate (%)',
         'effective_from' => 'From',
         'save' => 'Schedule',
+    ],
+
+    'catalogue' => [
+        'title' => 'Barcode catalogue',
+        'description' => '{0} No entries yet.|{1} 1 entry. Product names shared by barcode; never prices, stock or which shop sells them.|[2,*] :count entries. Product names shared by barcode; never prices, stock or which shop sells them.',
+        'suggestions_link' => '{0} Suggestions|[1,*] Suggestions waiting (:count)',
+        'search' => 'Search by barcode, name or brand',
+        'search_button' => 'Search',
+        'none' => 'No entries match.',
+        'businesses' => '{0} No businesses suggested it|{1} 1 business suggested it|[2,*] :count businesses suggested it',
+        'filters' => [
+            'all' => 'All',
+        ],
+        'status' => [
+            'published' => 'Published',
+            'rejected' => 'Rejected',
+        ],
+        'source' => [
+            'operator' => 'Added by Techpos',
+            'agreement' => 'Businesses agreed',
+        ],
+        'fields' => [
+            'name' => 'Name',
+            'brand' => 'Brand (optional)',
+            'size' => 'Size (optional)',
+            'category_name' => 'Category (optional)',
+        ],
+        'upload' => [
+            'title' => 'Upload entries',
+            'description' => 'A CSV with the columns Barcode and Name, and optionally Brand, Size and Category; up to :max rows. New barcodes are published; existing entries take the name and every filled cell.',
+            'file' => 'CSV file',
+            'submit' => 'Upload',
+            'template' => 'Download the template',
+            'result' => ':added added, :changed changed, :unchanged unchanged, :errors not loaded.',
+            'row' => 'Row :row',
+        ],
+        'suggestions' => [
+            'title' => 'Suggestions',
+            'description' => 'Barcodes businesses saved that have no entry yet. One is published by itself once :count businesses give it the same name; open a barcode to publish or reject it now.',
+            'none' => 'Nothing is waiting.',
+            'names_differ' => 'Names differ',
+        ],
+        'show' => [
+            'no_entry' => 'Not in the catalogue yet.',
+            'prefills' => 'The product form fills in: :name',
+            'reviewed' => 'reviewed :when',
+            'entry' => 'Entry',
+            'entry_hint' => 'Identity only. The product form puts the brand, name and size together, and chooses the shop\'s category of the same name.',
+            'publish' => 'Save and publish',
+            'reject' => 'Reject',
+            'reject_title' => 'Reject :barcode?',
+            'reject_description' => 'The product form stops filling it in, and businesses agreeing will not publish it. You can publish it again here.',
+            'suggestions' => '{0} No business suggested it|{1} Suggested by 1 business|[2,*] Suggested by :count businesses',
+            'names' => 'Names given: :names',
+            'no_suggestions' => 'Only Techpos staff see who suggested a barcode.',
+        ],
     ],
 ];

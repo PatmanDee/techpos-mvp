@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ClientController;
 use App\Http\Controllers\Admin\ClientLicenceController;
 use App\Http\Controllers\Admin\ImttRateController;
 use App\Http\Controllers\Admin\PlanController;
+use App\Http\Controllers\Admin\SharedCatalogueController;
 use App\Http\Controllers\Admin\TaxRateController;
 use Illuminate\Support\Facades\Route;
 
@@ -48,6 +49,15 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'platform.operat
         Route::post('tax-rates', [TaxRateController::class, 'store'])->name('tax-rates.store');
 
         // National IMTT rates (ADR 0019).
+        // The shared barcode catalogue (ADR 0023).
+        Route::get('catalogue', [SharedCatalogueController::class, 'index'])->name('catalogue.index');
+        Route::get('catalogue/suggestions', [SharedCatalogueController::class, 'suggestions'])->name('catalogue.suggestions');
+        Route::get('catalogue/template', [SharedCatalogueController::class, 'template'])->name('catalogue.template');
+        Route::post('catalogue/import', [SharedCatalogueController::class, 'import'])->name('catalogue.import');
+        Route::get('catalogue/{barcode}', [SharedCatalogueController::class, 'show'])->where('barcode', '[0-9]{8}|[0-9]{12,14}')->name('catalogue.show');
+        Route::put('catalogue/{barcode}', [SharedCatalogueController::class, 'update'])->where('barcode', '[0-9]{8}|[0-9]{12,14}')->name('catalogue.update');
+        Route::post('catalogue/{barcode}/reject', [SharedCatalogueController::class, 'reject'])->where('barcode', '[0-9]{8}|[0-9]{12,14}')->name('catalogue.reject');
+
         Route::get('imtt-rates', [ImttRateController::class, 'index'])->name('imtt-rates.index');
         Route::post('imtt-rates', [ImttRateController::class, 'store'])->name('imtt-rates.store');
     });
