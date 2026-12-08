@@ -91,15 +91,27 @@ return [
     ],
 
     'dashboard' => [
+        'welcome' => [
+            'title' => 'Welcome, :name! 🎉',
+            'setting_up' => '{1} :business is one step away from selling.|[2,*] :business is :count steps away from selling.',
+            'ready' => ':business is ready to sell. Open the Techpos app on your till phone to make a sale.',
+            'continue' => 'Continue setup',
+            'view_shops' => 'View shops',
+        ],
         'counts' => [
             'shops' => 'Shops',
             'employees' => 'People with access',
             'devices' => 'Active devices',
+            'currencies' => 'Currencies accepted',
         ],
+        'manage' => 'Manage',
         'setup' => [
             'title' => 'Getting ready to sell',
             'remaining' => '{1} One thing left to do.|[2,*] :count things left to do.',
             'all_done' => 'Everything is set up.',
+            'progress' => ':done of :total done',
+            'done' => 'Done',
+            'go' => 'Set up',
             'steps' => [
                 'details' => 'Business details',
                 'shop' => 'A shop',
