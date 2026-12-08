@@ -207,8 +207,16 @@ Built in slices, back office first; nothing goes to the tills until the phone sp
   savepoint; a preview that saves nothing, then the good rows imported and the bad ones downloadable
   as a CSV with the error; one `product.imported` audit entry; previews not imported expire after a
   week. The shared barcode catalogue's rules are decided in the same ADR.
-- 3e part 3: the shared barcode catalogue (MIG-01): operators' CSV seed, published once 3 businesses
-  agree, console review, prefill on the product form.
+- **3e part 3: the shared barcode catalogue: built and passing** ([ADR 0023](adr/0023-shared-barcode-catalogue.md)).
+  A global `catalogue_products` table (identity only) and row-level secured suggestions. Every manufacturer's GS1
+  barcode a business saves on the form or in an import is its suggestion (restricted-circulation and shop codes, and
+  pack barcodes, never are); published once 3 businesses give the same name by key, counted in the database without
+  revealing who; an operator's entry always wins. Console: entries, suggestions with who suggested what, publish, edit
+  or reject, and a CSV upload of up to 5,000 rows. The product form prefills the name (brand, name, size) and the
+  category of the same name for a new product's barcode, or names the product that already has it. Owners may opt
+  out in Business details, which removes their suggestions. No images; Q8 (partnerships) still open.
+
+Stage 3 back-office slices are done. Still to come in Stage 3: the RBZ reference rate (3c).
 
 Items, variants, barcodes, units and conversions, price levels, prices per currency, level and
 store, tax categories and dated rates, payment methods, fee rules and surcharge rules (dated),
