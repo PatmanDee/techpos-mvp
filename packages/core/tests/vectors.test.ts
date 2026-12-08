@@ -17,6 +17,7 @@ import {
     taxAddedTo,
     taxIncludedIn,
     walletCredits,
+    withShopPrices,
     type Discount,
     type FeeRule,
     type MethodPriceRule,
@@ -335,6 +336,61 @@ describe('pack-prices.json', () => {
             rates: ExchangeRates.of(c.base, c.rates),
             steps,
         });
+
+        if (c.expected === null) {
+            expect(found).toBeNull();
+
+            return;
+        }
+
+        expect(found).toEqual({
+            price: m(c.expected.price),
+            level: c.expected.level,
+            derived: c.expected.derived,
+        });
+    });
+});
+
+// LOC-01, ADR 0021: a shop's own prices replace the business's for the same
+// level and currency, then the usual rule runs (singles and packs).
+describe('shop-prices.json', () => {
+    it.each(vectors('shop-prices.json'))('$name', (c) => {
+        const steps: Record<string, PriceStep> = Object.fromEntries(
+            Object.entries(
+                c.steps as Record<
+                    string,
+                    { step: JsonMoney; direction: RoundingDirection }
+                >,
+            ).map(([code, step]) => [
+                code,
+                { step: m(step.step), direction: step.direction },
+            ]),
+        );
+        const common = {
+            level: c.level,
+            currency: c.currency,
+            retailLevel: 'retail',
+            mode: c.mode as PricingMode,
+            rates: ExchangeRates.of(c.base, c.rates),
+            steps,
+        };
+        const prices = withShopPrices(
+            pricesOf(c.prices),
+            pricesOf(c.shop_prices),
+        );
+
+        const found =
+            c.pack === undefined
+                ? lookupPrice({ ...common, prices })
+                : lookupPackPrice({
+                      ...common,
+                      prices,
+                      packPrices: withShopPrices(
+                          pricesOf(c.pack.pack_prices),
+                          pricesOf(c.pack.shop_pack_prices),
+                      ),
+                      factor: c.pack.factor,
+                  });
 
         if (c.expected === null) {
             expect(found).toBeNull();

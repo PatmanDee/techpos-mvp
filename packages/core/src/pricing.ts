@@ -97,6 +97,29 @@ function atLevel(
     };
 }
 
+/**
+ * LOC-01, ADR 0021: the typed prices a shop sells at. The shop's own price
+ * for a level and currency replaces the business's for that same level and
+ * currency; every other business price stays. Pass the result to
+ * lookupPrice or lookupPackPrice, whose rules do not change.
+ */
+export function withShopPrices(
+    prices: Readonly<Record<string, Readonly<Record<string, Money>>>>,
+    shopPrices: Readonly<Record<string, Readonly<Record<string, Money>>>>,
+): Record<string, Record<string, Money>> {
+    const merged: Record<string, Record<string, Money>> = {};
+
+    for (const [level, byCurrency] of Object.entries(prices)) {
+        merged[level] = { ...byCurrency };
+    }
+
+    for (const [level, byCurrency] of Object.entries(shopPrices)) {
+        merged[level] = { ...merged[level], ...byCurrency };
+    }
+
+    return merged;
+}
+
 /** PRD-03, ADR 0020: a pack of `factor` units at the unit price, rounded half up once. Also the cost of a pack. */
 export function packPrice(unitPrice: Money, factor: string): Money {
     return toMinor(exact(unitPrice).times(factor), unitPrice.currency);

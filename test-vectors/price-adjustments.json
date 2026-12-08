@@ -1,0 +1,128 @@
+[
+  {
+    "name": "Raise by 5%, to the cent",
+    "price": { "currency": "USD", "minor": 240 },
+    "percent": "5",
+    "step": { "step": { "currency": "USD", "minor": 1 }, "direction": "nearest" },
+    "expected": { "currency": "USD", "minor": 252 }
+  },
+  {
+    "name": "Raise by 5%, to the nearest 5 cents",
+    "price": { "currency": "USD", "minor": 240 },
+    "percent": "5",
+    "step": { "step": { "currency": "USD", "minor": 5 }, "direction": "nearest" },
+    "expected": { "currency": "USD", "minor": 250 }
+  },
+  {
+    "name": "Raise by 5%, up to the next 5 cents",
+    "price": { "currency": "USD", "minor": 240 },
+    "percent": "5",
+    "step": { "step": { "currency": "USD", "minor": 5 }, "direction": "up" },
+    "expected": { "currency": "USD", "minor": 255 }
+  },
+  {
+    "name": "Raise by 5%, down to 5 cents",
+    "price": { "currency": "USD", "minor": 240 },
+    "percent": "5",
+    "step": { "step": { "currency": "USD", "minor": 5 }, "direction": "down" },
+    "expected": { "currency": "USD", "minor": 250 }
+  },
+  {
+    "name": "A half cent rounds up",
+    "price": { "currency": "USD", "minor": 245 },
+    "percent": "10",
+    "step": { "step": { "currency": "USD", "minor": 1 }, "direction": "nearest" },
+    "expected": { "currency": "USD", "minor": 270 }
+  },
+  {
+    "name": "Lower by 10%",
+    "price": { "currency": "USD", "minor": 199 },
+    "percent": "-10",
+    "step": { "step": { "currency": "USD", "minor": 1 }, "direction": "nearest" },
+    "expected": { "currency": "USD", "minor": 179 }
+  },
+  {
+    "name": "A percentage with decimals",
+    "price": { "currency": "USD", "minor": 200 },
+    "percent": "2.5",
+    "step": { "step": { "currency": "USD", "minor": 1 }, "direction": "nearest" },
+    "expected": { "currency": "USD", "minor": 205 }
+  },
+  {
+    "name": "Raise by an amount",
+    "price": { "currency": "USD", "minor": 240 },
+    "amount": { "currency": "USD", "minor": 25 },
+    "step": { "step": { "currency": "USD", "minor": 1 }, "direction": "nearest" },
+    "expected": { "currency": "USD", "minor": 265 }
+  },
+  {
+    "name": "Raise by an amount, then round to the step",
+    "price": { "currency": "USD", "minor": 243 },
+    "amount": { "currency": "USD", "minor": 10 },
+    "step": { "step": { "currency": "USD", "minor": 5 }, "direction": "nearest" },
+    "expected": { "currency": "USD", "minor": 255 }
+  },
+  {
+    "name": "Lower by an amount",
+    "price": { "currency": "USD", "minor": 240 },
+    "amount": { "currency": "USD", "minor": -40 },
+    "step": { "step": { "currency": "USD", "minor": 1 }, "direction": "nearest" },
+    "expected": { "currency": "USD", "minor": 200 }
+  },
+  {
+    "name": "Lowered to exactly zero: not changed",
+    "price": { "currency": "USD", "minor": 240 },
+    "amount": { "currency": "USD", "minor": -240 },
+    "step": { "step": { "currency": "USD", "minor": 1 }, "direction": "nearest" },
+    "expected": null
+  },
+  {
+    "name": "Lowered below zero: not changed",
+    "price": { "currency": "USD", "minor": 240 },
+    "amount": { "currency": "USD", "minor": -300 },
+    "step": { "step": { "currency": "USD", "minor": 1 }, "direction": "nearest" },
+    "expected": null
+  },
+  {
+    "name": "Lowered by 100%: not changed",
+    "price": { "currency": "USD", "minor": 240 },
+    "percent": "-100",
+    "step": { "step": { "currency": "USD", "minor": 1 }, "direction": "nearest" },
+    "expected": null
+  },
+  {
+    "name": "A price above zero never becomes free: at least one step",
+    "price": { "currency": "USD", "minor": 4 },
+    "percent": "-50",
+    "step": { "step": { "currency": "USD", "minor": 5 }, "direction": "nearest" },
+    "expected": { "currency": "USD", "minor": 5 }
+  },
+  {
+    "name": "A free item stays free under a percentage",
+    "price": { "currency": "USD", "minor": 0 },
+    "percent": "10",
+    "step": { "step": { "currency": "USD", "minor": 1 }, "direction": "nearest" },
+    "expected": { "currency": "USD", "minor": 0 }
+  },
+  {
+    "name": "A free item raised by an amount",
+    "price": { "currency": "USD", "minor": 0 },
+    "amount": { "currency": "USD", "minor": 50 },
+    "step": { "step": { "currency": "USD", "minor": 1 }, "direction": "nearest" },
+    "expected": { "currency": "USD", "minor": 50 }
+  },
+  {
+    "name": "ZiG raised by 3%, to the nearest dollar",
+    "price": { "currency": "ZWG", "minor": 9500 },
+    "percent": "3",
+    "step": { "step": { "currency": "ZWG", "minor": 100 }, "direction": "nearest" },
+    "expected": { "currency": "ZWG", "minor": 9800 }
+  },
+  {
+    "name": "ZiG raised by 3%, up to the next 5",
+    "price": { "currency": "ZWG", "minor": 9500 },
+    "percent": "3",
+    "step": { "step": { "currency": "ZWG", "minor": 500 }, "direction": "up" },
+    "expected": { "currency": "ZWG", "minor": 10000 }
+  }
+]

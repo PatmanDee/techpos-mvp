@@ -65,6 +65,30 @@ final class Pricing
     }
 
     /**
+     * The typed prices a shop sells at (LOC-01, ADR 0021): the shop's own
+     * price for a level and currency replaces the business's for that same
+     * level and currency; every other business price stays. Pass the result
+     * to lookup or lookupPack, whose rules do not change: a price worked out
+     * from the base currency starts from the shop's base price when it has
+     * one, and a business price typed in another currency still wins over a
+     * worked-out one.
+     *
+     * @param  array<string, array<string, Money>>  $prices  The business's typed prices by level, then ISO code.
+     * @param  array<string, array<string, Money>>  $shopPrices  The shop's typed prices by level, then ISO code.
+     * @return array<string, array<string, Money>>
+     */
+    public static function withShopPrices(array $prices, array $shopPrices): array
+    {
+        foreach ($shopPrices as $level => $byCurrency) {
+            foreach ($byCurrency as $currency => $price) {
+                $prices[$level][$currency] = $price;
+            }
+        }
+
+        return $prices;
+    }
+
+    /**
      * A price for a pack of `factor` units (PRD-03, ADR 0020): the unit
      * price times the factor, rounded half up once. Also the cost of a pack.
      */

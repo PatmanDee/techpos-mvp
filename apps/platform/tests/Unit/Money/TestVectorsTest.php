@@ -11,6 +11,7 @@ use App\Domain\Money\Payments\FeeRule;
 use App\Domain\Money\Payments\MethodPrice;
 use App\Domain\Money\Payments\MethodPriceRule;
 use App\Domain\Money\Payments\PaymentFee;
+use App\Domain\Money\PriceAdjustment;
 use App\Domain\Money\PriceStep;
 use App\Domain\Money\Pricing;
 use App\Domain\Money\PricingMode;
@@ -294,3 +295,56 @@ it('looks up the price of a pack', function (array $case) {
         ->and($found?->level)->toBe($case['expected']['level'])
         ->and($found?->derived)->toBe($case['expected']['derived']);
 })->with(vectors('pack-prices.json'));
+
+// LOC-01, ADR 0021: a shop's own prices replace the business's price for the
+// same level and currency, then the usual rule runs (singles and packs).
+it('looks up the price in a shop with its own prices', function (array $case) {
+    $steps = [];
+
+    foreach ($case['steps'] as $currency => $step) {
+        $steps[$currency] = new PriceStep(vectorMoney($step['step']), RoundingDirection::from($step['direction']));
+    }
+
+    $prices = Pricing::withShopPrices(vectorPrices($case['prices']), vectorPrices($case['shop_prices']));
+    $mode = PricingMode::from($case['mode']);
+    $rates = ExchangeRates::of($case['base'], $case['rates']);
+
+    $found = isset($case['pack'])
+        ? Pricing::lookupPack(
+            Pricing::withShopPrices(vectorPrices($case['pack']['pack_prices']), vectorPrices($case['pack']['shop_pack_prices'])),
+            $prices,
+            $case['pack']['factor'],
+            $case['level'],
+            $case['currency'],
+            'retail',
+            $mode,
+            $rates,
+            $steps,
+        )
+        : Pricing::lookup($prices, $case['level'], $case['currency'], 'retail', $mode, $rates, $steps);
+
+    if ($case['expected'] === null) {
+        expect($found)->toBeNull();
+
+        return;
+    }
+
+    expect($found)->not->toBeNull()
+        ->and((string) $found?->price)->toBe((string) vectorMoney($case['expected']['price']))
+        ->and($found?->level)->toBe($case['expected']['level'])
+        ->and($found?->derived)->toBe($case['expected']['derived']);
+})->with(vectors('shop-prices.json'));
+
+// PRD-14, ADR 0021: a bulk price change by a percentage or an amount, rounded
+// to the chosen step. Server only: tills never bulk edit.
+it('changes a price by a percentage or an amount', function (array $case) {
+    $adjustment = isset($case['percent'])
+        ? PriceAdjustment::percent($case['percent'])
+        : PriceAdjustment::amount(vectorMoney($case['amount']));
+    $step = new PriceStep(vectorMoney($case['step']['step']), RoundingDirection::from($case['step']['direction']));
+
+    $result = $adjustment->applyTo(vectorMoney($case['price']), $step);
+
+    expect($result === null ? null : (string) $result)
+        ->toBe($case['expected'] === null ? null : (string) vectorMoney($case['expected']));
+})->with(vectors('price-adjustments.json'));

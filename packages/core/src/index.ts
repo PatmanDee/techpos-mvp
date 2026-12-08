@@ -26,6 +26,7 @@ export {
     lookupPackPrice,
     packPrice,
     lookupPrice,
+    withShopPrices,
     type FoundPrice,
     type PriceStep,
     type PricingMode,
