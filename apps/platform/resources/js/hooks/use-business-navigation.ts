@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import {
     ArrowLeftRight,
+    History,
     BadgeCheck,
     Building2,
     Coins,
@@ -20,7 +21,7 @@ import {
 import { usePermissions } from '@/hooks/use-permissions';
 import { useTrans } from '@/hooks/use-trans';
 import { dashboard } from '@/routes';
-import { plan } from '@/routes/business';
+import { activity as activityPage, plan } from '@/routes/business';
 import { index as categories } from '@/routes/business/categories';
 import { index as currencies } from '@/routes/business/currencies';
 import { edit as businessDetails } from '@/routes/business/details';
@@ -59,6 +60,8 @@ export type BusinessNavigation = {
     shops: NavItem[];
     /** The Settings page's tabs (ADR 0024). */
     settings: NavItem[];
+    /** Who did what, and when (LPV-03): for people with "View activity". */
+    activity: NavItem[];
 };
 
 /**
@@ -193,5 +196,13 @@ export function useBusinessNavigation(): BusinessNavigation {
             },
         ]),
         settings,
+        activity: visible([
+            {
+                title: t('backoffice.nav.activity'),
+                href: activityPage(),
+                icon: History,
+                permission: 'activity.view',
+            },
+        ]),
     };
 }

@@ -35,7 +35,7 @@ function Section({ children }: { children: React.ReactNode }) {
 export function AppSidebar() {
     const { auth } = usePage().props;
     const { t } = useTrans();
-    const { main, products, staff, shops } = useBusinessNavigation();
+    const { main, products, staff, shops, activity } = useBusinessNavigation();
     const [dashboardLink, ...settingsLink] = main;
 
     const console = useConsoleNavigation();
@@ -86,6 +86,7 @@ export function AppSidebar() {
                                     items={shops}
                                 />
                             )}
+                            <NavMain items={activity} />
                             <NavMain items={settingsLink} />
                         </SidebarMenu>
                     </SidebarGroup>
