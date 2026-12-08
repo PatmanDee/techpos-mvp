@@ -15,12 +15,6 @@ return [
         'catalogue' => 'Barcode catalogue',
     ],
 
-    'pager' => [
-        'page' => 'Page :page of :last',
-        'previous' => 'Previous',
-        'next' => 'Next',
-    ],
-
     'modules' => [
         'core' => 'Core',
         'selling' => 'Selling (POS)',
@@ -48,6 +42,12 @@ return [
         'add' => 'Add a client',
         'none' => 'Clients you add after a demo appear here.',
         'none_filtered' => 'No clients match this filter.',
+        'columns' => [
+            'client' => 'Client',
+            'licence' => 'Licence',
+            'health' => 'Health',
+        ],
+        'open' => 'Open :name',
         'no_owner' => 'No active owner',
         'shops' => '{1} 1 shop|[0,*] :count shops',
         'devices' => '{1} 1 device|[0,*] :count devices',
@@ -220,6 +220,15 @@ return [
     ],
 
     'catalogue' => [
+        'columns' => [
+            'product' => 'Product',
+            'category' => 'Category',
+            'status' => 'Status',
+            'source' => 'Source',
+            'barcode' => 'Barcode',
+            'names' => 'Names suggested',
+        ],
+        'open' => 'Open :barcode',
         'title' => 'Barcode catalogue',
         'description' => '{0} No entries yet.|{1} 1 entry. Product names shared by barcode; never prices, stock or which shop sells them.|[2,*] :count entries. Product names shared by barcode; never prices, stock or which shop sells them.',
         'suggestions_link' => '{0} Suggestions|[1,*] Suggestions waiting (:count)',

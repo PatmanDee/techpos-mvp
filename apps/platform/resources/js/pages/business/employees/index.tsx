@@ -3,11 +3,23 @@ import { KeyRound, Plus, Smartphone, User } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
+import {
+    DataTable,
+    TableBody,
+    TableFooter,
+    TableHead,
+    TableRow,
+    Td,
+    Th,
+    usePageHref,
+} from '@/components/data-table';
+import type { Pagination } from '@/components/data-table';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { PinField } from '@/components/pin-field';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import {
     Dialog,
     DialogContent,
@@ -27,6 +39,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { UserAvatar } from '@/components/user-avatar';
 import { useTrans } from '@/hooks/use-trans';
 import employees, { index } from '@/routes/business/employees';
 
@@ -48,36 +61,55 @@ type RoleOption = { id: string; name: string; key?: string | null };
 
 export default function Employees({
     employees: list,
+    pagination,
     roles,
 }: {
     employees: Employee[];
+    pagination: Pagination;
     roles: RoleOption[];
 }) {
     const { t } = useTrans();
+    const pageHref = usePageHref();
 
     return (
         <>
             <Head title={t('backoffice.employees.title')} />
 
             <div className="space-y-6">
-                <div className="flex items-start justify-between gap-4">
-                    <Heading
-                        variant="small"
-                        title={t('backoffice.employees.title')}
-                        description={t('backoffice.employees.description')}
-                    />
-                    <AddEmployeeDialog roles={roles} />
-                </div>
+                <Heading
+                    title={t('backoffice.employees.title')}
+                    description={t('backoffice.employees.description')}
+                />
 
-                <div className="divide-y rounded-lg bg-card shadow-card">
-                    {list.map((employee) => (
-                        <EmployeeRow
-                            key={employee.id}
-                            employee={employee}
-                            roles={roles}
-                        />
-                    ))}
-                </div>
+                <Card className="gap-0 py-0">
+                    <div className="flex justify-end px-6 py-4">
+                        <AddEmployeeDialog roles={roles} />
+                    </div>
+                    <DataTable>
+                        <TableHead>
+                            <Th first>
+                                {t('backoffice.employees.columns.person')}
+                            </Th>
+                            <Th>{t('backoffice.employees.columns.role')}</Th>
+                            <Th>{t('backoffice.employees.columns.pin')}</Th>
+                            <Th last className="text-right">
+                                <span className="sr-only">
+                                    {t('backoffice.table.actions')}
+                                </span>
+                            </Th>
+                        </TableHead>
+                        <TableBody>
+                            {list.map((employee) => (
+                                <EmployeeRow
+                                    key={employee.id}
+                                    employee={employee}
+                                    roles={roles}
+                                />
+                            ))}
+                        </TableBody>
+                    </DataTable>
+                    <TableFooter pagination={pagination} href={pageHref} />
+                </Card>
             </div>
         </>
     );
@@ -109,25 +141,30 @@ function EmployeeRow({
     };
 
     return (
-        <div
-            className="flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4"
-            data-test={`employee-${employee.phone ?? employee.id}`}
-        >
-            <div className="min-w-48 flex-1">
-                <div className="font-medium">
-                    {employee.name}
-                    {employee.is_you && (
-                        <span className="ml-2 text-sm text-muted-foreground">
-                            {t('backoffice.employees.you')}
-                        </span>
-                    )}
+        <TableRow data-test={`employee-${employee.phone ?? employee.id}`}>
+            <Td first>
+                <div className="flex items-center gap-3">
+                    <UserAvatar
+                        user={{ id: employee.id, name: employee.name }}
+                    />
+                    <div className="min-w-0">
+                        <div className="font-medium">
+                            {employee.name}
+                            {employee.is_you && (
+                                <span className="ml-2 text-[0.8125rem] text-muted-foreground">
+                                    {t('backoffice.employees.you')}
+                                </span>
+                            )}
+                        </div>
+                        <div className="text-[0.8125rem] text-muted-foreground">
+                            {employee.phone ??
+                                t('backoffice.employees.pin_only')}
+                        </div>
+                    </div>
                 </div>
-                <div className="text-sm text-muted-foreground">
-                    {employee.phone ?? t('backoffice.employees.pin_only')}
-                </div>
-            </div>
+            </Td>
 
-            <div className="w-44">
+            <Td className="w-52">
                 {editable && !employee.is_you ? (
                     <Select
                         value={form.data.role_id}
@@ -148,49 +185,51 @@ function EmployeeRow({
                         </SelectContent>
                     </Select>
                 ) : (
-                    <span className="text-sm">{employee.role}</span>
+                    <span>{employee.role}</span>
                 )}
                 <InputError message={errors.role_id ?? errors.employee} />
-            </div>
+            </Td>
 
-            <div className="w-28">
+            <Td>
                 {!employee.active ? (
-                    <Badge variant="outline">
+                    <Badge variant="secondary">
                         {t('backoffice.employees.deactivated')}
                     </Badge>
                 ) : employee.has_pin ? (
-                    <Badge variant="secondary">
+                    <Badge variant="success">
                         {t('backoffice.employees.pin_set')}
                     </Badge>
                 ) : (
-                    <Badge variant="destructive">
+                    <Badge variant="warning">
                         {t('backoffice.employees.no_pin')}
                     </Badge>
                 )}
-            </div>
+            </Td>
 
-            <div className="flex gap-1">
-                {editable && <PinDialog employee={employee} />}
-                {editable && !employee.is_you && (
-                    <ConfirmAction
-                        url={employees.deactivate.url(employee.id)}
-                        errorKey="employee"
-                        title={t('backoffice.employees.deactivate_title', {
-                            name: employee.name,
-                        })}
-                        description={t(
-                            'backoffice.employees.deactivate_description',
-                        )}
-                        confirmLabel={t('backoffice.employees.deactivate')}
-                        trigger={
-                            <Button variant="ghost" size="sm">
-                                {t('backoffice.employees.deactivate')}
-                            </Button>
-                        }
-                    />
-                )}
-            </div>
-        </div>
+            <Td last>
+                <div className="flex justify-end gap-1">
+                    {editable && <PinDialog employee={employee} />}
+                    {editable && !employee.is_you && (
+                        <ConfirmAction
+                            url={employees.deactivate.url(employee.id)}
+                            errorKey="employee"
+                            title={t('backoffice.employees.deactivate_title', {
+                                name: employee.name,
+                            })}
+                            description={t(
+                                'backoffice.employees.deactivate_description',
+                            )}
+                            confirmLabel={t('backoffice.employees.deactivate')}
+                            trigger={
+                                <Button variant="ghost" size="sm">
+                                    {t('backoffice.employees.deactivate')}
+                                </Button>
+                            }
+                        />
+                    )}
+                </div>
+            </Td>
+        </TableRow>
     );
 }
 

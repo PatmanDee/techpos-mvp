@@ -3,9 +3,23 @@ import { Pencil, Plus, Tag } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
+import {
+    DataTable,
+    EmptyRow,
+    InitialsTile,
+    TableBody,
+    TableFooter,
+    TableHead,
+    TableRow,
+    Td,
+    Th,
+    usePageHref,
+} from '@/components/data-table';
+import type { Pagination } from '@/components/data-table';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import {
     Dialog,
     DialogContent,
@@ -31,10 +45,12 @@ export type NamedItem = {
 
 /**
  * A list of named things the owner adds, renames and archives: categories
- * and price levels (ADR 0017). Nothing is deleted.
+ * and price levels (ADR 0017), as a Sneat table. Nothing is deleted. Lists
+ * that can grow pass `pagination`.
  */
 export function NamedList({
     items,
+    pagination,
     storeUrl,
     updateUrl,
     archiveUrl,
@@ -42,6 +58,7 @@ export function NamedList({
     errorKey,
 }: {
     items: NamedItem[];
+    pagination?: Pagination;
     storeUrl: string;
     updateUrl: (id: string) => string;
     archiveUrl: (id: string) => string;
@@ -57,10 +74,11 @@ export function NamedList({
     errorKey: string;
 }) {
     const { t } = useTrans();
+    const pageHref = usePageHref();
 
     return (
-        <div className="space-y-4">
-            <div className="flex justify-end">
+        <Card className="gap-0 py-0">
+            <div className="flex justify-end px-6 py-4">
                 <NameDialog
                     url={storeUrl}
                     title={labels.add}
@@ -68,80 +86,104 @@ export function NamedList({
                 />
             </div>
 
-            {items.length === 0 ? (
-                <p className="rounded-lg bg-card p-6 text-[0.9375rem] text-muted-foreground shadow-card">
-                    {labels.none}
-                </p>
-            ) : (
-                <ul className="divide-y rounded-lg bg-card shadow-card">
+            <DataTable>
+                <TableHead>
+                    <Th first>{labels.name}</Th>
+                    <Th>{t('backoffice.table.status')}</Th>
+                    <Th last className="text-right">
+                        <span className="sr-only">
+                            {t('backoffice.table.actions')}
+                        </span>
+                    </Th>
+                </TableHead>
+                <TableBody>
+                    {items.length === 0 && (
+                        <EmptyRow columns={3}>{labels.none}</EmptyRow>
+                    )}
                     {items.map((item) => (
-                        <li
-                            key={item.id}
-                            className="flex flex-wrap items-center justify-between gap-3 px-6 py-4"
-                            data-test="named-item"
-                        >
-                            <div className="flex items-center gap-2">
-                                <span
-                                    className={
-                                        item.archived
-                                            ? 'text-muted-foreground line-through'
-                                            : 'font-medium'
-                                    }
-                                >
-                                    {item.name}
-                                </span>
-                                {item.note && (
-                                    <span className="text-sm text-muted-foreground">
-                                        {item.note}
-                                    </span>
-                                )}
-                                {item.archived && (
-                                    <Badge variant="outline">
+                        <TableRow key={item.id} data-test="named-item">
+                            <Td first>
+                                <div className="flex items-center gap-3">
+                                    <InitialsTile
+                                        id={item.id}
+                                        name={item.name}
+                                    />
+                                    <div className="min-w-0">
+                                        <div
+                                            className={
+                                                item.archived
+                                                    ? 'text-muted-foreground line-through'
+                                                    : 'font-medium'
+                                            }
+                                        >
+                                            {item.name}
+                                        </div>
+                                        {item.note && (
+                                            <div className="text-[0.8125rem] text-muted-foreground">
+                                                {item.note}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </Td>
+                            <Td>
+                                {item.archived ? (
+                                    <Badge variant="secondary">
                                         {labels.archived}
                                     </Badge>
+                                ) : (
+                                    <Badge variant="success">
+                                        {t('backoffice.table.active')}
+                                    </Badge>
                                 )}
-                            </div>
-                            {!item.archived && (
-                                <div className="flex gap-2">
-                                    <NameDialog
-                                        url={updateUrl(item.id)}
-                                        method="put"
-                                        title={labels.editTitle}
-                                        label={labels.name}
-                                        initial={item.name}
-                                    />
-                                    {!item.locked && (
-                                        <ConfirmAction
-                                            url={archiveUrl(item.id)}
-                                            trigger={
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                >
-                                                    {t(
-                                                        'backoffice.common.archive',
-                                                    )}
-                                                </Button>
-                                            }
-                                            title={labels.archiveTitle(
-                                                item.name,
-                                            )}
-                                            description={
-                                                labels.archiveDescription
-                                            }
-                                            confirmLabel={t(
-                                                'backoffice.common.archive',
-                                            )}
-                                            errorKey={errorKey}
+                            </Td>
+                            <Td last>
+                                {!item.archived && (
+                                    <div className="flex justify-end gap-1">
+                                        <NameDialog
+                                            url={updateUrl(item.id)}
+                                            method="put"
+                                            title={labels.editTitle}
+                                            label={labels.name}
+                                            initial={item.name}
                                         />
-                                    )}
-                                </div>
-                            )}
-                        </li>
+                                        {!item.locked && (
+                                            <ConfirmAction
+                                                url={archiveUrl(item.id)}
+                                                trigger={
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="sm"
+                                                    >
+                                                        {t(
+                                                            'backoffice.common.archive',
+                                                        )}
+                                                    </Button>
+                                                }
+                                                title={labels.archiveTitle(
+                                                    item.name,
+                                                )}
+                                                description={
+                                                    labels.archiveDescription
+                                                }
+                                                confirmLabel={t(
+                                                    'backoffice.common.archive',
+                                                )}
+                                                errorKey={errorKey}
+                                            />
+                                        )}
+                                    </div>
+                                )}
+                            </Td>
+                        </TableRow>
                     ))}
-                </ul>
+                </TableBody>
+            </DataTable>
+
+            {pagination && (
+                <TableFooter pagination={pagination} href={pageHref} />
             )}
-        </div>
+        </Card>
     );
 }
 

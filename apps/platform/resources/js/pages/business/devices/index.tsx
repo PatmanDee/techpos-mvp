@@ -1,9 +1,23 @@
 import { Head } from '@inertiajs/react';
 import { Smartphone } from 'lucide-react';
 import { ConfirmAction } from '@/components/confirm-action';
+import {
+    DataTable,
+    EmptyRow,
+    IconTile,
+    TableBody,
+    TableFooter,
+    TableHead,
+    TableRow,
+    Td,
+    Th,
+    usePageHref,
+} from '@/components/data-table';
+import type { Pagination } from '@/components/data-table';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useTrans } from '@/hooks/use-trans';
 import devices, { index } from '@/routes/business/devices';
 
@@ -32,8 +46,16 @@ function when(iso: string | null): string | null {
           });
 }
 
-export default function Devices({ devices: list }: { devices: Device[] }) {
+/** DEV-01: the till phones registered to the business, 25 to a page. */
+export default function Devices({
+    devices: list,
+    pagination,
+}: {
+    devices: Device[];
+    pagination: Pagination;
+}) {
     const { t } = useTrans();
+    const pageHref = usePageHref();
 
     return (
         <>
@@ -41,101 +63,145 @@ export default function Devices({ devices: list }: { devices: Device[] }) {
 
             <div className="space-y-6">
                 <Heading
-                    variant="small"
                     title={t('backoffice.devices.title')}
                     description={t('backoffice.devices.description')}
                 />
 
-                {list.length === 0 ? (
-                    <div className="flex items-center gap-3 rounded-lg bg-card p-6 text-[0.9375rem] text-muted-foreground shadow-card">
-                        <Smartphone className="size-5 shrink-0" />
-                        {t('backoffice.devices.none')}
-                    </div>
-                ) : (
-                    <div className="divide-y rounded-lg bg-card shadow-card">
-                        {list.map((device) => (
-                            <div
-                                key={device.id}
-                                className="flex flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4"
-                                data-test={`device-${device.code}`}
-                            >
-                                <div className="min-w-56 flex-1">
-                                    <div className="flex items-center gap-2 font-medium">
-                                        {device.name}
-                                        <Badge
-                                            variant="outline"
-                                            className="font-mono"
-                                        >
-                                            {device.receipt_prefix}
-                                        </Badge>
-                                    </div>
-                                    <div className="text-sm text-muted-foreground">
-                                        {device.counter
-                                            ? `${device.shop} · ${device.counter}`
-                                            : device.shop}
-                                        {' · '}
-                                        {device.platform} {device.app_version}
-                                    </div>
-                                    <div className="text-sm text-muted-foreground">
+                <Card className="gap-0 py-0">
+                    <DataTable>
+                        <TableHead>
+                            <Th first>
+                                {t('backoffice.devices.columns.device')}
+                            </Th>
+                            <Th>{t('backoffice.devices.columns.shop')}</Th>
+                            <Th>{t('backoffice.devices.columns.sync')}</Th>
+                            <Th last className="text-right">
+                                {t('backoffice.devices.columns.status')}
+                            </Th>
+                        </TableHead>
+                        <TableBody>
+                            {list.length === 0 && (
+                                <EmptyRow columns={4}>
+                                    {t('backoffice.devices.none')}
+                                </EmptyRow>
+                            )}
+                            {list.map((device) => (
+                                <TableRow
+                                    key={device.id}
+                                    data-test={`device-${device.code}`}
+                                >
+                                    <Td first>
+                                        <div className="flex items-center gap-3">
+                                            <IconTile
+                                                icon={Smartphone}
+                                                tone={
+                                                    device.active
+                                                        ? 'bg-info/16 text-info'
+                                                        : 'bg-secondary text-secondary-foreground'
+                                                }
+                                            />
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-2 font-medium">
+                                                    {device.name}
+                                                    <Badge
+                                                        variant="secondary"
+                                                        className="font-mono"
+                                                    >
+                                                        {device.receipt_prefix}
+                                                    </Badge>
+                                                </div>
+                                                <div className="text-[0.8125rem] text-muted-foreground">
+                                                    {device.platform}{' '}
+                                                    {device.app_version}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </Td>
+                                    <Td>
+                                        {device.shop}
+                                        {device.counter && (
+                                            <div className="text-[0.8125rem] text-muted-foreground">
+                                                {device.counter}
+                                            </div>
+                                        )}
+                                    </Td>
+                                    <Td>
                                         {device.last_sync_at
-                                            ? t(
-                                                  'backoffice.devices.last_sync',
-                                                  {
-                                                      when:
-                                                          when(
-                                                              device.last_sync_at,
-                                                          ) ?? '',
-                                                  },
-                                              )
+                                            ? when(device.last_sync_at)
                                             : t(
                                                   'backoffice.devices.never_synced',
                                               )}
-                                        {device.registered_by &&
-                                            ` · ${t(
-                                                'backoffice.devices.registered_by',
-                                                {
-                                                    name: device.registered_by,
-                                                },
-                                            )}`}
-                                    </div>
-                                </div>
-
-                                {device.active ? (
-                                    <ConfirmAction
-                                        url={devices.deactivate.url(device.id)}
-                                        errorKey="device"
-                                        title={t(
-                                            'backoffice.devices.deactivate_title',
-                                            { name: device.name },
-                                        )}
-                                        description={t(
-                                            'backoffice.devices.deactivate_description',
-                                        )}
-                                        confirmLabel={t(
-                                            'backoffice.devices.deactivate',
-                                        )}
-                                        test={`deactivate-${device.code}`}
-                                        trigger={
-                                            <Button variant="outline" size="sm">
+                                        {device.registered_by && (
+                                            <div className="text-[0.8125rem] text-muted-foreground">
                                                 {t(
-                                                    'backoffice.devices.deactivate',
+                                                    'backoffice.devices.registered_by',
+                                                    {
+                                                        name: device.registered_by,
+                                                    },
                                                 )}
-                                            </Button>
-                                        }
-                                    />
-                                ) : (
-                                    <Badge variant="outline">
-                                        {t('backoffice.devices.deactivated', {
-                                            when:
-                                                when(device.deactivated_at) ??
-                                                '',
-                                        })}
-                                    </Badge>
-                                )}
-                            </div>
-                        ))}
-                    </div>
-                )}
+                                            </div>
+                                        )}
+                                    </Td>
+                                    <Td last>
+                                        <div className="flex items-center justify-end gap-2">
+                                            {device.active ? (
+                                                <>
+                                                    <Badge variant="success">
+                                                        {t(
+                                                            'backoffice.devices.active',
+                                                        )}
+                                                    </Badge>
+                                                    <ConfirmAction
+                                                        url={devices.deactivate.url(
+                                                            device.id,
+                                                        )}
+                                                        errorKey="device"
+                                                        title={t(
+                                                            'backoffice.devices.deactivate_title',
+                                                            {
+                                                                name: device.name,
+                                                            },
+                                                        )}
+                                                        description={t(
+                                                            'backoffice.devices.deactivate_description',
+                                                        )}
+                                                        confirmLabel={t(
+                                                            'backoffice.devices.deactivate',
+                                                        )}
+                                                        test={`deactivate-${device.code}`}
+                                                        trigger={
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
+                                                            >
+                                                                {t(
+                                                                    'backoffice.devices.deactivate',
+                                                                )}
+                                                            </Button>
+                                                        }
+                                                    />
+                                                </>
+                                            ) : (
+                                                <Badge variant="secondary">
+                                                    {t(
+                                                        'backoffice.devices.deactivated',
+                                                        {
+                                                            when:
+                                                                when(
+                                                                    device.deactivated_at,
+                                                                ) ?? '',
+                                                        },
+                                                    )}
+                                                </Badge>
+                                            )}
+                                        </div>
+                                    </Td>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </DataTable>
+                    <TableFooter pagination={pagination} href={pageHref} />
+                </Card>
             </div>
         </>
     );

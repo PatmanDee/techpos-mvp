@@ -1,14 +1,15 @@
 import { Head, Link, router } from '@inertiajs/react';
-import {
-    ChevronLeft,
-    ChevronRight,
-    Pencil,
-    Plus,
-    Search,
-    Upload,
-} from 'lucide-react';
+import { Pencil, Plus, Search, Upload } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import {
+    InitialsTile,
+    TableFooter,
+    TableRow,
+    Td,
+    Th,
+} from '@/components/data-table';
+import type { Pagination } from '@/components/data-table';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -23,7 +24,6 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useTrans } from '@/hooks/use-trans';
-import { cn } from '@/lib/utils';
 import productRoutes, { bulk, index } from '@/routes/business/products';
 import importRoutes from '@/routes/business/products/import';
 
@@ -45,15 +45,6 @@ type Row = {
     archived: boolean;
 };
 
-type Pagination = {
-    page: number;
-    last_page: number;
-    per_page: number;
-    total: number;
-    from: number | null;
-    to: number | null;
-};
-
 type Props = {
     products: Row[];
     pagination: Pagination;
@@ -66,43 +57,6 @@ type Props = {
 const ALL = 'all';
 const ACTIVE = 'active';
 const ARCHIVED = 'archived';
-
-/** Sneat tints for the product tiles; a product keeps its colour. */
-const TINTS = [
-    'bg-primary/16 text-primary',
-    'bg-success/16 text-success',
-    'bg-info/16 text-info',
-    'bg-warning/16 text-warning',
-    'bg-destructive/16 text-destructive-foreground',
-];
-
-function tintFor(id: string): string {
-    let hash = 0;
-
-    for (const char of id) {
-        hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-    }
-
-    return TINTS[hash % TINTS.length];
-}
-
-/**
- * Page numbers to show: the first, the last, and two either side of the
- * current page, with gaps (null) between runs.
- */
-function pageWindow(page: number, last: number): (number | null)[] {
-    const pages: (number | null)[] = [];
-
-    for (let p = 1; p <= last; p++) {
-        if (p === 1 || p === last || Math.abs(p - page) <= 1) {
-            pages.push(p);
-        } else if (pages[pages.length - 1] !== null) {
-            pages.push(null);
-        }
-    }
-
-    return pages;
-}
 
 /**
  * PRD-01, ADR 0017: the products, with the Retail price, and for people who
@@ -131,13 +85,12 @@ export default function Products({
         ...(merged.archived ? { archived: 1 } : {}),
     });
 
-    const go = (next: Partial<Props['filters']>, page = 1): void => {
+    // A filter change starts again from page 1.
+    const go = (next: Partial<Props['filters']>): void => {
         const merged = { ...filters, q, ...next };
         setChosen([]);
         router.get(
-            index.url({
-                query: { ...query(merged), ...(page > 1 ? { page } : {}) },
-            }),
+            index.url({ query: query(merged) }),
             {},
             { preserveState: true, replace: true },
         );
@@ -393,7 +346,7 @@ export default function Products({
                                     <Th>{t('backoffice.products.status')}</Th>
                                     <Th className="pr-6 text-right">
                                         <span className="sr-only">
-                                            {t('backoffice.products.actions')}
+                                            {t('backoffice.table.actions')}
                                         </span>
                                     </Th>
                                 </tr>
@@ -414,13 +367,9 @@ export default function Products({
                                     </tr>
                                 )}
                                 {products.map((product) => (
-                                    <tr
+                                    <TableRow
                                         key={product.id}
-                                        className={cn(
-                                            'transition-colors hover:bg-muted/40',
-                                            chosen.includes(product.id) &&
-                                                'bg-primary/5',
-                                        )}
+                                        chosen={chosen.includes(product.id)}
                                         data-test="product-row"
                                     >
                                         {selectable && (
@@ -446,15 +395,10 @@ export default function Products({
                                         )}
                                         <Td first={!selectable}>
                                             <div className="flex items-center gap-3">
-                                                <span
-                                                    aria-hidden="true"
-                                                    className={cn(
-                                                        'flex size-[2.375rem] shrink-0 items-center justify-center rounded-md text-sm font-semibold uppercase',
-                                                        tintFor(product.id),
-                                                    )}
-                                                >
-                                                    {product.name.slice(0, 2)}
-                                                </span>
+                                                <InitialsTile
+                                                    id={product.id}
+                                                    name={product.name}
+                                                />
                                                 <div className="min-w-0">
                                                     <Link
                                                         href={productRoutes.edit(
@@ -572,75 +516,26 @@ export default function Products({
                                                 </Link>
                                             </Button>
                                         </Td>
-                                    </tr>
+                                    </TableRow>
                                 ))}
                             </tbody>
                         </table>
                     </div>
 
-                    {/* Footer: entries shown and the pager */}
-                    {pagination.total > 0 && (
-                        <div
-                            className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4"
-                            data-test="pager"
-                        >
-                            <span className="text-[0.9375rem] text-muted-foreground">
-                                {t('backoffice.products.showing', {
-                                    from: pagination.from ?? 0,
-                                    to: pagination.to ?? 0,
-                                    total: pagination.total,
-                                })}
-                            </span>
-                            {pagination.last_page > 1 && (
-                                <Pager
-                                    page={pagination.page}
-                                    last={pagination.last_page}
-                                    onPage={(page) => go({}, page)}
-                                />
-                            )}
-                        </div>
-                    )}
+                    <TableFooter
+                        pagination={pagination}
+                        href={(page) =>
+                            index.url({
+                                query: {
+                                    ...query(filters),
+                                    ...(page > 1 ? { page } : {}),
+                                },
+                            })
+                        }
+                    />
                 </Card>
             </div>
         </>
-    );
-}
-
-function Th({
-    first = false,
-    className,
-    children,
-}: {
-    first?: boolean;
-    className?: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <th
-            className={cn(
-                'px-4 py-4 font-medium whitespace-nowrap',
-                first && 'pl-6',
-                className,
-            )}
-        >
-            {children}
-        </th>
-    );
-}
-
-function Td({
-    first = false,
-    className,
-    children,
-}: {
-    first?: boolean;
-    className?: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <td className={cn('px-4 py-3', first && 'pl-6', className)}>
-            {children}
-        </td>
     );
 }
 
@@ -659,73 +554,6 @@ function StatusBadge({ product }: { product: Row }) {
         <Badge variant="success">{t('backoffice.products.for_sale')}</Badge>
     ) : (
         <Badge variant="warning">{t('backoffice.products.not_for_sale')}</Badge>
-    );
-}
-
-/** Sneat pager: square page buttons, the current one in primary. */
-function Pager({
-    page,
-    last,
-    onPage,
-}: {
-    page: number;
-    last: number;
-    onPage: (page: number) => void;
-}) {
-    const { t } = useTrans();
-    const square =
-        'flex size-9 items-center justify-center rounded-md text-[0.9375rem] tabular-nums transition-colors disabled:pointer-events-none disabled:opacity-45';
-
-    return (
-        <nav
-            className="flex items-center gap-1.5"
-            aria-label={t('backoffice.products.pages')}
-        >
-            <button
-                type="button"
-                className={cn(square, 'bg-secondary hover:bg-primary/16')}
-                disabled={page <= 1}
-                onClick={() => onPage(page - 1)}
-                aria-label={t('backoffice.products.previous')}
-            >
-                <ChevronLeft className="size-4" />
-            </button>
-            {pageWindow(page, last).map((p, i) =>
-                p === null ? (
-                    <span
-                        key={`gap-${i}`}
-                        className="px-1 text-muted-foreground"
-                    >
-                        …
-                    </span>
-                ) : (
-                    <button
-                        key={p}
-                        type="button"
-                        className={cn(
-                            square,
-                            p === page
-                                ? 'bg-primary text-primary-foreground shadow-[var(--primary-shadow)]'
-                                : 'bg-secondary hover:bg-primary/16 hover:text-primary',
-                        )}
-                        aria-current={p === page ? 'page' : undefined}
-                        aria-label={t('backoffice.products.page', { page: p })}
-                        onClick={() => p !== page && onPage(p)}
-                    >
-                        {p}
-                    </button>
-                ),
-            )}
-            <button
-                type="button"
-                className={cn(square, 'bg-secondary hover:bg-primary/16')}
-                disabled={page >= last}
-                onClick={() => onPage(page + 1)}
-                aria-label={t('backoffice.products.next')}
-            >
-                <ChevronRight className="size-4" />
-            </button>
-        </nav>
     );
 }
 

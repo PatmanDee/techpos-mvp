@@ -1,7 +1,21 @@
 import { Head, Link } from '@inertiajs/react';
+import { ChevronRight, ScanBarcode } from 'lucide-react';
+import {
+    DataTable,
+    EmptyRow,
+    IconTile,
+    TableBody,
+    TableFooter,
+    TableHead,
+    TableRow,
+    Td,
+    Th,
+} from '@/components/data-table';
+import type { Pagination } from '@/components/data-table';
 import Heading from '@/components/heading';
-import { SimplePager, type SimplePagination } from '@/components/simple-pager';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useTrans } from '@/hooks/use-trans';
 import catalogue, { index } from '@/routes/admin/catalogue';
 
@@ -13,7 +27,7 @@ type Suggestion = {
 
 type Props = {
     suggestions: Suggestion[];
-    pagination: SimplePagination;
+    pagination: Pagination;
     agreement: number;
 };
 
@@ -35,65 +49,119 @@ export default function CatalogueSuggestions({
 
             <div className="w-full max-w-6xl space-y-6 px-4 py-6">
                 <Heading
-                    variant="small"
                     title={t('admin.catalogue.suggestions.title')}
                     description={t('admin.catalogue.suggestions.description', {
                         count: agreement,
                     })}
                 />
 
-                {suggestions.length === 0 ? (
-                    <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">
-                        {t('admin.catalogue.suggestions.none')}
-                    </p>
-                ) : (
-                    <div className="divide-y rounded-md border">
-                        {suggestions.map((suggestion) => (
-                            <Link
-                                key={suggestion.barcode}
-                                href={catalogue.show(suggestion.barcode)}
-                                className="grid gap-x-6 gap-y-1 px-4 py-3 text-sm hover:bg-muted/50 md:grid-cols-[10rem_8rem_1fr]"
-                                data-test="suggestion-row"
-                            >
-                                <span className="font-mono">
-                                    {suggestion.barcode}
+                <Card className="gap-0 py-0">
+                    <DataTable>
+                        <TableHead>
+                            <Th first>
+                                {t('admin.catalogue.columns.barcode')}
+                            </Th>
+                            <Th>{t('admin.catalogue.columns.names')}</Th>
+                            <Th last>
+                                <span className="sr-only">
+                                    {t('backoffice.table.actions')}
                                 </span>
-                                <span className="flex items-center gap-2">
-                                    {t('admin.catalogue.businesses', {
-                                        count: suggestion.businesses,
-                                    })}
-                                    {suggestion.names.length > 1 &&
-                                        suggestion.businesses >= agreement && (
-                                            <Badge variant="secondary">
-                                                {t(
-                                                    'admin.catalogue.suggestions.names_differ',
+                            </Th>
+                        </TableHead>
+                        <TableBody>
+                            {suggestions.length === 0 && (
+                                <EmptyRow columns={3}>
+                                    {t('admin.catalogue.suggestions.none')}
+                                </EmptyRow>
+                            )}
+                            {suggestions.map((suggestion) => (
+                                <TableRow
+                                    key={suggestion.barcode}
+                                    data-test="suggestion-row"
+                                >
+                                    <Td first>
+                                        <div className="flex items-center gap-3">
+                                            <IconTile
+                                                icon={ScanBarcode}
+                                                tone="bg-warning/16 text-warning"
+                                            />
+                                            <div>
+                                                <Link
+                                                    href={catalogue.show(
+                                                        suggestion.barcode,
+                                                    )}
+                                                    className="font-mono font-medium hover:text-primary"
+                                                >
+                                                    {suggestion.barcode}
+                                                </Link>
+                                                <div className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground">
+                                                    {t(
+                                                        'admin.catalogue.businesses',
+                                                        {
+                                                            count: suggestion.businesses,
+                                                        },
+                                                    )}
+                                                    {suggestion.names.length >
+                                                        1 &&
+                                                        suggestion.businesses >=
+                                                            agreement && (
+                                                            <Badge variant="warning">
+                                                                {t(
+                                                                    'admin.catalogue.suggestions.names_differ',
+                                                                )}
+                                                            </Badge>
+                                                        )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </Td>
+                                    <Td>
+                                        {suggestion.names.map((name) => (
+                                            <div key={name.name}>
+                                                {name.name}{' '}
+                                                <span className="text-muted-foreground">
+                                                    ({name.businesses})
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </Td>
+                                    <Td last className="text-right">
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            className="size-9"
+                                            asChild
+                                        >
+                                            <Link
+                                                href={catalogue.show(
+                                                    suggestion.barcode,
                                                 )}
-                                            </Badge>
-                                        )}
-                                </span>
-                                <span className="space-y-0.5">
-                                    {suggestion.names.map((name) => (
-                                        <span key={name.name} className="block">
-                                            {name.name}{' '}
-                                            <span className="text-muted-foreground">
-                                                ({name.businesses})
-                                            </span>
-                                        </span>
-                                    ))}
-                                </span>
-                            </Link>
-                        ))}
-                    </div>
-                )}
+                                                aria-label={t(
+                                                    'admin.catalogue.open',
+                                                    {
+                                                        barcode:
+                                                            suggestion.barcode,
+                                                    },
+                                                )}
+                                            >
+                                                <ChevronRight className="size-5" />
+                                            </Link>
+                                        </Button>
+                                    </Td>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </DataTable>
 
-                <SimplePager
-                    pagination={pagination}
-                    href={(page) =>
-                        catalogue.suggestions.url({
-                            query: page > 1 ? { page } : {},
-                        })
-                    }
-                />
+                    <TableFooter
+                        pagination={pagination}
+                        href={(page) =>
+                            catalogue.suggestions.url({
+                                query: page > 1 ? { page } : {},
+                            })
+                        }
+                    />
+                </Card>
             </div>
         </>
     );

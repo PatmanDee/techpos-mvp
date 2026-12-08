@@ -77,6 +77,17 @@ return [
         ],
     ],
 
+    'table' => [
+        'showing' => 'Showing :from to :to of :total',
+        'pages' => 'Pages',
+        'page' => 'Page :page',
+        'previous' => 'Previous page',
+        'next' => 'Next page',
+        'actions' => 'Actions',
+        'status' => 'Status',
+        'active' => 'Active',
+    ],
+
     'navbar' => [
         'dark_mode' => 'Switch to dark mode',
         'light_mode' => 'Switch to light mode',
@@ -308,6 +319,11 @@ return [
     ],
 
     'employees' => [
+        'columns' => [
+            'person' => 'Person',
+            'role' => 'Role',
+            'pin' => 'Till PIN',
+        ],
         'title' => 'Employees',
         'description' => 'Everyone who sells or manages, their role and their till PIN.',
         'add' => 'Add an employee',
@@ -356,10 +372,16 @@ return [
     ],
 
     'devices' => [
+        'columns' => [
+            'device' => 'Device',
+            'shop' => 'Shop',
+            'sync' => 'Last sync',
+            'status' => 'Status',
+        ],
+        'active' => 'Active',
         'title' => 'Devices',
         'description' => 'The phones and tablets signed in to sell. Deactivate one that is lost or stolen.',
         'none' => 'No devices yet. Sign the Techpos app in on the phone you sell with, using your phone number and password.',
-        'last_sync' => 'Last synced :when',
         'never_synced' => 'Not synced yet',
         'registered_by' => 'registered by :name',
         'deactivate' => 'Deactivate',
@@ -389,7 +411,6 @@ return [
         'status_active' => 'Active products',
         'status_archived' => 'Archived products',
         'for_sale' => 'For sale',
-        'actions' => 'Actions',
         'archived' => 'Archived',
         'not_for_sale' => 'Not for sale',
         'variants' => '{1} 1 variant|[0,*] :count variants',
@@ -452,11 +473,6 @@ return [
         'shop_prices_count' => '{1} 1 shop price|[2,*] :count shop prices',
         'shop_prices_hint' => 'A shop price replaces the price above for that level and currency, in that shop only. Leave empty to use the price above (shown in grey).',
 
-        'showing' => 'Showing :from to :to of :total products',
-        'page' => 'Page :page',
-        'pages' => 'Pages',
-        'previous' => 'Previous',
-        'next' => 'Next',
         'choose' => 'Choose :name',
         'choose_page' => 'Choose every product on this page',
         'chosen' => '{1} 1 product chosen|[2,*] :count products chosen',
@@ -537,7 +553,13 @@ return [
             'upload_hint' => 'A CSV file of up to 1 MB. Nothing is saved until you have seen the preview and chosen to import.',
             'file' => 'CSV file',
             'check' => 'Upload and check',
-            'recent' => 'Recent imports',
+            'recent' => 'Past imports',
+            'history_columns' => [
+                'file' => 'File',
+                'status' => 'Status',
+                'date' => 'Uploaded',
+                'results' => 'Results',
+            ],
             'counts' => ':created added, :updated changed, :errors with errors',
             'status' => [
                 'previewed' => 'Not imported yet',

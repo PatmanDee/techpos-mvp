@@ -1,6 +1,18 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Download, Upload } from 'lucide-react';
+import { Download, FileSpreadsheet, Upload } from 'lucide-react';
 import type { FormEvent } from 'react';
+import {
+    DataTable,
+    IconTile,
+    TableBody,
+    TableFooter,
+    TableHead,
+    TableRow,
+    Td,
+    Th,
+    usePageHref,
+} from '@/components/data-table';
+import type { Pagination } from '@/components/data-table';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import {
@@ -24,6 +36,7 @@ import importRoutes from '@/routes/business/products/import';
 
 type Props = {
     imports: ImportSummary[];
+    pagination: Pagination;
     columns: string[];
     maxRows: number;
 };
@@ -50,10 +63,12 @@ const EXPLAINED = [
  */
 export default function ProductImportPage({
     imports,
+    pagination,
     columns,
     maxRows,
 }: Props) {
     const { t } = useTrans();
+    const pageHref = usePageHref();
     const form = useForm<{ file: File | null }>({ file: null });
 
     const upload = (event: FormEvent): void => {
@@ -164,34 +179,68 @@ export default function ProductImportPage({
                     </CardContent>
                 </Card>
 
-                {imports.length > 0 && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>
-                                {t('backoffice.products.import.recent')}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <ul className="divide-y text-sm">
+                {pagination.total > 0 && (
+                    <Card className="gap-0 py-0">
+                        <h2 className="px-6 py-5 text-lg font-medium">
+                            {t('backoffice.products.import.recent')}
+                        </h2>
+                        <DataTable>
+                            <TableHead>
+                                <Th first>
+                                    {t(
+                                        'backoffice.products.import.history_columns.file',
+                                    )}
+                                </Th>
+                                <Th>
+                                    {t(
+                                        'backoffice.products.import.history_columns.status',
+                                    )}
+                                </Th>
+                                <Th>
+                                    {t(
+                                        'backoffice.products.import.history_columns.date',
+                                    )}
+                                </Th>
+                                <Th last>
+                                    {t(
+                                        'backoffice.products.import.history_columns.results',
+                                    )}
+                                </Th>
+                            </TableHead>
+                            <TableBody>
                                 {imports.map((item) => (
-                                    <li
-                                        key={item.id}
-                                        className="flex flex-wrap items-center gap-3 py-2"
-                                    >
-                                        <Link
-                                            href={importRoutes.show(item.id)}
-                                            className="font-medium underline-offset-4 hover:underline"
-                                        >
-                                            {item.file_name}
-                                        </Link>
-                                        <ImportStatus status={item.status} />
-                                        <span className="text-muted-foreground">
+                                    <TableRow key={item.id}>
+                                        <Td first>
+                                            <div className="flex items-center gap-3">
+                                                <IconTile
+                                                    icon={FileSpreadsheet}
+                                                    tone="bg-success/16 text-success"
+                                                />
+                                                <Link
+                                                    href={importRoutes.show(
+                                                        item.id,
+                                                    )}
+                                                    className="font-medium hover:text-primary"
+                                                >
+                                                    {item.file_name}
+                                                </Link>
+                                            </div>
+                                        </Td>
+                                        <Td>
+                                            <ImportStatus
+                                                status={item.status}
+                                            />
+                                        </Td>
+                                        <Td className="text-muted-foreground">
                                             {item.created_at &&
                                                 formatMoment(item.created_at)}
-                                        </span>
-                                        {item.counts && (
-                                            <span className="text-muted-foreground">
-                                                {t(
+                                        </Td>
+                                        <Td
+                                            last
+                                            className="text-muted-foreground"
+                                        >
+                                            {item.counts &&
+                                                t(
                                                     'backoffice.products.import.counts',
                                                     {
                                                         created:
@@ -202,12 +251,12 @@ export default function ProductImportPage({
                                                             .errors,
                                                     },
                                                 )}
-                                            </span>
-                                        )}
-                                    </li>
+                                        </Td>
+                                    </TableRow>
                                 ))}
-                            </ul>
-                        </CardContent>
+                            </TableBody>
+                        </DataTable>
+                        <TableFooter pagination={pagination} href={pageHref} />
                     </Card>
                 )}
             </div>

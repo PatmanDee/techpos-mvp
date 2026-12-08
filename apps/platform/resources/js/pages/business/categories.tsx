@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import type { Pagination } from '@/components/data-table';
 import Heading from '@/components/heading';
 import { NamedList } from '@/components/named-list';
 import { useTrans } from '@/hooks/use-trans';
@@ -12,7 +13,13 @@ type Category = {
 };
 
 /** PRD-01, ADR 0017: product categories. */
-export default function Categories({ categories }: { categories: Category[] }) {
+export default function Categories({
+    categories,
+    pagination,
+}: {
+    categories: Category[];
+    pagination: Pagination;
+}) {
     const { t } = useTrans();
 
     return (
@@ -31,6 +38,7 @@ export default function Categories({ categories }: { categories: Category[] }) {
                             count: category.products,
                         }),
                     }))}
+                    pagination={pagination}
                     storeUrl={categoryRoutes.store.url()}
                     updateUrl={(id) => categoryRoutes.update.url(id)}
                     archiveUrl={(id) => categoryRoutes.archive.url(id)}

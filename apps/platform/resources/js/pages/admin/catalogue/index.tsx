@@ -1,9 +1,26 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Download, Search, Upload } from 'lucide-react';
+import {
+    ChevronRight,
+    Download,
+    ScanBarcode,
+    Search,
+    Upload,
+} from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+import {
+    DataTable,
+    EmptyRow,
+    IconTile,
+    TableBody,
+    TableFooter,
+    TableHead,
+    TableRow,
+    Td,
+    Th,
+} from '@/components/data-table';
+import type { Pagination } from '@/components/data-table';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
-import { SimplePager, type SimplePagination } from '@/components/simple-pager';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -41,7 +58,7 @@ type ImportResult = {
 
 type Props = {
     entries: Entry[];
-    pagination: SimplePagination;
+    pagination: Pagination;
     filters: { q: string; status: Status | null };
     suggestionsWaiting: number;
     importResult: ImportResult | null;
@@ -214,104 +231,153 @@ export default function SharedCatalogue({
                     </CardContent>
                 </Card>
 
-                <div className="flex flex-wrap items-center gap-3">
-                    <form onSubmit={search} className="flex gap-2">
-                        <Input
-                            icon={Search}
-                            className="w-72"
-                            value={q}
-                            placeholder={t('admin.catalogue.search')}
-                            aria-label={t('admin.catalogue.search')}
-                            onChange={(e) => setQ(e.target.value)}
-                        />
-                        <Button type="submit" variant="outline">
-                            {t('admin.catalogue.search_button')}
-                        </Button>
-                    </form>
-                    <nav className="flex flex-wrap gap-2">
-                        {statuses.map((item) => (
-                            <Link
-                                key={item.key ?? 'all'}
-                                href={index({
-                                    query: query({ status: item.key }),
-                                })}
-                                preserveScroll
-                                className={cn(
-                                    'rounded-full border px-3 py-1 text-sm',
-                                    filters.status === item.key
-                                        ? 'border-foreground bg-foreground text-background'
-                                        : 'hover:bg-muted',
-                                )}
-                            >
-                                {item.label}
-                            </Link>
-                        ))}
-                    </nav>
-                </div>
-
-                {entries.length === 0 ? (
-                    <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">
-                        {t('admin.catalogue.none')}
-                    </p>
-                ) : (
-                    <div className="divide-y rounded-md border">
-                        {entries.map((entry) => (
-                            <Link
-                                key={entry.barcode}
-                                href={catalogue.show(entry.barcode)}
-                                className="grid gap-x-6 gap-y-1 px-4 py-3 text-sm hover:bg-muted/50 md:grid-cols-[10rem_minmax(14rem,2fr)_minmax(8rem,1fr)_minmax(10rem,1fr)]"
-                                data-test="catalogue-row"
-                            >
-                                <span className="font-mono">
-                                    {entry.barcode}
-                                </span>
-                                <span>
-                                    <span className="font-medium">
-                                        {entry.name || '—'}
-                                    </span>
-                                    {(entry.brand || entry.size) && (
-                                        <span className="text-muted-foreground">
-                                            {' · '}
-                                            {[entry.brand, entry.size]
-                                                .filter(Boolean)
-                                                .join(' · ')}
-                                        </span>
+                <Card className="gap-0 py-0">
+                    <div className="flex flex-wrap items-center gap-3 px-6 py-4">
+                        <form onSubmit={search} className="flex gap-2">
+                            <Input
+                                icon={Search}
+                                className="w-72"
+                                value={q}
+                                placeholder={t('admin.catalogue.search')}
+                                aria-label={t('admin.catalogue.search')}
+                                onChange={(e) => setQ(e.target.value)}
+                            />
+                            <Button type="submit" variant="secondary">
+                                {t('admin.catalogue.search_button')}
+                            </Button>
+                        </form>
+                        <nav className="flex flex-wrap gap-2 sm:ml-auto">
+                            {statuses.map((item) => (
+                                <Link
+                                    key={item.key ?? 'all'}
+                                    href={index({
+                                        query: query({ status: item.key }),
+                                    })}
+                                    preserveScroll
+                                    className={cn(
+                                        'inline-flex h-[2.375rem] items-center rounded-md px-4 text-[0.9375rem] font-medium transition-colors',
+                                        filters.status === item.key
+                                            ? 'bg-primary text-primary-foreground shadow-[var(--primary-shadow)]'
+                                            : 'hover:bg-primary/8 hover:text-primary',
                                     )}
+                                >
+                                    {item.label}
+                                </Link>
+                            ))}
+                        </nav>
+                    </div>
+
+                    <DataTable>
+                        <TableHead>
+                            <Th first>
+                                {t('admin.catalogue.columns.product')}
+                            </Th>
+                            <Th>{t('admin.catalogue.columns.category')}</Th>
+                            <Th>{t('admin.catalogue.columns.status')}</Th>
+                            <Th>{t('admin.catalogue.columns.source')}</Th>
+                            <Th last>
+                                <span className="sr-only">
+                                    {t('backoffice.table.actions')}
                                 </span>
-                                <span className="text-muted-foreground">
-                                    {entry.category_name ?? ''}
-                                </span>
-                                <span className="flex flex-wrap items-center gap-2">
-                                    <Badge
-                                        variant={
-                                            entry.status === 'published'
-                                                ? 'default'
-                                                : 'secondary'
-                                        }
-                                    >
-                                        {t(
-                                            `admin.catalogue.status.${entry.status}`,
-                                        )}
-                                    </Badge>
-                                    <span className="text-muted-foreground">
+                            </Th>
+                        </TableHead>
+                        <TableBody>
+                            {entries.length === 0 && (
+                                <EmptyRow columns={5}>
+                                    {t('admin.catalogue.none')}
+                                </EmptyRow>
+                            )}
+                            {entries.map((entry) => (
+                                <TableRow
+                                    key={entry.barcode}
+                                    data-test="catalogue-row"
+                                >
+                                    <Td first>
+                                        <div className="flex items-center gap-3">
+                                            <IconTile
+                                                icon={ScanBarcode}
+                                                tone={
+                                                    entry.status === 'published'
+                                                        ? 'bg-primary/16 text-primary'
+                                                        : 'bg-secondary text-secondary-foreground'
+                                                }
+                                            />
+                                            <div className="min-w-0">
+                                                <Link
+                                                    href={catalogue.show(
+                                                        entry.barcode,
+                                                    )}
+                                                    className="font-medium hover:text-primary"
+                                                >
+                                                    {entry.name || '—'}
+                                                </Link>
+                                                <div className="text-[0.8125rem] text-muted-foreground">
+                                                    <span className="font-mono">
+                                                        {entry.barcode}
+                                                    </span>
+                                                    {(entry.brand ||
+                                                        entry.size) &&
+                                                        ` · ${[entry.brand, entry.size].filter(Boolean).join(' · ')}`}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </Td>
+                                    <Td className="text-muted-foreground">
+                                        {entry.category_name ?? ''}
+                                    </Td>
+                                    <Td>
+                                        <Badge
+                                            variant={
+                                                entry.status === 'published'
+                                                    ? 'success'
+                                                    : 'secondary'
+                                            }
+                                        >
+                                            {t(
+                                                `admin.catalogue.status.${entry.status}`,
+                                            )}
+                                        </Badge>
+                                    </Td>
+                                    <Td className="text-muted-foreground">
                                         {t(
                                             `admin.catalogue.source.${entry.source}`,
                                         )}
-                                        {' · '}
-                                        {t('admin.catalogue.businesses', {
-                                            count: entry.businesses,
-                                        })}
-                                    </span>
-                                </span>
-                            </Link>
-                        ))}
-                    </div>
-                )}
+                                        <div className="text-[0.8125rem]">
+                                            {t('admin.catalogue.businesses', {
+                                                count: entry.businesses,
+                                            })}
+                                        </div>
+                                    </Td>
+                                    <Td last className="text-right">
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            className="size-9"
+                                            asChild
+                                        >
+                                            <Link
+                                                href={catalogue.show(
+                                                    entry.barcode,
+                                                )}
+                                                aria-label={t(
+                                                    'admin.catalogue.open',
+                                                    { barcode: entry.barcode },
+                                                )}
+                                            >
+                                                <ChevronRight className="size-5" />
+                                            </Link>
+                                        </Button>
+                                    </Td>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </DataTable>
 
-                <SimplePager
-                    pagination={pagination}
-                    href={(page) => index.url({ query: query({}, page) })}
-                />
+                    <TableFooter
+                        pagination={pagination}
+                        href={(page) => index.url({ query: query({}, page) })}
+                    />
+                </Card>
             </div>
         </>
     );
