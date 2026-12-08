@@ -1,7 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { Moon, Sun } from 'lucide-react';
 import { Breadcrumbs } from '@/components/breadcrumbs';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -9,9 +8,9 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import { UserAvatar } from '@/components/user-avatar';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useAppearance } from '@/hooks/use-appearance';
-import { useInitials } from '@/hooks/use-initials';
 import { useTrans } from '@/hooks/use-trans';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
@@ -26,7 +25,6 @@ export function AppSidebarHeader({
 }) {
     const { auth } = usePage().props;
     const { t } = useTrans();
-    const getInitials = useInitials();
     const { resolvedAppearance, updateAppearance } = useAppearance();
     const dark = resolvedAppearance === 'dark';
     const themeLabel = dark
@@ -62,17 +60,7 @@ export function AppSidebarHeader({
                         data-test="sidebar-menu-button"
                     >
                         <span className="relative block">
-                            <Avatar className="size-[2.375rem]">
-                                {auth.user.avatar ? (
-                                    <AvatarImage
-                                        src={auth.user.avatar}
-                                        alt={auth.user.name}
-                                    />
-                                ) : null}
-                                <AvatarFallback className="bg-primary/16 font-medium text-primary">
-                                    {getInitials(auth.user.name)}
-                                </AvatarFallback>
-                            </Avatar>
+                            <UserAvatar user={auth.user} />
                             <span className="absolute right-0 bottom-0 size-2.5 rounded-full bg-success ring-2 ring-card" />
                         </span>
                     </DropdownMenuTrigger>
