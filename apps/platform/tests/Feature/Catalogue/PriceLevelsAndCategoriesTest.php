@@ -4,7 +4,10 @@ use App\Domain\Audit\Models\AuditLogEntry;
 use App\Domain\Catalogue\Models\Category;
 use App\Domain\Catalogue\Models\PriceLevel;
 use App\Domain\Catalogue\Models\Product;
+use App\Domain\Catalogue\Models\ProductVariant;
+use App\Domain\Catalogue\Models\VariantPrice;
 use App\Domain\Identity\SystemRole;
+use App\Domain\Tenancy\Models\Store;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -62,6 +65,44 @@ describe('price levels', function () {
 
         $this->actingAs($accountant)->get(route('business.price-levels.index'))->assertForbidden();
     });
+});
+
+// ADR 0024: each level shows how many active products have a price on it
+// (a variant's or a pack's, business-wide), out of all active products.
+it('counts the products priced on each level', function () {
+    inBusiness($this->business, function () {
+        $retail = PriceLevel::query()->where('key', 'retail')->sole();
+        $wholesale = PriceLevel::query()->where('key', 'wholesale')->sole();
+        $shop = Store::query()->sole();
+
+        foreach (['Bread', 'Milk', 'Salt'] as $i => $name) {
+            $product = Product::query()->create(['name' => $name, 'tax_category' => 'standard', 'available_for_sale' => true]);
+            $variant = ProductVariant::query()->create(['product_id' => $product->id, 'sku' => 'SKU-'.$i, 'position' => 0]);
+            VariantPrice::query()->create(['variant_id' => $variant->id, 'price_level_id' => $retail->id, 'currency' => 'USD', 'price_minor' => 100]);
+
+            if ($name === 'Bread') {
+                // Two Wholesale prices still count the product once.
+                VariantPrice::query()->create(['variant_id' => $variant->id, 'price_level_id' => $wholesale->id, 'currency' => 'USD', 'price_minor' => 90]);
+                VariantPrice::query()->create(['variant_id' => $variant->id, 'price_level_id' => $wholesale->id, 'currency' => 'ZWG', 'price_minor' => 2500]);
+            }
+
+            if ($name === 'Milk') {
+                // Only a shop's own Wholesale price: not a business-wide price.
+                VariantPrice::query()->create(['variant_id' => $variant->id, 'price_level_id' => $wholesale->id, 'currency' => 'USD', 'price_minor' => 90, 'store_id' => $shop->id]);
+            }
+
+            if ($name === 'Salt') {
+                // Archived products are not counted.
+                $product->forceFill(['archived_at' => now()])->save();
+            }
+        }
+    });
+
+    $this->get(route('business.price-levels.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('products', 2)
+        ->where('levels.0.key', 'retail')
+        ->where('levels.0.products', 2)
+        ->where('levels.1.products', 1));
 });
 
 describe('categories', function () {
