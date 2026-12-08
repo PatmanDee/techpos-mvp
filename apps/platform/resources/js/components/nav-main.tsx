@@ -13,7 +13,7 @@ export function NavMain({ label, items }: { label: string; items: NavItem[] }) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
     return (
-        <SidebarGroup className="px-2 py-0">
+        <SidebarGroup className="px-3 py-0 pt-3">
             <SidebarGroupLabel>{label}</SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item) => (

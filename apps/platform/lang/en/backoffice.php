@@ -46,6 +46,12 @@ return [
         'price_levels' => 'Price levels',
     ],
 
+    'navbar' => [
+        'dark_mode' => 'Switch to dark mode',
+        'light_mode' => 'Switch to light mode',
+        'account' => 'Your account',
+    ],
+
     'switcher' => [
         'label' => 'Business',
         'no_business' => 'No business chosen',

@@ -14,8 +14,11 @@ export default function AppSidebarLayout({
             <AppSidebar />
             <AppContent variant="sidebar" className="min-w-0 overflow-x-clip">
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
-                <LicenceBanner />
-                {children}
+                {/* Pages pad themselves by 1rem; this lines them up with the navbar. */}
+                <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col md:px-2">
+                    <LicenceBanner />
+                    {children}
+                </div>
             </AppContent>
         </AppShell>
     );

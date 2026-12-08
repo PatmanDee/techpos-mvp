@@ -9,7 +9,7 @@
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+        'Public Sans', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
@@ -41,6 +41,14 @@
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
 
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-info: var(--info);
+
+    --shadow-card: var(--card-shadow);
+    --shadow-popover: var(--popover-shadow);
+    --shadow-navbar: var(--navbar-shadow);
+
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
@@ -61,75 +69,98 @@
     --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/*
+ * Colours, radius and shadows follow the Sneat admin template by ThemeSelection
+ * (MIT licence, (c) 2022 ThemeSelection): indigo primary, soft grey page
+ * background, white cards lifted by a light shadow instead of a border.
+ */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --background: #f5f5f9;
+    --foreground: #384551;
+    --card: #ffffff;
+    --card-foreground: #384551;
+    --popover: #ffffff;
+    --popover-foreground: #384551;
+    --primary: #696cff;
+    --primary-foreground: #ffffff;
+    --primary-hover: #5f61e6;
+    --secondary: #ebeef0;
+    --secondary-foreground: #5d6a7a;
+    --muted: #f2f3f5;
+    --muted-foreground: #646e78;
+    --accent: #f0f1f3;
+    --accent-foreground: #384551;
+    --destructive: #ff3e1d;
+    --destructive-foreground: #e6381a;
+    --success: #4dae1a;
+    --warning: #e69a00;
+    --info: #03a8cc;
+    --border: #e4e6e8;
+    --input: #ced1d5;
+    --ring: #696cff;
+    --chart-1: #696cff;
+    --chart-2: #03c3ec;
+    --chart-3: #71dd37;
+    --chart-4: #ffab00;
+    --chart-5: #ff3e1d;
+    --radius: 0.5rem;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #384551;
+    --sidebar-primary: #696cff;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #f0f1f3;
+    --sidebar-accent-foreground: #384551;
+    --sidebar-border: #e4e6e8;
+    --sidebar-ring: #696cff;
+    --card-shadow: 0 3px 8px 0 rgb(34 48 62 / 0.1);
+    --popover-shadow: 0 4px 12px 0 rgb(34 48 62 / 0.14);
+    --navbar-shadow: 0 2px 6px 0 rgb(34 48 62 / 0.08);
+    --primary-shadow: 0 2px 4px 0 rgb(105 108 255 / 0.4);
+    --destructive-shadow: 0 2px 4px 0 rgb(255 62 29 / 0.4);
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --background: #232333;
+    --foreground: #d5d5e2;
+    --card: #2b2c40;
+    --card-foreground: #d5d5e2;
+    --popover: #2b2c40;
+    --popover-foreground: #d5d5e2;
+    --primary: #696cff;
+    --primary-foreground: #ffffff;
+    --primary-hover: #5f61e6;
+    --secondary: #393c51;
+    --secondary-foreground: #b4bccb;
+    --muted: #323349;
+    --muted-foreground: #acacc0;
+    --accent: #34354a;
+    --accent-foreground: #e6e6f1;
+    --destructive: #ff3e1d;
+    --destructive-foreground: #ff654a;
+    --success: #71dd37;
+    --warning: #ffab00;
+    --info: #03c3ec;
+    --border: #444559;
+    --input: #595a6d;
+    --ring: #696cff;
+    --chart-1: #696cff;
+    --chart-2: #03c3ec;
+    --chart-3: #71dd37;
+    --chart-4: #ffab00;
+    --chart-5: #ff3e1d;
+    --sidebar: #2b2c40;
+    --sidebar-foreground: #d5d5e2;
+    --sidebar-primary: #696cff;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #34354a;
+    --sidebar-accent-foreground: #e6e6f1;
+    --sidebar-border: #444559;
+    --sidebar-ring: #696cff;
+    --card-shadow: 0 3px 8px 0 rgb(20 20 29 / 0.22);
+    --popover-shadow: 0 4px 12px 0 rgb(20 20 29 / 0.24);
+    --navbar-shadow: 0 2px 6px 0 rgb(20 20 29 / 0.2);
+    --primary-shadow: 0 2px 4px 0 rgb(105 108 255 / 0.4);
+    --destructive-shadow: 0 2px 4px 0 rgb(255 62 29 / 0.4);
 }
 
 @layer base {
@@ -139,5 +170,12 @@
 
     body {
         @apply bg-background text-foreground;
+    }
+
+    /* Sneat table headings: small uppercase labels above the rows. */
+    th {
+        font-size: 0.8125rem;
+        letter-spacing: 0.2px;
+        text-transform: uppercase;
     }
 }

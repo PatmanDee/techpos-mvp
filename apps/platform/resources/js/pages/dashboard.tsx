@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { CheckCircle2, Circle } from 'lucide-react';
+import { CheckCircle2, Circle, Store, Tablet, Users } from 'lucide-react';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -90,6 +90,11 @@ export default function Dashboard({ business, counts, checklist }: Props) {
               ]),
     ];
     const remaining = steps.filter((step) => !step.done).length;
+    const stats = [
+        { key: 'shops', icon: Store, tone: 'bg-primary/16 text-primary' },
+        { key: 'employees', icon: Users, tone: 'bg-success/16 text-success' },
+        { key: 'devices', icon: Tablet, tone: 'bg-info/16 text-info' },
+    ] as const;
 
     return (
         <>
@@ -103,22 +108,31 @@ export default function Dashboard({ business, counts, checklist }: Props) {
                     }
                 />
 
-                <div className="grid gap-4 md:grid-cols-3">
-                    {(['shops', 'employees', 'devices'] as const).map((key) => (
+                <div className="grid gap-6 md:grid-cols-3">
+                    {stats.map(({ key, icon: Icon, tone }) => (
                         <Card key={key}>
-                            <CardHeader>
-                                <CardDescription>
-                                    {t(`backoffice.dashboard.counts.${key}`)}
-                                </CardDescription>
-                                <CardTitle className="text-3xl tabular-nums">
-                                    {counts[key]}
-                                </CardTitle>
-                            </CardHeader>
+                            <CardContent className="flex items-center gap-4">
+                                <div
+                                    className={`flex size-12 shrink-0 items-center justify-center rounded-md ${tone}`}
+                                >
+                                    <Icon className="size-6" />
+                                </div>
+                                <div>
+                                    <p className="text-[0.9375rem] text-muted-foreground">
+                                        {t(
+                                            `backoffice.dashboard.counts.${key}`,
+                                        )}
+                                    </p>
+                                    <p className="text-2xl font-semibold tabular-nums">
+                                        {counts[key]}
+                                    </p>
+                                </div>
+                            </CardContent>
                         </Card>
                     ))}
                 </div>
 
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid gap-6 lg:grid-cols-2">
                     <Card>
                         <CardHeader>
                             <CardTitle>
@@ -150,7 +164,7 @@ export default function Dashboard({ business, counts, checklist }: Props) {
                                             data-done={step.done}
                                         >
                                             {step.done ? (
-                                                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-green-600" />
+                                                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" />
                                             ) : (
                                                 <Circle className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
                                             )}
@@ -158,7 +172,7 @@ export default function Dashboard({ business, counts, checklist }: Props) {
                                                 {step.href && !step.done ? (
                                                     <Link
                                                         href={step.href}
-                                                        className="font-medium underline underline-offset-4"
+                                                        className="font-medium text-primary hover:underline"
                                                     >
                                                         {label}
                                                     </Link>

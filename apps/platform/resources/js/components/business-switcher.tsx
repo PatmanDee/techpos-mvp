@@ -37,10 +37,10 @@ export function BusinessSwitcher() {
                     <DropdownMenuTrigger asChild>
                         <SidebarMenuButton
                             size="lg"
-                            className="data-[state=open]:bg-sidebar-accent"
+                            className="border border-sidebar-border px-2.5 group-data-[collapsible=icon]:border-0 data-[state=open]:bg-sidebar-accent"
                             data-test="business-switcher"
                         >
-                            <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
+                            <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-primary/16 text-primary">
                                 <Store className="size-4" />
                             </div>
                             <div className="grid flex-1 text-left text-sm leading-tight">

@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     Building,
     Landmark,
@@ -6,17 +6,17 @@ import {
     Percent,
     ScanBarcode,
 } from 'lucide-react';
+import AppLogoIcon from '@/components/app-logo-icon';
 import { BusinessSwitcher } from '@/components/business-switcher';
 import { NavMain } from '@/components/nav-main';
-import { NavUser } from '@/components/nav-user';
 import {
     Sidebar,
     SidebarContent,
-    SidebarFooter,
     SidebarHeader,
 } from '@/components/ui/sidebar';
 import { useBusinessNavigation } from '@/hooks/use-business-navigation';
 import { useTrans } from '@/hooks/use-trans';
+import { home } from '@/routes';
 import { index as sharedCatalogue } from '@/routes/admin/catalogue';
 import { index as clients } from '@/routes/admin/clients';
 import { index as imttRates } from '@/routes/admin/imtt-rates';
@@ -24,13 +24,22 @@ import { index as plans } from '@/routes/admin/plans';
 import { index as taxRates } from '@/routes/admin/tax-rates';
 
 export function AppSidebar() {
-    const { auth } = usePage().props;
+    const { auth, name } = usePage().props;
     const { t } = useTrans();
     const { main, catalogue, settings } = useBusinessNavigation();
 
     return (
-        <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader>
+        <Sidebar collapsible="icon" variant="sidebar">
+            <SidebarHeader className="gap-3 px-3 pt-4">
+                <Link
+                    href={home()}
+                    className="flex h-10 items-center gap-2.5 px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+                >
+                    <AppLogoIcon className="size-7 shrink-0 fill-current text-primary" />
+                    <span className="truncate text-[1.375rem] font-bold tracking-tight group-data-[collapsible=icon]:hidden">
+                        {name}
+                    </span>
+                </Link>
                 <BusinessSwitcher />
             </SidebarHeader>
 
@@ -89,10 +98,6 @@ export function AppSidebar() {
                     </>
                 )}
             </SidebarContent>
-
-            <SidebarFooter>
-                <NavUser />
-            </SidebarFooter>
         </Sidebar>
     );
 }
