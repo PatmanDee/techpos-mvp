@@ -1,0 +1,79 @@
+# 0024. Back-office design: the Sneat look, navigation and lists
+
+- Status: Accepted
+- Date: 2026-12-08
+- Refines: [ADR 0014](0014-back-office-settings.md) (the shell and its navigation), [ADR 0015](0015-operator-console.md),
+  [ADR 0007](0007-api-versioning-and-old-apps.md) (problem documents stay for the API)
+- Spec: section 5 (back office), no requirement ID; this is presentation and navigation
+- Tracking: [docs/SNEAT_UI_CHECKLIST.md](../SNEAT_UI_CHECKLIST.md) lists every item from the Sneat review and its state
+- Code: `apps/platform/resources/css/app.css`, `resources/js/components/ui/*`, `resources/js/components/{app-sidebar,
+  app-sidebar-header,nav-group,nav-main,nav-active-marker,data-table,user-avatar}.tsx`,
+  `resources/js/hooks/{use-business-navigation,use-nav-match}.ts`, `resources/js/layouts/business/settings-layout.tsx`,
+  `resources/js/pages/error.tsx`, `app/Support/Http/{Pagination,ErrorPage}.php`, `resources/images/sneat/`
+
+## Context
+
+The back office still looked like the Laravel starter kit. The product owner chose the Sneat admin template
+(ThemeSelection) as the target: clean, minimal, a white card on a soft grey page for each piece of content. The free
+Sneat edition is MIT; the demo the owner reviewed (`app.dess-deryl.in`) is Sneat **Pro**, a paid licence. The sidebar
+had also grown to one long Settings group of nine pages.
+
+## Decision
+
+### Look
+
+1. **The Sneat look, rebuilt on our stack.** Colours, radius, shadows and Public Sans are tokens in `app.css` (light and
+   dark); the shadcn components keep their API. No Vue, Vuetify or Bootstrap is added.
+2. **Only MIT material is copied.** Images from the free edition live in `resources/images/sneat/` with its `LICENSE`
+   and a README listing each file. The Pro demo is a visual reference only: no Pro code, images or icons.
+3. **No stock photos of people.** People without a photo get their initials on one of five tints, chosen from their id
+   (`lib/tint.ts`); product, client and category rows use the same tiles.
+4. **Forms are vertical with field icons** (`Input` takes `icon`; password fields show a padlock). **Modals** have a
+   centred title, generous padding and the close button on the corner.
+
+### Navigation
+
+5. **The sidebar:**
+
+   ```
+   Dashboard
+   — MANAGE
+   Products ▸        All products · Add a product · Import from CSV · Categories · Price levels
+   Staff ▸           Employees · Roles
+   Shops and tills ▸ Shops · Devices
+   Settings          one page with tabs
+   — CONSOLE         (operators) Clients · Plans · Tax rates · IMTT rates · Shared catalogue
+   ```
+
+   Groups fold; the one holding the current page opens by itself. Only pages the person may open, in modules the plan
+   includes, are listed (ADR 0014, ADR 0016); the server still checks every request.
+6. **Settings is one page** with a tab per area: Business, Currencies, Exchange rates, Payment methods, Plan. Each tab
+   keeps its own URL and permission; a tab the person may not open is not shown, and the sidebar's Settings link goes to
+   the first tab they may open. The pages are listed in `SETTINGS_PAGES`.
+7. **Collapsed, the sidebar is an icon rail** with the logo mark. Hovering it, or moving keyboard focus into it, opens
+   the full menu **over** the page without moving the content. The current top-level item has an indigo marker on the
+   sidebar's edge.
+8. **One matching rule:** a link matches its page and the pages below it; when several links in a list match, the
+   longest wins (so "Add a product" beats "All products").
+9. **Account settings** (profile, password, appearance) stay in the user menu, not the sidebar.
+
+### Lists and errors
+
+10. **Every list is one card**: optional filters and toolbar, the table (`components/data-table.tsx`), and a footer with
+    "Showing x to y of z" and numbered pages.
+11. **Lists that grow come in pages** with one shape, `App\Support\Http\Pagination::props()`:
+    `page, last_page, per_page, total, from, to`. Clients, employees, devices and categories show 25; products and the
+    shared catalogue 50; import history 10. A page past the end shows the last page, so archiving the last row on a page
+    never leaves an empty list.
+12. **Browser errors use our own page** (`ErrorPage`, Inertia component `error`) for 403, 404, 500 and 503, with its
+    strings sent as props because a missing page never reaches the web middleware. A 500 keeps Laravel's screen while
+    debugging. An expired form (419) goes back with a message. API and JSON requests keep RFC 9457 problem documents.
+
+## Consequences
+
+- A new back-office page uses `AppLayout` and cards; a new list uses the data-table parts and `Pagination`; a new
+  setting area is added to the Settings tabs in `use-business-navigation.ts` and to `SETTINGS_PAGES`, not to the sidebar.
+- A new top-level area (Sales, Reports) becomes one more sidebar group under MANAGE.
+- Copying anything from Sneat Pro needs a Pro licence first; until then the checklist marks such items "own build".
+- The design work still open (search, notifications, summary figures, table extras, two-column forms) is tracked in
+  [docs/SNEAT_UI_CHECKLIST.md](../SNEAT_UI_CHECKLIST.md).

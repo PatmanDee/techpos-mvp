@@ -2,6 +2,7 @@
 
 Offline-first, multi-currency POS SaaS for small Zimbabwean retailers.
 Spec: `docs/POS_SaaS_Specification_v3.0.docx`. Plan: `docs/ROADMAP.md`. Decisions: `docs/adr/`.
+UI work: follow ADR 0024 and tick `docs/SNEAT_UI_CHECKLIST.md` as items land.
 When the spec and an ADR disagree, the ADR wins.
 
 ## Layout

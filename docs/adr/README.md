@@ -28,5 +28,6 @@ never rewrite an accepted one, supersede it with a new record instead.
 | [0021](0021-shop-prices-bulk-edit-and-product-pages.md) | Prices per shop, bulk edit and products list pages (Stage 3e, part 1) |
 | [0022](0022-csv-product-import.md) | CSV product import, and the shared barcode catalogue's rules (Stage 3e, part 2) |
 | [0023](0023-shared-barcode-catalogue.md) | The shared barcode catalogue: suggestions, agreement, console review, prefill (Stage 3e, part 3) |
+| [0024](0024-back-office-design-navigation-and-lists.md) | Back-office design: the Sneat look, navigation, Settings as one page, lists and error pages |
 
 Template: Title, Status, Date, Spec references, Context (optional), Decision, Consequences.

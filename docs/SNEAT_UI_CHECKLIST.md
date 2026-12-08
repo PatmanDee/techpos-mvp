@@ -1,0 +1,87 @@
+# Sneat UI checklist
+
+Every item from the review of the Sneat Pro demo (`app.dess-deryl.in`, reviewed 2026-12-08) and the free Sneat
+template, with what Techpos does about it. Decisions are in [ADR 0024](adr/0024-back-office-design-navigation-and-lists.md).
+
+Tick an item when it is merged and checked in the browser, in light and dark. Keep "Skip" items here with the reason,
+so nobody re-opens them by accident.
+
+- **Do**: build it. **Later**: build it when the data exists (usually sales, Stage 4+). **Skip**: not for us, with why.
+- Sneat Pro is a paid licence: we copy the look, never its code or images (ADR 0024, decision 2).
+
+## 1. Look and feel
+
+- [x] Sneat colours, radius, shadows and Public Sans, light and dark (`app.css`)
+- [x] White cards on a soft grey page; buttons, inputs, selects, badges, menus restyled
+- [x] Sign-in pages: one card with the logo and quiet background shapes
+- [x] TechPOS logo (wordmark expanded, hexagon mark collapsed), favicons, web manifest
+- [x] Avatars: tinted initials (no stock photos of people)
+- [x] Modals: centred title, padding, corner close button
+- [x] Error pages 403, 404, 500, 503 with the Sneat illustration; 419 goes back with a message
+- [ ] Do: small uppercase field labels on forms, as the demo uses (decide once on a real form; may hurt readability)
+- [ ] Skip: theme customizer (the gear on the right edge). Owners do not need layout options; appearance is in account
+  settings and the navbar switch.
+
+## 2. Sidebar and navigation
+
+- [x] Folding groups; the group holding the current page opens by itself
+- [x] Regrouped: Dashboard · MANAGE: Products ▸, Staff ▸, Shops and tills ▸, Settings · CONSOLE for operators
+- [x] Settings is one page with tabs (Business, Currencies, Exchange rates, Payment methods, Plan)
+- [x] Direct links for frequent actions: Add a product, Import from CSV
+- [x] Collapsed icon rail with the logo mark; hover or keyboard focus opens it over the page
+- [x] Indigo marker on the sidebar edge for the current section
+- [x] Section headings with a short leading line
+- [ ] Do: count badges on items, from real data only: employees without a PIN, devices not synced for a day, catalogue
+  suggestions waiting (operators). Needs one cheap shared count per request.
+- [ ] Do: check the rail and peek with the business switcher menu open (the menu may close the peek)
+- [ ] Skip: third menu level. Our groups are short enough with two levels.
+
+## 3. Navbar and page frame
+
+- [x] Floating navbar card with menu toggle, theme switch and the user menu with an online dot
+- [ ] Do: align the navbar with the content column (both 1440px wide and centred); today the navbar spans the full width
+- [ ] Do: page title as a breadcrumb line inside the page ("Products / **Add a product**"), and take breadcrumbs out of
+  the navbar
+- [ ] Do: search in the navbar with Ctrl+/ : pages, and products by name, SKU or barcode
+- [ ] Do: notifications bell: licence grace and suspension, tills not synced, imports finished
+- [ ] Do: footer with © year and Help and Support links (and the ThemeSelection credit their README asks for, if the
+  owner agrees; MIT does not require it)
+- [ ] Later: language switcher, when the back office is translated into Shona or Ndebele
+- [ ] Skip: shortcuts grid in the navbar; the sidebar's direct links and search cover it
+
+## 4. Dashboard
+
+- [x] Welcome card with the next setup step and the Sneat illustration (light and dark)
+- [x] Statistic tiles: shops, people, devices, currencies, with "Manage" links
+- [x] Setup checklist with progress bar; business summary card
+- [ ] Later: sales, revenue and payments charts and the "change %" on tiles (need sales and history, Stage 4+)
+- [ ] Later: recent transactions list (needs synced sales)
+
+## 5. Lists and tables
+
+- [x] One card per list: filters, toolbar, table, footer
+- [x] "Showing x to y of z" and numbered pages on every growing list; past the end shows the last page
+- [x] Status badges, tinted tiles for rows, edit button per row; chosen rows tinted
+- [x] Applied to products, clients, employees, devices, categories, price levels, import history, shared catalogue,
+  catalogue suggestions
+- [ ] Do: summary figures above lists (products: total, below cost, not for sale, archived; employees: active, no PIN,
+  deactivated; devices: active, not synced in 24h)
+- [ ] Do: rows-per-page selector
+- [ ] Do: sortable columns (server-side, so pages stay right)
+- [ ] Do: Export to CSV (products first; the import template's columns)
+- [ ] Do: "⋮" menu per row for less common actions (archive, restore), leaving the pencil visible
+- [ ] Do: product photo thumbnails in the products table (images exist, ADR 0020)
+- [ ] Later: exchange-rate history in pages (grows slowly)
+- [ ] Skip: inline stock toggle in the table. Availability changes are audited and should be deliberate (edit page).
+
+## 6. Forms
+
+- [x] Vertical forms with an icon in every field; icon turns primary on focus
+- [x] Account settings: pill tabs and each section in a card
+- [x] Business settings pages on cards
+- [ ] Do: product form in two columns: details on the left; prices and organisation (category, VAT, availability) in
+  cards on the right
+- [ ] Do: page header with the title on the left and the actions (Cancel, Save) on the right, instead of Save at the end
+- [ ] Do: "Add a category" link next to the category field, opening the name dialog in place
+- [ ] Skip: "Save draft / Publish". A product is either available for sale or not; drafts would confuse tills.
+- [ ] Skip: rich-text description editor. Descriptions are short and print on nothing.
