@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Package, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import Heading from '@/components/heading';
@@ -345,6 +345,7 @@ export default function ProductForm({
                                     {t('backoffice.products.name')}
                                 </Label>
                                 <Input
+                                    icon={Package}
                                     id="name"
                                     required
                                     value={form.data.name}

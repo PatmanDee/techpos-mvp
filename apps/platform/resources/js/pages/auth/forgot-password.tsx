@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import { Smartphone } from 'lucide-react';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,7 @@ export default function ForgotPassword() {
                         <div className="grid gap-2">
                             <Label htmlFor="phone">Phone number</Label>
                             <Input
+                                icon={Smartphone}
                                 id="phone"
                                 type="tel"
                                 name="phone"

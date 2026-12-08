@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Lock, Pencil, Plus } from 'lucide-react';
+import { Hash, Lock, MapPin, Pencil, Plus, Store } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
@@ -256,6 +256,7 @@ function ShopDialog({ shop }: { shop?: Shop }) {
                             {t('backoffice.shops.name')}
                         </Label>
                         <Input
+                            icon={Store}
                             id="shop-name"
                             required
                             value={form.data.name}
@@ -271,6 +272,7 @@ function ShopDialog({ shop }: { shop?: Shop }) {
                             {t('backoffice.shops.code')}
                         </Label>
                         <Input
+                            icon={Hash}
                             id="shop-code"
                             required
                             maxLength={8}
@@ -297,6 +299,7 @@ function ShopDialog({ shop }: { shop?: Shop }) {
                             {t('backoffice.shops.address')}
                         </Label>
                         <Input
+                            icon={MapPin}
                             id="shop-address"
                             value={form.data.address}
                             onChange={(e) =>

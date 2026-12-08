@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { Building2, FileText, MapPin, Receipt, Store } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -74,6 +75,7 @@ export default function BusinessDetails({
                 <div className="grid gap-2">
                     <Label htmlFor="name">{t('backoffice.details.name')}</Label>
                     <Input
+                        icon={Building2}
                         id="name"
                         required
                         value={data.name}
@@ -87,6 +89,7 @@ export default function BusinessDetails({
                         {t('backoffice.details.trading_name')}
                     </Label>
                     <Input
+                        icon={Store}
                         id="trading_name"
                         value={data.trading_name}
                         onChange={(e) =>
@@ -101,6 +104,7 @@ export default function BusinessDetails({
                         {t('backoffice.details.address')}
                     </Label>
                     <Input
+                        icon={MapPin}
                         id="address"
                         value={data.address}
                         onChange={(e) => setData('address', e.target.value)}
@@ -157,6 +161,7 @@ export default function BusinessDetails({
                                     })}
                                 </Label>
                                 <Input
+                                    icon={FileText}
                                     id="tin"
                                     required
                                     inputMode="numeric"
@@ -174,6 +179,7 @@ export default function BusinessDetails({
                                     })}
                                 </Label>
                                 <Input
+                                    icon={Receipt}
                                     id="vat_number"
                                     required
                                     inputMode="numeric"

@@ -1,4 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { KeyRound } from 'lucide-react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,6 +33,7 @@ export default function VerifyPhone({ phone }: Props) {
                         <div className="grid gap-2">
                             <Label htmlFor="code">Code</Label>
                             <Input
+                                icon={KeyRound}
                                 id="code"
                                 name="code"
                                 required

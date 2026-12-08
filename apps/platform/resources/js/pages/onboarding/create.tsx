@@ -1,4 +1,12 @@
 import { Head, useForm } from '@inertiajs/react';
+import {
+    Building2,
+    FileText,
+    Hash,
+    MapPin,
+    Receipt,
+    Store,
+} from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -104,6 +112,7 @@ export default function OnboardingCreate({
                     <div className="grid gap-2">
                         <Label htmlFor="name">Registered name</Label>
                         <Input
+                            icon={Building2}
                             id="name"
                             required
                             autoFocus
@@ -119,6 +128,7 @@ export default function OnboardingCreate({
                             Trading name (optional)
                         </Label>
                         <Input
+                            icon={Store}
                             id="trading_name"
                             value={data.trading_name}
                             onChange={(e) =>
@@ -132,6 +142,7 @@ export default function OnboardingCreate({
                     <div className="grid gap-2">
                         <Label htmlFor="address">Address (optional)</Label>
                         <Input
+                            icon={MapPin}
                             id="address"
                             value={data.address}
                             onChange={(e) => setData('address', e.target.value)}
@@ -193,6 +204,7 @@ export default function OnboardingCreate({
                                     TIN ({tinDigits} digits)
                                 </Label>
                                 <Input
+                                    icon={FileText}
                                     id="tin"
                                     required
                                     inputMode="numeric"
@@ -209,6 +221,7 @@ export default function OnboardingCreate({
                                     VAT number ({vatNumberDigits} digits)
                                 </Label>
                                 <Input
+                                    icon={Receipt}
                                     id="vat_number"
                                     required
                                     inputMode="numeric"
@@ -285,6 +298,7 @@ export default function OnboardingCreate({
                         <div className="grid gap-2">
                             <Label htmlFor="store_name">Shop name</Label>
                             <Input
+                                icon={Store}
                                 id="store_name"
                                 required
                                 value={data.store_name}
@@ -299,6 +313,7 @@ export default function OnboardingCreate({
                         <div className="grid gap-2">
                             <Label htmlFor="store_code">Short code</Label>
                             <Input
+                                icon={Hash}
                                 id="store_code"
                                 required
                                 maxLength={8}

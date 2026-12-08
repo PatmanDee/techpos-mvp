@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { KeyRound, Plus } from 'lucide-react';
+import { KeyRound, Plus, Smartphone, User } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
@@ -317,6 +317,7 @@ function AddEmployeeDialog({ roles }: { roles: RoleOption[] }) {
                             {t('backoffice.employees.name')}
                         </Label>
                         <Input
+                            icon={User}
                             id="employee-name"
                             required
                             value={form.data.name}
@@ -331,6 +332,7 @@ function AddEmployeeDialog({ roles }: { roles: RoleOption[] }) {
                             {t('backoffice.employees.phone_optional')}
                         </Label>
                         <Input
+                            icon={Smartphone}
                             id="employee-phone"
                             type="tel"
                             placeholder="0772 123 456"

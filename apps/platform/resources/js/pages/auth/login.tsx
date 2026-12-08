@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import { Smartphone } from 'lucide-react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -36,6 +37,7 @@ export default function Login({ status, canRegister }: Props) {
                             <div className="grid gap-2">
                                 <Label htmlFor="phone">Phone number</Label>
                                 <Input
+                                    icon={Smartphone}
                                     id="phone"
                                     type="tel"
                                     name="phone"

@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import { KeyRound, Smartphone } from 'lucide-react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -34,6 +35,7 @@ export default function ResetPassword({ phone, passwordRules }: Props) {
                         <div className="grid gap-2">
                             <Label htmlFor="phone">Phone number</Label>
                             <Input
+                                icon={Smartphone}
                                 id="phone"
                                 type="tel"
                                 name="phone"
@@ -49,6 +51,7 @@ export default function ResetPassword({ phone, passwordRules }: Props) {
                         <div className="grid gap-2">
                             <Label htmlFor="code">Code</Label>
                             <Input
+                                icon={KeyRound}
                                 id="code"
                                 name="code"
                                 required
