@@ -41,6 +41,7 @@ had also grown to one long Settings group of nine pages.
    Products ▸        All products · Add a product · Import from CSV · Categories · Price levels
    Staff ▸           Employees · Roles
    Shops and tills ▸ Shops · Devices
+   Activity          who did what, and when (owners, and roles with "View activity")
    Settings          one page with tabs
    — CONSOLE         (operators) Clients · Plans · Tax rates · IMTT rates · Shared catalogue
    ```
@@ -82,7 +83,12 @@ had also grown to one long Settings group of nine pages.
     (`business.notifications`, JSON) lists what needs attention now: the licence ending, in grace or suspended; tills
     not synced for a day; imports checked but not imported. Notices are worked out when asked, not stored, so there is
     nothing to mark read; each shows only to people who may act on it. Neither adds work to ordinary page loads.
-16. **Browser errors use our own page** (`ErrorPage`, Inertia component `error`) for 403, 404, 500 and 503, with its
+16. **Activity is the audit log for people** (LPV-03). One sentence per entry ("Added the category Bakery"), who
+    did it, the till if any, and when; newest first, 25 to a page; filter by person, area and dates (days in Harare).
+    Sentences use only safe fields (names, codes, counts, currencies, rates), never ids, PIN data or cost amounts;
+    an action without a sentence shows its name only. `activity.view` comes with the Owner role and can be given in a
+    custom role; the Manager role does not have it. Entries are read only, as the audit log requires (ADR 0004).
+17. **Browser errors use our own page** (`ErrorPage`, Inertia component `error`) for 403, 404, 500 and 503, with its
     strings sent as props because a missing page never reaches the web middleware. A 500 keeps Laravel's screen while
     debugging. An expired form (419) goes back with a message. API and JSON requests keep RFC 9457 problem documents.
 
