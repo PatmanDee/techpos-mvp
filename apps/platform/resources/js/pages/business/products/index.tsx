@@ -5,7 +5,7 @@ import {
     Download,
     Package,
     PackageX,
-    Pencil,
+    SquarePen,
     Plus,
     Search,
     TrendingDown,
@@ -334,7 +334,7 @@ export default function Products({
                                             })}
                                             data-test="bulk-chosen"
                                         >
-                                            <Pencil />
+                                            <SquarePen />
                                             {t('backoffice.products.bulk_edit')}
                                         </Link>
                                     </Button>
@@ -547,7 +547,7 @@ export default function Products({
                                             )}
                                         </Td>
                                         <Td>
-                                            <span className="font-mono text-[0.8125rem]">
+                                            <span className="font-mono text-[0.8125rem] whitespace-nowrap">
                                                 {product.sku}
                                             </span>
                                             {product.barcode && (
@@ -627,7 +627,7 @@ export default function Products({
                                                             },
                                                         )}
                                                     >
-                                                        <Pencil className="size-[1.125rem]" />
+                                                        <SquarePen className="size-[1.125rem]" />
                                                     </Link>
                                                 </Button>
                                                 <ProductMenu

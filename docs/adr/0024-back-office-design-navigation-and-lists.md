@@ -72,7 +72,14 @@ had also grown to one long Settings group of nine pages.
     menu (`RowMenu`), with the confirm dialog opened from it.
 13. **Products download as a CSV** with the import template's columns (ADR 0022) and the list's filters and order, so
     the file can be edited and imported again. Text a spreadsheet would run as a formula gets a leading quote.
-14. **Browser errors use our own page** (`ErrorPage`, Inertia component `error`) for 403, 404, 500 and 503, with its
+14. **One content width.** Lists, tables and the two-column product form fill the 1440px column; settings forms and
+    detail pages stay narrower. Edit actions use the pen-to-square icon.
+15. **Navbar search and bell load on demand.** Ctrl+/ (⌘/) opens a search over the pages the person may open (from
+    the navigation, in the browser) and products by name, SKU or barcode (`business.search`, JSON, up to 8). The bell
+    (`business.notifications`, JSON) lists what needs attention now: the licence ending, in grace or suspended; tills
+    not synced for a day; imports checked but not imported. Notices are worked out when asked, not stored, so there is
+    nothing to mark read; each shows only to people who may act on it. Neither adds work to ordinary page loads.
+16. **Browser errors use our own page** (`ErrorPage`, Inertia component `error`) for 403, 404, 500 and 503, with its
     strings sent as props because a missing page never reaches the web middleware. A 500 keeps Laravel's screen while
     debugging. An expired form (419) goes back with a message. API and JSON requests keep RFC 9457 problem documents.
 

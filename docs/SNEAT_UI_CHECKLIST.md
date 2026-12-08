@@ -18,6 +18,7 @@ so nobody re-opens them by accident.
 - [x] Avatars: tinted initials (no stock photos of people)
 - [x] Modals: centred title, padding, corner close button
 - [x] Error pages 403, 404, 500, 503 with the Sneat illustration; 419 goes back with a message
+- [x] Edit actions use the pen-to-square icon (`SquarePen`) everywhere, not the plain pen
 - [ ] Do: small uppercase field labels on forms, as the demo uses (decide once on a real form; may hurt readability)
 - [ ] Skip: theme customizer (the gear on the right edge). Owners do not need layout options; appearance is in account
   settings and the navbar switch.
@@ -46,10 +47,15 @@ so nobody re-opens them by accident.
   pixel)
 - [x] Page title is the breadcrumb line ("Products / **New product**", parents as links); breadcrumbs are out of the
   navbar. The Settings page heading opts out (its tabs show the place).
-- [ ] Do: one content width. Console pages stop at 1152px, business settings at 896px, lists at the full column;
-  Sneat fills the column. Decide: lists full width, forms narrow.
-- [ ] Do: search in the navbar with Ctrl+/ : pages, and products by name, SKU or barcode
-- [ ] Do: notifications bell: licence grace and suspension, tills not synced, imports finished
+- [x] One content width: lists, tables and the two-column product form fill the 1440px column (business pages and the
+  console's clients and shared-catalogue lists); settings forms and console detail pages stay narrower. Taken when the
+  896px cap squeezed the products list (names and SKUs wrapping, the row menu cut off).
+- [x] Search in the navbar with Ctrl+/ (⌘/ on a Mac): pages the person may open, and products by name, SKU or barcode
+  (up to 8, active first). Arrow keys and Enter. Checked light and dark.
+- [x] Notifications bell: licence ending within 7 days, in grace or suspended; active tills not synced for a day;
+  imports checked but not imported. Worked out when the bell opens, nothing stored or marked read; each notice only to
+  people who may act on it. "Imports finished" became "imports waiting": imports finish inside the request. Checked:
+  empty state, light and dark.
 - [x] Footer with © year and the app name, in the content column
 - [ ] Do: Help and Support links in the footer (need the URLs or email from the owner), and the ThemeSelection credit
   their README asks for, if the owner agrees (MIT does not require it)
@@ -69,8 +75,11 @@ so nobody re-opens them by accident.
 - [x] One card per list: filters, toolbar, table, footer
 - [x] "Showing x to y of z" and numbered pages on every growing list; past the end shows the last page
 - [x] Status badges, tinted tiles for rows, edit button per row; chosen rows tinted
-- [x] Applied to products, clients, employees, devices, categories, price levels, import history, shared catalogue,
-  catalogue suggestions
+- [x] Applied to products, clients, employees, devices, categories, import history, shared catalogue, catalogue
+  suggestions
+- [x] Price levels as cards (like Sneat's role cards): what the level is for, Default and Built-in badges, how many
+  active products have a price on it with a bar, rename (pen-to-square) and archive in the "⋮" menu, and a dashed
+  "Add a price level" card
 - [x] Summary figures above lists, from real data (products: total, not for sale, below cost (loaded after the page,
   only for people who see costs), archived; employees: active, no PIN, deactivated; devices: active, not synced in 24h
   or never, deactivated)
@@ -84,8 +93,7 @@ so nobody re-opens them by accident.
 - [x] "⋮" menu per row: archive or restore products; deactivate employees and devices. The pencil and Reset PIN stay
   visible.
 - [x] Product photo thumbnails in the products table (first image; initials without one)
-- [ ] Do: check the products table with real rows in the browser (the signed-in business has no products yet;
-  covered by Pest only)
+- [x] Checked the products table with real rows (2 products, thumbnails, row menu) at full width
 - [ ] Later: exchange-rate history in pages (grows slowly)
 - [ ] Skip: inline stock toggle in the table. Availability changes are audited and should be deliberate (edit page).
 
