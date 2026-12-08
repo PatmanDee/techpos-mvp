@@ -9,7 +9,8 @@
 - Code: `apps/platform/resources/css/app.css`, `resources/js/components/ui/*`, `resources/js/components/{app-sidebar,
   app-sidebar-header,nav-group,nav-main,nav-active-marker,data-table,user-avatar}.tsx`,
   `resources/js/hooks/{use-business-navigation,use-nav-match}.ts`, `resources/js/layouts/business/settings-layout.tsx`,
-  `resources/js/pages/error.tsx`, `app/Support/Http/{Pagination,ErrorPage}.php`, `resources/images/sneat/`
+  `resources/js/pages/error.tsx`, `resources/js/components/{empty-state,hint}.tsx`,
+  `resources/js/components/ui/date-time-picker.tsx`, `app/Support/Http/{Pagination,ErrorPage}.php`, `resources/images/sneat/`
 
 ## Context
 
@@ -92,8 +93,30 @@ had also grown to one long Settings group of nine pages.
     strings sent as props because a missing page never reaches the web middleware. A 500 keeps Laravel's screen while
     debugging. An expired form (419) goes back with a message. API and JSON requests keep RFC 9457 problem documents.
 
+### Words and first run
+
+18. **Written for owners who are not technical.** Short sentences and everyday words. A word people may not know (SKU,
+    VAT category, variant, price level, counter, till PIN, role, sync, exchange rate, CSV, IMTT) is explained in one
+    visible line where it first appears on a page or in a dialog (`Hint`, or `Heading`'s `hint`), never only in a
+    hover tooltip, which a phone cannot show. "Surcharge" is shown as "extra charge".
+19. **Every empty state says what the thing is and gives the next step** as a button (`EmptyState`), or the steps to
+    take when the next step happens outside the back office (signing in a till). A filtered list with no rows offers
+    to show everything. In a table the empty state sits in `EmptyRow`, pinned to the visible width.
+20. **The dashboard checklist leads a new owner in order:** shop, staff, PINs, products, then address, exchange rates,
+    payment methods, the first till and two-step sign-in. Each step's button names its action; the next step is
+    highlighted. Staff is done once anyone besides the first person is active and is optional, so a one-person shop is
+    never held back by it; products is left out when the plan has neither selling nor stock.
+21. **Times that start later use our date-and-time picker** (calendar, then hour and minute every 5 minutes), in the
+    same `YYYY-MM-DDTHH:mm` Harare form the browser's field sent, so the server did not change.
+22. **Every page works at 375px.** Only tables scroll sideways, inside their card; headers, toolbars and dialogs wrap.
+    Grid columns that hold tables or wide forms carry `min-w-0`.
+23. **Not decided yet:** footer Help and Support links wait for a help URL, WhatsApp number or support email. The
+    ThemeSelection credit is not shown (owner's choice; MIT does not require it). The Manager role still does not get
+    "View activity" by default (decision 16 stands).
+
 ## Consequences
 
+- A new page or dialog explains its jargon with `Hint` and gives every empty list an `EmptyState` with a next step.
 - A new back-office page uses `AppLayout` and cards; a new list uses the data-table parts and `Pagination`; a new
   setting area is added to the Settings tabs in `use-business-navigation.ts` and to `SETTINGS_PAGES`, not to the sidebar.
 - A new top-level area (Sales, Reports) becomes one more sidebar group under MANAGE.

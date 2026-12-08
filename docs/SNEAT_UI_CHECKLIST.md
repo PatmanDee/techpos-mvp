@@ -60,8 +60,10 @@ so nobody re-opens them by accident.
   people who may act on it. "Imports finished" became "imports waiting": imports finish inside the request. Checked:
   empty state, light and dark.
 - [x] Footer with © year and the app name, in the content column
-- [ ] Do: Help and Support links in the footer (need the URLs or email from the owner), and the ThemeSelection credit
-  their README asks for, if the owner agrees (MIT does not require it)
+- [ ] Later: Help and Support links in the footer. The owner has no help URL, WhatsApp number or support email yet
+  (asked 2026-12-08); add them when there are.
+- [ ] Skip: the ThemeSelection credit in the footer. The owner chose not to show it (2026-12-08); MIT does not require
+  it, and their LICENSE stays in `resources/images/sneat/`.
 - [ ] Later: language switcher, when the back office is translated into Shona or Ndebele
 - [ ] Skip: shortcuts grid in the navbar; the sidebar's direct links and search cover it
 
@@ -70,6 +72,11 @@ so nobody re-opens them by accident.
 - [x] Welcome card with the next setup step and the Sneat illustration (light and dark)
 - [x] Statistic tiles: shops, people, devices, currencies, with "Manage" links
 - [x] Setup checklist with progress bar; business summary card
+- [x] First-run guidance: the checklist is numbered in the order a new owner sets up (shop, staff, PINs, products, then
+  address, rates, payments, the first till and two-step sign-in). The next step is highlighted with its explanation and
+  a filled button; each step's button says what it does ("Add a shop", "Set PINs"). Staff is optional (a one-person
+  shop) and does not count towards "steps away from selling". Products is left out on a plan without selling or stock.
+  Checked light and dark, desktop and 375px.
 - [ ] Later: sales, revenue and payments charts and the "change %" on tiles (need sales and history, Stage 4+)
 - [ ] Later: recent transactions list (needs synced sales)
 
@@ -102,6 +109,19 @@ so nobody re-opens them by accident.
 - [x] Product photo thumbnails in the products table (first image; initials without one)
 - [x] Checked the products table with real rows (2 products, thumbnails, row menu) at full width
 - [ ] Later: exchange-rate history in pages (grows slowly)
+- [x] Empty states say what the thing is and give the next step with a button (`components/empty-state.tsx`): products
+  (add or import), categories, tills (how to sign one in), exchange rates (or "turn on another currency first"),
+  employees ("only you so far"), and the console's clients, plans, rates and catalogue. In a table they sit in
+  `EmptyRow`, pinned to the visible width so a phone shows them whole.
+- [x] Plain words: jargon is explained in one visible line where it first appears (`components/hint.tsx`, `Heading`'s
+  `hint`): SKU and margin, VAT category, variant, price level, counter, till PIN, role, sync, exchange rate, CSV,
+  surcharge (now "extra charge") and IMTT; console: licence, grace, module, VAT and IMTT rates, catalogue suggestions.
+  Hints are text, not tooltips, so they can be read on a phone.
+- [x] Roles as cards like price levels: built in or your own, how many people, discount and refund limits ("None" for
+  zero), what they may do as a ticked list, and a dashed "New role" card
+- [x] Checked every back-office and console page at 375px (2026-12-08): nothing wider than the screen except tables,
+  which scroll inside their card. Fixed: the product form's columns (grid items now shrink), dashboard steps (button on
+  its own row on a phone), empty states inside wide tables.
 - [ ] Skip: inline stock toggle in the table. Availability changes are audited and should be deliberate (edit page).
 
 ## 6. Forms
@@ -110,8 +130,10 @@ so nobody re-opens them by accident.
 - [x] Date fields use our own calendar (`components/ui/date-picker.tsx`, Sneat-style look, no new package): date in
   words, month arrows, today ringed, chosen day filled, min/max greyed, Today and Clear, full keyboard. Used on
   Activity, licences, VAT and IMTT rates. Checked light and dark.
-- [ ] Do: a date-and-time picker for exchange rates and payment method fees and prices (still the browser's
-  `datetime-local`)
+- [x] Date-and-time picker (`components/ui/date-time-picker.tsx`) for exchange rates and payment method prices and
+  fees: our calendar, then hour and minute menus (every 5 minutes), days before today greyed. A new day starts at
+  08:00, or the next whole hour when it is today. The value keeps the `datetime-local` shape, so the server is
+  unchanged. No browser date or time inputs remain. Checked light and dark, desktop and 375px.
 - [x] Account settings: pill tabs and each section in a card
 - [x] Business settings pages on cards
 - [x] Product form in two columns: details, images, variants (with their prices) and price history on the left;
