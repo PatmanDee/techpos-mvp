@@ -97,8 +97,10 @@ so nobody re-opens them by accident.
   only for people who see costs), archived; employees: active, no PIN, deactivated; devices: active, not synced in 24h
   or never, deactivated)
 - [x] Rows-per-page selector (10, 25, 50, 100) on products, employees and devices
-- [ ] Do: rows-per-page on the other lists (categories, clients, import history, shared catalogue): their servers do
-  not read `per_page` yet
+- [x] Rows-per-page on categories, import history, the console's clients and the shared catalogue too (2026-12-09).
+  Their servers read `per_page`; client filters and catalogue searches keep the chosen size. The shared catalogue now
+  also shows the last page for a page past the end. Covered by Pest; not seen in the browser, as no list there had
+  more than 10 rows (the menu shows from 11).
 - [x] Sortable columns, server-side (products: name, category, SKU, status; employees: name, role, PIN; devices: name,
   shop, last sync). Inactive employees and devices stay last.
 - [x] Export to CSV (products; the import template's columns, the list's filters and order; costs only for those who

@@ -69,7 +69,7 @@ had also grown to one long Settings group of nine pages.
     never leaves an empty list.
 12. **Lists sort, resize and summarise on the server.** `App\Support\Http\Sorting` takes `sort` and `direction`
     for the columns a list names (anything else is the default); `Pagination::perPage()` takes `per_page` from
-    `Pagination::SIZES` (10, 25, 50, 100). Figures above a list count the whole business, not the filtered rows, in
+    `Pagination::SIZES` (10, 25, 50, 100) on every growing list. Figures above a list count the whole business, not the filtered rows, in
     one query; a costly figure (products below cost) is an Inertia deferred prop. Row actions, Edit included, go in
     one "⋮" menu (`RowActions`, `RowMenu`); dialogs open from it (`useDialogState`). Only a next step the row is
     missing (a till PIN) stays in view as a button.
