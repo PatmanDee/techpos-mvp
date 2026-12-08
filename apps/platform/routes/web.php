@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Tenancy\Data\NewBusiness;
+use App\Http\Controllers\Business\BarcodeLookupController;
 use App\Http\Controllers\Business\BusinessDetailsController;
 use App\Http\Controllers\Business\CategoryController;
 use App\Http\Controllers\Business\CounterController;
@@ -49,6 +50,7 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
     Route::prefix('business')->name('business.')->group(function () {
         Route::get('details', [BusinessDetailsController::class, 'edit'])->name('details.edit');
         Route::put('details', [BusinessDetailsController::class, 'update'])->name('details.update');
+        Route::put('details/barcode-sharing', [BusinessDetailsController::class, 'barcodeSharing'])->name('details.barcode-sharing');
 
         Route::get('shops', [ShopController::class, 'index'])->name('shops.index');
         Route::post('shops', [ShopController::class, 'store'])->name('shops.store');
@@ -105,6 +107,11 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::post('products/{product}/restore', [ProductController::class, 'restore'])->name('products.restore');
 
         // Import from a CSV file (MIG-03, ADR 0022).
+        // The shared barcode catalogue's prefill (ADR 0023).
+        Route::get('catalogue/barcodes/{barcode}', BarcodeLookupController::class)
+            ->where('barcode', '[A-Za-z0-9.\-]{1,64}')
+            ->name('catalogue.barcode');
+
         Route::get('products/import', [ProductImportController::class, 'index'])->name('products.import.index');
         Route::get('products/import/template', [ProductImportController::class, 'template'])->name('products.import.template');
         Route::post('products/import', [ProductImportController::class, 'store'])->name('products.import.store');

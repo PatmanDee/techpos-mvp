@@ -1,9 +1,14 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { type FormEvent, useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import {
+    BarcodeLookupNote,
+    lookUpBarcode,
+    type BarcodeLookup,
+} from '@/components/products/barcode-lookup';
 import { Barcodes } from '@/components/products/barcodes';
 import { MarginNote, type Margin } from '@/components/products/margin-note';
 import { PriceGrid, type Prices } from '@/components/products/price-grid';
@@ -221,6 +226,32 @@ export default function ProductForm({
                 ...prices,
                 [levelId]: { ...prices[levelId], [currency]: value },
             },
+        });
+    };
+
+    // MIG-01, ADR 0023: a new product's barcode, typed or scanned, asks the
+    // shared catalogue. A name found fills an empty name and category only.
+    const [lookup, setLookup] = useState<{
+        index: number;
+        result: BarcodeLookup;
+    } | null>(null);
+
+    const lookUp = (index: number, barcode: string): void => {
+        // lookUpBarcode never rejects: a failure resolves to null.
+        void lookUpBarcode(barcode).then((result) => {
+            if (result === null) {
+                return;
+            }
+
+            setLookup(result.status === 'unknown' ? null : { index, result });
+
+            if (result.status === 'found') {
+                form.setData((data) => ({
+                    ...data,
+                    name: data.name.trim() === '' ? result.name : data.name,
+                    category_id: data.category_id ?? result.category_id,
+                }));
+            }
         });
     };
 
@@ -668,7 +699,18 @@ export default function ProductForm({
                                         onChange={(barcodes) =>
                                             setVariant(i, { barcodes })
                                         }
+                                        onLookup={
+                                            product
+                                                ? undefined
+                                                : (barcode) =>
+                                                      lookUp(i, barcode)
+                                        }
                                     />
+                                    {lookup?.index === i && (
+                                        <BarcodeLookupNote
+                                            result={lookup.result}
+                                        />
+                                    )}
 
                                     {canSeeCosts && (
                                         <div className="grid gap-2 sm:w-64">

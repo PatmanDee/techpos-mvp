@@ -104,6 +104,11 @@ return [
         'tin' => 'TIN (:digits digits)',
         'vat_number' => 'VAT number (:digits digits)',
         'base_currency' => 'The main currency is :currency. It cannot change, because every sale is recorded in it.',
+        'sharing_title' => 'Shared barcode catalogue',
+        'sharing_description' => 'When you save a product with a manufacturer\'s barcode, Techpos learns its name, so other shops can fill it in by scanning. Only the barcode, the product name and the category name are shared, never your prices, stock or your business\'s name. Your own shop codes are never shared.',
+        'sharing' => 'Share our products\' barcodes and names',
+        'sharing_off_hint' => 'Turning this off removes what this business has suggested. You can still use names others have shared.',
+        'sharing_save' => 'Save',
     ],
 
     'shops' => [
@@ -363,6 +368,10 @@ return [
         'barcode_placeholder' => 'Scan or type',
         'add_barcode' => 'Add barcode',
         'remove_barcode' => 'Remove barcode',
+        'barcode_found' => 'Filled in from the shared catalogue: :name',
+        'barcode_found_category' => 'The catalogue puts it in :category; you have no category of that name.',
+        'barcode_taken' => 'You already have this barcode on :name.',
+        'barcode_open' => 'Open it',
         'cost_label' => 'Cost per unit (:currency)',
         'cost_hint' => 'What you pay for one. Leave empty if you do not know it yet.',
         'prices' => 'Prices',

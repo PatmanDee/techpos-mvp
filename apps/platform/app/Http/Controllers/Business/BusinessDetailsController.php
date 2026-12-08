@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Business;
 
+use App\Domain\Catalogue\Shared\Actions\SetBarcodeSharing;
 use App\Domain\Tenancy\Actions\UpdateBusinessDetails;
 use App\Domain\Tenancy\BusinessType;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetTenantContext;
+use App\Http\Requests\Business\BarcodeSharingRequest;
 use App\Http\Requests\Business\UpdateBusinessDetailsRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +16,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * ONB-02: the business details page.
+ * ONB-02: the business details page, with whether the business suggests
+ * barcodes to the shared catalogue (MIG-01, ADR 0023).
  */
 class BusinessDetailsController extends Controller
 {
@@ -34,6 +37,7 @@ class BusinessDetailsController extends Controller
                 'tin' => $business->tin,
                 'vat_number' => $business->vat_number,
                 'base_currency' => $business->base_currency,
+                'shares_barcodes' => $business->shares_barcodes,
             ],
             'businessTypes' => array_map(
                 fn (BusinessType $type): array => ['value' => $type->value, 'label' => $type->label()],
@@ -49,6 +53,15 @@ class BusinessDetailsController extends Controller
         $update->handle(SetTenantContext::requireMembership($request)->business, $request->toData());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Business details saved.')]);
+
+        return to_route('business.details.edit');
+    }
+
+    public function barcodeSharing(BarcodeSharingRequest $request, SetBarcodeSharing $set): RedirectResponse
+    {
+        $set->handle(SetTenantContext::requireMembership($request)->business, $request->shares());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Barcode sharing saved.')]);
 
         return to_route('business.details.edit');
     }

@@ -8,17 +8,21 @@ import { useTrans } from '@/hooks/use-trans';
 /**
  * The barcodes of a variant or a pack (PRD-01, PRD-03): one input each,
  * with a button to add another. Errors are read under `errorPrefix`.
+ * With `onLookup`, a barcode is looked up when the field is left or when a
+ * scanner ends it with Enter, which then does not submit the form (MIG-01).
  */
 export function Barcodes({
     errorPrefix,
     barcodes,
     errors,
     onChange,
+    onLookup,
 }: {
     errorPrefix: string;
     barcodes: string[];
     errors: Record<string, string | undefined>;
     onChange: (barcodes: string[]) => void;
+    onLookup?: (barcode: string) => void;
 }) {
     const { t } = useTrans();
     const shown = barcodes.length === 0 ? [''] : barcodes;
@@ -43,6 +47,16 @@ export function Barcodes({
                                 ),
                             )
                         }
+                        onBlur={() => barcode && onLookup?.(barcode)}
+                        onKeyDown={(e) => {
+                            if (onLookup && e.key === 'Enter') {
+                                e.preventDefault();
+
+                                if (barcode) {
+                                    onLookup(barcode);
+                                }
+                            }
+                        }}
                     />
                     {shown.length > 1 && (
                         <Button

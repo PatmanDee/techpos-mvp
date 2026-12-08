@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useTrans } from '@/hooks/use-trans';
-import { edit, update } from '@/routes/business/details';
+import { barcodeSharing, edit, update } from '@/routes/business/details';
 
 type Props = {
     business: {
@@ -27,6 +27,7 @@ type Props = {
         tin: string | null;
         vat_number: string | null;
         base_currency: string;
+        shares_barcodes: boolean;
     };
     businessTypes: { value: string; label: string }[];
     tinDigits: number;
@@ -202,7 +203,63 @@ export default function BusinessDetails({
                     {t('backoffice.common.save')}
                 </Button>
             </form>
+
+            <BarcodeSharing shares={business.shares_barcodes} />
         </>
+    );
+}
+
+/**
+ * MIG-01, ADR 0023: whether this business suggests its manufacturers'
+ * barcodes and product names to the shared catalogue. The owner's choice.
+ */
+function BarcodeSharing({ shares }: { shares: boolean }) {
+    const { t } = useTrans();
+    const form = useForm({ shares_barcodes: shares });
+
+    const submit = (event: FormEvent): void => {
+        event.preventDefault();
+        form.put(barcodeSharing.url(), {
+            preserveScroll: true,
+            onSuccess: () => form.setDefaults(),
+        });
+    };
+
+    return (
+        <form onSubmit={submit} className="mt-10 max-w-xl space-y-4">
+            <Heading
+                variant="small"
+                title={t('backoffice.details.sharing_title')}
+                description={t('backoffice.details.sharing_description')}
+            />
+            <div className="flex items-center space-x-3">
+                <Checkbox
+                    id="shares_barcodes"
+                    checked={form.data.shares_barcodes}
+                    onCheckedChange={(checked) =>
+                        form.setData('shares_barcodes', checked === true)
+                    }
+                />
+                <Label htmlFor="shares_barcodes">
+                    {t('backoffice.details.sharing')}
+                </Label>
+            </div>
+            {shares && !form.data.shares_barcodes && (
+                <p className="text-sm text-muted-foreground">
+                    {t('backoffice.details.sharing_off_hint')}
+                </p>
+            )}
+            <InputError message={form.errors.shares_barcodes} />
+            <Button
+                type="submit"
+                variant="outline"
+                disabled={form.processing || !form.isDirty}
+                data-test="save-barcode-sharing"
+            >
+                {form.processing && <Spinner />}
+                {t('backoffice.details.sharing_save')}
+            </Button>
+        </form>
     );
 }
 
