@@ -3,6 +3,11 @@ import InputError from '@/components/input-error';
 import { Barcodes } from '@/components/products/barcodes';
 import { MarginNote, type Margin } from '@/components/products/margin-note';
 import { PriceGrid, type Prices } from '@/components/products/price-grid';
+import {
+    ShopPricesFields,
+    type Shop,
+    type ShopPrices,
+} from '@/components/products/shop-prices';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -18,6 +23,7 @@ export type Pack = {
     bought: boolean;
     barcodes: string[];
     prices: Prices;
+    shop_prices: ShopPrices;
 };
 
 /** What the server says about a saved pack: its worked-out prices and margin. */
@@ -30,6 +36,7 @@ export const emptyPack = (): Pack => ({
     bought: true,
     barcodes: [],
     prices: {},
+    shop_prices: {},
 });
 
 /**
@@ -42,6 +49,7 @@ export function Packs({
     unit,
     packs,
     saved,
+    shops,
     priceLevels,
     currencies,
     baseCurrency,
@@ -53,6 +61,7 @@ export function Packs({
     unit: string;
     packs: Pack[];
     saved: Map<string, SavedPackInfo>;
+    shops: Shop[];
     priceLevels: { id: string; name: string }[];
     currencies: string[];
     baseCurrency: string;
@@ -216,6 +225,20 @@ export function Packs({
                                 }
                             />
                         </div>
+
+                        <ShopPricesFields
+                            idPrefix={`${field}-shop-price`}
+                            shops={shops}
+                            priceLevels={priceLevels}
+                            currencies={currencies}
+                            businessPrices={pack.prices}
+                            value={pack.shop_prices}
+                            errors={errors}
+                            errorPrefix={`${field}.shop_prices`}
+                            onChange={(shopPrices) =>
+                                setPack(i, { shop_prices: shopPrices })
+                            }
+                        />
 
                         {canSeeCosts && info?.margin && (
                             <MarginNote

@@ -13,6 +13,7 @@ use App\Domain\Catalogue\Models\ProductVariant;
 use App\Domain\Catalogue\Models\VariantPack;
 use App\Domain\Catalogue\Models\VariantPrice;
 use App\Domain\Catalogue\PricedCurrencies;
+use App\Domain\Catalogue\ProductSearch;
 use App\Domain\Catalogue\Tile;
 use App\Domain\Catalogue\Unit;
 use App\Domain\Currency\CurrentRates;
@@ -21,6 +22,7 @@ use App\Domain\Money\Pricing;
 use App\Domain\Tax\TaxCategory;
 use App\Domain\Tax\TaxRates;
 use App\Domain\Tenancy\Models\Business;
+use App\Domain\Tenancy\Models\Store;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetTenantContext;
 use App\Http\Requests\Business\ProductRequest;
@@ -38,10 +40,13 @@ use Inertia\Response;
 /**
  * PRD-01, PRD-02, PRD-09, PRD-10, ADR 0017: the products list and the
  * product form. Costs and margins are shown only to people who may see
- * cost prices; a price below cost is flagged, never refused.
+ * cost prices; a price below cost is flagged, never refused. The list has
+ * pages of 50 (ADR 0021).
  */
 class ProductController extends Controller
 {
+    private const int PER_PAGE = 50;
+
     public function index(Request $request, TaxRates $taxRates): Response
     {
         Gate::authorize('viewAny', Product::class);
@@ -54,21 +59,21 @@ class ProductController extends Controller
         $q = trim($request->string('q')->value());
         $categoryId = $request->string('category_id')->value();
 
-        $products = Product::query()
+        $products = ProductSearch::query($q, $categoryId, $request->boolean('archived'))
             ->with(['category', 'variants.prices', 'variants.barcodes', 'variants.packs.prices'])
-            ->when($request->boolean('archived'), fn ($query) => $query->whereNotNull('archived_at'), fn ($query) => $query->whereNull('archived_at'))
-            ->when($categoryId !== '', fn ($query) => $query->where('category_id', $categoryId))
-            ->when($q !== '', fn ($query) => $query->where(fn ($inner) => $inner
-                ->where('name', 'ilike', '%'.$q.'%')
-                ->orWhereHas('variants', fn ($variant) => $variant
-                    ->where('sku', 'ilike', $q.'%')
-                    ->orWhereHas('barcodes', fn ($barcode) => $barcode->where('barcode', $q)))))
-            ->orderBy('name')
-            ->limit(500)
-            ->get();
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
 
         return Inertia::render('business/products/index', [
-            'products' => array_values($products->map(fn (Product $product): array => $this->row($product, $business, $retail, $seesCosts, $taxRates, $derived, $levels))->all()),
+            'products' => array_values(array_map(fn (Product $product): array => $this->row($product, $business, $retail, $seesCosts, $taxRates, $derived, $levels), $products->items())),
+            'pagination' => [
+                'page' => $products->currentPage(),
+                'last_page' => $products->lastPage(),
+                'per_page' => $products->perPage(),
+                'total' => $products->total(),
+                'from' => $products->firstItem(),
+                'to' => $products->lastItem(),
+            ],
             'categories' => $this->categories(),
             'filters' => [
                 'q' => $q,
@@ -189,7 +194,7 @@ class ProductController extends Controller
     {
         $business = SetTenantContext::requireMembership($request)->business;
         $seesCosts = $this->seesCosts($request);
-        $product?->load(['variants.prices', 'variants.barcodes', 'variants.packs.prices', 'variants.packs.barcodes', 'images']);
+        $product?->load(['variants.prices', 'variants.shopPrices', 'variants.barcodes', 'variants.packs.prices', 'variants.packs.shopPrices', 'variants.packs.barcodes', 'images']);
         $levels = PriceLevel::query()->whereNull('archived_at')->orderBy('position')->get();
         $derived = new DerivedPrices($business, app(CurrentRates::class));
 
@@ -217,6 +222,7 @@ class ProductController extends Controller
                     'barcodes' => array_values($variant->barcodes->pluck('barcode')->all()),
                     'cost' => $seesCosts && $variant->cost_minor !== null ? (string) Money::ofMinor($variant->cost_minor, $business->base_currency)->getAmount() : null,
                     'prices' => $this->prices($variant),
+                    'shop_prices' => $this->shopPrices($variant->shopPrices),
                     'derived' => $derived->forVariant($variant, $levels),
                     'margin' => $seesCosts ? $this->margin($product, $variant, $business) : null,
                     'unit' => $variant->unit->value,
@@ -229,12 +235,14 @@ class ProductController extends Controller
                         'bought' => $pack->bought,
                         'barcodes' => array_values($pack->barcodes->pluck('barcode')->all()),
                         'prices' => $this->packPrices($pack),
+                        'shop_prices' => $this->shopPrices($pack->shopPrices),
                         'worked_out' => $derived->forPack($variant, $pack, $levels),
                         'margin' => $seesCosts ? $this->packMargin($variant, $pack, $business, $this->taxRate($product, $business), $derived, $levels) : null,
                     ])->all()),
                 ])->all()),
             ],
             'categories' => $this->categories(),
+            'shops' => $this->shops(),
             'priceLevels' => array_values($levels
                 ->map(fn (PriceLevel $level): array => ['id' => $level->id, 'key' => $level->key, 'name' => $level->name])->all()),
             'currencies' => PricedCurrencies::of($business),
@@ -288,6 +296,43 @@ class ProductController extends Controller
         }
 
         return $prices;
+    }
+
+    /**
+     * LOC-01: a single's or pack's own shop prices, by shop id, level id
+     * and currency, as decimal strings.
+     *
+     * @param  Collection<int, VariantPrice>  $prices
+     * @return array<string, array<string, array<string, string>>>
+     */
+    private function shopPrices(Collection $prices): array
+    {
+        $byShop = [];
+
+        foreach ($prices as $price) {
+            if ($price->store_id !== null) {
+                $byShop[$price->store_id][$price->price_level_id][$price->currency] = (string) $price->price()->getAmount();
+            }
+        }
+
+        return $byShop;
+    }
+
+    /**
+     * LOC-01, ADR 0021: shop prices are offered only with two or more
+     * active shops.
+     *
+     * @return list<array{id: string, name: string, code: string}>
+     */
+    private function shops(): array
+    {
+        $shops = Store::query()->whereNull('archived_at')->orderBy('name')->get();
+
+        if ($shops->count() < 2) {
+            return [];
+        }
+
+        return array_values($shops->map(fn (Store $shop): array => ['id' => $shop->id, 'name' => $shop->name, 'code' => $shop->code])->all());
     }
 
     /**
@@ -349,9 +394,12 @@ class ProductController extends Controller
             ->whereIn('variant_id', $variants->keys())
             ->when(! $seesCosts, fn ($query) => $query->where('kind', PriceChange::PRICE))
             ->orderByDesc('created_at')
+            // Changes saved together share a time; ids (UUIDv7) keep the order they were made in.
+            ->orderByDesc('id')
             ->limit(50)
             ->get();
         $levels = PriceLevel::query()->pluck('name', 'id');
+        $shops = Store::query()->pluck('name', 'id');
         $people = User::query()->whereIn('id', $changes->pluck('changed_by_user_id')->filter()->unique()->values())->pluck('name', 'id');
 
         $amount = fn (?int $minor, string $currency): ?string => $minor === null ? null : (string) Money::ofMinor($minor, $currency)->getAmount();
@@ -361,6 +409,7 @@ class ProductController extends Controller
             'variant' => $variants->get($change->variant_id)?->name,
             'pack' => $change->pack_id === null ? null : self::text($packs->get($change->pack_id)),
             'level' => $change->price_level_id === null ? null : self::text($levels->get($change->price_level_id)),
+            'shop' => $change->store_id === null ? null : self::text($shops->get($change->store_id)),
             'currency' => $change->currency,
             'old' => $amount($change->old_minor, $change->currency),
             'new' => $amount($change->new_minor, $change->currency),

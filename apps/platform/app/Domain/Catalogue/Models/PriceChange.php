@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $variant_id
  * @property string $kind
  * @property string|null $pack_id Null: the single unit.
+ * @property string|null $store_id Null: the business price; else the shop's own (LOC-01).
  * @property string|null $price_level_id
  * @property string $currency
  * @property int|null $old_minor
@@ -34,7 +35,7 @@ class PriceChange extends Model
 
     public const string COST = 'cost';
 
-    protected $fillable = ['variant_id', 'pack_id', 'kind', 'price_level_id', 'currency', 'old_minor', 'new_minor', 'changed_by_user_id'];
+    protected $fillable = ['variant_id', 'pack_id', 'kind', 'price_level_id', 'currency', 'old_minor', 'new_minor', 'changed_by_user_id', 'store_id'];
 
     /**
      * @return array<string, string>

@@ -78,7 +78,17 @@ class ProductVariant extends Model
      */
     public function prices(): HasMany
     {
-        return $this->hasMany(VariantPrice::class, 'variant_id')->whereNull('pack_id');
+        return $this->hasMany(VariantPrice::class, 'variant_id')->whereNull('pack_id')->whereNull('store_id');
+    }
+
+    /**
+     * The single unit's prices of particular shops (LOC-01, ADR 0021).
+     *
+     * @return HasMany<VariantPrice, $this>
+     */
+    public function shopPrices(): HasMany
+    {
+        return $this->hasMany(VariantPrice::class, 'variant_id')->whereNull('pack_id')->whereNotNull('store_id');
     }
 
     /**

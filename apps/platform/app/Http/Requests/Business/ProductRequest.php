@@ -13,6 +13,7 @@ use App\Domain\Catalogue\PricedCurrencies;
 use App\Domain\Catalogue\Tile;
 use App\Domain\Catalogue\Unit;
 use App\Domain\Tax\TaxCategory;
+use App\Domain\Tenancy\Models\Store;
 use App\Http\Middleware\SetTenantContext;
 use App\Models\User;
 use App\Policies\CataloguePolicy;
@@ -32,7 +33,8 @@ use Illuminate\Validation\Validator;
  * costs are decimal strings in their currency ("2.31"), never floats; they
  * become integer minor units. Every variant needs a Retail price in the
  * main currency; other levels and currencies are optional. Prices are only
- * taken in the currencies the business prices in.
+ * taken in the currencies the business prices in. A shop may have its own
+ * prices (LOC-01, ADR 0021), keyed by shop id, for its active shops only.
  */
 class ProductRequest extends FormRequest
 {
@@ -76,6 +78,7 @@ class ProductRequest extends FormRequest
             }],
             'variants.*.cost' => ['nullable', 'string', self::amountPattern($base)],
             'variants.*.prices' => ['nullable', 'array'],
+            'variants.*.shop_prices' => ['nullable', 'array'],
             'variants.*.unit' => ['nullable', Rule::enum(Unit::class)],
             'variants.*.open_price' => ['boolean'],
             'variants.*.packs' => ['nullable', 'array', 'max:10'],
@@ -91,6 +94,7 @@ class ProductRequest extends FormRequest
                 }
             }],
             'variants.*.packs.*.prices' => ['nullable', 'array'],
+            'variants.*.packs.*.shop_prices' => ['nullable', 'array'],
         ];
     }
 
@@ -148,6 +152,7 @@ class ProductRequest extends FormRequest
                     bought: filter_var($pack['bought'] ?? false, FILTER_VALIDATE_BOOLEAN),
                     barcodes: self::barcodes($pack['barcodes'] ?? null),
                     prices: self::pricesOf($pack['prices'] ?? null),
+                    shopPrices: self::shopPricesOf($pack['shop_prices'] ?? null),
                 );
             }
 
@@ -161,6 +166,7 @@ class ProductRequest extends FormRequest
                 unit: self::unitOf($variant),
                 openPrice: filter_var($variant['open_price'] ?? false, FILTER_VALIDATE_BOOLEAN),
                 packs: $packs,
+                shopPrices: self::shopPricesOf($variant['shop_prices'] ?? null),
             );
         }
 
@@ -211,6 +217,7 @@ class ProductRequest extends FormRequest
         $currencies = PricedCurrencies::of($business);
         $levels = PriceLevel::query()->whereNull('archived_at')->get()->keyBy('id');
         $retail = $levels->first(fn (PriceLevel $level): bool => $level->isRetail());
+        $shops = Store::query()->whereNull('archived_at')->get()->keyBy('id');
         $variants = $this->variantsInput();
 
         foreach ($variants as $index => $variant) {
@@ -221,6 +228,7 @@ class ProductRequest extends FormRequest
             $openPrice = filter_var($variant['open_price'] ?? false, FILTER_VALIDATE_BOOLEAN);
             $prices = $variant['prices'] ?? null;
             $this->checkPrices($validator, $prices, "variants.{$index}.prices", $levels, $currencies);
+            $this->checkShopPrices($validator, $variant['shop_prices'] ?? null, "variants.{$index}.shop_prices", $shops, $levels, $currencies);
 
             $retailPrices = $retail === null ? [] : self::arrayOf(self::arrayOf($prices)[$retail->id] ?? null);
             $retailPrice = $retailPrices[$business->base_currency] ?? null;
@@ -258,6 +266,7 @@ class ProductRequest extends FormRequest
                 }
 
                 $this->checkPrices($validator, $pack['prices'] ?? null, "{$field}.prices", $levels, $currencies);
+                $this->checkShopPrices($validator, $pack['shop_prices'] ?? null, "{$field}.shop_prices", $shops, $levels, $currencies);
             }
         }
     }
@@ -294,6 +303,45 @@ class ProductRequest extends FormRequest
                 }
             }
         }
+    }
+
+    /**
+     * LOC-01: prices by shop id, each for one of the business's active shops,
+     * then checked as any price.
+     *
+     * @param  Collection<array-key, Store>  $shops
+     * @param  Collection<array-key, PriceLevel>  $levels
+     * @param  list<string>  $currencies
+     */
+    private function checkShopPrices(Validator $validator, mixed $shopPrices, string $field, Collection $shops, Collection $levels, array $currencies): void
+    {
+        foreach (self::arrayOf($shopPrices) as $shopId => $prices) {
+            if (! $shops->has($shopId)) {
+                $validator->errors()->add($field, __('Choose one of your shops.'));
+
+                continue;
+            }
+
+            $this->checkPrices($validator, $prices, "{$field}.{$shopId}", $levels, $currencies);
+        }
+    }
+
+    /**
+     * @return array<string, array<string, array<string, Money>>>
+     */
+    private static function shopPricesOf(mixed $value): array
+    {
+        $prices = [];
+
+        foreach (self::arrayOf($value) as $shopId => $byLevel) {
+            $shop = self::pricesOf($byLevel);
+
+            if ($shop !== []) {
+                $prices[(string) $shopId] = $shop;
+            }
+        }
+
+        return $prices;
     }
 
     /**

@@ -12,6 +12,11 @@ import {
     type ProductImage,
 } from '@/components/products/product-images';
 import {
+    ShopPricesFields,
+    type Shop,
+    type ShopPrices,
+} from '@/components/products/shop-prices';
+import {
     Packs,
     type Pack,
     type SavedPackInfo,
@@ -47,6 +52,7 @@ type Variant = {
     barcodes: string[];
     cost: string;
     prices: Prices;
+    shop_prices: ShopPrices;
     unit: string;
     open_price: boolean;
     packs: Pack[];
@@ -59,6 +65,7 @@ type SavedVariant = {
     barcodes: string[];
     cost: string | null;
     prices: Prices;
+    shop_prices: ShopPrices;
     /** Prices worked out from the main currency where none is typed (ADR 0018). */
     derived: Prices;
     margin: Margin | null;
@@ -83,6 +90,8 @@ type Props = {
     units: { value: string; label: string; fractions: boolean }[];
     tileColours: string[];
     categories: { id: string; name: string; archived: boolean }[];
+    /** LOC-01: the active shops, only when there are two or more. */
+    shops: Shop[];
     priceLevels: { id: string; key: string | null; name: string }[];
     currencies: string[];
     baseCurrency: string;
@@ -96,6 +105,7 @@ type Props = {
         variant: string | null;
         pack: string | null;
         level: string | null;
+        shop: string | null;
         currency: string;
         old: string | null;
         new: string | null;
@@ -112,6 +122,7 @@ const emptyVariant = (): Variant => ({
     barcodes: [],
     cost: '',
     prices: {},
+    shop_prices: {},
     unit: 'each',
     open_price: false,
     packs: [],
@@ -127,6 +138,7 @@ export default function ProductForm({
     units,
     tileColours,
     categories,
+    shops,
     priceLevels,
     currencies,
     baseCurrency,
@@ -155,6 +167,7 @@ export default function ProductForm({
                   barcodes: variant.barcodes,
                   cost: variant.cost ?? '',
                   prices: variant.prices,
+                  shop_prices: variant.shop_prices,
                   unit: variant.unit,
                   open_price: variant.open_price,
                   packs: variant.packs.map((pack) => ({
@@ -165,6 +178,7 @@ export default function ProductForm({
                       bought: pack.bought,
                       barcodes: pack.barcodes,
                       prices: pack.prices,
+                      shop_prices: pack.shop_prices,
                   })),
               }))
             : [emptyVariant()],
@@ -769,6 +783,22 @@ export default function ProductForm({
                                         />
                                     </div>
 
+                                    <ShopPricesFields
+                                        idPrefix={`variant-${i}-shop-price`}
+                                        shops={shops}
+                                        priceLevels={priceLevels}
+                                        currencies={currencies}
+                                        businessPrices={variant.prices}
+                                        value={variant.shop_prices}
+                                        errors={errors}
+                                        errorPrefix={`variants.${i}.shop_prices`}
+                                        onChange={(shopPrices) =>
+                                            setVariant(i, {
+                                                shop_prices: shopPrices,
+                                            })
+                                        }
+                                    />
+
                                     {canSeeCosts && margin && (
                                         <MarginNote
                                             margin={margin}
@@ -782,6 +812,7 @@ export default function ProductForm({
                                             unit={unitLabel(variant.unit)}
                                             packs={variant.packs}
                                             saved={savedPacks}
+                                            shops={shops}
                                             priceLevels={priceLevels}
                                             currencies={currencies}
                                             baseCurrency={baseCurrency}
@@ -874,6 +905,7 @@ export default function ProductForm({
                                             {change.variant &&
                                                 ` · ${change.variant}`}
                                             {change.pack && ` · ${change.pack}`}
+                                            {change.shop && ` · ${change.shop}`}
                                         </span>
                                         <span className="tabular-nums">
                                             {change.old === null

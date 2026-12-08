@@ -18,6 +18,7 @@ final readonly class VariantData
      * @param  list<string>  $barcodes
      * @param  array<string, array<string, Money>>  $prices
      * @param  list<PackData>  $packs
+     * @param  array<string, array<string, array<string, Money>>>  $shopPrices  LOC-01: by shop id, then level id, then ISO code.
      */
     public function __construct(
         public ?string $id,
@@ -29,5 +30,6 @@ final readonly class VariantData
         public Unit $unit = Unit::Each,
         public bool $openPrice = false,
         public array $packs = [],
+        public array $shopPrices = [],
     ) {}
 }

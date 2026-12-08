@@ -13,6 +13,7 @@ use App\Http\Controllers\Business\OnboardingController;
 use App\Http\Controllers\Business\PaymentMethodController;
 use App\Http\Controllers\Business\PlanController;
 use App\Http\Controllers\Business\PriceLevelController;
+use App\Http\Controllers\Business\ProductBulkController;
 use App\Http\Controllers\Business\ProductController;
 use App\Http\Controllers\Business\ProductImageController;
 use App\Http\Controllers\Business\RoleController;
@@ -101,6 +102,11 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::post('products/{product}/archive', [ProductController::class, 'archive'])->name('products.archive');
         Route::post('products/{product}/restore', [ProductController::class, 'restore'])->name('products.restore');
+
+        // Bulk edit of prices and categories (PRD-14, ADR 0021).
+        Route::get('products/bulk', [ProductBulkController::class, 'show'])->name('products.bulk');
+        Route::post('products/bulk/preview', [ProductBulkController::class, 'preview'])->name('products.bulk.preview');
+        Route::post('products/bulk', [ProductBulkController::class, 'update'])->name('products.bulk.update');
 
         // Product images (PRD-01, PRD-15, ADR 0020).
         Route::post('products/{product}/images', [ProductImageController::class, 'store'])->name('products.images.store');

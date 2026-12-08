@@ -15,6 +15,7 @@ final readonly class PackData
     /**
      * @param  list<string>  $barcodes
      * @param  array<string, array<string, Money>>  $prices
+     * @param  array<string, array<string, array<string, Money>>>  $shopPrices  LOC-01: by shop id, then level id, then ISO code.
      */
     public function __construct(
         public ?string $id,
@@ -24,5 +25,6 @@ final readonly class PackData
         public bool $bought,
         public array $barcodes,
         public array $prices,
+        public array $shopPrices = [],
     ) {}
 }

@@ -45,6 +45,7 @@ parameters:
         - database/migrations/2026_12_02_000001_create_exchange_rates_table.php
         - database/migrations/2026_12_03_000001_create_payment_tables.php
         - database/migrations/2026_12_04_000001_create_units_packs_and_images.php
+        - database/migrations/2026_12_08_000001_add_shop_prices.php
         - config/pos.php
         - routes/admin.php
         - routes/api.php

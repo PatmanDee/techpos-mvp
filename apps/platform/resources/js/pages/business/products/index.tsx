@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Plus, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Plus, Search } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
@@ -16,7 +16,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useTrans } from '@/hooks/use-trans';
-import productRoutes, { index } from '@/routes/business/products';
+import productRoutes, { bulk, index } from '@/routes/business/products';
 
 type Row = {
     id: string;
@@ -36,8 +36,18 @@ type Row = {
     archived: boolean;
 };
 
+type Pagination = {
+    page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+};
+
 type Props = {
     products: Row[];
+    pagination: Pagination;
     categories: { id: string; name: string; archived: boolean }[];
     filters: { q: string; category_id: string | null; archived: boolean };
     canSeeCosts: boolean;
@@ -48,10 +58,13 @@ const ALL = 'all';
 
 /**
  * PRD-01, ADR 0017: the products, with the Retail price, and for people who
- * may see costs the cost, the margin and a below-cost warning.
+ * may see costs the cost, the margin and a below-cost warning. Pages of 50;
+ * products ticked on a page, or every product matching the filters, can be
+ * bulk edited (PRD-14, ADR 0021).
  */
 export default function Products({
     products,
+    pagination,
     categories,
     filters,
     canSeeCosts,
@@ -59,23 +72,34 @@ export default function Products({
 }: Props) {
     const { t } = useTrans();
     const [q, setQ] = useState(filters.q);
+    const [chosen, setChosen] = useState<string[]>([]);
 
-    const go = (next: Partial<Props['filters']>): void => {
+    const query = (
+        merged: Props['filters'],
+    ): Record<string, string | number> => ({
+        ...(merged.q ? { q: merged.q } : {}),
+        ...(merged.category_id ? { category_id: merged.category_id } : {}),
+        ...(merged.archived ? { archived: 1 } : {}),
+    });
+
+    const go = (next: Partial<Props['filters']>, page = 1): void => {
         const merged = { ...filters, q, ...next };
+        setChosen([]);
         router.get(
             index.url({
-                query: {
-                    ...(merged.q ? { q: merged.q } : {}),
-                    ...(merged.category_id
-                        ? { category_id: merged.category_id }
-                        : {}),
-                    ...(merged.archived ? { archived: 1 } : {}),
-                },
+                query: { ...query(merged), ...(page > 1 ? { page } : {}) },
             }),
             {},
             { preserveState: true, replace: true },
         );
     };
+
+    const selectable = !filters.archived;
+    const pageIds = products.map((product) => product.id);
+    const allOnPage =
+        pageIds.length > 0 && pageIds.every((id) => chosen.includes(id));
+    const toggle = (id: string, on: boolean): void =>
+        setChosen(on ? [...chosen, id] : chosen.filter((c) => c !== id));
 
     const search = (event: FormEvent): void => {
         event.preventDefault();
@@ -158,6 +182,71 @@ export default function Products({
                     </div>
                 </div>
 
+                {selectable && pagination.total > 0 && (
+                    <div
+                        className="flex flex-wrap items-center gap-3 rounded-md border bg-muted/30 px-4 py-2 text-sm"
+                        data-test="bulk-bar"
+                    >
+                        {chosen.length > 0 ? (
+                            <>
+                                <span>
+                                    {t('backoffice.products.chosen', {
+                                        count: chosen.length,
+                                    })}
+                                </span>
+                                <Button size="sm" asChild>
+                                    <Link
+                                        href={bulk.url({
+                                            query: { ids: chosen },
+                                        })}
+                                        data-test="bulk-chosen"
+                                    >
+                                        <Pencil />
+                                        {t('backoffice.products.bulk_edit')}
+                                    </Link>
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => setChosen([])}
+                                >
+                                    {t('backoffice.products.clear_choice')}
+                                </Button>
+                            </>
+                        ) : (
+                            <span className="text-muted-foreground">
+                                {t('backoffice.products.choose_hint')}
+                            </span>
+                        )}
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            className="ml-auto"
+                            asChild
+                        >
+                            <Link
+                                href={bulk.url({
+                                    query: {
+                                        all: 1,
+                                        ...(filters.q ? { q: filters.q } : {}),
+                                        ...(filters.category_id
+                                            ? {
+                                                  category_id:
+                                                      filters.category_id,
+                                              }
+                                            : {}),
+                                    },
+                                })}
+                                data-test="bulk-all"
+                            >
+                                {t('backoffice.products.bulk_edit_all', {
+                                    count: pagination.total,
+                                })}
+                            </Link>
+                        </Button>
+                    </div>
+                )}
+
                 {products.length === 0 ? (
                     <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">
                         {filtered
@@ -169,6 +258,33 @@ export default function Products({
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50 text-left text-muted-foreground">
                                 <tr>
+                                    {selectable && (
+                                        <th className="w-10 px-4 py-2">
+                                            <Checkbox
+                                                aria-label={t(
+                                                    'backoffice.products.choose_page',
+                                                )}
+                                                checked={allOnPage}
+                                                onCheckedChange={(checked) =>
+                                                    setChosen(
+                                                        checked === true
+                                                            ? [
+                                                                  ...new Set([
+                                                                      ...chosen,
+                                                                      ...pageIds,
+                                                                  ]),
+                                                              ]
+                                                            : chosen.filter(
+                                                                  (id) =>
+                                                                      !pageIds.includes(
+                                                                          id,
+                                                                      ),
+                                                              ),
+                                                    )
+                                                }
+                                            />
+                                        </th>
+                                    )}
                                     <th className="px-4 py-2 font-medium">
                                         {t('backoffice.products.name')}
                                     </th>
@@ -200,6 +316,27 @@ export default function Products({
                                         className="hover:bg-muted/30"
                                         data-test="product-row"
                                     >
+                                        {selectable && (
+                                            <td className="px-4 py-2">
+                                                <Checkbox
+                                                    aria-label={t(
+                                                        'backoffice.products.choose',
+                                                        { name: product.name },
+                                                    )}
+                                                    checked={chosen.includes(
+                                                        product.id,
+                                                    )}
+                                                    onCheckedChange={(
+                                                        checked,
+                                                    ) =>
+                                                        toggle(
+                                                            product.id,
+                                                            checked === true,
+                                                        )
+                                                    }
+                                                />
+                                            </td>
+                                        )}
                                         <td className="px-4 py-2">
                                             <Link
                                                 href={productRoutes.edit(
@@ -312,6 +449,49 @@ export default function Products({
                                 ))}
                             </tbody>
                         </table>
+                    </div>
+                )}
+
+                {pagination.last_page > 1 && (
+                    <div
+                        className="flex flex-wrap items-center justify-between gap-3 text-sm"
+                        data-test="pager"
+                    >
+                        <span className="text-muted-foreground">
+                            {t('backoffice.products.showing', {
+                                from: pagination.from ?? 0,
+                                to: pagination.to ?? 0,
+                                total: pagination.total,
+                            })}
+                        </span>
+                        <div className="flex items-center gap-2">
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={pagination.page <= 1}
+                                onClick={() => go({}, pagination.page - 1)}
+                            >
+                                <ChevronLeft />
+                                {t('backoffice.products.previous')}
+                            </Button>
+                            <span className="tabular-nums">
+                                {t('backoffice.products.page_of', {
+                                    page: pagination.page,
+                                    pages: pagination.last_page,
+                                })}
+                            </span>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={
+                                    pagination.page >= pagination.last_page
+                                }
+                                onClick={() => go({}, pagination.page + 1)}
+                            >
+                                {t('backoffice.products.next')}
+                                <ChevronRight />
+                            </Button>
+                        </div>
                     </div>
                 )}
             </div>

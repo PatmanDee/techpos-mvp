@@ -73,3 +73,17 @@ it('never changes the price history', function () {
             ->and(fn () => DB::transaction(fn () => DB::delete('delete from price_changes')))->toThrow(QueryException::class, 'append-only');
     });
 });
+
+// LOC-01, ADR 0021: a shop price names a shop of its own business only.
+it('refuses a shop price for a shop of another business', function () {
+    $theirShop = inBusiness($this->a, fn () => DB::scalar('select id from stores limit 1'));
+
+    inBusiness($this->b, function () use ($theirShop) {
+        $price = VariantPrice::query()->sole();
+
+        DB::transaction(fn () => DB::insert(
+            'insert into variant_prices (id, business_id, variant_id, price_level_id, currency, price_minor, store_id, created_at, updated_at) values (gen_random_uuid(), ?, ?, ?, ?, 260, ?, now(), now())',
+            [$this->b->id, $price->variant_id, $price->price_level_id, 'USD', $theirShop],
+        ));
+    });
+})->throws(QueryException::class, 'foreign key');

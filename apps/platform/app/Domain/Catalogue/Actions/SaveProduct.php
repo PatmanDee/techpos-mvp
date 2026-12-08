@@ -14,6 +14,7 @@ use App\Domain\Catalogue\Models\VariantPack;
 use App\Domain\Catalogue\Models\VariantPrice;
 use App\Domain\Tax\TaxCategory;
 use App\Domain\Tenancy\Models\Business;
+use App\Domain\Tenancy\Models\Store;
 use App\Domain\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
 use Brick\Money\Money;
@@ -30,8 +31,9 @@ use Illuminate\Validation\ValidationException;
  *   the next SKU-00001. Barcodes are unique in the business, whether on a
  *   single or a pack.
  * - Every price and cost change is a price history row with who made it,
- *   naming the pack when it is a pack's price. A cost is changed only by
- *   someone who may see costs.
+ *   naming the pack when it is a pack's price and the shop when it is a
+ *   shop's own price (LOC-01, ADR 0021). A cost is changed only by someone
+ *   who may see costs. Prices of an archived shop are left as they are.
  * - A variant or pack left out is archived, never deleted, and its barcodes
  *   are freed.
  * - A business that is not VAT-registered keeps the standard category
@@ -75,14 +77,16 @@ final readonly class SaveProduct
 
             $existing = $creating
                 ? new Collection
-                : ProductVariant::query()->where('product_id', $product->id)->whereNull('archived_at')->with(['prices', 'packs.prices'])->get()->keyBy('id');
+                : ProductVariant::query()->where('product_id', $product->id)->whereNull('archived_at')->with(['prices', 'shopPrices', 'packs.prices', 'packs.shopPrices'])->get()->keyBy('id');
 
             $counts = [
-                'price_changes' => 0, 'cost_changes' => 0,
+                'price_changes' => 0, 'shop_price_changes' => 0, 'cost_changes' => 0,
                 'variants_added' => 0, 'variants_changed' => 0, 'variants_archived' => 0,
                 'packs_added' => 0, 'packs_changed' => 0, 'packs_archived' => 0,
             ];
             $kept = [];
+            /** @var list<string> $shops */
+            $shops = array_values(Store::query()->whereNull('archived_at')->pluck('id')->all());
 
             foreach ($data->variants as $index => $variant) {
                 if ($variant->id !== null) {
@@ -105,8 +109,8 @@ final readonly class SaveProduct
 
             foreach ($data->variants as $index => $variant) {
                 $current = $variant->id === null ? null : $existing->get($variant->id);
-                $saved = $this->saveVariant($product, $current, $variant, $index, $mayChangeCosts, $business->base_currency, $counts);
-                $packIds = $this->savePacks($saved, $current, $variant, $index, $counts);
+                $saved = $this->saveVariant($product, $current, $variant, $index, $mayChangeCosts, $business->base_currency, $shops, $counts);
+                $packIds = $this->savePacks($saved, $current, $variant, $index, $shops, $counts);
                 $this->syncBarcodes($saved, $variant, $packIds, $index);
             }
 
@@ -156,9 +160,10 @@ final readonly class SaveProduct
     }
 
     /**
+     * @param  list<string>  $shops  The active shops' ids.
      * @param  array<string, int>  $counts
      */
-    private function saveVariant(Product $product, ?ProductVariant $current, VariantData $data, int $index, bool $mayChangeCosts, string $baseCurrency, array &$counts): ProductVariant
+    private function saveVariant(Product $product, ?ProductVariant $current, VariantData $data, int $index, bool $mayChangeCosts, string $baseCurrency, array $shops, array &$counts): ProductVariant
     {
         $sku = $data->sku ?? $current->sku ?? $this->nextSku();
 
@@ -200,7 +205,8 @@ final readonly class SaveProduct
             $counts['cost_changes']++;
         }
 
-        $counts['price_changes'] += $this->syncPrices($variant, null, $current->prices ?? new Collection, $data->prices);
+        $counts['price_changes'] += $this->syncPrices($variant, null, null, $current->prices ?? new Collection, $data->prices);
+        $counts['shop_price_changes'] += $this->syncShopPrices($variant, null, $shops, $current->shopPrices ?? new Collection, $data->shopPrices);
 
         return $variant;
     }
@@ -209,10 +215,11 @@ final readonly class SaveProduct
      * Saves the packs the form lists, archives the others, and returns the
      * saved packs' ids in the form's order.
      *
+     * @param  list<string>  $shops  The active shops' ids.
      * @param  array<string, int>  $counts
      * @return list<string>
      */
-    private function savePacks(ProductVariant $variant, ?ProductVariant $current, VariantData $data, int $index, array &$counts): array
+    private function savePacks(ProductVariant $variant, ?ProductVariant $current, VariantData $data, int $index, array $shops, array &$counts): array
     {
         $existing = ($current->packs ?? new Collection)->keyBy('id');
         $kept = [];
@@ -255,8 +262,11 @@ final readonly class SaveProduct
             }
 
             $saved->save();
-            $changes = $this->syncPrices($variant, $saved->id, $old->prices ?? new Collection, $pack->prices);
+            $changes = $this->syncPrices($variant, $saved->id, null, $old->prices ?? new Collection, $pack->prices);
             $counts['price_changes'] += $changes;
+            $shopChanges = $this->syncShopPrices($variant, $saved->id, $shops, $old->shopPrices ?? new Collection, $pack->shopPrices);
+            $counts['shop_price_changes'] += $shopChanges;
+            $changes += $shopChanges;
 
             if ($old !== null && $changes > 0 && ! $saved->wasChanged()) {
                 $counts['packs_changed']++;
@@ -269,10 +279,35 @@ final readonly class SaveProduct
     }
 
     /**
+     * LOC-01: each active shop's own prices, synced as any price. A shop
+     * left out of the form has none; an archived shop's are kept.
+     *
+     * @param  list<string>  $shops  The active shops' ids.
+     * @param  Collection<int, VariantPrice>  $current
+     * @param  array<string, array<string, array<string, Money>>>  $wanted  By shop id, then level id, then ISO code.
+     */
+    private function syncShopPrices(ProductVariant $variant, ?string $packId, array $shops, Collection $current, array $wanted): int
+    {
+        $changes = 0;
+
+        foreach ($shops as $shopId) {
+            $changes += $this->syncPrices(
+                $variant,
+                $packId,
+                $shopId,
+                $current->filter(fn (VariantPrice $price): bool => $price->store_id === $shopId)->values(),
+                $wanted[$shopId] ?? [],
+            );
+        }
+
+        return $changes;
+    }
+
+    /**
      * @param  Collection<int, VariantPrice>  $current
      * @param  array<string, array<string, Money>>  $wanted
      */
-    private function syncPrices(ProductVariant $variant, ?string $packId, Collection $current, array $wanted): int
+    private function syncPrices(ProductVariant $variant, ?string $packId, ?string $shopId, Collection $current, array $wanted): int
     {
         $changes = 0;
         $byKey = $current->keyBy(fn (VariantPrice $price): string => $price->price_level_id.'|'.$price->currency);
@@ -297,10 +332,11 @@ final readonly class SaveProduct
                         'price_level_id' => $levelId,
                         'currency' => $currency,
                         'price_minor' => $minor,
+                        'store_id' => $shopId,
                     ]);
                 }
 
-                $this->history($variant, $packId, PriceChange::PRICE, $levelId, $currency, $old, $minor);
+                $this->history($variant, $packId, PriceChange::PRICE, $levelId, $currency, $old, $minor, $shopId);
                 $changes++;
             }
         }
@@ -308,7 +344,7 @@ final readonly class SaveProduct
         // Prices cleared in the form.
         foreach ($byKey as $removed) {
             $removed->delete();
-            $this->history($variant, $packId, PriceChange::PRICE, $removed->price_level_id, $removed->currency, $removed->price_minor, null);
+            $this->history($variant, $packId, PriceChange::PRICE, $removed->price_level_id, $removed->currency, $removed->price_minor, null, $shopId);
             $changes++;
         }
 
@@ -368,7 +404,7 @@ final readonly class SaveProduct
         }
     }
 
-    private function history(ProductVariant $variant, ?string $packId, string $kind, ?string $levelId, string $currency, ?int $old, ?int $new): void
+    private function history(ProductVariant $variant, ?string $packId, string $kind, ?string $levelId, string $currency, ?int $old, ?int $new, ?string $shopId = null): void
     {
         PriceChange::query()->create([
             'variant_id' => $variant->id,
@@ -379,6 +415,7 @@ final readonly class SaveProduct
             'old_minor' => $old,
             'new_minor' => $new,
             'changed_by_user_id' => $this->tenant->userId(),
+            'store_id' => $shopId,
         ]);
     }
 
