@@ -1,0 +1,22 @@
+{
+    "name": "@pos/tokens",
+    "version": "0.1.0",
+    "private": true,
+    "description": "The Sneat look shared by the back office and the tills: colours, radius, shadows, spacing and initials tints (ADR 0024, ADR 0025).",
+    "type": "module",
+    "main": "src/index.ts",
+    "types": "src/index.ts",
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "scripts": {
+        "test": "vp test run",
+        "check": "vp check",
+        "types:check": "tsc --noEmit"
+    },
+    "devDependencies": {
+        "@types/node": "^22.20.5",
+        "typescript": "^5.7.2",
+        "vite-plus": "1.5.1"
+    }
+}
