@@ -133,6 +133,47 @@ final class Pricing
     }
 
     /**
+     * The one price a till charges (ADR 0025): the shop's prices laid over
+     * the business's (withShopPrices), then lookup for a single or
+     * lookupPack for a pack, worked out from the base currency and rounded
+     * to the price step under derived pricing. Null when it cannot be sold
+     * in that currency, or has no price at all (an open-price item). The
+     * TypeScript tillPrice mirrors it; cases in test-vectors/till-prices.json.
+     *
+     * @param  array<string, array<string, Money>>  $prices  The business's typed prices by level, then ISO code.
+     * @param  array<string, array<string, Money>>  $shopPrices  The till's shop's typed prices.
+     * @param  array{prices: array<string, array<string, Money>>, shop_prices: array<string, array<string, Money>>, factor: string}|null  $pack
+     * @param  array<string, PriceStep>  $steps
+     */
+    public static function forTill(
+        array $prices,
+        array $shopPrices,
+        ?array $pack,
+        string $level,
+        string $currency,
+        string $retailLevel,
+        PricingMode $mode,
+        ExchangeRates $rates,
+        array $steps = [],
+    ): ?FoundPrice {
+        $singles = self::withShopPrices($prices, $shopPrices);
+
+        return $pack === null
+            ? self::lookup($singles, $level, $currency, $retailLevel, $mode, $rates, $steps)
+            : self::lookupPack(
+                self::withShopPrices($pack['prices'], $pack['shop_prices']),
+                $singles,
+                $pack['factor'],
+                $level,
+                $currency,
+                $retailLevel,
+                $mode,
+                $rates,
+                $steps,
+            );
+    }
+
+    /**
      * @param  array<string, array<string, Money>>  $prices
      * @param  array<string, PriceStep>  $steps
      */

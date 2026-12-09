@@ -27,6 +27,8 @@ Conventions:
 | `payment-fees.json` | Fees on one tender (IMTT, provider), each rounded on its own, and their total (ADR 0019) |
 | `method-prices.json` | Surcharge or discount for the portion paid by a method; a discount never exceeds it (ADR 0019) |
 | `pack-prices.json` | A pack's price: its own prices, else the single price times the factor, rounded half up once (ADR 0020) |
+| `till-prices.json` | The one price a till charges: the shop's prices laid over the business's, then the single or pack lookup, worked out and rounded to the price step (ADR 0025) |
+| `rates-in-force.json` | Which dated exchange rate a till uses at a moment: newest in force, the shop's own over the business's, the last saved for the same time (ADR 0018, ADR 0025). PHP runs it through `CurrentRates` |
 | `shop-prices.json` | A shop's own prices laid over the business's for the same level and currency, then the usual lookup, singles and packs (ADR 0021) |
 | `margin.json` | Profit and margin on one unit: shelf price less VAT less cost (ADR 0017). PHP only: costs never reach the tills |
 | `price-adjustments.json` | A bulk price change by a percentage or amount, rounded to a step; never to zero or below (ADR 0021). PHP only: tills never bulk edit |

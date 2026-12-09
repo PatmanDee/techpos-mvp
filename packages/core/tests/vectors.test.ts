@@ -13,9 +13,11 @@ import {
     methodPriceAdjustment,
     money,
     paymentFees,
+    ratesInForce,
     Settlement,
     taxAddedTo,
     taxIncludedIn,
+    tillPrice,
     walletCredits,
     withShopPrices,
     type Discount,
@@ -403,5 +405,88 @@ describe('shop-prices.json', () => {
             level: c.expected.level,
             derived: c.expected.derived,
         });
+    });
+});
+
+function stepsOf(
+    json: Record<string, { step: JsonMoney; direction: RoundingDirection }>,
+): Record<string, PriceStep> {
+    return Object.fromEntries(
+        Object.entries(json).map(([code, step]) => [
+            code,
+            { step: m(step.step), direction: step.direction },
+        ]),
+    );
+}
+
+// ADR 0025: the one price a till charges, singles and packs.
+describe('till-prices.json', () => {
+    it.each(vectors('till-prices.json'))('$name', (c) => {
+        const found = tillPrice({
+            prices: pricesOf(c.prices),
+            shopPrices: pricesOf(c.shop_prices),
+            pack:
+                c.pack === null
+                    ? null
+                    : {
+                          prices: pricesOf(c.pack.prices),
+                          shopPrices: pricesOf(c.pack.shop_prices),
+                          factor: c.pack.factor,
+                      },
+            level: c.level,
+            currency: c.currency,
+            retailLevel: 'retail',
+            mode: c.mode as PricingMode,
+            rates: ExchangeRates.of(c.base, c.rates),
+            steps: stepsOf(c.steps),
+        });
+
+        if (c.expected === null) {
+            expect(found).toBeNull();
+
+            return;
+        }
+
+        expect(found).toEqual({
+            price: m(c.expected.price),
+            level: c.expected.level,
+            derived: c.expected.derived,
+        });
+    });
+});
+
+// CUR-02, ADR 0018: the rate in force from the dated rows a till synced.
+// PHP runs the same file through CurrentRates.
+describe('rates-in-force.json', () => {
+    it.each(vectors('rates-in-force.json'))('$name', (c) => {
+        const rates = ratesInForce({
+            base: c.base,
+            currencies: c.currencies,
+            storeId: c.store,
+            at: c.at,
+            rows: (
+                c.rows as {
+                    store: string | null;
+                    currency: string;
+                    rate: string | null;
+                    effective_at: string;
+                }[]
+            ).map((row, i) => ({
+                storeId: row.store,
+                currency: row.currency,
+                rate: row.rate,
+                effectiveAt: row.effective_at,
+                seq: i + 1,
+            })),
+        });
+
+        const actual = Object.fromEntries(
+            (c.currencies as string[])
+                .filter((code) => rates.supports(code))
+                .map((code) => [code, rates.rateText(code)]),
+        );
+
+        expect(rates.base).toBe(c.base);
+        expect(actual).toEqual(c.expected);
     });
 });

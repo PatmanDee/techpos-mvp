@@ -335,6 +335,43 @@ it('looks up the price in a shop with its own prices', function (array $case) {
         ->and($found?->derived)->toBe($case['expected']['derived']);
 })->with(vectors('shop-prices.json'));
 
+// ADR 0025: the one price a till charges, singles and packs, with the shop's
+// prices laid over the business's. @pos/core's tillPrice runs the same file.
+it('works out the price a till charges', function (array $case) {
+    $steps = [];
+
+    foreach ($case['steps'] as $currency => $step) {
+        $steps[$currency] = new PriceStep(vectorMoney($step['step']), RoundingDirection::from($step['direction']));
+    }
+
+    $found = Pricing::forTill(
+        prices: vectorPrices($case['prices']),
+        shopPrices: vectorPrices($case['shop_prices']),
+        pack: $case['pack'] === null ? null : [
+            'prices' => vectorPrices($case['pack']['prices']),
+            'shop_prices' => vectorPrices($case['pack']['shop_prices']),
+            'factor' => $case['pack']['factor'],
+        ],
+        level: $case['level'],
+        currency: $case['currency'],
+        retailLevel: 'retail',
+        mode: PricingMode::from($case['mode']),
+        rates: ExchangeRates::of($case['base'], $case['rates']),
+        steps: $steps,
+    );
+
+    if ($case['expected'] === null) {
+        expect($found)->toBeNull();
+
+        return;
+    }
+
+    expect($found)->not->toBeNull()
+        ->and((string) $found?->price)->toBe((string) vectorMoney($case['expected']['price']))
+        ->and($found?->level)->toBe($case['expected']['level'])
+        ->and($found?->derived)->toBe($case['expected']['derived']);
+})->with(vectors('till-prices.json'));
+
 // PRD-14, ADR 0021: a bulk price change by a percentage or an amount, rounded
 // to the chosen step. Server only: tills never bulk edit.
 it('changes a price by a percentage or an amount', function (array $case) {

@@ -1,0 +1,561 @@
+[
+  {
+    "name": "A single sells at the shop's own Retail price",
+    "mode": "fixed",
+    "base": "USD",
+    "rates": {
+      "ZWG": "40"
+    },
+    "steps": {},
+    "prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 240
+        }
+      }
+    },
+    "shop_prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 260
+        }
+      }
+    },
+    "pack": null,
+    "level": "retail",
+    "currency": "USD",
+    "expected": {
+      "price": {
+        "currency": "USD",
+        "minor": 260
+      },
+      "level": "retail",
+      "derived": false
+    }
+  },
+  {
+    "name": "A single without a shop price sells at the business price",
+    "mode": "fixed",
+    "base": "USD",
+    "rates": {
+      "ZWG": "40"
+    },
+    "steps": {},
+    "prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 240
+        }
+      }
+    },
+    "shop_prices": {},
+    "pack": null,
+    "level": "retail",
+    "currency": "USD",
+    "expected": {
+      "price": {
+        "currency": "USD",
+        "minor": 240
+      },
+      "level": "retail",
+      "derived": false
+    }
+  },
+  {
+    "name": "Wholesale with no Wholesale price anywhere sells at the shop's Retail price",
+    "mode": "fixed",
+    "base": "USD",
+    "rates": {},
+    "steps": {},
+    "prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 240
+        }
+      }
+    },
+    "shop_prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 260
+        }
+      }
+    },
+    "pack": null,
+    "level": "wholesale",
+    "currency": "USD",
+    "expected": {
+      "price": {
+        "currency": "USD",
+        "minor": 260
+      },
+      "level": "retail",
+      "derived": false
+    }
+  },
+  {
+    "name": "A Wholesale price typed for the business wins over the shop's Retail price",
+    "mode": "fixed",
+    "base": "USD",
+    "rates": {},
+    "steps": {},
+    "prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 240
+        }
+      },
+      "wholesale": {
+        "USD": {
+          "currency": "USD",
+          "minor": 220
+        }
+      }
+    },
+    "shop_prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 260
+        }
+      }
+    },
+    "pack": null,
+    "level": "wholesale",
+    "currency": "USD",
+    "expected": {
+      "price": {
+        "currency": "USD",
+        "minor": 220
+      },
+      "level": "wholesale",
+      "derived": false
+    }
+  },
+  {
+    "name": "Derived: the ZiG price is worked out from the shop's USD price and rounded to the nearest step",
+    "mode": "derived",
+    "base": "USD",
+    "rates": {
+      "ZWG": "40.3"
+    },
+    "steps": {
+      "ZWG": {
+        "step": {
+          "currency": "ZWG",
+          "minor": 50
+        },
+        "direction": "nearest"
+      }
+    },
+    "prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 240
+        }
+      }
+    },
+    "shop_prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 260
+        }
+      }
+    },
+    "pack": null,
+    "level": "retail",
+    "currency": "ZWG",
+    "expected": {
+      "price": {
+        "currency": "ZWG",
+        "minor": 10500
+      },
+      "level": "retail",
+      "derived": true
+    }
+  },
+  {
+    "name": "Derived: rounded up to the step when the business rounds up",
+    "mode": "derived",
+    "base": "USD",
+    "rates": {
+      "ZWG": "40.1"
+    },
+    "steps": {
+      "ZWG": {
+        "step": {
+          "currency": "ZWG",
+          "minor": 50
+        },
+        "direction": "up"
+      }
+    },
+    "prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 240
+        }
+      }
+    },
+    "shop_prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 260
+        }
+      }
+    },
+    "pack": null,
+    "level": "retail",
+    "currency": "ZWG",
+    "expected": {
+      "price": {
+        "currency": "ZWG",
+        "minor": 10450
+      },
+      "level": "retail",
+      "derived": true
+    }
+  },
+  {
+    "name": "Derived: a price above zero is never free; it is one step",
+    "mode": "derived",
+    "base": "USD",
+    "rates": {
+      "ZWG": "0.4"
+    },
+    "steps": {
+      "ZWG": {
+        "step": {
+          "currency": "ZWG",
+          "minor": 50
+        },
+        "direction": "nearest"
+      }
+    },
+    "prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 1
+        }
+      }
+    },
+    "shop_prices": {},
+    "pack": null,
+    "level": "retail",
+    "currency": "ZWG",
+    "expected": {
+      "price": {
+        "currency": "ZWG",
+        "minor": 50
+      },
+      "level": "retail",
+      "derived": true
+    }
+  },
+  {
+    "name": "Fixed pricing without a typed ZiG price: cannot be sold in ZiG",
+    "mode": "fixed",
+    "base": "USD",
+    "rates": {
+      "ZWG": "40"
+    },
+    "steps": {},
+    "prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 240
+        }
+      }
+    },
+    "shop_prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 260
+        }
+      }
+    },
+    "pack": null,
+    "level": "retail",
+    "currency": "ZWG",
+    "expected": null
+  },
+  {
+    "name": "Derived pricing without a ZiG rate: cannot be sold in ZiG",
+    "mode": "derived",
+    "base": "USD",
+    "rates": {},
+    "steps": {},
+    "prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 240
+        }
+      }
+    },
+    "shop_prices": {},
+    "pack": null,
+    "level": "retail",
+    "currency": "ZWG",
+    "expected": null
+  },
+  {
+    "name": "A free item stays free",
+    "mode": "fixed",
+    "base": "USD",
+    "rates": {},
+    "steps": {},
+    "prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 0
+        }
+      }
+    },
+    "shop_prices": {},
+    "pack": null,
+    "level": "retail",
+    "currency": "USD",
+    "expected": {
+      "price": {
+        "currency": "USD",
+        "minor": 0
+      },
+      "level": "retail",
+      "derived": false
+    }
+  },
+  {
+    "name": "An open-price item has no price: the till asks for one",
+    "mode": "fixed",
+    "base": "USD",
+    "rates": {},
+    "steps": {},
+    "prices": {},
+    "shop_prices": {},
+    "pack": null,
+    "level": "retail",
+    "currency": "USD",
+    "expected": null
+  },
+  {
+    "name": "A pack without prices sells at the shop's single price times the factor",
+    "mode": "fixed",
+    "base": "USD",
+    "rates": {},
+    "steps": {},
+    "prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 240
+        }
+      }
+    },
+    "shop_prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 260
+        }
+      }
+    },
+    "pack": {
+      "factor": "12",
+      "prices": {},
+      "shop_prices": {}
+    },
+    "level": "retail",
+    "currency": "USD",
+    "expected": {
+      "price": {
+        "currency": "USD",
+        "minor": 3120
+      },
+      "level": "retail",
+      "derived": true
+    }
+  },
+  {
+    "name": "A pack's own business price wins over the single times the factor",
+    "mode": "fixed",
+    "base": "USD",
+    "rates": {},
+    "steps": {},
+    "prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 240
+        }
+      }
+    },
+    "shop_prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 260
+        }
+      }
+    },
+    "pack": {
+      "factor": "12",
+      "prices": {
+        "retail": {
+          "USD": {
+            "currency": "USD",
+            "minor": 3000
+          }
+        }
+      },
+      "shop_prices": {}
+    },
+    "level": "retail",
+    "currency": "USD",
+    "expected": {
+      "price": {
+        "currency": "USD",
+        "minor": 3000
+      },
+      "level": "retail",
+      "derived": false
+    }
+  },
+  {
+    "name": "A pack's own shop price wins over its business price",
+    "mode": "fixed",
+    "base": "USD",
+    "rates": {},
+    "steps": {},
+    "prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 240
+        }
+      }
+    },
+    "shop_prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 260
+        }
+      }
+    },
+    "pack": {
+      "factor": "12",
+      "prices": {
+        "retail": {
+          "USD": {
+            "currency": "USD",
+            "minor": 3000
+          }
+        }
+      },
+      "shop_prices": {
+        "retail": {
+          "USD": {
+            "currency": "USD",
+            "minor": 2900
+          }
+        }
+      }
+    },
+    "level": "retail",
+    "currency": "USD",
+    "expected": {
+      "price": {
+        "currency": "USD",
+        "minor": 2900
+      },
+      "level": "retail",
+      "derived": false
+    }
+  },
+  {
+    "name": "Derived: a pack's ZiG price is worked out from its own USD price",
+    "mode": "derived",
+    "base": "USD",
+    "rates": {
+      "ZWG": "40"
+    },
+    "steps": {},
+    "prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 240
+        }
+      }
+    },
+    "shop_prices": {},
+    "pack": {
+      "factor": "12",
+      "prices": {
+        "retail": {
+          "USD": {
+            "currency": "USD",
+            "minor": 3000
+          }
+        }
+      },
+      "shop_prices": {}
+    },
+    "level": "retail",
+    "currency": "ZWG",
+    "expected": {
+      "price": {
+        "currency": "ZWG",
+        "minor": 120000
+      },
+      "level": "retail",
+      "derived": true
+    }
+  },
+  {
+    "name": "A measured pack: 2.5 kg at USD 3.33 per kg, rounded half up once",
+    "mode": "fixed",
+    "base": "USD",
+    "rates": {},
+    "steps": {},
+    "prices": {
+      "retail": {
+        "USD": {
+          "currency": "USD",
+          "minor": 333
+        }
+      }
+    },
+    "shop_prices": {},
+    "pack": {
+      "factor": "2.5",
+      "prices": {},
+      "shop_prices": {}
+    },
+    "level": "retail",
+    "currency": "USD",
+    "expected": {
+      "price": {
+        "currency": "USD",
+        "minor": 833
+      },
+      "level": "retail",
+      "derived": true
+    }
+  }
+]

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
     ExchangeRates,
+    format,
     money,
     MoneyRuleViolation,
     Ratio,
@@ -103,5 +104,18 @@ describe('Settlement', () => {
             inSaleCurrency: money('USD', 200),
             fee: null,
         });
+    });
+});
+
+// ADR 0025 section 8: money reads "USD 12.00", with the currency's minor
+// units, never as a float.
+describe('format', () => {
+    it.each([
+        [money('USD', 1200), 'USD 12.00'],
+        [money('USD', 5), 'USD 0.05'],
+        [money('ZWG', 29200), 'ZWG 292.00'],
+        [money('USD', -730), 'USD -7.30'],
+    ])('shows %o as %s', (amount, text) => {
+        expect(format(amount)).toBe(text);
     });
 });

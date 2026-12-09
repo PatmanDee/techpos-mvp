@@ -1,0 +1,326 @@
+[
+  {
+    "name": "The business rate in force",
+    "base": "USD",
+    "currencies": [
+      "ZWG",
+      "ZAR"
+    ],
+    "store": "shop-a",
+    "at": "2026-12-09T07:00:00Z",
+    "rows": [
+      {
+        "store": null,
+        "currency": "ZWG",
+        "rate": "40.000000",
+        "effective_at": "2026-12-09T06:00:00Z"
+      }
+    ],
+    "expected": {
+      "ZWG": "40"
+    }
+  },
+  {
+    "name": "The newest rate in force wins",
+    "base": "USD",
+    "currencies": [
+      "ZWG",
+      "ZAR"
+    ],
+    "store": "shop-a",
+    "at": "2026-12-09T07:00:00Z",
+    "rows": [
+      {
+        "store": null,
+        "currency": "ZWG",
+        "rate": "40.000000",
+        "effective_at": "2026-12-08T06:00:00Z"
+      },
+      {
+        "store": null,
+        "currency": "ZWG",
+        "rate": "41.000000",
+        "effective_at": "2026-12-09T06:00:00Z"
+      }
+    ],
+    "expected": {
+      "ZWG": "41"
+    }
+  },
+  {
+    "name": "A rate scheduled ahead is not used before its time",
+    "base": "USD",
+    "currencies": [
+      "ZWG",
+      "ZAR"
+    ],
+    "store": "shop-a",
+    "at": "2026-12-09T07:00:00Z",
+    "rows": [
+      {
+        "store": null,
+        "currency": "ZWG",
+        "rate": "40.000000",
+        "effective_at": "2026-12-09T06:00:00Z"
+      },
+      {
+        "store": null,
+        "currency": "ZWG",
+        "rate": "45.000000",
+        "effective_at": "2026-12-09T08:00:00Z"
+      }
+    ],
+    "expected": {
+      "ZWG": "40"
+    }
+  },
+  {
+    "name": "A rate scheduled ahead is used from its time, offline too",
+    "base": "USD",
+    "currencies": [
+      "ZWG",
+      "ZAR"
+    ],
+    "store": "shop-a",
+    "at": "2026-12-09T08:00:00Z",
+    "rows": [
+      {
+        "store": null,
+        "currency": "ZWG",
+        "rate": "40.000000",
+        "effective_at": "2026-12-09T06:00:00Z"
+      },
+      {
+        "store": null,
+        "currency": "ZWG",
+        "rate": "45.000000",
+        "effective_at": "2026-12-09T08:00:00Z"
+      }
+    ],
+    "expected": {
+      "ZWG": "45"
+    }
+  },
+  {
+    "name": "The shop's own rate wins over the business's",
+    "base": "USD",
+    "currencies": [
+      "ZWG",
+      "ZAR"
+    ],
+    "store": "shop-a",
+    "at": "2026-12-09T07:00:00Z",
+    "rows": [
+      {
+        "store": null,
+        "currency": "ZWG",
+        "rate": "40.000000",
+        "effective_at": "2026-12-09T06:00:00Z"
+      },
+      {
+        "store": "shop-a",
+        "currency": "ZWG",
+        "rate": "42.000000",
+        "effective_at": "2026-12-09T05:00:00Z"
+      }
+    ],
+    "expected": {
+      "ZWG": "42"
+    }
+  },
+  {
+    "name": "Another shop's rate is not used",
+    "base": "USD",
+    "currencies": [
+      "ZWG",
+      "ZAR"
+    ],
+    "store": "shop-a",
+    "at": "2026-12-09T07:00:00Z",
+    "rows": [
+      {
+        "store": null,
+        "currency": "ZWG",
+        "rate": "40.000000",
+        "effective_at": "2026-12-09T06:00:00Z"
+      },
+      {
+        "store": "shop-b",
+        "currency": "ZWG",
+        "rate": "42.000000",
+        "effective_at": "2026-12-09T06:30:00Z"
+      }
+    ],
+    "expected": {
+      "ZWG": "40"
+    }
+  },
+  {
+    "name": "A shop row without a rate hands the shop back to the business rate",
+    "base": "USD",
+    "currencies": [
+      "ZWG",
+      "ZAR"
+    ],
+    "store": "shop-a",
+    "at": "2026-12-09T07:00:00Z",
+    "rows": [
+      {
+        "store": null,
+        "currency": "ZWG",
+        "rate": "40.000000",
+        "effective_at": "2026-12-09T05:00:00Z"
+      },
+      {
+        "store": "shop-a",
+        "currency": "ZWG",
+        "rate": "42.000000",
+        "effective_at": "2026-12-09T05:10:00Z"
+      },
+      {
+        "store": "shop-a",
+        "currency": "ZWG",
+        "rate": null,
+        "effective_at": "2026-12-09T05:20:00Z"
+      },
+      {
+        "store": null,
+        "currency": "ZWG",
+        "rate": "41.000000",
+        "effective_at": "2026-12-09T05:30:00Z"
+      }
+    ],
+    "expected": {
+      "ZWG": "41"
+    }
+  },
+  {
+    "name": "Of two rates for the same time, the one saved last wins",
+    "base": "USD",
+    "currencies": [
+      "ZWG",
+      "ZAR"
+    ],
+    "store": "shop-a",
+    "at": "2026-12-09T07:00:00Z",
+    "rows": [
+      {
+        "store": null,
+        "currency": "ZWG",
+        "rate": "40.000000",
+        "effective_at": "2026-12-09T06:00:00Z"
+      },
+      {
+        "store": null,
+        "currency": "ZWG",
+        "rate": "39.500000",
+        "effective_at": "2026-12-09T06:00:00Z"
+      }
+    ],
+    "expected": {
+      "ZWG": "39.5"
+    }
+  },
+  {
+    "name": "Every accepted currency has its own rate",
+    "base": "USD",
+    "currencies": [
+      "ZWG",
+      "ZAR"
+    ],
+    "store": "shop-a",
+    "at": "2026-12-09T07:00:00Z",
+    "rows": [
+      {
+        "store": null,
+        "currency": "ZWG",
+        "rate": "40.000000",
+        "effective_at": "2026-12-09T06:00:00Z"
+      },
+      {
+        "store": null,
+        "currency": "ZAR",
+        "rate": "18.250000",
+        "effective_at": "2026-12-09T06:00:00Z"
+      }
+    ],
+    "expected": {
+      "ZWG": "40",
+      "ZAR": "18.25"
+    }
+  },
+  {
+    "name": "A currency the business no longer accepts is ignored",
+    "base": "USD",
+    "currencies": [
+      "ZWG"
+    ],
+    "store": "shop-a",
+    "at": "2026-12-09T07:00:00Z",
+    "rows": [
+      {
+        "store": null,
+        "currency": "ZWG",
+        "rate": "40.000000",
+        "effective_at": "2026-12-09T06:00:00Z"
+      },
+      {
+        "store": null,
+        "currency": "ZAR",
+        "rate": "18.250000",
+        "effective_at": "2026-12-09T06:00:00Z"
+      }
+    ],
+    "expected": {
+      "ZWG": "40"
+    }
+  },
+  {
+    "name": "A currency without a rate has none",
+    "base": "USD",
+    "currencies": [
+      "ZWG",
+      "ZAR"
+    ],
+    "store": "shop-a",
+    "at": "2026-12-09T07:00:00Z",
+    "rows": [
+      {
+        "store": null,
+        "currency": "ZWG",
+        "rate": "40.125000",
+        "effective_at": "2026-12-09T06:00:00Z"
+      }
+    ],
+    "expected": {
+      "ZWG": "40.125"
+    }
+  },
+  {
+    "name": "A till for the whole business uses only business rates",
+    "base": "USD",
+    "currencies": [
+      "ZWG",
+      "ZAR"
+    ],
+    "store": null,
+    "at": "2026-12-09T07:00:00Z",
+    "rows": [
+      {
+        "store": null,
+        "currency": "ZWG",
+        "rate": "40.000000",
+        "effective_at": "2026-12-09T06:00:00Z"
+      },
+      {
+        "store": "shop-a",
+        "currency": "ZWG",
+        "rate": "42.000000",
+        "effective_at": "2026-12-09T06:30:00Z"
+      }
+    ],
+    "expected": {
+      "ZWG": "40"
+    }
+  }
+]

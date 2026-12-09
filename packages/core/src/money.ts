@@ -105,7 +105,7 @@ export function exact(amount: Money): Ratio {
     );
 }
 
-/** "9.50 USD", for messages; never parse it back. */
+/** "USD 9.50", as tills and receipts show money (ADR 0025); never parse it back. */
 export function format(amount: Money): string {
     const digits = fractionDigits(amount.currency);
     const negative = amount.minor < 0;
@@ -115,5 +115,5 @@ export function format(amount: Money): string {
             ? text
             : `${text.slice(0, -digits)}.${text.slice(-digits)}`;
 
-    return `${negative ? '-' : ''}${major} ${amount.currency}`;
+    return `${amount.currency} ${negative ? '-' : ''}${major}`;
 }

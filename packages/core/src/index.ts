@@ -21,11 +21,13 @@ export {
 } from './money';
 export { toIncrement, toMinor, type RoundingDirection } from './rounding';
 export { ExchangeRates } from './exchange-rates';
+export { instant, ratesInForce, type RateRow } from './rates-in-force';
 export {
     derivePrice,
     lookupPackPrice,
     packPrice,
     lookupPrice,
+    tillPrice,
     withShopPrices,
     type FoundPrice,
     type PriceStep,

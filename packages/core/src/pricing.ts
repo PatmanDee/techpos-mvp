@@ -158,3 +158,41 @@ export function lookupPackPrice(input: {
               derived: true,
           };
 }
+
+type PriceTable = Readonly<Record<string, Readonly<Record<string, Money>>>>;
+
+/**
+ * The one price a till charges (ADR 0025; mirrors Pricing::forTill, cases
+ * in test-vectors/till-prices.json): the shop's prices laid over the
+ * business's, then the single or pack lookup, worked out from the base
+ * currency and rounded to the price step under derived pricing. Null when
+ * the item cannot be sold in that currency, or has no price at all (an
+ * open-price item: the till asks for one).
+ */
+export function tillPrice(input: {
+    prices: PriceTable;
+    shopPrices: PriceTable;
+    pack: {
+        prices: PriceTable;
+        shopPrices: PriceTable;
+        factor: string;
+    } | null;
+    level: string;
+    currency: string;
+    retailLevel: string;
+    mode: PricingMode;
+    rates: ExchangeRates;
+    steps?: Readonly<Record<string, PriceStep>>;
+}): FoundPrice | null {
+    const { prices, shopPrices, pack, ...rest } = input;
+    const singles = withShopPrices(prices, shopPrices);
+
+    return pack === null
+        ? lookupPrice({ ...rest, prices: singles })
+        : lookupPackPrice({
+              ...rest,
+              prices: singles,
+              packPrices: withShopPrices(pack.prices, pack.shopPrices),
+              factor: pack.factor,
+          });
+}
