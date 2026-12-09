@@ -1,0 +1,211 @@
+# 0025. Till app design: mobile first, the Sneat look, screens and offline catalogue
+
+- Status: Proposed (for the product owner's review)
+- Date: 2026-12-09
+- Refines: [ADR 0013](0013-sync-spike-device.md) (replaces the spike screens), [ADR 0024](0024-back-office-design-navigation-and-lists.md)
+  (the same look on the till), [ADR 0006](0006-sync-and-conflicts.md), [ADR 0020](0020-units-packs-open-prices-tiles-and-images.md) (tiles)
+- Spec: 11 (hardware), 12.1 and 12.3 (UI), POS-01 to POS-12, CUR-05 to CUR-09, PRD-15, RCP-04 to RCP-06, DEV-02
+- Code: `apps/pos-mobile`, a new `packages/tokens`, `packages/core` (pricing), `infra/powersync/sync-config.yaml`
+
+## Context
+
+The Stage 2.5 spike passed on a 3 GB Android 10 tablet (ADR 0013), but its screens were built to
+prove sync, not to sell: one free-text item, typed prices, raw ISO dates, a phone layout stretched
+across a tablet, and red PowerSync errors while offline. Products entered in the back office never
+reach the device.
+
+Shops will run the till on whatever they have: a shop tablet, an all-in-one terminal, or **the
+owner's or cashier's personal phone**. The smallest supported device is an Android 8 phone with
+2 GB RAM and a 360 × 640 dp screen (spec 11). The owner wants the clean, minimal Sneat look of the
+back office on the till as well.
+
+## Decision
+
+### 1. Mobile first, then wider
+
+Every screen is designed for a **360 dp wide portrait phone first**, then gains columns as space
+allows. Layout follows the window width, not the device type, so a phone in landscape, a
+foldable or a split screen all work.
+
+| Width | Name | Layout |
+|---|---|---|
+| < 600 dp | Compact (phones) | One pane. Bottom tab bar. Cart is a bar at the bottom that opens full screen. |
+| 600–839 dp | Medium (small tablets, phones in landscape) | Product grid plus a cart pane on the right (320 dp). Bottom tab bar. |
+| ≥ 840 dp | Expanded (tablets, terminals) | Navigation rail on the left, product grid, cart pane on the right (360 dp). |
+
+- Portrait and landscape both work (spec 12.1); nothing is locked to one orientation.
+- Touch targets are at least 48 × 48 dp; primary buttons are 52 dp tall and full width on phones,
+  within reach of a thumb.
+- The system font size is respected up to 1.3×; layouts are checked at that size.
+- No screen needs horizontal scrolling at 360 dp, except chip rows that scroll on purpose.
+
+### 2. Personal phones
+
+A personal phone is registered exactly like a shop device (owner sign-in with 2FA, bound to a
+shop and counter) and counts against the plan's device limit (ADR 0016). Because the phone also
+holds the person's own apps:
+
+- The local database stays encrypted (SQLCipher, ADR 0013); nothing about sales goes into
+  notifications, the share sheet or the gallery unless the cashier sends a receipt.
+- The till **locks to the PIN screen** after the business's idle time (default 2 minutes) and
+  whenever the app goes to the background for more than 30 seconds.
+- Remote deactivation (DEV-02) locks the app and, once pending uploads are sent, deletes the
+  local database.
+- The app does not need camera, Bluetooth or storage permissions until a feature uses them, and
+  asks for each at that moment with a one-line reason.
+
+### 3. The look: Sneat, rebuilt for React Native
+
+- **Shared tokens.** Colours, radius, shadows and spacing move into `packages/tokens` (TypeScript),
+  with the values ADR 0024 put in `app.css`. Primary `#696cff`, page `#f5f5f9`, cards white with an
+  8 dp radius and the soft card shadow, text `#384551`, muted `#646e78`, borders `#e4e6e8`, and the
+  dark palette. A test fails if `app.css` and the tokens drift apart.
+- **Public Sans** is bundled with the app (OFL licence) through `expo-font`.
+- **Icons** come from `lucide-react-native`, the same family as the back office.
+- Content sits on **white cards on the soft grey page**. There is one primary (filled) button per
+  screen, and secondary actions are outlined or text buttons.
+- **Light and dark** follow the system, with an override in Settings. Text meets WCAG AA contrast
+  in both. A bright-shop check: every primary label stays readable at full screen brightness
+  outdoors.
+- Staff without a photo get initials on one of the five tints from the back office
+  (`lib/tint.ts` moves to `packages/tokens`). Product tiles use their colour, shape or image
+  (PRD-15, ADR 0020).
+- The same rule as ADR 0024: only MIT Sneat material, no Pro code, images or icons.
+
+### 4. Navigation
+
+Expo Router replaces the spike's state switching (ADR 0013 shortcut).
+
+- **Phone:** bottom tabs **Sell · Sales · More**. Customers, Stock and Cash-up join as their
+  stages land (5 and 6), behind Pennant flags until done.
+- **Tablet:** the same items in a left rail.
+- **Header:** the shop and till name, the signed-in cashier's initials (tap to lock or switch
+  cashier), and the **sync status pill**.
+
+### 5. Sync status: calm, never alarming
+
+| State | Pill | Detail screen (More → Sync) |
+|---|---|---|
+| Online, nothing waiting | Green dot, "Online" | Last upload time |
+| Offline or server unreachable | Grey dot, "Offline · 3 sales to upload" | "Sales are saved on this phone and upload when you're back online." |
+| Uploading | Blue dot, "Uploading 3…" | Progress |
+| A sale was flagged or a batch refused | Amber dot, "Needs attention" | The reason, in plain words, and who to tell |
+
+Connection failures are expected offline and are never shown as errors. PowerSync's logger goes
+to the debug level in the app. The count shows **sales**, not database rows.
+
+### 6. Screens, in build order
+
+**Unlock (PIN).** The staff list as initials tiles, then a large PIN pad. The business and shop
+name are on top. A wrong PIN shakes the dots and says how many tries are left.
+
+**Sell** (POS-01, 02, 03, 06):
+
+```
+Phone (360 dp)                         Tablet (≥ 840 dp)
+┌────────────────────────────┐        ┌────┬──────────────────────────┬────────────────┐
+│ Mbare · Till 1   ● Online  │        │ ☰  │ [Search or scan …]  [⌗]  │ Cart (3)       │
+│ [Search or scan …]   [⌗]   │        │Sell│ (Favourites)(Drinks)(…) →│ Bread     2.00 │
+│ (Favourites)(Drinks)(…)  → │        │Sale│ ┌────┐┌────┐┌────┐┌────┐ │ Milk 2L   3.50 │
+│ ┌──────┐┌──────┐           │        │More│ │Bread││Milk││Sugar││ + │ │  − 1 +         │
+│ │Bread ││Milk  │           │        │    │ │2.00 ││3.50││1.80 ││Amt│ │ ────────────── │
+│ │ 2.00 ││ 3.50 │           │        │    │ └────┘└────┘└────┘└────┘ │ Total USD 7.30 │
+│ └──────┘└──────┘           │        │    │ …                        │ ZWG 292.00     │
+│ …                          │        │    │                          │ [  Charge   ]  │
+├────────────────────────────┤        └────┴──────────────────────────┴────────────────┘
+│ 3 items · USD 7.30 [Charge]│
+├────────────────────────────┤
+│  Sell     Sales     More   │
+└────────────────────────────┘
+```
+
+- **Search** matches name, SKU and barcode as you type, under 1 second, from the local database
+  (POS-01). Exact barcode matches add the item straight to the cart.
+- **Scanning:** the camera button opens a scanner (`expo-camera`). Bluetooth and USB scanners type
+  into a hidden input that the Sell screen keeps focused (POS-02).
+- **Category chips** start with Favourites (POS-03). Tiles show the name, price and tile colour or
+  image: 2 columns on a 360 dp phone, 3 at 480 dp, and more as width allows.
+- A **"+ Amount"** tile opens a keypad for a custom amount (POS-06).
+- Tapping a tile adds one. Long-press opens the line sheet.
+
+**Cart** (POS-04, 05, 10, 12): a full-screen sheet on phones, a side pane on tablets.
+- Lines have a − / + stepper; swipe left to remove.
+- Tapping a line opens a sheet for quantity, single or pack (POS-04), a note, a line discount
+  (POS-05, up to the role's maximum), and a price override (POS-10, needs permission or a manager
+  PIN).
+- Cart actions: customer (POS-07, Stage 6), price level (POS-12), cart discount.
+- The total shows in the sale currency with the other enabled currencies underneath (CUR-06).
+
+**Pay** (POS-08, CUR-07, CUR-08, CUR-09):
+- The amount due is large at the top.
+- Currency chips: USD · ZWG · ZAR. Method chips: Cash, plus card, EcoCash and the others as Stage 7
+  lands. The method price change (CUR-09) shows before the cashier takes the money.
+- **Quick-cash buttons:** exact amount, then the next notes up in the chosen currency (for USD
+  12.30: 12.30 · 15 · 20 · 50), and a keypad for anything else.
+- Each tender becomes a line: "USD 10.00", "ZWG 80.00 = USD 2.00". "Still to pay" or "Change"
+  updates live.
+- Change can be given in any enabled currency, split across currencies, with denomination
+  rounding (CUR-05, CUR-08).
+- **Complete sale** is the only filled button. It finishes in under 2 seconds, online or offline
+  (POS-11).
+
+**Done:**
+- A large tick, the receipt number, the change due in large type, and the currencies tendered
+  with their rate (RCP-04).
+- "New sale" is the primary button. Print and Send (WhatsApp) are secondary and come with their
+  stages (RCP-01, RCP-02).
+
+**Sales:**
+- Today's sales first, grouped by day, times in local time ("Today, 14:02"; no ISO strings).
+- Each row shows the receipt number, total, method icons and an "Uploading" or "Needs attention"
+  tag when relevant.
+- Tapping a row opens the receipt view, with reprint and resend (RCP-05).
+
+**More:** Sync status, Lock, Switch cashier, Appearance (light/dark), About (version, device
+code). It also holds the spike measurements screen for as long as the 2 GB check is open.
+
+### 7. The catalogue on the device (Stage 4)
+
+PowerSync streams send the device what it needs to sell offline, for its own business and shop
+only. Columns are listed explicitly, as in `sync-config.yaml` today:
+
+- categories, products, product variants, variant barcodes, variant packs;
+- the shop's variant prices and price levels;
+- tax rates;
+- exchange rates (current and future-dated);
+- payment methods, method prices and fee rules;
+- product image metadata.
+
+- **Cost prices never go to a till.**
+- Images download as small thumbnails into the app cache, after the data.
+- Prices the till shows and charges come from **one function in `@pos/core`** (shop price, price
+  level, derived currency price, method price, rounding), checked against new shared test vectors
+  that the PHP side also passes (ADR 0002, ADR 0018).
+- Search uses an SQLite FTS table built from the synced products; barcode lookup uses an index.
+
+### 8. Words and numbers
+
+- Every string is in `src/i18n` (English now; Shona and Ndebele in P2).
+- Use words shopkeepers use: "Charge", "Change", "Still to pay", "Cash-up".
+- Money is always shown as "USD 12.00" with the currency's minor units, never as a float.
+- Dates are relative and local ("Today, 14:02", "Yesterday", "Mon 7 Dec").
+
+### 9. Performance on a 2 GB phone
+
+- Lists and grids use `@shopify/flash-list`.
+- There are no heavy animations: only short fades and the PIN shake.
+- Images are thumbnails only.
+- Sale completion, search and app start are measured on the tablet now, and on a 2 GB phone when
+  one is available (ADR 0013 carry-forward).
+
+## Consequences
+
+- The spike screens are replaced screen by screen. The spike's sync, PIN and sale-writing code
+  stays and moves behind the new screens.
+- New packages: `packages/tokens`, plus the Expo libraries `expo-router`, `expo-font`,
+  `expo-camera`, `lucide-react-native`, `@shopify/flash-list`, `react-native-svg`. Native
+  additions need a new EAS development build.
+- Stage 4 grows the PowerSync streams and adds pricing test vectors; Stage 5 then builds on the
+  real Sell, Cart and Pay screens.
+- A personal phone is a full device for licensing and security. Owners who share a personal
+  phone accept the idle lock.

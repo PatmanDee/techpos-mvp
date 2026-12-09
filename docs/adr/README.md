@@ -29,5 +29,6 @@ never rewrite an accepted one, supersede it with a new record instead.
 | [0022](0022-csv-product-import.md) | CSV product import, and the shared barcode catalogue's rules (Stage 3e, part 2) |
 | [0023](0023-shared-barcode-catalogue.md) | The shared barcode catalogue: suggestions, agreement, console review, prefill (Stage 3e, part 3) |
 | [0024](0024-back-office-design-navigation-and-lists.md) | Back-office design: the Sneat look, navigation, Settings as one page, lists and error pages |
+| [0025](0025-till-app-design.md) | Till app design: mobile first, the Sneat look, screens and offline catalogue (proposed) |
 
 Template: Title, Status, Date, Spec references, Context (optional), Decision, Consequences.
