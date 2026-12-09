@@ -40,7 +40,11 @@ so nobody re-opens them by accident.
   dot. Checked: counts reach the page (all zero for the signed-in business, so no badge showed); Pest covers the
   numbers.
 - [x] Checked in the browser (2026-12-08): folding groups, Settings tabs, rail and peek, light and dark
-- [ ] Do: check the rail and peek with the business switcher menu open (the menu may close the peek)
+- [x] Rail and peek with the business switcher open (2026-12-09). It did break: the menu renders outside the panel,
+  so opening it closed the peek and left a squashed half-width sidebar under the menu. Now a menu opened from the
+  peek (any `aria-haspopup` button) keeps it open; when the menu closes the peek folds back unless the pointer is over
+  it or the menu was closed from the keyboard. Focus the menu hands back after a click no longer reopens it. Checked
+  with the mouse (open, click away) and the keyboard (Tab, Enter, Escape).
 - [ ] Skip: third menu level. Our groups are short enough with two levels.
 
 ## 3. Navbar and page frame

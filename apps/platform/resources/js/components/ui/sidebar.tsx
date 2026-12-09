@@ -171,6 +171,76 @@ function Sidebar({
   // focus (Sneat), while the space it keeps stays rail-wide.
   const iconRail = collapsible === "icon" && state === "collapsed"
   const peeking = iconRail && peek
+  const panel = React.useRef<HTMLDivElement>(null)
+  const watcher = React.useRef<MutationObserver | null>(null)
+
+  // A menu opened from the peek (the business switcher, the user menu)
+  // renders outside the panel, so using it moves the pointer and focus out.
+  // While such a menu is open the peek stays; once it closes, the peek ends
+  // unless the pointer is back over the panel, or the menu was closed from
+  // the keyboard (Escape), which hands focus back to its button (ADR 0024).
+  // The browser's :focus-visible cannot tell: it carries over from the
+  // menu's own focus even after a click, so the last input is tracked here.
+  const byKeyboard = React.useRef(false)
+  const menuOpen = (): boolean =>
+    panel.current?.querySelector('[aria-haspopup][aria-expanded="true"]') != null
+  const stillHere = (): boolean =>
+    panel.current != null &&
+    (panel.current.matches(":hover") ||
+      (byKeyboard.current && panel.current.contains(document.activeElement)))
+
+  React.useEffect(() => {
+    if (!iconRail) {
+      return
+    }
+
+    const pointer = (): void => {
+      byKeyboard.current = false
+    }
+    const keyboard = (): void => {
+      byKeyboard.current = true
+    }
+
+    document.addEventListener("pointerdown", pointer, true)
+    document.addEventListener("keydown", keyboard, true)
+
+    return () => {
+      document.removeEventListener("pointerdown", pointer, true)
+      document.removeEventListener("keydown", keyboard, true)
+    }
+  }, [iconRail])
+
+  const endPeek = (): void => {
+    if (!menuOpen()) {
+      setPeek(false)
+
+      return
+    }
+
+    if (watcher.current || !panel.current) {
+      return
+    }
+
+    watcher.current = new MutationObserver(() => {
+      if (menuOpen()) {
+        return
+      }
+
+      watcher.current?.disconnect()
+      watcher.current = null
+
+      if (!stillHere()) {
+        setPeek(false)
+      }
+    })
+    watcher.current.observe(panel.current, {
+      attributes: true,
+      attributeFilter: ["aria-expanded"],
+      subtree: true,
+    })
+  }
+
+  React.useEffect(() => () => watcher.current?.disconnect(), [])
 
   if (collapsible === "none") {
     return (
@@ -246,14 +316,25 @@ function Sidebar({
           peeking && "z-30 shadow-popover",
           className
         )}
+        ref={panel}
         onMouseEnter={iconRail ? () => setPeek(true) : undefined}
-        onMouseLeave={iconRail ? () => setPeek(false) : undefined}
-        onFocusCapture={iconRail ? () => setPeek(true) : undefined}
+        onMouseLeave={iconRail ? () => endPeek() : undefined}
+        onFocusCapture={
+          // Keyboard focus opens the peek; focus a closing menu hands back
+          // to its button after a click elsewhere does not.
+          iconRail
+            ? (event) => {
+                if (byKeyboard.current || event.currentTarget.matches(":hover")) {
+                  setPeek(true)
+                }
+              }
+            : undefined
+        }
         onBlurCapture={
           iconRail
             ? (event) => {
                 if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                  setPeek(false)
+                  endPeek()
                 }
               }
             : undefined
