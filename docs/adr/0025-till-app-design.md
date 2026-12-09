@@ -1,11 +1,14 @@
 # 0025. Till app design: mobile first, the Sneat look, screens and offline catalogue
 
-- Status: Proposed (for the product owner's review)
+- Status: Accepted. Slice 1 is built (the catalogue streams, Unlock and Sell) and tests pass; it has not
+  yet been checked on the tablet.
 - Date: 2026-12-09
 - Refines: [ADR 0013](0013-sync-spike-device.md) (replaces the spike screens), [ADR 0024](0024-back-office-design-navigation-and-lists.md)
   (the same look on the till), [ADR 0006](0006-sync-and-conflicts.md), [ADR 0020](0020-units-packs-open-prices-tiles-and-images.md) (tiles)
 - Spec: 11 (hardware), 12.1 and 12.3 (UI), POS-01 to POS-12, CUR-05 to CUR-09, PRD-15, RCP-04 to RCP-06, DEV-02
-- Code: `apps/pos-mobile`, a new `packages/tokens`, `packages/core` (pricing), `infra/powersync/sync-config.yaml`
+- Code: `apps/pos-mobile`, a new `packages/tokens`, `packages/core` (pricing), `infra/powersync/sync-config.yaml`,
+  `infra/powersync/publication.sql`, `apps/platform/app/Domain/Money/Pricing.php` (`forTill`),
+  `test-vectors/{till-prices,rates-in-force}.json`
 
 ## Context
 
@@ -209,3 +212,32 @@ only. Columns are listed explicitly, as in `sync-config.yaml` today:
   real Sell, Cart and Pay screens.
 - A personal phone is a full device for licensing and security. Owners who share a personal
   phone accept the idle lock.
+
+## Slice 1 as built (2026-12-09)
+
+These decisions were made while building slice 1, within the decision above:
+
+- **Staff names.** `memberships.display_name` (expand only) is copied from the person's name when
+  they join a business and backfilled for existing memberships. The `users` table still never
+  syncs (ADR 0012). A rename after joining does not reach the till yet; the employee pages will
+  update it.
+- **Shop scope without `OR`.** The business's prices and rates and the shop's own each have their
+  own stream into the same local table. This avoids relying on `OR` in a stream filter.
+- **Rates on the till.** Every dated exchange-rate row of the business and the shop is synced,
+  and `ratesInForce` in `@pos/core` picks the rate in force each minute, so a scheduled rate
+  starts on time offline. It agrees with `CurrentRates` on `rates-in-force.json`.
+- **One till price.** `tillPrice` in `@pos/core`, with `Pricing::forTill` on the server, runs
+  `withShopPrices`, then the single or pack lookup. Rounding uses the currency's price step.
+  Both sides pass `till-prices.json`.
+- **Money text.** `format` in `@pos/core` now reads "USD 12.00" (it was "12.00 USD").
+- **Favourites** are the 24 items this till sells most often, so they need no setting up. A
+  chosen-favourites list can follow if shops ask for one.
+- **Search** is an FTS5 table outside PowerSync's schema, rebuilt in one statement when the
+  catalogue changes. If the SQLite build has no FTS5, it falls back to a plain table searched
+  with `LIKE`. `"fts5": true` is set for op-sqlite.
+- **Not in slice 1:** the camera scanner (`expo-camera`) and the always-focused scanner input.
+  Scanners that type into the search field and press Enter work. Also not in slice 1: product
+  images on tiles (image tiles show plain), the line sheet, "+ Amount" and the Done screen's
+  print and send.
+- A tile is disabled until the till has the product's VAT rate and a price in the sale currency
+  (or the item has an open price), so the till never guesses tax.

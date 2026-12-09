@@ -233,6 +233,40 @@ idempotency store, ordered batches, PUT-only on append-only tables, per-field la
 device time, server recompute and mismatch flags, clock-skew flags, deactivated-device rules,
 `POST /sync/token`, PowerSync sync rules. Offline scenario tests from spec 15.2.
 
+The till app is built in this stage too, by [ADR 0025](adr/0025-till-app-design.md), in slices:
+
+- **Slice 1: catalogue on the till, Unlock and Sell: built, tests passing, tablet check pending.**
+  - PowerSync streams for the device's business: the business row (base currency, pricing mode,
+    tax setting), categories, products, variants, barcodes, packs, price levels, tax rates, payment
+    methods, method prices, fee rules and image metadata. Variant prices and exchange rates come in
+    two streams each: the business's rows and the till's own shop's, never another shop's. Columns
+    are listed and archived rows left off. No cost price goes to a till (`SyncStreamsTest` runs
+    every stream against PostgreSQL and checks this).
+  - `infra/powersync/publication.sql` holds the published tables and grants, kept in step with the
+    streams by the same test.
+  - `memberships.display_name` gives the till staff names for the initials tiles without syncing
+    `users`.
+  - One price function for the till: `Pricing::forTill` and `tillPrice` in `@pos/core`, with
+    `till-prices.json`.
+  - `ratesInForce` in `@pos/core` picks the dated rate as `CurrentRates` does, with
+    `rates-in-force.json`, which PHP runs through `CurrentRates`.
+  - `packages/tokens`: Sneat colours, radius, shadows, spacing, tile colours and the five initials
+    tints, with a test against `app.css`, `lib/tint.ts` and the tile picker.
+  - `apps/pos-mobile` on Expo Router, Public Sans and lucide icons:
+    - bottom tabs under 840 dp and a rail from 840 dp, with the cart pane from 600 dp;
+    - a calm sync pill that counts sales, with PowerSync logging at debug level;
+    - an Unlock screen with initials tiles and a PIN pad;
+    - a Sell screen with FTS5 search by name, SKU and barcode, Favourites (this till's most sold
+      items) and category chips, priced tiles, and a cart bar or pane with steppers;
+    - an idle lock after 2 minutes, and after 30 seconds in the background;
+    - Sales grouped by day, and More (sync, lock, appearance, about, spike measurements).
+  - Pay is still the spike's cash screen, now charging the real cart.
+- **Slice 2: Pay and Done.** Quick cash, methods and method prices (CUR-09), split change, the
+  receipt view.
+- Later slices: the line sheet (packs, notes, discounts, price override, POS-04/05/10), "+ Amount"
+  (POS-06), the camera scanner and a hidden scanner input (POS-02), product thumbnails, and the
+  Sales receipt view (RCP-05).
+
 ## Stage 5: Sales and stock
 
 Sales, lines, tenders and change; refunds and exchanges at stored rates; voids with manager
