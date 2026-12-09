@@ -1,4 +1,4 @@
-# What each POS device downloads (ADR 0006, ADR 0012). Sync Streams.
+# What each POS device downloads (ADR 0006, ADR 0012, ADR 0025). Sync Streams.
 #
 # The device's token (POST /api/v1/sync/token) carries business_id and
 # store_id. Every stream filters on business_id from the token, so a device
@@ -6,15 +6,22 @@
 # tenant isolation, because PowerSync reads the database with BYPASSRLS.
 #
 # Columns are listed explicitly. Never SELECT * from a table holding
-# server-only values (memberships.pin_lookup, users, tokens).
+# server-only values (memberships.pin_lookup, users, tokens, costs).
+# apps/platform/tests/Feature/Sync/SyncStreamsTest.php checks this file, and
+# that infra/powersync/publication.sql publishes exactly these tables.
 #
 # Client types: bigint -> integer, numeric -> text (exact), boolean -> 1/0,
-# uuid and timestamptz -> text.
+# uuid, jsonb, date and timestamptz -> text.
 
 config:
   edition: 3
 
 streams:
+  # Base currency, pricing mode and tax setting for the till's prices.
+  businesses:
+    auto_subscribe: true
+    query: SELECT id, name, trading_name, base_currency, pricing_mode, prices_include_tax, change_rounding, vat_registered FROM businesses WHERE id = auth.parameter('business_id')
+
   stores:
     auto_subscribe: true
     query: SELECT id, business_id, name, code, archived_at FROM stores WHERE business_id = auth.parameter('business_id')
@@ -25,7 +32,7 @@ streams:
 
   business_currencies:
     auto_subscribe: true
-    query: SELECT id, business_id, currency, is_transaction_currency, smallest_cash_minor, position, archived_at FROM business_currencies WHERE business_id = auth.parameter('business_id')
+    query: SELECT id, business_id, currency, is_transaction_currency, smallest_cash_minor, price_step_minor, price_rounding, position, archived_at FROM business_currencies WHERE business_id = auth.parameter('business_id')
 
   roles:
     auto_subscribe: true
@@ -33,9 +40,83 @@ streams:
 
   # PIN unlock offline (ADR 0005, ADR 0010): only the salted PBKDF2 hash.
   # pin_lookup (keyed with the server pepper) never leaves the server.
+  # display_name is the till's copy of the person's name (ADR 0025).
   memberships:
     auto_subscribe: true
-    query: SELECT id, business_id, user_id, role_id, pin_hash, deactivated_at FROM memberships WHERE business_id = auth.parameter('business_id')
+    query: SELECT id, business_id, user_id, role_id, display_name, pin_hash, deactivated_at FROM memberships WHERE business_id = auth.parameter('business_id')
+
+  # The catalogue (ADR 0017, ADR 0020, ADR 0021, ADR 0025 section 7).
+  # Archived rows are left off; a sale line keeps its own copy of the name,
+  # price and tax, so nothing a till sold depends on them.
+  categories:
+    auto_subscribe: true
+    query: SELECT id, business_id, name FROM categories WHERE business_id = auth.parameter('business_id') AND archived_at IS NULL
+
+  products:
+    auto_subscribe: true
+    query: SELECT id, business_id, category_id, name, tax_category, available_for_sale, tile_colour, tile_shape, tile_image FROM products WHERE business_id = auth.parameter('business_id') AND archived_at IS NULL
+
+  # Never cost_minor: cost prices do not go to a till.
+  product_variants:
+    auto_subscribe: true
+    query: SELECT id, business_id, product_id, name, sku, unit, open_price, position FROM product_variants WHERE business_id = auth.parameter('business_id') AND archived_at IS NULL
+
+  variant_barcodes:
+    auto_subscribe: true
+    query: SELECT id, business_id, variant_id, pack_id, barcode FROM variant_barcodes WHERE business_id = auth.parameter('business_id')
+
+  variant_packs:
+    auto_subscribe: true
+    query: SELECT id, business_id, variant_id, name, factor, sold, position FROM variant_packs WHERE business_id = auth.parameter('business_id') AND archived_at IS NULL
+
+  price_levels:
+    auto_subscribe: true
+    query: SELECT id, business_id, "key", name, position FROM price_levels WHERE business_id = auth.parameter('business_id') AND archived_at IS NULL
+
+  # LOC-01, ADR 0021: the business's prices and this till's own shop's
+  # prices, never another shop's. Two streams into one table.
+  variant_prices:
+    auto_subscribe: true
+    query: SELECT id, business_id, variant_id, pack_id, price_level_id, store_id, currency, price_minor FROM variant_prices WHERE business_id = auth.parameter('business_id') AND store_id IS NULL
+
+  shop_variant_prices:
+    auto_subscribe: true
+    query: SELECT id, business_id, variant_id, pack_id, price_level_id, store_id, currency, price_minor FROM variant_prices WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id')
+
+  # National VAT rates (TAX-03): the same for every business.
+  tax_rates:
+    auto_subscribe: true
+    query: SELECT id, category, rate_percent, effective_from FROM tax_rates
+
+  # CUR-02, ADR 0018: every dated row, so a till offline switches to a rate
+  # scheduled ahead on time. The till picks the rate in force with
+  # ratesInForce in @pos/core, as CurrentRates does on the server.
+  exchange_rates:
+    auto_subscribe: true
+    query: SELECT id, business_id, store_id, currency, rate, effective_at, seq FROM exchange_rates WHERE business_id = auth.parameter('business_id') AND store_id IS NULL
+
+  shop_exchange_rates:
+    auto_subscribe: true
+    query: SELECT id, business_id, store_id, currency, rate, effective_at, seq FROM exchange_rates WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id')
+
+  # ADR 0019: methods, method prices (CUR-09) and fee rules, used by Pay.
+  payment_methods:
+    auto_subscribe: true
+    query: SELECT id, business_id, "key", name, enabled, currencies, needs_reference, position FROM payment_methods WHERE business_id = auth.parameter('business_id') AND archived_at IS NULL
+
+  payment_method_prices:
+    auto_subscribe: true
+    query: SELECT id, business_id, payment_method_id, currency, type, percent, fixed_minor, effective_at, seq FROM payment_method_prices WHERE business_id = auth.parameter('business_id')
+
+  payment_fee_rules:
+    auto_subscribe: true
+    query: SELECT id, business_id, payment_method_id, currency, percent, fixed_minor, business_bears_imtt, effective_at, seq FROM payment_fee_rules WHERE business_id = auth.parameter('business_id')
+
+  # PRD-15, ADR 0020: which products have images, not the files or where
+  # they are stored. Thumbnails come with a later slice.
+  product_images:
+    auto_subscribe: true
+    query: SELECT id, business_id, product_id, position, width, height, updated_at FROM product_images WHERE business_id = auth.parameter('business_id')
 
   # Spike scope: every sale of the business. Stage 4 decides how much
   # history a device keeps (ADR 0012).

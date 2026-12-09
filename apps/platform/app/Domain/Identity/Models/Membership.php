@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string $role_id
  * @property string|null $pin_lookup
  * @property string|null $pin_hash
+ * @property string|null $display_name
  * @property Carbon|null $pin_set_at
  * @property Carbon|null $deactivated_at
  * @property Carbon|null $last_seen_at
@@ -37,6 +38,18 @@ class Membership extends Model
     protected $fillable = ['user_id', 'role_id'];
 
     protected $hidden = ['pin_lookup', 'pin_hash'];
+
+    /**
+     * The till shows this name (ADR 0025), because the users table never
+     * goes to a device (ADR 0012). Copied from the person's name on joining.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (self $membership): void {
+            $name = User::query()->whereKey($membership->user_id)->value('name');
+            $membership->display_name ??= is_string($name) ? $name : null;
+        });
+    }
 
     /**
      * @return array<string, string>

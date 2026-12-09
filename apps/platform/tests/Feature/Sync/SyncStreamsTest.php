@@ -1,0 +1,227 @@
+<?php
+
+use App\Domain\Catalogue\Models\PriceLevel;
+use App\Domain\Tenancy\Models\Store;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Symfony\Component\Yaml\Yaml;
+
+/*
+| ADR 0012, ADR 0025 section 7: what a till downloads. Every stream lists its
+| columns, is filtered on the device token's business (and shop, for shop
+| prices and rates), and never carries a cost price or a server-only secret.
+| PowerSync reads the database past row-level security, so these filters are
+| the download side of tenant isolation. Each query is run against
+| PostgreSQL here so a renamed column fails a test, not a till.
+*/
+
+/**
+ * @return array<string, array{query: string, auto_subscribe?: bool}>
+ */
+function syncStreams(): array
+{
+    $config = Yaml::parseFile(base_path('../../infra/powersync/sync-config.yaml'));
+
+    return $config['streams'];
+}
+
+/**
+ * The table a stream reads, from "FROM <table>".
+ */
+function streamTable(string $query): string
+{
+    preg_match('/\bFROM\s+([a-z_]+)/i', $query, $match);
+
+    return $match[1] ?? '';
+}
+
+/**
+ * The columns a stream selects, from "SELECT a, b, "key" FROM".
+ *
+ * @return list<string>
+ */
+function streamColumns(string $query): array
+{
+    preg_match('/^\s*SELECT\s+(.+?)\s+FROM\s/is', $query, $match);
+
+    return array_map(fn (string $c): string => trim($c, " \"\n"), explode(',', $match[1] ?? ''));
+}
+
+/**
+ * Runs a stream's query as PostgreSQL would for one device, with the token's
+ * parameters bound in, inside the business's row-level security context.
+ *
+ * @return list<array<string, mixed>>
+ */
+function runStream(string $query, string $businessId, string $storeId): array
+{
+    $sql = strtr($query, [
+        "auth.parameter('business_id')" => ':business_id',
+        "auth.parameter('store_id')" => ':store_id',
+    ]);
+    $bindings = array_filter(
+        ['business_id' => $businessId, 'store_id' => $storeId],
+        fn (string $name): bool => str_contains($sql, ':'.$name),
+        ARRAY_FILTER_USE_KEY,
+    );
+
+    return array_map(fn (object $row): array => (array) $row, DB::select($sql, $bindings));
+}
+
+/** The catalogue a till needs to sell offline (ADR 0025 section 7). */
+const CATALOGUE_TABLES = [
+    'businesses', 'categories', 'products', 'product_variants', 'variant_barcodes', 'variant_packs',
+    'variant_prices', 'price_levels', 'tax_rates', 'exchange_rates', 'payment_methods',
+    'payment_method_prices', 'payment_fee_rules', 'product_images',
+];
+
+/** Never on a device: costs, PIN lookups, storage paths, who did what. */
+const SERVER_ONLY_COLUMNS = [
+    'cost_minor', 'pin_lookup', 'path', 'thumb_path', 'set_by_user_id', 'uploaded_by_user_id', 'tin', 'address',
+];
+
+it('streams the catalogue a till needs', function () {
+    $tables = collect(syncStreams())->map(fn (array $s): string => streamTable($s['query']))->unique()->values()->all();
+
+    expect($tables)->toContain(...CATALOGUE_TABLES);
+});
+
+it('lists the columns of every catalogue stream', function () {
+    foreach (syncStreams() as $name => $stream) {
+        if (! in_array(streamTable($stream['query']), CATALOGUE_TABLES, true)) {
+            continue;
+        }
+
+        expect($stream['query'])->not->toMatch('/SELECT\s+\*/i', "Stream {$name} must list its columns.");
+    }
+});
+
+it('never sends a cost price or a server-only column to a till', function () {
+    foreach (syncStreams() as $name => $stream) {
+        expect(streamColumns($stream['query']))
+            ->not->toContain(...SERVER_ONLY_COLUMNS)
+            ->and(streamTable($stream['query']))->not->toBe('users', "Stream {$name} must not sync users.");
+    }
+});
+
+it('filters every stream on the device token business, except the national VAT rates', function () {
+    foreach (syncStreams() as $name => $stream) {
+        $query = $stream['query'];
+
+        match (streamTable($query)) {
+            'tax_rates' => expect($query)->not->toContain('WHERE'),
+            'businesses' => expect($query)->toContain("WHERE id = auth.parameter('business_id')"),
+            default => expect(str_contains($query, "business_id = auth.parameter('business_id')"))->toBeTrue("Stream {$name} must be filtered on the business."),
+        };
+    }
+});
+
+it('keeps the PowerSync publication in step with the streams', function () {
+    $sql = (string) file_get_contents(base_path('../../infra/powersync/publication.sql'));
+    preg_match('/SET TABLE\s+(.+?);/is', $sql, $publication);
+    preg_match('/GRANT SELECT ON\s+(.+?)\s+TO powersync_role/is', $sql, $grant);
+    $split = fn (string $list): array => collect(explode(',', $list))->map(fn (string $t): string => trim($t))->filter()->sort()->values()->all();
+
+    $streamed = collect(syncStreams())->map(fn (array $s): string => streamTable($s['query']))->unique()->sort()->values()->all();
+
+    expect($split($publication[1] ?? ''))->toBe($streamed)
+        ->and($split($grant[1] ?? ''))->toBe($streamed);
+});
+
+it('runs every stream against the database', function () {
+    $business = createBusiness('Mbare Hardware', 'MBR1');
+    $store = inBusiness($business, fn () => Store::query()->sole());
+
+    inBusiness($business, function () use ($business, $store) {
+        foreach (syncStreams() as $stream) {
+            // A column that does not exist fails here.
+            runStream($stream['query'], $business->id, $store->id);
+        }
+    });
+
+    expect(true)->toBeTrue();
+});
+
+it('sends a till its business prices and its own shop prices, not another shop', function () {
+    $business = createBusiness('Mbare Hardware', 'MBR1');
+
+    [$mbare, $avondale, $variantId] = inBusiness($business, function () use ($business) {
+        $mbare = Store::query()->sole();
+        $avondale = Store::query()->create(['name' => 'Avondale', 'code' => 'AVD1']);
+        $retail = PriceLevel::query()->where('key', 'retail')->sole();
+        $now = now();
+        $productId = (string) Str::uuid7();
+        $variantId = (string) Str::uuid7();
+
+        DB::table('products')->insert(['id' => $productId, 'business_id' => $business->id, 'name' => 'Cement', 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('product_variants')->insert(['id' => $variantId, 'business_id' => $business->id, 'product_id' => $productId, 'sku' => 'CEM', 'cost_minor' => 200, 'created_at' => $now, 'updated_at' => $now]);
+
+        foreach ([null => 240, $mbare->id => 250, $avondale->id => 260] as $storeId => $minor) {
+            DB::table('variant_prices')->insert([
+                'id' => (string) Str::uuid7(), 'business_id' => $business->id, 'variant_id' => $variantId,
+                'price_level_id' => $retail->id, 'store_id' => $storeId === '' ? null : $storeId,
+                'currency' => 'USD', 'price_minor' => $minor, 'created_at' => $now, 'updated_at' => $now,
+            ]);
+        }
+
+        foreach ([null => '40', $mbare->id => '41', $avondale->id => '42'] as $storeId => $rate) {
+            DB::table('exchange_rates')->insert([
+                'id' => (string) Str::uuid7(), 'business_id' => $business->id, 'store_id' => $storeId === '' ? null : $storeId,
+                'currency' => 'ZWG', 'rate' => $rate, 'effective_at' => $now, 'created_at' => $now,
+            ]);
+        }
+
+        return [$mbare, $avondale, $variantId];
+    });
+
+    $download = fn (string $table): array => inBusiness($business, fn () => collect(syncStreams())
+        ->filter(fn (array $s): bool => streamTable($s['query']) === $table)
+        ->flatMap(fn (array $s): array => runStream($s['query'], $business->id, $mbare->id))
+        ->all());
+
+    $prices = collect($download('variant_prices'));
+    $rates = collect($download('exchange_rates'));
+    $variants = $download('product_variants');
+
+    expect($prices->pluck('price_minor')->sort()->values()->all())->toBe([240, 250])
+        ->and($prices->pluck('store_id')->all())->not->toContain($avondale->id)
+        ->and($rates->pluck('rate')->sort()->values()->all())->toBe(['40.000000', '41.000000'])
+        ->and($variants)->toHaveCount(1)
+        ->and($variants[0])->not->toHaveKey('cost_minor')
+        ->and($variants[0]['id'])->toBe($variantId);
+});
+
+it('leaves archived catalogue rows off the till', function () {
+    $business = createBusiness('Mbare Hardware', 'MBR1');
+    $store = inBusiness($business, fn () => Store::query()->sole());
+
+    inBusiness($business, function () use ($business) {
+        $now = now();
+        DB::table('categories')->insert([
+            ['id' => (string) Str::uuid7(), 'business_id' => $business->id, 'name' => 'Drinks', 'created_at' => $now, 'updated_at' => $now, 'archived_at' => null],
+            ['id' => (string) Str::uuid7(), 'business_id' => $business->id, 'name' => 'Old', 'created_at' => $now, 'updated_at' => $now, 'archived_at' => $now],
+        ]);
+    });
+
+    $categories = inBusiness($business, fn () => collect(syncStreams())
+        ->filter(fn (array $s): bool => streamTable($s['query']) === 'categories')
+        ->flatMap(fn (array $s): array => runStream($s['query'], $business->id, $store->id))
+        ->pluck('name')->all());
+
+    expect($categories)->toBe(['Drinks']);
+});
+
+it('sends staff names for the unlock screen without the users table', function () {
+    $business = createBusiness('Mbare Hardware', 'MBR1');
+    $store = inBusiness($business, fn () => Store::query()->sole());
+    $owner = inBusiness($business, fn () => DB::table('memberships')->join('users', 'users.id', '=', 'memberships.user_id')->value('users.name'));
+
+    $members = inBusiness($business, fn () => collect(syncStreams())
+        ->filter(fn (array $s): bool => streamTable($s['query']) === 'memberships')
+        ->flatMap(fn (array $s): array => runStream($s['query'], $business->id, $store->id))
+        ->all());
+
+    expect($members)->toHaveCount(1)
+        ->and($members[0]['display_name'])->toBe($owner)
+        ->and($members[0])->not->toHaveKey('pin_lookup');
+});

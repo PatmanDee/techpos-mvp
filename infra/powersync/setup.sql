@@ -10,17 +10,10 @@
 -- allowed past row-level security, and it can only read.
 CREATE ROLE powersync_role WITH REPLICATION BYPASSRLS LOGIN PASSWORD :'source_password';
 
--- Only the tables devices download. Keep this list, the publication and
--- sync-config.yaml in step.
-GRANT SELECT ON
-    stores, counters, business_currencies, roles, memberships,
-    sales, sale_lines, sale_tenders, sale_change_parts
-TO powersync_role;
-
--- PowerSync expects a publication named "powersync".
-CREATE PUBLICATION powersync FOR TABLE
-    stores, counters, business_currencies, roles, memberships,
-    sales, sale_lines, sale_tenders, sale_change_parts;
+-- PowerSync expects a publication named "powersync". The tables and the
+-- grants are in publication.sql, which is run again whenever they change.
+CREATE PUBLICATION powersync;
+\ir publication.sql
 
 -- PowerSync's own storage, in its own database.
 CREATE ROLE powersync_storage_user WITH LOGIN PASSWORD :'storage_password';

@@ -82,12 +82,15 @@ powershell -ExecutionPolicy Bypass -File infra\powersync\setup-windows.ps1
 
 ## After changes
 
-- New synced table: add it to the `GRANT` and the publication (`ALTER PUBLICATION powersync
-  ADD TABLE ...`), and to `sync-config.yaml`, then `docker compose restart powersync`.
+- New synced table: add its stream to `sync-config.yaml` and the table to both lists in
+  `publication.sql` (`SyncStreamsTest` fails until they match), then run
+  `psql -U postgres -d techpos -f publication.sql` (or `setup-windows.ps1` again) and
+  `docker compose restart powersync`.
+- Changed streams only: `docker compose restart powersync`. PowerSync re-reads
+  `sync-config.yaml` and devices download the new rows on their next connect.
 - New signing key: run `php artisan pos:powersync-config` again and restart PowerSync.
 - `php artisan migrate:fresh` on the `techpos` database drops and recreates the tables, which
-  removes them from the publication and the grants. Run the `GRANT` and
-  `ALTER PUBLICATION powersync SET TABLE ...` lines from `setup.sql` again afterwards.
+  removes them from the publication and the grants. Run `publication.sql` again afterwards.
   Tests use `techpos_test` and are not affected.
 - PowerSync keeps a replication slot in PostgreSQL (`powersync_…`). While the container is
   stopped, PostgreSQL keeps the change log (WAL) it has not read yet, so it grows with every

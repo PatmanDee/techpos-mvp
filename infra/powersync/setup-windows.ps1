@@ -104,7 +104,13 @@ try {
         }
     }
 
-    $tables = 'stores, counters, business_currencies, roles, memberships, sales, sale_lines, sale_tenders, sale_change_parts'
+    # The synced tables, from publication.sql (kept in step with
+    # sync-config.yaml by SyncStreamsTest).
+    $publicationSql = Get-Content (Join-Path $PSScriptRoot 'publication.sql') -Raw
+    if ($publicationSql -notmatch '(?s)SET TABLE\s+(.+?);') {
+        throw 'publication.sql has no SET TABLE list.'
+    }
+    $tables = ($Matches[1] -replace '\s+', ' ').Trim()
     $missingTables = Invoke-Sql 'techpos' "SELECT count(*) FROM unnest(string_to_array('$($tables -replace ' ', '')', ',')) AS t WHERE to_regclass('public.' || t) IS NULL;"
     if ($missingTables -ne '0') {
         throw 'Some synced tables are missing in the techpos database: run "php artisan migrate" in apps\platform first.'

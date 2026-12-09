@@ -52,6 +52,7 @@ class WritePowerSyncConfig extends Command
         File::put($dir.'/config/service.yaml', $config);
 
         $this->info("Wrote {$dir}/config/service.yaml. Restart PowerSync to load it.");
+        $this->line('If sync-config.yaml gained a table, run publication.sql as postgres first (infra/powersync/README.md).');
 
         return self::SUCCESS;
     }
