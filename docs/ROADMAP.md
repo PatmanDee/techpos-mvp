@@ -139,14 +139,17 @@ Carried forward, not blocking Stage 2.5:
 
 Proves the riskiest path before we build the rest on top of it.
 
-**Status: in progress.** Server side built and passing ([ADR 0012](adr/0012-sync-spike-server-side.md)):
+**Status: passed on 2026-12-09** on a 3 GB Android 10 tablet: offline PIN unlock, offline
+split-currency sales and idempotent upload, results in ADR 0013. Carried forward, not blocking
+Stage 4: the sale arriving on a second device, and PIN time and memory on a 2 GB phone.
+
+Server side built and passing ([ADR 0012](adr/0012-sync-spike-server-side.md)):
 append-only sale tables, idempotent `POST /api/v1/sync/upload` with server recompute and
 flags, `POST /api/v1/sync/token` and the JWKS, and the PowerSync Docker setup in
 `infra/powersync`. Device side built ([ADR 0013](adr/0013-sync-spike-device.md)):
 `@pos/core` passing every shared test vector, and the Expo app in `apps/pos-mobile`
 (register, PIN unlock offline, split-currency sale, sync). Local PowerSync runs in Docker
-(`infra/powersync`). **Paused until an Android phone is available:** the EAS development build,
-the end-to-end run with a second device, and the measurements on a 2 GB phone. Meanwhile the
+(`infra/powersync`). While waiting for a device, the
 back-office pages for Stage 2 data were built (see Stage 2); PINs for the spike are now set on the
 Employees page.
 
