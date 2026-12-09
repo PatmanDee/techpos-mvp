@@ -1,0 +1,694 @@
+import { format, type Money } from '@pos/core';
+import { FlashList } from '@shopify/flash-list';
+import { router } from 'expo-router';
+import { Search, X } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+    Modal,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    TextInput,
+    View,
+    useWindowDimensions,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { parseAmount } from '../../amount';
+import { useApp, useSession } from '../../app-state';
+import { lineKey } from '../../cart/cart';
+import { useCart } from '../../cart/CartProvider';
+import {
+    findBarcode,
+    searchVariants,
+    useCatalogue,
+    useFavourites,
+    useSearchIndex,
+    type Product,
+    type Variant,
+} from '../../catalogue/catalogue';
+import { priceOf } from '../../catalogue/prices';
+import { looksLikeBarcode } from '../../catalogue/search';
+import { CartBar, CartList } from '../../components/CartList';
+import { ProductTile, type TileModel } from '../../components/ProductTile';
+import { t } from '../../i18n';
+import { cartPaneWidth, tileColumns } from '../../layout';
+import {
+    fonts,
+    fontSizes,
+    radius,
+    sizes,
+    spacing,
+    useTheme,
+} from '../../theme';
+import { useTill } from '../../till/TillProvider';
+import {
+    Button,
+    Card,
+    Chip,
+    ErrorText,
+    Field,
+    IconButton,
+    Text,
+} from '../../ui';
+
+/**
+ * POS-01, POS-02, POS-03 (ADR 0025 section 6): search by name, SKU or
+ * barcode from the local database, category chips starting with
+ * Favourites, product tiles with the price this till charges, and the cart
+ * as a bar on phones or a pane from 600 dp.
+ */
+type Filter =
+    | { kind: 'favourites' }
+    | { kind: 'all' }
+    | { kind: 'category'; id: string };
+
+export default function Sell() {
+    const { db } = useApp();
+    const session = useSession();
+    const { c } = useTheme();
+    const { width } = useWindowDimensions();
+    const insets = useSafeAreaInsets();
+    const { pricing, terms, taxFor } = useTill();
+    const cart = useCart();
+    const catalogue = useCatalogue(db);
+    const searchMode = useSearchIndex(db, catalogue);
+    const favourites = useFavourites(db, session.device.id);
+
+    const [query, setQuery] = useState('');
+    const [found, setFound] = useState<string[] | null>(null);
+    const [filter, setFilter] = useState<Filter>({ kind: 'favourites' });
+    const [choosing, setChoosing] = useState<Product | null>(null);
+    const [openItem, setOpenItem] = useState<{
+        product: Product;
+        variant: Variant;
+    } | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
+    const [cartOpen, setCartOpen] = useState(false);
+
+    const pane = cartPaneWidth(width);
+    const gridWidth = width - pane - (width >= 840 ? sizes.rail : 0);
+    const columns = tileColumns(gridWidth - 2 * spacing.sm);
+
+    // Search as the cashier types: well under a second from SQLite FTS.
+    useEffect(() => {
+        if (searchMode === null || query.trim() === '') {
+            setFound(null);
+
+            return;
+        }
+
+        let current = true;
+        const timer = setTimeout(() => {
+            void searchVariants(db, searchMode, query).then((ids) => {
+                if (current) {
+                    setFound(ids);
+                }
+            });
+        }, 120);
+
+        return () => {
+            current = false;
+            clearTimeout(timer);
+        };
+    }, [db, searchMode, query]);
+
+    const priceFor = useCallback(
+        (variant: Variant, packId: string | null = null): Money | null => {
+            const pack = packId === null ? null : catalogue.packs.get(packId);
+
+            return (
+                priceOf(
+                    pricing,
+                    variant.id,
+                    pack === undefined || pack === null
+                        ? null
+                        : { id: pack.id, factor: pack.factor },
+                    terms.currency,
+                )?.price ?? null
+            );
+        },
+        [pricing, catalogue.packs, terms.currency],
+    );
+
+    const addVariant = useCallback(
+        (
+            product: Product,
+            variant: Variant,
+            packId: string | null = null,
+            typed: Money | null = null,
+        ) => {
+            const tax = taxFor(product.taxCategory);
+            const price = typed ?? priceFor(variant, packId);
+
+            if (tax === null || price === null) {
+                return;
+            }
+
+            const pack =
+                packId === null ? undefined : catalogue.packs.get(packId);
+            const name = [product.name, variant.name, pack?.name]
+                .filter(Boolean)
+                .join(' · ');
+
+            cart.add({
+                key: lineKey(variant.id, packId),
+                variantId: variant.id,
+                packId,
+                name,
+                unit: variant.unit,
+                unitPrice: price,
+                taxCategory: tax,
+            });
+        },
+        [cart, catalogue.packs, priceFor, taxFor],
+    );
+
+    const pick = useCallback(
+        (product: Product, variant: Variant) => {
+            if (variant.openPrice) {
+                setOpenItem({ product, variant });
+            } else {
+                addVariant(product, variant);
+            }
+        },
+        [addVariant],
+    );
+
+    // Tiles: one per product (variants share the product's tile and are
+    // chosen after the tap), or one per variant in search results.
+    const tiles = useMemo((): {
+        tile: TileModel;
+        product: Product;
+        variant: Variant | null;
+    }[] => {
+        const forVariant = (
+            product: Product,
+            variant: Variant,
+            own: boolean,
+        ) => {
+            const price = priceFor(variant);
+            const sellable =
+                taxFor(product.taxCategory) !== null &&
+                (variant.openPrice || price !== null);
+
+            return {
+                product,
+                variant: own || product.variants.length === 1 ? variant : null,
+                tile: {
+                    id: own ? variant.id : product.id,
+                    name:
+                        own && variant.name !== null
+                            ? `${product.name} · ${variant.name}`
+                            : product.name,
+                    price: variant.openPrice
+                        ? t('sell.typedPrice')
+                        : price === null
+                          ? t('sell.notSold', { currency: terms.currency })
+                          : format(price),
+                    colour: product.tileColour,
+                    round: product.tileShape === 'round',
+                    disabled: !sellable,
+                },
+            };
+        };
+
+        if (found !== null) {
+            return found.flatMap((id) => {
+                const variant = catalogue.variants.get(id);
+                const product =
+                    variant === undefined
+                        ? undefined
+                        : catalogue.byId.get(variant.productId);
+
+                return variant === undefined || product === undefined
+                    ? []
+                    : [
+                          forVariant(
+                              product,
+                              variant,
+                              product.variants.length > 1,
+                          ),
+                      ];
+            });
+        }
+
+        let products = catalogue.products;
+
+        if (filter.kind === 'category') {
+            products = products.filter((p) => p.categoryId === filter.id);
+        } else if (filter.kind === 'favourites' && favourites.length > 0) {
+            const ids = new Set(
+                favourites.flatMap(
+                    (id) => catalogue.variants.get(id)?.productId ?? [],
+                ),
+            );
+            products = products.filter((p) => ids.has(p.id));
+        }
+
+        return products.flatMap((p) =>
+            p.variants[0] === undefined
+                ? []
+                : [forVariant(p, p.variants[0], false)],
+        );
+    }, [
+        found,
+        filter,
+        favourites,
+        catalogue,
+        priceFor,
+        taxFor,
+        terms.currency,
+    ]);
+
+    const onTile = useCallback(
+        (id: string) => {
+            const entry = tiles.find((x) => x.tile.id === id);
+
+            if (entry === undefined) {
+                return;
+            }
+
+            if (entry.variant !== null) {
+                pick(entry.product, entry.variant);
+            } else {
+                setChoosing(entry.product);
+            }
+        },
+        [tiles, pick],
+    );
+
+    // POS-02: an exact barcode adds the item straight to the cart.
+    const tryBarcode = useCallback(
+        async (text: string, fromScanner: boolean): Promise<void> => {
+            const match = await findBarcode(db, text);
+            const variant =
+                match === null
+                    ? undefined
+                    : catalogue.variants.get(match.variantId);
+            const product =
+                variant === undefined
+                    ? undefined
+                    : catalogue.byId.get(variant.productId);
+
+            if (
+                variant === undefined ||
+                product === undefined ||
+                match === null
+            ) {
+                if (fromScanner && looksLikeBarcode(text)) {
+                    setNotice(t('sell.notFound', { barcode: text.trim() }));
+                }
+
+                return;
+            }
+
+            if (variant.openPrice) {
+                setOpenItem({ product, variant });
+            } else {
+                addVariant(product, variant, match.packId);
+            }
+
+            setQuery('');
+            setNotice(null);
+        },
+        [db, catalogue, addVariant],
+    );
+
+    useEffect(() => {
+        if (query.trim().length >= 8 && looksLikeBarcode(query)) {
+            void tryBarcode(query, false);
+        }
+    }, [query, tryBarcode]);
+
+    const charge = (): void => {
+        setCartOpen(false);
+        router.push('/pay');
+    };
+
+    const chips: { key: string; label: string; filter: Filter }[] = [
+        {
+            key: 'fav',
+            label: t('sell.favourites'),
+            filter: { kind: 'favourites' },
+        },
+        { key: 'all', label: t('sell.all'), filter: { kind: 'all' } },
+        ...catalogue.categories.map((cat) => ({
+            key: cat.id,
+            label: cat.name,
+            filter: { kind: 'category', id: cat.id } as Filter,
+        })),
+    ];
+    const isSelected = (f: Filter) =>
+        found === null &&
+        f.kind === filter.kind &&
+        (f.kind !== 'category' ||
+            (filter.kind === 'category' && filter.id === f.id));
+
+    return (
+        <View style={styles.screen}>
+            <View style={styles.main}>
+                <View
+                    style={[
+                        styles.search,
+                        { backgroundColor: c.card, borderColor: c.input },
+                    ]}
+                >
+                    <Search color={c.mutedForeground} size={20} />
+                    <TextInput
+                        value={query}
+                        onChangeText={(text) => {
+                            setQuery(text);
+                            setNotice(null);
+                        }}
+                        onSubmitEditing={() => void tryBarcode(query, true)}
+                        placeholder={t('sell.search')}
+                        placeholderTextColor={c.mutedForeground}
+                        returnKeyType="search"
+                        autoCorrect={false}
+                        autoCapitalize="none"
+                        maxFontSizeMultiplier={1.3}
+                        style={[styles.searchInput, { color: c.foreground }]}
+                    />
+                    {query !== '' && (
+                        <IconButton
+                            label={t('common.close')}
+                            onPress={() => setQuery('')}
+                        >
+                            <X color={c.mutedForeground} size={18} />
+                        </IconButton>
+                    )}
+                </View>
+
+                {found === null && (
+                    <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.chips}
+                        style={styles.chipRow}
+                    >
+                        {chips.map((chip) => (
+                            <Chip
+                                key={chip.key}
+                                label={chip.label}
+                                selected={isSelected(chip.filter)}
+                                onPress={() => setFilter(chip.filter)}
+                            />
+                        ))}
+                    </ScrollView>
+                )}
+
+                <ErrorText message={notice} />
+
+                {tiles.length === 0 ? (
+                    <View style={styles.empty}>
+                        <Text variant="muted" style={styles.emptyText}>
+                            {found !== null
+                                ? t('sell.noResults', { query })
+                                : t('sell.emptyCatalogue')}
+                        </Text>
+                    </View>
+                ) : (
+                    <FlashList
+                        key={columns}
+                        data={tiles}
+                        numColumns={columns}
+                        keyExtractor={(x) => x.tile.id}
+                        keyboardShouldPersistTaps="handled"
+                        contentContainerStyle={styles.grid}
+                        renderItem={({ item }) => (
+                            <ProductTile tile={item.tile} onPress={onTile} />
+                        )}
+                    />
+                )}
+
+                {pane === 0 && (
+                    <CartBar
+                        onOpen={() => setCartOpen(true)}
+                        onCharge={charge}
+                    />
+                )}
+            </View>
+
+            {pane > 0 && (
+                <View
+                    style={[
+                        styles.pane,
+                        {
+                            width: pane,
+                            backgroundColor: c.card,
+                            borderColor: c.border,
+                        },
+                    ]}
+                >
+                    <CartList onCharge={charge} />
+                </View>
+            )}
+
+            <Modal
+                visible={pane === 0 && cartOpen}
+                animationType="slide"
+                onRequestClose={() => setCartOpen(false)}
+            >
+                <View
+                    style={[
+                        styles.sheet,
+                        {
+                            backgroundColor: c.card,
+                            paddingTop: insets.top,
+                            paddingBottom: insets.bottom,
+                        },
+                    ]}
+                >
+                    <View style={styles.sheetClose}>
+                        <IconButton
+                            label={t('common.close')}
+                            onPress={() => setCartOpen(false)}
+                        >
+                            <X color={c.foreground} size={22} />
+                        </IconButton>
+                    </View>
+                    <CartList onCharge={charge} />
+                </View>
+            </Modal>
+
+            <VariantSheet
+                product={choosing}
+                priceFor={priceFor}
+                onClose={() => setChoosing(null)}
+                onPick={(variant) => {
+                    const product = choosing;
+                    setChoosing(null);
+
+                    if (product !== null) {
+                        pick(product, variant);
+                    }
+                }}
+            />
+
+            <PriceSheet
+                item={openItem}
+                currency={terms.currency}
+                onClose={() => setOpenItem(null)}
+                onAdd={(price) => {
+                    if (openItem !== null) {
+                        addVariant(
+                            openItem.product,
+                            openItem.variant,
+                            null,
+                            price,
+                        );
+                    }
+
+                    setOpenItem(null);
+                }}
+            />
+        </View>
+    );
+}
+
+/** Variants share their product's tile; the till asks which one (ADR 0020). */
+function VariantSheet({
+    product,
+    priceFor,
+    onPick,
+    onClose,
+}: {
+    product: Product | null;
+    priceFor: (variant: Variant) => Money | null;
+    onPick: (variant: Variant) => void;
+    onClose: () => void;
+}) {
+    const { c } = useTheme();
+
+    return (
+        <Modal
+            visible={product !== null}
+            transparent
+            animationType="fade"
+            onRequestClose={onClose}
+        >
+            <Pressable style={styles.backdrop} onPress={onClose}>
+                <Card style={styles.dialog}>
+                    <Text variant="heading">{product?.name ?? ''}</Text>
+                    <Text variant="muted">{t('sell.chooseVariant')}</Text>
+                    <ScrollView style={styles.dialogList}>
+                        {product?.variants.map((variant) => {
+                            const price = priceFor(variant);
+
+                            return (
+                                <Pressable
+                                    key={variant.id}
+                                    accessibilityRole="button"
+                                    disabled={
+                                        !variant.openPrice && price === null
+                                    }
+                                    onPress={() => onPick(variant)}
+                                    style={({ pressed }) => [
+                                        styles.option,
+                                        { borderColor: c.border },
+                                        pressed && {
+                                            backgroundColor: c.accent,
+                                        },
+                                    ]}
+                                >
+                                    <Text variant="label" style={styles.flex}>
+                                        {variant.name ?? variant.sku}
+                                    </Text>
+                                    <Text variant="label">
+                                        {variant.openPrice
+                                            ? t('sell.typedPrice')
+                                            : price === null
+                                              ? ''
+                                              : format(price)}
+                                    </Text>
+                                </Pressable>
+                            );
+                        })}
+                    </ScrollView>
+                    <Button
+                        kind="text"
+                        label={t('common.cancel')}
+                        onPress={onClose}
+                    />
+                </Card>
+            </Pressable>
+        </Modal>
+    );
+}
+
+/** PRD-06: a price typed at the till for an open-price item. */
+function PriceSheet({
+    item,
+    currency,
+    onAdd,
+    onClose,
+}: {
+    item: { product: Product; variant: Variant } | null;
+    currency: string;
+    onAdd: (price: Money) => void;
+    onClose: () => void;
+}) {
+    const [text, setText] = useState('');
+    const price = parseAmount(text, currency);
+    const name =
+        item === null
+            ? ''
+            : [item.product.name, item.variant.name]
+                  .filter(Boolean)
+                  .join(' · ');
+
+    return (
+        <Modal
+            visible={item !== null}
+            transparent
+            animationType="fade"
+            onRequestClose={onClose}
+        >
+            <View style={styles.backdrop}>
+                <Card style={styles.dialog}>
+                    <Field
+                        label={`${t('sell.enterPrice', { name })} (${currency})`}
+                        value={text}
+                        onChangeText={setText}
+                        keyboardType="decimal-pad"
+                        autoFocus
+                    />
+                    <Button
+                        label={t('sell.add')}
+                        disabled={price === null || price.minor <= 0}
+                        onPress={() => {
+                            if (price !== null) {
+                                onAdd(price);
+                                setText('');
+                            }
+                        }}
+                    />
+                    <Button
+                        kind="text"
+                        label={t('common.cancel')}
+                        onPress={() => {
+                            setText('');
+                            onClose();
+                        }}
+                    />
+                </Card>
+            </View>
+        </Modal>
+    );
+}
+
+const styles = StyleSheet.create({
+    screen: { flex: 1, flexDirection: 'row' },
+    main: { flex: 1, minWidth: 0 },
+    search: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.sm,
+        margin: spacing.md,
+        marginBottom: spacing.sm,
+        paddingLeft: spacing.md,
+        borderWidth: 1,
+        borderRadius: radius.md,
+        minHeight: sizes.touch,
+    },
+    searchInput: {
+        flex: 1,
+        fontFamily: fonts.regular,
+        fontSize: fontSizes.md,
+        minHeight: sizes.touch,
+    },
+    chipRow: { flexGrow: 0 },
+    chips: {
+        gap: spacing.sm,
+        paddingHorizontal: spacing.md,
+        paddingBottom: spacing.sm,
+    },
+    grid: { paddingHorizontal: spacing.sm, paddingBottom: spacing.lg },
+    empty: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: spacing.xl,
+    },
+    emptyText: { textAlign: 'center' },
+    pane: { borderLeftWidth: StyleSheet.hairlineWidth },
+    sheet: { flex: 1 },
+    sheetClose: { alignItems: 'flex-end', paddingHorizontal: spacing.sm },
+    backdrop: {
+        flex: 1,
+        backgroundColor: 'rgba(0, 0, 0, 0.4)',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: spacing.lg,
+    },
+    dialog: { width: '100%', maxWidth: 420, gap: spacing.md },
+    dialogList: { maxHeight: 360 },
+    option: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        minHeight: sizes.touch,
+        paddingHorizontal: spacing.sm,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+    },
+    flex: { flex: 1 },
+});

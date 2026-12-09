@@ -58,3 +58,31 @@ function serverTypes(
 
     return data;
 }
+
+/**
+ * The sales behind the server's flags (ADR 0012: `flagged` lists every
+ * { id, reason }, for a sale or one of its lines, tenders or change parts).
+ * Flags without an id (a refused batch) belong to the transaction's sale.
+ */
+export function flaggedSales(
+    crud: readonly QueuedWrite[],
+    flagged: readonly { id: string | null; reason: string }[],
+): { saleId: string; reason: string }[] {
+    const saleOf = new Map<string, string>();
+    let firstSale: string | null = null;
+
+    for (const entry of crud) {
+        if (entry.table === 'sales') {
+            saleOf.set(entry.id, entry.id);
+            firstSale ??= entry.id;
+        } else if (typeof entry.opData?.sale_id === 'string') {
+            saleOf.set(entry.id, entry.opData.sale_id);
+        }
+    }
+
+    return flagged.flatMap(({ id, reason }) => {
+        const saleId = (id === null ? null : saleOf.get(id)) ?? firstSale;
+
+        return saleId === null ? [] : [{ saleId, reason }];
+    });
+}

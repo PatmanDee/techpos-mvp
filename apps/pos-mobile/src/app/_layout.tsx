@@ -1,0 +1,137 @@
+import {
+    PublicSans_400Regular,
+    PublicSans_500Medium,
+    PublicSans_600SemiBold,
+    PublicSans_700Bold,
+    useFonts,
+} from '@expo-google-fonts/public-sans';
+import type { PowerSyncDatabase } from '@powersync/react-native';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppProvider, useApp } from '../app-state';
+import { getSetting, openDatabase } from '../db/database';
+import { t } from '../i18n';
+import { loadSession, type Session } from '../session';
+import { CartProvider } from '../cart/CartProvider';
+import { SyncProvider } from '../sync/SyncProvider';
+import { TillProvider } from '../till/TillProvider';
+import { ThemeProvider, useTheme, type Appearance } from '../theme';
+import { Text } from '../ui';
+
+/**
+ * The till app (ADR 0025): opens the encrypted database and the saved
+ * session, loads Public Sans, then hands over to Expo Router.
+ */
+type Boot = {
+    db: PowerSyncDatabase;
+    session: Session | null;
+    appearance: Appearance;
+};
+
+export default function RootLayout() {
+    const [fontsLoaded] = useFonts({
+        PublicSans_400Regular,
+        PublicSans_500Medium,
+        PublicSans_600SemiBold,
+        PublicSans_700Bold,
+    });
+    const [boot, setBoot] = useState<Boot | null>(null);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        Promise.all([openDatabase(), loadSession()])
+            .then(async ([db, session]) => {
+                const saved = await getSetting(db, 'appearance');
+                const appearance: Appearance =
+                    saved === 'light' || saved === 'dark' ? saved : 'system';
+
+                setBoot({ db, session, appearance });
+            })
+            .catch((e: unknown) =>
+                setError(e instanceof Error ? e.message : String(e)),
+            );
+    }, []);
+
+    if (error !== null) {
+        return (
+            <View style={styles.boot}>
+                <Text>{t('common.error', { message: error })}</Text>
+            </View>
+        );
+    }
+
+    if (boot === null || !fontsLoaded) {
+        return <View style={styles.boot} />;
+    }
+
+    return (
+        <SafeAreaProvider>
+            <AppProvider
+                db={boot.db}
+                initialSession={boot.session}
+                initialAppearance={boot.appearance}
+            >
+                <Themed />
+            </AppProvider>
+        </SafeAreaProvider>
+    );
+}
+
+function Themed() {
+    const { appearance, touch } = useApp();
+
+    return (
+        <ThemeProvider appearance={appearance}>
+            <Shell onTouch={touch} />
+        </ThemeProvider>
+    );
+}
+
+function Shell({ onTouch }: { onTouch: () => void }) {
+    const { c, scheme } = useTheme();
+
+    useEffect(() => {
+        void SystemUI.setBackgroundColorAsync(c.background);
+    }, [c.background]);
+
+    return (
+        // Every touch anywhere restarts the idle lock timer (ADR 0025 section 2).
+        <View
+            style={[styles.app, { backgroundColor: c.background }]}
+            onStartShouldSetResponderCapture={() => {
+                onTouch();
+
+                return false;
+            }}
+        >
+            <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+            <SyncProvider>
+                <TillProvider>
+                    <CartProvider>
+                        <Stack
+                            screenOptions={{
+                                headerShown: false,
+                                contentStyle: { backgroundColor: c.background },
+                                animation: 'fade',
+                            }}
+                        />
+                    </CartProvider>
+                </TillProvider>
+            </SyncProvider>
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    app: { flex: 1 },
+    boot: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 24,
+    },
+});

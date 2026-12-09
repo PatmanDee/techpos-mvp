@@ -2,9 +2,19 @@ import { column, Schema, Table } from '@powersync/react-native';
 
 /**
  * The local database (ADR 0012). Synced tables mirror the streams in
- * infra/powersync/sync-config.yaml: integers stay integers (money in minor
+ * infra/powersync/sync-config.yaml (two streams may fill one table): integers stay integers (money in minor
  * units), numeric columns arrive as exact text, booleans as 1 or 0.
  */
+
+const businesses = new Table({
+    name: column.text,
+    trading_name: column.text,
+    base_currency: column.text,
+    pricing_mode: column.text,
+    prices_include_tax: column.integer,
+    change_rounding: column.text,
+    vat_registered: column.integer,
+});
 
 const stores = new Table({
     business_id: column.text,
@@ -25,6 +35,8 @@ const business_currencies = new Table({
     currency: column.text,
     is_transaction_currency: column.integer,
     smallest_cash_minor: column.integer,
+    price_step_minor: column.integer,
+    price_rounding: column.text,
     position: column.integer,
     archived_at: column.text,
 });
@@ -42,8 +54,138 @@ const memberships = new Table({
     business_id: column.text,
     user_id: column.text,
     role_id: column.text,
+    display_name: column.text,
     pin_hash: column.text,
     deactivated_at: column.text,
+});
+
+/* The catalogue (ADR 0025 section 7). No cost prices ever arrive. */
+
+const categories = new Table({ business_id: column.text, name: column.text });
+
+const products = new Table(
+    {
+        business_id: column.text,
+        category_id: column.text,
+        name: column.text,
+        tax_category: column.text,
+        available_for_sale: column.integer,
+        tile_colour: column.text,
+        tile_shape: column.text,
+        tile_image: column.integer,
+    },
+    { indexes: { by_category: ['category_id'] } },
+);
+
+const product_variants = new Table(
+    {
+        business_id: column.text,
+        product_id: column.text,
+        name: column.text,
+        sku: column.text,
+        unit: column.text,
+        open_price: column.integer,
+        position: column.integer,
+    },
+    { indexes: { by_product: ['product_id'], by_sku: ['sku'] } },
+);
+
+const variant_barcodes = new Table(
+    {
+        business_id: column.text,
+        variant_id: column.text,
+        pack_id: column.text,
+        barcode: column.text,
+    },
+    { indexes: { by_barcode: ['barcode'] } },
+);
+
+const variant_packs = new Table(
+    {
+        business_id: column.text,
+        variant_id: column.text,
+        name: column.text,
+        factor: column.text,
+        sold: column.integer,
+        position: column.integer,
+    },
+    { indexes: { by_variant: ['variant_id'] } },
+);
+
+const price_levels = new Table({
+    business_id: column.text,
+    key: column.text,
+    name: column.text,
+    position: column.integer,
+});
+
+const variant_prices = new Table(
+    {
+        business_id: column.text,
+        variant_id: column.text,
+        pack_id: column.text,
+        price_level_id: column.text,
+        store_id: column.text,
+        currency: column.text,
+        price_minor: column.integer,
+    },
+    { indexes: { by_variant: ['variant_id'] } },
+);
+
+const tax_rates = new Table({
+    category: column.text,
+    rate_percent: column.text,
+    effective_from: column.text,
+});
+
+const exchange_rates = new Table({
+    business_id: column.text,
+    store_id: column.text,
+    currency: column.text,
+    rate: column.text,
+    effective_at: column.text,
+    seq: column.integer,
+});
+
+const payment_methods = new Table({
+    business_id: column.text,
+    key: column.text,
+    name: column.text,
+    enabled: column.integer,
+    currencies: column.text,
+    needs_reference: column.integer,
+    position: column.integer,
+});
+
+const payment_method_prices = new Table({
+    business_id: column.text,
+    payment_method_id: column.text,
+    currency: column.text,
+    type: column.text,
+    percent: column.text,
+    fixed_minor: column.integer,
+    effective_at: column.text,
+    seq: column.integer,
+});
+
+const payment_fee_rules = new Table({
+    business_id: column.text,
+    payment_method_id: column.text,
+    currency: column.text,
+    percent: column.text,
+    fixed_minor: column.integer,
+    business_bears_imtt: column.integer,
+    effective_at: column.text,
+    seq: column.integer,
+});
+
+const product_images = new Table({
+    business_id: column.text,
+    product_id: column.text,
+    position: column.integer,
+    width: column.integer,
+    height: column.integer,
+    updated_at: column.text,
 });
 
 const sales = new Table(
@@ -122,7 +264,21 @@ const sale_change_parts = new Table(
     { indexes: { by_sale: ['sale_id'] } },
 );
 
-/** This phone only: shop rates and the receipt counter. */
+/**
+ * This phone only: sales the server stored with a flag (ADR 0012), shown
+ * as "Needs attention" until someone opens the sync screen.
+ */
+const sync_flags = new Table(
+    {
+        sale_id: column.text,
+        reason: column.text,
+        created_at: column.text,
+        seen_at: column.text,
+    },
+    { localOnly: true },
+);
+
+/** This phone only: appearance, the receipt counter. */
 const device_settings = new Table({ value: column.text }, { localOnly: true });
 
 /** This phone only: what the spike measures (ADR 0013). */
@@ -137,15 +293,30 @@ const spike_metrics = new Table(
 );
 
 export const AppSchema = new Schema({
+    businesses,
     stores,
     counters,
     business_currencies,
     roles,
     memberships,
+    categories,
+    products,
+    product_variants,
+    variant_barcodes,
+    variant_packs,
+    price_levels,
+    variant_prices,
+    tax_rates,
+    exchange_rates,
+    payment_methods,
+    payment_method_prices,
+    payment_fee_rules,
+    product_images,
     sales,
     sale_lines,
     sale_tenders,
     sale_change_parts,
+    sync_flags,
     device_settings,
     spike_metrics,
 });

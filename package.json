@@ -8,11 +8,12 @@
     "scripts": {
         "dev": "pnpm --filter @pos/platform dev",
         "build": "pnpm --filter @pos/platform build",
-        "test": "pnpm --filter @pos/core --filter @pos/mobile run test",
+        "test": "pnpm --filter @pos/core --filter @pos/tokens --filter @pos/mobile run test",
         "check": "pnpm -r check",
         "types:check": "pnpm -r types:check"
     },
     "op-sqlite": {
-        "sqlcipher": true
+        "sqlcipher": true,
+        "fts5": true
     }
 }

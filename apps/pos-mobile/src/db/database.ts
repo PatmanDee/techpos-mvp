@@ -1,4 +1,7 @@
-import { PowerSyncDatabase } from '@powersync/react-native';
+import {
+    PowerSyncDatabase,
+    type PowerSyncLogger,
+} from '@powersync/react-native';
 import { databaseKey } from '../session';
 import { AppSchema } from './schema';
 
@@ -8,6 +11,24 @@ import { AppSchema } from './schema';
  */
 let database: PowerSyncDatabase | null = null;
 
+/**
+ * ADR 0025 section 5: a failed connection is expected offline, so PowerSync
+ * logs at debug level and never as a red error. The till shows the calm
+ * sync pill instead.
+ */
+const quietLogger: PowerSyncLogger = {
+    log: (record) => {
+        if (__DEV__) {
+            console.debug(
+                `[PowerSync] ${record.message}`,
+                record.error instanceof Error
+                    ? record.error.message
+                    : (JSON.stringify(record.error) ?? ''),
+            );
+        }
+    },
+};
+
 export async function openDatabase(): Promise<PowerSyncDatabase> {
     if (database !== null) {
         return database;
@@ -15,6 +36,7 @@ export async function openDatabase(): Promise<PowerSyncDatabase> {
 
     const db = new PowerSyncDatabase({
         schema: AppSchema,
+        logger: quietLogger,
         database: {
             dbFilename: 'techpos.db',
             sqliteOptions: { encryptionKey: await databaseKey() },

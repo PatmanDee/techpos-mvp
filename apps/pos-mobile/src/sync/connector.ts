@@ -5,7 +5,7 @@ import type {
 } from '@powersync/react-native';
 import { api } from '../api';
 import { recordMetric } from '../db/database';
-import { toUploadItems } from './upload-items';
+import { flaggedSales, toUploadItems } from './upload-items';
 import type { Session } from '../session';
 import type { PowerSyncDatabase } from '@powersync/react-native';
 
@@ -61,7 +61,23 @@ export class TechposConnector implements PowerSyncBackendConnector {
             { method: 'POST', token: this.session.token, body },
         );
 
+        // A flagged sale is kept as it was made (ADR 0006); the till shows
+        // "Needs attention" until someone opens the sync screen.
+        const flags = flaggedSales(transaction.crud, answer.flagged);
+
         await transaction.complete();
+
+        for (const flag of flags) {
+            await this.db.execute(
+                'INSERT OR REPLACE INTO sync_flags (id, sale_id, reason, created_at, seen_at) VALUES (?, ?, ?, ?, NULL)',
+                [
+                    `${flag.saleId}:${flag.reason}`,
+                    flag.saleId,
+                    flag.reason,
+                    new Date().toISOString(),
+                ],
+            );
+        }
 
         await recordMetric(this.db, 'upload_ms', Date.now() - started, {
             items: items.length,

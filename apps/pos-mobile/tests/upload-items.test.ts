@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { toUploadItems, type QueuedWrite } from '../src/sync/upload-items';
+import {
+    flaggedSales,
+    toUploadItems,
+    type QueuedWrite,
+} from '../src/sync/upload-items';
 
 /*
 | ADR 0012: one PowerSync transaction becomes one upload batch, in the shape
@@ -90,5 +94,47 @@ describe('toUploadItems', () => {
         expect(item?.device_ts).toMatch(
             /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/,
         );
+    });
+});
+
+// ADR 0025 section 5: a flagged sale shows "Needs attention" on the till.
+describe('flaggedSales', () => {
+    const crud: QueuedWrite[] = [
+        {
+            op: 'PUT' as QueuedWrite['op'],
+            table: 'sales',
+            id: 's1',
+            opData: {},
+            clientId: 1,
+        },
+        {
+            op: 'PUT' as QueuedWrite['op'],
+            table: 'sale_lines',
+            id: 'l1',
+            opData: { sale_id: 's1' },
+            clientId: 2,
+        },
+    ];
+
+    it('finds the sale behind a flag on the sale or one of its rows', () => {
+        expect(
+            flaggedSales(crud, [
+                { id: 's1', reason: 'rate_differs' },
+                { id: 'l1', reason: 'total_mismatch' },
+            ]),
+        ).toEqual([
+            { saleId: 's1', reason: 'rate_differs' },
+            { saleId: 's1', reason: 'total_mismatch' },
+        ]);
+    });
+
+    it("puts a flag without an id on the batch's sale", () => {
+        expect(flaggedSales(crud, [{ id: null, reason: 'invalid' }])).toEqual([
+            { saleId: 's1', reason: 'invalid' },
+        ]);
+    });
+
+    it('has nothing to flag without a sale', () => {
+        expect(flaggedSales([], [{ id: null, reason: 'invalid' }])).toEqual([]);
     });
 });

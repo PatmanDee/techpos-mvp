@@ -1,39 +1,141 @@
+import { initials, tintFor } from '@pos/tokens';
 import type { ReactNode } from 'react';
 import {
     Pressable,
     StyleSheet,
-    Text,
+    Text as NativeText,
     TextInput,
     View,
+    type StyleProp,
     type TextInputProps,
+    type TextStyle,
+    type ViewStyle,
 } from 'react-native';
+import { fonts, fontSizes, radius, sizes, spacing, useTheme } from './theme';
 
 /**
- * The few building blocks the spike screens need. Large touch targets:
- * the till is used standing up, often one-handed.
+ * The till's building blocks in the Sneat look (ADR 0025 section 3): white
+ * cards on the soft grey page, one filled button per screen, touch targets
+ * of at least 48 dp.
  */
 
+type TextVariant =
+    | 'display'
+    | 'title'
+    | 'heading'
+    | 'body'
+    | 'label'
+    | 'muted'
+    | 'small';
+
+const TEXT: Record<
+    TextVariant,
+    { size: number; font: string; muted?: boolean }
+> = {
+    display: { size: fontSizes.display, font: fonts.bold },
+    title: { size: fontSizes.xl, font: fonts.semibold },
+    heading: { size: fontSizes.lg, font: fonts.semibold },
+    body: { size: fontSizes.md, font: fonts.regular },
+    label: { size: fontSizes.md, font: fonts.medium },
+    muted: { size: fontSizes.sm, font: fonts.regular, muted: true },
+    small: { size: fontSizes.xs, font: fonts.medium, muted: true },
+};
+
+export function Text({
+    variant = 'body',
+    color,
+    style,
+    numberOfLines,
+    children,
+}: {
+    variant?: TextVariant;
+    color?: string;
+    style?: StyleProp<TextStyle>;
+    numberOfLines?: number;
+    children: ReactNode;
+}) {
+    const { c } = useTheme();
+    const v = TEXT[variant];
+
+    return (
+        <NativeText
+            numberOfLines={numberOfLines}
+            maxFontSizeMultiplier={1.3}
+            style={[
+                {
+                    fontFamily: v.font,
+                    fontSize: v.size,
+                    color:
+                        color ??
+                        (v.muted === true ? c.mutedForeground : c.foreground),
+                },
+                style,
+            ]}
+        >
+            {children}
+        </NativeText>
+    );
+}
+
 export function Title({ children }: { children: ReactNode }) {
-    return <Text style={styles.title}>{children}</Text>;
+    return <Text variant="title">{children}</Text>;
 }
 
 export function Body({ children }: { children: ReactNode }) {
-    return <Text style={styles.body}>{children}</Text>;
+    return <Text>{children}</Text>;
 }
 
 export function ErrorText({ message }: { message: string | null }) {
+    const { c } = useTheme();
+
     return message === null ? null : (
-        <Text style={styles.error}>{message}</Text>
+        <Text color={c.destructiveForeground}>{message}</Text>
+    );
+}
+
+export function Card({
+    children,
+    style,
+}: {
+    children: ReactNode;
+    style?: StyleProp<ViewStyle>;
+}) {
+    const { c, shadow } = useTheme();
+
+    return (
+        <View
+            style={[
+                styles.card,
+                {
+                    backgroundColor: c.card,
+                    borderColor: c.border,
+                    boxShadow: shadow.card,
+                },
+                style,
+            ]}
+        >
+            {children}
+        </View>
     );
 }
 
 export function Field({ label, ...input }: TextInputProps & { label: string }) {
+    const { c } = useTheme();
+
     return (
         <View style={styles.field}>
-            <Text style={styles.label}>{label}</Text>
+            <Text variant="label">{label}</Text>
             <TextInput
-                style={styles.input}
-                placeholderTextColor="#9ca3af"
+                style={[
+                    styles.input,
+                    {
+                        borderColor: c.input,
+                        color: c.foreground,
+                        backgroundColor: c.card,
+                    },
+                ]}
+                placeholderTextColor={c.mutedForeground}
+                maxFontSizeMultiplier={1.3}
                 {...input}
             />
         </View>
@@ -45,25 +147,47 @@ export function Button({
     onPress,
     disabled = false,
     secondary = false,
+    kind,
+    icon,
+    style,
 }: {
     label: string;
     onPress: () => void;
     disabled?: boolean;
+    /** Kept for the register screen: an outlined button. */
     secondary?: boolean;
+    kind?: 'primary' | 'outline' | 'text';
+    icon?: ReactNode;
+    style?: StyleProp<ViewStyle>;
 }) {
+    const { c, shadow } = useTheme();
+    const look = kind ?? (secondary ? 'outline' : 'primary');
+    const filled = look === 'primary';
+
     return (
         <Pressable
             accessibilityRole="button"
+            accessibilityState={{ disabled }}
             onPress={onPress}
             disabled={disabled}
             style={({ pressed }) => [
                 styles.button,
-                secondary && styles.secondary,
-                (pressed || disabled) && styles.dimmed,
+                filled && {
+                    backgroundColor: pressed ? c.primaryHover : c.primary,
+                    boxShadow: shadow.primary,
+                },
+                look === 'outline' && {
+                    borderWidth: 1,
+                    borderColor: c.primary,
+                },
+                disabled && styles.disabled,
+                style,
             ]}
         >
+            {icon}
             <Text
-                style={[styles.buttonText, secondary && styles.secondaryText]}
+                variant="label"
+                color={filled ? c.primaryForeground : c.primary}
             >
                 {label}
             </Text>
@@ -71,7 +195,7 @@ export function Button({
     );
 }
 
-export function Choice({
+export function Chip({
     label,
     selected,
     onPress,
@@ -80,22 +204,99 @@ export function Choice({
     selected: boolean;
     onPress: () => void;
 }) {
+    const { c, tint } = useTheme();
+
     return (
         <Pressable
-            accessibilityRole="radio"
+            accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={onPress}
-            style={[styles.choice, selected && styles.choiceSelected]}
+            style={[
+                styles.chip,
+                selected
+                    ? {
+                          backgroundColor: tint.primary.background,
+                          borderColor: c.primary,
+                      }
+                    : { backgroundColor: c.card, borderColor: c.border },
+            ]}
         >
-            <Text
-                style={[
-                    styles.choiceText,
-                    selected && styles.choiceTextSelected,
-                ]}
-            >
+            <Text variant="label" color={selected ? c.primary : c.foreground}>
                 {label}
             </Text>
         </Pressable>
+    );
+}
+
+/** Kept for the register screen. */
+export const Choice = Chip;
+
+export function IconButton({
+    label,
+    onPress,
+    children,
+    disabled = false,
+}: {
+    label: string;
+    onPress: () => void;
+    children: ReactNode;
+    disabled?: boolean;
+}) {
+    const { c } = useTheme();
+
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            onPress={onPress}
+            disabled={disabled}
+            hitSlop={4}
+            style={({ pressed }) => [
+                styles.iconButton,
+                pressed && { backgroundColor: c.accent },
+                disabled && styles.disabled,
+            ]}
+        >
+            {children}
+        </Pressable>
+    );
+}
+
+/** Initials on one of the five tints, the same for an id everywhere. */
+export function Avatar({
+    id,
+    name,
+    size = 40,
+}: {
+    id: string;
+    name: string;
+    size?: number;
+}) {
+    const { tint } = useTheme();
+    const colour = tint[tintFor(id)];
+
+    return (
+        <View
+            style={{
+                width: size,
+                height: size,
+                borderRadius: size / 2,
+                backgroundColor: colour.background,
+                alignItems: 'center',
+                justifyContent: 'center',
+            }}
+        >
+            <NativeText
+                maxFontSizeMultiplier={1.3}
+                style={{
+                    fontFamily: fonts.semibold,
+                    fontSize: size * 0.38,
+                    color: colour.foreground,
+                }}
+            >
+                {initials(name)}
+            </NativeText>
+        </View>
     );
 }
 
@@ -104,54 +305,51 @@ export function Row({ children }: { children: ReactNode }) {
 }
 
 export const styles = StyleSheet.create({
-    screen: { flexGrow: 1, padding: 20, gap: 14, backgroundColor: '#ffffff' },
-    title: { fontSize: 24, fontWeight: '600', color: '#111827' },
-    body: { fontSize: 16, color: '#374151' },
-    error: { fontSize: 16, color: '#b91c1c' },
-    field: { gap: 6 },
-    label: { fontSize: 14, fontWeight: '500', color: '#374151' },
+    screen: { flexGrow: 1, padding: spacing.lg, gap: spacing.md },
+    card: {
+        borderRadius: radius.lg,
+        borderWidth: StyleSheet.hairlineWidth,
+        padding: spacing.lg,
+        gap: spacing.sm,
+    },
+    field: { gap: spacing.xs },
     input: {
         borderWidth: 1,
-        borderColor: '#d1d5db',
-        borderRadius: 10,
-        paddingHorizontal: 14,
-        paddingVertical: 12,
-        fontSize: 18,
-        color: '#111827',
+        borderRadius: radius.md,
+        paddingHorizontal: spacing.md,
+        minHeight: sizes.touch,
+        fontSize: fontSizes.lg,
+        fontFamily: fonts.regular,
     },
     button: {
-        backgroundColor: '#1d4ed8',
-        borderRadius: 10,
-        paddingVertical: 16,
+        minHeight: sizes.button,
+        borderRadius: radius.md,
+        paddingHorizontal: spacing.lg,
         alignItems: 'center',
+        justifyContent: 'center',
+        flexDirection: 'row',
+        gap: spacing.sm,
     },
-    buttonText: { color: '#ffffff', fontSize: 18, fontWeight: '600' },
-    secondary: { backgroundColor: '#e5e7eb' },
-    secondaryText: { color: '#111827' },
-    dimmed: { opacity: 0.6 },
-    choice: {
+    disabled: { opacity: 0.5 },
+    chip: {
+        minHeight: 40,
+        borderRadius: radius.pill,
         borderWidth: 1,
-        borderColor: '#d1d5db',
-        borderRadius: 10,
-        paddingVertical: 12,
-        paddingHorizontal: 16,
+        paddingHorizontal: spacing.lg,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
-    choiceSelected: { borderColor: '#1d4ed8', backgroundColor: '#eff6ff' },
-    choiceText: { fontSize: 16, color: '#374151' },
-    choiceTextSelected: { color: '#1d4ed8', fontWeight: '600' },
+    iconButton: {
+        width: sizes.touch,
+        height: sizes.touch,
+        borderRadius: sizes.touch / 2,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
     row: {
         flexDirection: 'row',
         flexWrap: 'wrap',
-        gap: 8,
+        gap: spacing.sm,
         alignItems: 'center',
-    },
-    amount: { fontSize: 28, fontWeight: '700', color: '#111827' },
-    small: { fontSize: 13, color: '#6b7280' },
-    card: {
-        borderWidth: 1,
-        borderColor: '#e5e7eb',
-        borderRadius: 10,
-        padding: 12,
-        gap: 4,
     },
 });

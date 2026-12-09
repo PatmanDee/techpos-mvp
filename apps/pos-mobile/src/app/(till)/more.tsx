@@ -1,0 +1,142 @@
+import { useEffect } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useApp, useSession } from '../../app-state';
+import { SyncPill } from '../../components/SyncPill';
+import { APP_VERSION } from '../../config';
+import { useRows } from '../../db/hooks';
+import { t } from '../../i18n';
+import { useSync } from '../../sync/SyncProvider';
+import { spacing, type Appearance } from '../../theme';
+import { Button, Card, Chip, Row, Text } from '../../ui';
+import { when } from '../../when';
+
+/**
+ * ADR 0025 section 6: Sync status, Lock, Switch cashier, Appearance, About,
+ * and the spike measurements while the 2 GB phone check is open.
+ */
+type Flag = { sale_id: string; reason: string; receipt_number: string | null };
+type Metric = { kind: string; count: number; average: number; worst: number };
+
+export default function More() {
+    const { db, lock, appearance, setAppearance } = useApp();
+    const session = useSession();
+    const sync = useSync();
+    const flags = useRows<Flag>(
+        db,
+        `SELECT f.sale_id, f.reason, s.receipt_number FROM sync_flags f
+         LEFT JOIN sales s ON s.id = f.sale_id ORDER BY f.created_at DESC LIMIT 20`,
+    );
+    const metrics = useRows<Metric>(
+        db,
+        'SELECT kind, count(*) AS count, avg(value) AS average, max(value) AS worst FROM spike_metrics GROUP BY kind ORDER BY kind',
+    );
+
+    // Opening this screen is how someone sees the flags; the pill calms down.
+    useEffect(() => {
+        if (sync.flagged > 0) {
+            void db.execute(
+                'UPDATE sync_flags SET seen_at = ? WHERE seen_at IS NULL',
+                [new Date().toISOString()],
+            );
+        }
+    }, [db, sync.flagged]);
+
+    const detail =
+        flags.length > 0 && sync.tone === 'attention'
+            ? t('sync.detail.attention', { count: sync.flagged })
+            : sync.tone === 'offline'
+              ? t('sync.detail.offline')
+              : sync.tone === 'uploading'
+                ? t('sync.detail.uploading')
+                : t('sync.detail.online');
+
+    const appearances: Appearance[] = ['system', 'light', 'dark'];
+
+    return (
+        <ScrollView contentContainerStyle={styles.screen}>
+            <Card>
+                <Row>
+                    <Text variant="heading">{t('more.sync')}</Text>
+                    <SyncPill />
+                </Row>
+                <Text>{detail}</Text>
+                <Text variant="muted">
+                    {t('sync.detail.lastUpload', {
+                        when:
+                            sync.lastUpload === null
+                                ? t('when.never')
+                                : when(sync.lastUpload),
+                    })}
+                </Text>
+                {flags.map((flag) => (
+                    <Text
+                        key={`${flag.sale_id}:${flag.reason}`}
+                        variant="muted"
+                    >
+                        {t('sync.detail.reason', {
+                            receipt:
+                                flag.receipt_number ?? flag.sale_id.slice(0, 8),
+                            reason: flag.reason,
+                        })}
+                    </Text>
+                ))}
+            </Card>
+
+            <Card>
+                <Button kind="outline" label={t('more.lock')} onPress={lock} />
+                <Button
+                    kind="text"
+                    label={t('more.switchCashier')}
+                    onPress={lock}
+                />
+            </Card>
+
+            <Card>
+                <Text variant="heading">{t('more.appearance')}</Text>
+                <Row>
+                    {appearances.map((a) => (
+                        <Chip
+                            key={a}
+                            label={t(`more.appearance.${a}`)}
+                            selected={appearance === a}
+                            onPress={() => setAppearance(a)}
+                        />
+                    ))}
+                </Row>
+            </Card>
+
+            <Card>
+                <Text variant="heading">{t('more.about')}</Text>
+                <Text>{t('more.version', { version: APP_VERSION })}</Text>
+                <Text variant="muted">
+                    {t('more.device', {
+                        code: session.device.code,
+                        name: session.device.name,
+                    })}
+                </Text>
+            </Card>
+
+            {metrics.length > 0 && (
+                <Card>
+                    <Text variant="heading">{t('more.metrics')}</Text>
+                    {metrics.map((m) => (
+                        <View key={m.kind}>
+                            <Text variant="muted">
+                                {t('more.metric', {
+                                    kind: m.kind,
+                                    average: Math.round(m.average),
+                                    worst: Math.round(m.worst),
+                                    count: m.count,
+                                })}
+                            </Text>
+                        </View>
+                    ))}
+                </Card>
+            )}
+        </ScrollView>
+    );
+}
+
+const styles = StyleSheet.create({
+    screen: { padding: spacing.md, gap: spacing.md },
+});

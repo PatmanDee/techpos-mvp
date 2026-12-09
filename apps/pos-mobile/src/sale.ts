@@ -3,66 +3,63 @@ import {
     ExchangeRates,
     isBalanced,
     Settlement,
+    type CartTotals,
+    type CashDenominations,
     type CompletedSettlement,
     type Money,
+    type RoundingDirection,
+    type TaxCategory,
 } from '@pos/core';
 import type { PowerSyncDatabase } from '@powersync/react-native';
-import {
-    BASE_CURRENCY,
-    CASH_DENOMINATIONS,
-    DEFAULT_RATES,
-    DEFAULT_TAX,
-} from './config';
 import { getSetting, setSetting } from './db/database';
 import { uuidv7 } from './ids';
-
-export { parseAmount } from './amount';
 import type { Session } from './session';
 
+export { parseAmount } from './amount';
+
 /**
- * One sale, worked out with @pos/core (the same rules and test vectors as
- * the server) and written to the local database in one transaction, so it
- * uploads as one batch (ADR 0012). Spike scope: one line, cash tenders in
- * any currency, cash change in one currency.
+ * A sale, worked out with @pos/core (the same rules and test vectors as the
+ * server) and written to the local database in one transaction, so it
+ * uploads as one batch (ADR 0012). Lines come from the synced catalogue
+ * (ADR 0025); payment is still the spike's cash screen until slice 2.
  */
+export type SaleLine = {
+    /** The variant sold; null for a custom amount. */
+    itemId: string | null;
+    name: string;
+    unitPrice: Money;
+    /** Decimal string, up to 3 places. */
+    quantity: string;
+    taxCategory: TaxCategory;
+};
 
-export type DraftLine = { name: string; unitPrice: Money; quantity: string };
+/** What the till knows about selling in this business and shop. */
+export type SaleTerms = {
+    currency: string;
+    pricesIncludeTax: boolean;
+    rates: ExchangeRates;
+    cash: CashDenominations;
+    changeRounding: RoundingDirection;
+};
 
-export async function shopRates(db: PowerSyncDatabase): Promise<ExchangeRates> {
-    const saved = await getSetting(db, 'rates');
-    const rates =
-        saved === null
-            ? DEFAULT_RATES
-            : (JSON.parse(saved) as Record<string, string>);
-
-    return ExchangeRates.of(BASE_CURRENCY, rates);
-}
-
-export async function saveShopRates(
-    db: PowerSyncDatabase,
-    rates: Record<string, string>,
-): Promise<void> {
-    ExchangeRates.of(BASE_CURRENCY, rates); // refuses a bad rate before saving
-    await setSetting(db, 'rates', JSON.stringify(rates));
-}
-
-export function cartFor(line: DraftLine, pricesIncludeTax = true) {
+export function cartTotals(
+    lines: readonly Pick<SaleLine, 'unitPrice' | 'quantity' | 'taxCategory'>[],
+    terms: SaleTerms,
+): CartTotals {
     return calculateCart({
-        currency: line.unitPrice.currency,
-        pricesIncludeTax,
-        lines: [
-            {
-                id: 'line',
-                unitPrice: line.unitPrice,
-                quantity: line.quantity,
-                taxCategory: DEFAULT_TAX,
-            },
-        ],
+        currency: terms.currency,
+        pricesIncludeTax: terms.pricesIncludeTax,
+        lines: lines.map((line, i) => ({
+            id: String(i),
+            unitPrice: line.unitPrice,
+            quantity: line.quantity,
+            taxCategory: line.taxCategory,
+        })),
     });
 }
 
-export function newSettlement(total: Money, rates: ExchangeRates): Settlement {
-    return new Settlement(total, rates, CASH_DENOMINATIONS, 'up');
+export function newSettlement(total: Money, terms: SaleTerms): Settlement {
+    return new Settlement(total, terms.rates, terms.cash, terms.changeRounding);
 }
 
 /**
@@ -98,14 +95,13 @@ export async function saveSale(
     db: PowerSyncDatabase,
     session: Session,
     cashierMembershipId: string,
-    line: DraftLine,
+    lines: readonly SaleLine[],
     settlement: CompletedSettlement,
-    rates: ExchangeRates,
+    terms: SaleTerms,
 ): Promise<{ receiptNumber: string; ms: number }> {
-    const cart = cartFor(line);
-    const lineTotals = cart.lines[0];
+    const cart = cartTotals(lines, terms);
 
-    if (lineTotals === undefined) {
+    if (lines.length === 0) {
         throw new Error('A sale needs a line.');
     }
 
@@ -145,9 +141,9 @@ export async function saveSale(
                 cashierMembershipId,
                 receiptNumber,
                 currency,
-                rates.base,
-                rates.rateText(currency),
-                1,
+                terms.rates.base,
+                terms.rates.rateText(currency),
+                terms.pricesIncludeTax ? 1 : 0,
                 cart.subtotal.minor,
                 cart.discountTotal.minor,
                 0,
@@ -158,27 +154,37 @@ export async function saveSale(
             ],
         );
 
-        await tx.execute(
-            `INSERT INTO sale_lines (id, business_id, sale_id, position, item_id, name, unit_price_minor,
-                quantity, tax_category, tax_rate, discount_minor, cart_discount_minor, amount_minor,
-                tax_minor, total_minor)
-             VALUES (?, ?, ?, 1, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-                uuidv7(),
-                businessId,
-                saleId,
-                line.name,
-                line.unitPrice.minor,
-                line.quantity,
-                DEFAULT_TAX.code,
-                DEFAULT_TAX.rate,
-                lineTotals.lineDiscount.minor,
-                lineTotals.cartDiscount.minor,
-                lineTotals.amount.minor,
-                lineTotals.tax.minor,
-                lineTotals.total.minor,
-            ],
-        );
+        for (const [i, line] of lines.entries()) {
+            const totals = cart.lines[i];
+
+            if (totals === undefined) {
+                throw new Error('A line has no totals.');
+            }
+
+            await tx.execute(
+                `INSERT INTO sale_lines (id, business_id, sale_id, position, item_id, name, unit_price_minor,
+                    quantity, tax_category, tax_rate, discount_minor, cart_discount_minor, amount_minor,
+                    tax_minor, total_minor)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [
+                    uuidv7(),
+                    businessId,
+                    saleId,
+                    i + 1,
+                    line.itemId,
+                    line.name,
+                    line.unitPrice.minor,
+                    line.quantity,
+                    line.taxCategory.code,
+                    line.taxCategory.rate,
+                    totals.lineDiscount.minor,
+                    totals.cartDiscount.minor,
+                    totals.amount.minor,
+                    totals.tax.minor,
+                    totals.total.minor,
+                ],
+            );
+        }
 
         for (const [i, tender] of settlement.tenders.entries()) {
             await tx.execute(
