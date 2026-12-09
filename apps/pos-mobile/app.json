@@ -1,35 +1,40 @@
 {
-    "expo": {
-        "name": "Techpos",
-        "slug": "techpos-pos",
-        "version": "0.1.0",
-        "orientation": "portrait",
-        "icon": "./assets/icon.png",
-        "userInterfaceStyle": "light",
-        "ios": {
-            "supportsTablet": true
-        },
-        "android": {
-            "package": "zw.co.techpos.pos",
-            "adaptiveIcon": {
-                "backgroundColor": "#E6F4FE",
-                "foregroundImage": "./assets/android-icon-foreground.png",
-                "backgroundImage": "./assets/android-icon-background.png",
-                "monochromeImage": "./assets/android-icon-monochrome.png"
-            },
-            "predictiveBackGestureEnabled": false
-        },
-        "plugins": [
-            "expo-secure-store",
-            [
-                "expo-build-properties",
-                {
-                    "android": {
-                        "usesCleartextTraffic": true
-                    }
-                }
-            ],
-            "react-native-quick-crypto"
-        ]
+  "expo": {
+    "name": "Techpos",
+    "slug": "techpos-pos",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "zw.co.techpos.pos",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      "react-native-quick-crypto"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "08be38fe-11e4-45b3-b290-9bcc0dd8f4d6"
+      }
     }
+  }
 }
