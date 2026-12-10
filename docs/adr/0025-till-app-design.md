@@ -303,3 +303,65 @@ These decisions were made while building Pay and Done, within the decision above
 - **No new native build.** Slice 2 adds no native package; the local schema change (an `imtt_rates`
   table and two columns) is JavaScript and reaches the app through Metro.
 
+
+## Slice 3 as built (2026-12-10)
+
+These decisions were made while building the line sheet, "+ Amount", the cart discount, the price
+level and method discounts, within the decision above:
+
+- **Adjustment lines.** A method surcharge or method discount line is an *adjustment* in both
+  kernels (`CartLine::of(adjustment: true)`, `adjustment` in `@pos/core`): it may have a negative
+  price, takes no line discount and **no share of the cart discount**. The cart discount is shared
+  only across the item lines, on their amounts after line discounts. On the server the line's new
+  `sale_lines.kind` (`item`, `custom`, `surcharge`, `method_discount`; expand only) says which
+  lines are adjustments. Slice 2 sales have no kind and no cart discount, so they still check.
+  Shared in `cart.json`.
+- **Signed allocation.** Largest remainder now takes negative weights, as long as they do not add
+  up to zero: a negative weight gets a negative share, by the same floor-then-largest-remainder
+  rule. Results for non-negative weights are unchanged. This is what lets a negative line sit in a
+  tax group: VAT is still worked out once on the group total and allocated back. Shared in
+  `allocation.json`; ADR 0009's cart rules otherwise stand.
+- **A method discount follows the goods' VAT.** It becomes one negative, tax-inclusive line per
+  VAT category of the cart, split in proportion to what the customer pays in each
+  (`MethodPrice::discountLines`, `methodDiscountLines`, `method-discount-lines.json`). A discount
+  lowers the price of what was sold, so a basket of zero-rated bread never earns negative
+  standard-rate VAT. A surcharge stays one standard-rated line (ADR 0019). The Pay screen shows
+  "EcoCash takes off USD 0.62" before the money is taken, and the "not applied" note is gone.
+- **Role limits.** A discount is within a role's limit when discount × 100 ≤ base × maximum
+  percentage, compared exactly (`Discount::withinLimit`, `discountWithinLimit`,
+  `discount-limits.json`). The base is the line before its discount, or for the cart discount the
+  items after their line discounts. A line or cart discount above the cashier's limit, any
+  discount without "Apply discounts", a price override without "Override prices" and a level
+  other than Retail without "Change price level" need an approver. Roles and PIN hashes already
+  sync, so the approver picks their name and types their PIN offline, as at Unlock (5 tries, then
+  a doubling wait). Only people whose role has "Give approvals", and for a discount a limit that
+  covers it, are offered.
+- **The audit trail.** A line keeps `list_price_minor` (the till price before an override) and
+  `approved_by_membership_id`; a sale keeps `price_level_id`, `price_level_approved_by_membership_id`
+  and `cart_discount_approved_by_membership_id`. All expand only, with no foreign keys, so a sale
+  is never refused. On arrival, `CheckApprovals` flags `approval_missing` when the cashier's role
+  (as it is now) did not allow the change and no approver who may approve it is named, and
+  `AuditSaleApprovals` writes one audit entry per override and per approved discount or level,
+  with the receipt and the approver's name. Activity shows them under a new Sales area.
+- **Line sheet.** Opened by tapping a cart line, or by long-pressing a tile (the line is added
+  only on "Add to cart", and never merged into a line already there). Quantity has a stepper and
+  the keypad; decimals only for measured units (ADR 0020), and packs are counted whole. Single or
+  pack chips show each price from `tillPrice` at the cart's level. A line with a note, a discount
+  or an overridden price is kept apart: tapping the tile again starts a new line. A custom amount
+  or a typed open price can be retyped without counting as an override. An approval stands while
+  the line's price and discount stay as approved; changing either asks again.
+- **"+ Amount"** is the last tile of every category (not in search results). It takes a name
+  (default "Custom amount"), the amount on the keypad in the sale currency, and a VAT category
+  from those the till has a rate for, standard first. It is priced like any item, so the
+  business's tax-inclusive setting applies. Disabled until the till has the standard VAT rate.
+- **Price level.** Chips above the cart lines when the business has more than one level. Switching
+  reprices catalogue lines with `tillPrice` at that level and changes the tile prices; custom
+  amounts, typed open prices and overridden prices stay. A line the level cannot price keeps its
+  price. A new sale starts at Retail.
+- **Approval** is a step inside the same dialog rather than a second dialog, so no modal opens on
+  top of another (light on the 3 GB tablet).
+- **Not in slice 3:** customers (POS-07, Stage 6); the unit, pack id and factor on sale lines
+  (Stage 5, ADR 0020); FDMS treatment of negative lines (Stage 9, to be checked against
+  `docs/fdms/`).
+- **No new native build.** Slice 3 adds no native package; the new local columns are JavaScript
+  and reach the app through Metro.

@@ -278,11 +278,31 @@ The till app is built in this stage too, by [ADR 0025](adr/0025-till-app-design.
   - A method surcharge is stored as its own tax-inclusive, standard-rated sale line:
     `sale_lines.price_includes_tax` (expand only), read by `CheckSale`. `sale_tenders` gains
     `payment_method_id` for custom methods. The national IMTT rates stream to tills.
-  - Not in slice 2: method discounts (shown, not applied), tender references, the receipt view.
-- Later slices: method discounts (a negative sale line in both kernels), tender references
-  (PAY-10), the line sheet (packs, notes, discounts, price override, POS-04/05/10), "+ Amount"
-  (POS-06), the camera scanner and a hidden scanner input (POS-02), product thumbnails, and the
-  Sales receipt view (RCP-05).
+  - Not in slice 2: method discounts (applied in slice 3), tender references, the receipt view.
+- **Slice 3: the line sheet, "+ Amount", cart discount, price level and method discounts: built,
+  tests passing, emulator and tablet check pending.**
+  - Line sheet (POS-04, POS-05, POS-10), from a cart line or a long-pressed tile: quantity with a
+    stepper and keypad (decimals only for measured units), single or pack priced by `tillPrice`,
+    a note, a line discount as a percentage or an amount, a price override, remove.
+  - "+ Amount" (POS-06): a named custom amount on the keypad, standard-rated unless the cashier
+    picks another VAT category.
+  - Cart discount (POS-05) and price level chips (POS-12, repricing with `tillPrice`).
+  - Role limits on the till: a discount above the role's maximum, an override without "Override
+    prices" or a level without "Change price level" needs a manager's PIN, checked offline.
+    `CheckApprovals` checks the same on arrival and flags `approval_missing`;
+    `AuditSaleApprovals` writes `sale.price_overridden`, `sale.discount_approved`,
+    `sale.cart_discount_approved` and `sale.price_level_approved` (Activity, under Sales).
+  - Method discounts applied (CUR-09): one negative, tax-inclusive line per VAT category.
+  - Money kernel, both sides with shared vectors: signed allocation weights
+    (`allocation.json`); adjustment lines that may be negative and take no cart discount
+    (`cart.json`); `Discount::withinLimit` and `discountWithinLimit` (`discount-limits.json`);
+    `MethodPrice::discountLines` and `methodDiscountLines` (`method-discount-lines.json`); a
+    method discount in `settlement.json`.
+  - Expand-only columns: `sale_lines.kind`, `note`, `list_price_minor`,
+    `approved_by_membership_id`; `sales.price_level_id`, `price_level_approved_by_membership_id`,
+    `cart_discount_approved_by_membership_id`.
+- Later slices: tender references (PAY-10), the camera scanner and a hidden scanner input
+  (POS-02), product thumbnails, and the Sales receipt view (RCP-05).
 
 ## Stage 5: Sales and stock
 
