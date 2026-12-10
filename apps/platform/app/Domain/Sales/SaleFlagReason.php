@@ -41,4 +41,10 @@ enum SaleFlagReason: string
      * (ADR 0025).
      */
     case ApprovalMissing = 'approval_missing';
+
+    /**
+     * An electronic tender has no reference (transaction ID, slip or
+     * transfer reference) although its method needs one (PAY-10).
+     */
+    case ReferenceMissing = 'reference_missing';
 }

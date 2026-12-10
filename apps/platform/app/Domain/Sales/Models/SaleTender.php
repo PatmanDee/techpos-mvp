@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property int $in_sale_currency_minor
  * @property int|null $fee_minor
  * @property string|null $payment_method_id
+ * @property string|null $reference PAY-10: transaction ID, slip or approval code, or transfer reference
  * @property Carbon $server_received_at
  */
 class SaleTender extends Model

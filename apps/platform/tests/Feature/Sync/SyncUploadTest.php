@@ -4,6 +4,7 @@ use App\Domain\Catalogue\Models\PriceLevel;
 use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\SystemRole;
+use App\Domain\Payments\Models\PaymentMethod;
 use App\Domain\Sales\Models\Sale;
 use App\Domain\Sales\Models\SaleChangePart;
 use App\Domain\Sales\Models\SaleFlag;
@@ -238,7 +239,7 @@ function surchargedSale(array $surchargeLine = [], array $tender = []): array
     [$sale, $line, $ecocash] = saleItems(
         ['prices_include_tax' => false, 'subtotal_minor' => 1035, 'tax_minor' => 160, 'total_minor' => 1190],
         ['unit_price_minor' => 1000, 'amount_minor' => 1000, 'tax_minor' => 155, 'total_minor' => 1155],
-        array_merge(['kind' => 'electronic', 'method' => 'ecocash', 'amount_minor' => 1190, 'in_sale_currency_minor' => 1190], $tender),
+        array_merge(['kind' => 'electronic', 'method' => 'ecocash', 'amount_minor' => 1190, 'in_sale_currency_minor' => 1190, 'reference' => 'MP261127.1015.A00001'], $tender),
         saleId: $saleId,
     );
     $surcharge = saleItems(saleId: $saleId, line: array_merge([
@@ -484,7 +485,7 @@ it('gives a method surcharge line no share of the cart discount (ADR 0025)', fun
     [$sale, $line, $tender] = saleItems(
         ['subtotal_minor' => 1030, 'discount_minor' => 100, 'cart_discount_minor' => 100, 'tax_minor' => 125, 'total_minor' => 930],
         ['unit_price_minor' => 1000, 'cart_discount_minor' => 100, 'amount_minor' => 900, 'tax_minor' => 121, 'total_minor' => 900],
-        ['kind' => 'electronic', 'method' => 'ecocash', 'amount_minor' => 930, 'in_sale_currency_minor' => 930],
+        ['kind' => 'electronic', 'method' => 'ecocash', 'amount_minor' => 930, 'in_sale_currency_minor' => 930, 'reference' => 'MP261127.1015.A00002'],
         saleId: $saleId,
     );
     $surcharge = saleItems(saleId: $saleId, line: [
@@ -504,7 +505,7 @@ it('stores a method discount as a negative tax-inclusive line (CUR-09, ADR 0025)
     [$sale, $line, $tender] = saleItems(
         ['subtotal_minor' => 950, 'tax_minor' => 127, 'total_minor' => 950],
         ['unit_price_minor' => 1000, 'amount_minor' => 1000, 'tax_minor' => 134, 'total_minor' => 1000],
-        ['kind' => 'electronic', 'method' => 'ecocash', 'amount_minor' => 950, 'in_sale_currency_minor' => 950],
+        ['kind' => 'electronic', 'method' => 'ecocash', 'amount_minor' => 950, 'in_sale_currency_minor' => 950, 'reference' => 'MP261127.1015.A00003'],
         saleId: $saleId,
     );
     $discount = saleItems(saleId: $saleId, line: [
@@ -590,3 +591,84 @@ function levelId(Business $business, string $key): string
 {
     return inBusiness($business, fn () => PriceLevel::query()->where('key', $key)->sole()->id);
 }
+
+/*
+| PAY-10, ADR 0019, ADR 0025: an electronic tender carries the EcoCash
+| transaction ID, the card slip or approval code, or the transfer reference
+| when the method's settings ask for one. A missing one flags the sale for
+| the owner; the sale is never refused (ADR 0006).
+*/
+/**
+ * USD 9.50 paid in full by one electronic tender, no change.
+ *
+ * @return list<array<string, mixed>>
+ */
+function paidBy(array $tender): array
+{
+    [$sale, $line, $paid] = saleItems(tender: array_merge([
+        'kind' => 'electronic', 'method' => 'ecocash', 'amount_minor' => 950, 'in_sale_currency_minor' => 950,
+    ], $tender));
+
+    return [$sale, $line, $paid];
+}
+
+function innBucks(Business $business, bool $needsReference): string
+{
+    return inBusiness($business, fn () => PaymentMethod::query()->create([
+        'name' => 'InnBucks', 'enabled' => true, 'currencies' => ['USD'], 'needs_reference' => $needsReference, 'position' => 9,
+    ])->id);
+}
+
+describe('tender references (PAY-10)', function () {
+    it('stores the reference on the tender', function () {
+        upload(paidBy(['reference' => 'MP261127.1015.A12345']))->assertOk()->assertJsonPath('flagged', []);
+
+        inBusiness($this->business);
+        expect(SaleTender::query()->sole()->reference)->toBe('MP261127.1015.A12345');
+    });
+
+    it('flags a sale whose electronic tender lacks a reference its method needs, and keeps it', function (Closure $tender) {
+        $items = paidBy($tender($this));
+
+        upload($items)->assertOk()
+            ->assertJsonPath('acked', array_column($items, 'id'))
+            ->assertJsonPath('flagged', [['id' => $items[0]['id'], 'reason' => 'reference_missing']]);
+
+        inBusiness($this->business);
+        expect(Sale::query()->count())->toBe(1)
+            ->and(SaleTender::query()->count())->toBe(1)
+            ->and(SaleFlag::query()->sole()->details)->toBe(['tenders' => [$items[2]['id'] => $items[2]['data']['method']]]);
+    })->with([
+        'EcoCash, no reference sent (an older app)' => [fn () => []],
+        'EcoCash, null' => [fn () => ['reference' => null]],
+        'EcoCash, only spaces' => [fn () => ['reference' => '   ']],
+        'card' => [fn () => ['method' => 'card']],
+        'bank transfer' => [fn () => ['method' => 'bank_transfer', 'reference' => '']],
+        'the business\'s own method that needs one' => [fn ($t) => ['method' => 'custom', 'payment_method_id' => innBucks($t->business, true)]],
+    ]);
+
+    it('does not ask for a reference the method does not need', function (Closure $tender, Closure $setUp) {
+        $setUp($this);
+
+        upload(paidBy($tender($this)))->assertOk()->assertJsonPath('flagged', []);
+    })->with([
+        'cash' => [fn () => ['kind' => 'cash', 'method' => 'cash'], fn () => null],
+        'EcoCash with references turned off' => [fn () => [], fn ($t) => inBusiness($t->business, fn () => PaymentMethod::query()->where('key', 'ecocash')->update(['needs_reference' => false]))],
+        'the business\'s own method without references' => [fn ($t) => ['method' => 'custom', 'payment_method_id' => innBucks($t->business, false)], fn () => null],
+        'a method the server does not know' => [fn () => ['method' => 'custom', 'payment_method_id' => (string) Str::uuid7()], fn () => null],
+    ]);
+
+    it('finds the method by its id before its key', function () {
+        inBusiness($this->business, fn () => PaymentMethod::query()->where('key', 'card')->update(['needs_reference' => false]));
+        $card = inBusiness($this->business, fn () => PaymentMethod::query()->where('key', 'card')->sole()->id);
+
+        upload(paidBy(['method' => 'ecocash', 'payment_method_id' => $card]))->assertOk()->assertJsonPath('flagged', []);
+    });
+
+    it('takes a reference of up to 64 characters', function () {
+        upload(paidBy(['reference' => str_repeat('A', 64)]))->assertOk()->assertJsonPath('flagged', []);
+
+        $tooLong = paidBy(['reference' => str_repeat('A', 65)]);
+        upload($tooLong)->assertOk()->assertJsonFragment(['id' => $tooLong[2]['id'], 'reason' => 'invalid']);
+    });
+});

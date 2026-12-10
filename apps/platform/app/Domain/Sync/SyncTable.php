@@ -128,6 +128,7 @@ enum SyncTable: string
                 'in_sale_currency_minor' => $minor,
                 'fee_minor' => ['nullable', self::integer(...)],
                 'payment_method_id' => ['sometimes', 'nullable', 'uuid'],
+                'reference' => ['sometimes', 'nullable', 'string', 'max:64'],
             ],
             self::SaleChangeParts => [
                 'sale_id' => ['required', 'uuid'],

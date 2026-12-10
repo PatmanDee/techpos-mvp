@@ -31,7 +31,10 @@ use InvalidArgumentException;
  */
 final class CheckSale
 {
-    public function __construct(private readonly CheckApprovals $approvals = new CheckApprovals) {}
+    public function __construct(
+        private readonly CheckApprovals $approvals = new CheckApprovals,
+        private readonly CheckReferences $references = new CheckReferences,
+    ) {}
 
     /**
      * @return array<string, array<string, mixed>> Details keyed by SaleFlagReason value.
@@ -59,6 +62,12 @@ final class CheckSale
 
         if ($approvals !== []) {
             $problems[SaleFlagReason::ApprovalMissing->value] = $approvals;
+        }
+
+        $references = $this->references->problems($sale);
+
+        if ($references !== []) {
+            $problems[SaleFlagReason::ReferenceMissing->value] = $references;
         }
 
         $rates = $this->rates($sale);
