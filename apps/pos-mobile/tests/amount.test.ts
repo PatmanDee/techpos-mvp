@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { parseAmount } from '../src/amount';
+import { parseAmount, typeKey } from '../src/amount';
 
 /*
 | What a cashier types becomes integer minor units, never a float (ADR 0002).
@@ -22,4 +22,29 @@ describe('parseAmount', () => {
             expect(parseAmount(text, 'USD')).toBeNull();
         },
     );
+});
+
+describe('typeKey', () => {
+    const type = (keys: string, currency = 'USD'): string =>
+        keys
+            .split('')
+            .reduce(
+                (text, key) =>
+                    typeKey(text, key === '<' ? 'delete' : key, currency),
+                '',
+            );
+
+    it.each([
+        ['12.3', '12.3'],
+        ['20', '20'],
+        ['007', '7'],
+        ['.5', '0.5'],
+        ['1.2.3', '1.23'],
+        ['1.234', '1.23'],
+        ['12<', '1'],
+        ['1<<', ''],
+        ['1234567890', '123456789'],
+    ])('typing %j shows %j', (keys, text) => {
+        expect(type(keys)).toBe(text);
+    });
 });

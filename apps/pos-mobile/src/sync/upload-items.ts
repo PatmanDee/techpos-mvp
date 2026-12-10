@@ -47,6 +47,18 @@ function serverTypes(
     table: string,
     data: Record<string, unknown>,
 ): Record<string, unknown> {
+    if (table === 'sale_lines' && 'price_includes_tax' in data) {
+        const value = data.price_includes_tax;
+
+        return {
+            ...data,
+            price_includes_tax:
+                value === null || value === undefined
+                    ? null
+                    : value === 1 || value === true,
+        };
+    }
+
     if (table === 'sales' && 'prices_include_tax' in data) {
         return {
             ...data,

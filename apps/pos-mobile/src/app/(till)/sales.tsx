@@ -1,6 +1,7 @@
 import { format, money } from '@pos/core';
 import { SectionList, StyleSheet, View } from 'react-native';
 import { useApp, useSession } from '../../app-state';
+import { MethodIcon } from '../../components/MethodIcon';
 import { useRows } from '../../db/hooks';
 import { t } from '../../i18n';
 import { radius, spacing, useTheme } from '../../theme';
@@ -9,7 +10,8 @@ import { dayKey, dayLabel, when } from '../../when';
 
 /**
  * ADR 0025 section 6: today's sales first, grouped by day, in local time,
- * with an "Uploading" or "Needs attention" tag when it applies. Receipt view
+ * with the icons of the methods paid by and an "Uploading" or "Needs
+ * attention" tag when it applies. Receipt view
  * and reprint come with their slices.
  */
 type SaleRow = {
@@ -21,6 +23,8 @@ type SaleRow = {
     device_created_at: string;
     server_received_at: string | null;
     flagged: number;
+    /** The methods paid by, comma separated, in tender order. */
+    methods: string | null;
 };
 
 export default function Sales() {
@@ -30,7 +34,9 @@ export default function Sales() {
     const sales = useRows<SaleRow>(
         db,
         `SELECT s.id, s.receipt_number, s.currency, s.total_minor, s.device_id, s.device_created_at, s.server_received_at,
-                EXISTS (SELECT 1 FROM sync_flags f WHERE f.sale_id = s.id) AS flagged
+                EXISTS (SELECT 1 FROM sync_flags f WHERE f.sale_id = s.id) AS flagged,
+                (SELECT group_concat(t.method) FROM (SELECT method FROM sale_tenders
+                    WHERE sale_id = s.id GROUP BY method ORDER BY MIN(position)) t) AS methods
          FROM sales s WHERE s.store_id = ? ORDER BY s.device_created_at DESC LIMIT 200`,
         [session.device.store_id],
     );
@@ -84,7 +90,22 @@ export default function Sales() {
                 return (
                     <Card style={styles.row}>
                         <View style={styles.flex}>
-                            <Text variant="label">{sale.receipt_number}</Text>
+                            <View style={styles.receipt}>
+                                <Text variant="label">
+                                    {sale.receipt_number}
+                                </Text>
+                                {(sale.methods ?? '')
+                                    .split(',')
+                                    .filter((m) => m !== '')
+                                    .map((m) => (
+                                        <MethodIcon
+                                            key={m}
+                                            methodKey={m}
+                                            color={c.mutedForeground}
+                                            size={16}
+                                        />
+                                    ))}
+                            </View>
                             <Text variant="muted">
                                 {when(sale.device_created_at)}
                             </Text>
@@ -124,6 +145,7 @@ const styles = StyleSheet.create({
     section: { marginTop: spacing.md, textTransform: 'uppercase' },
     row: { flexDirection: 'row', alignItems: 'center', padding: spacing.md },
     flex: { flex: 1, gap: 2 },
+    receipt: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
     right: { alignItems: 'flex-end', gap: spacing.xs },
     tag: {
         borderRadius: radius.pill,

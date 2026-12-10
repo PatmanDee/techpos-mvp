@@ -1,134 +1,275 @@
-import { format, type CompletedSettlement, type Money } from '@pos/core';
+import { format, money, paymentFees, quickCash, type Money } from '@pos/core';
 import { Redirect, router } from 'expo-router';
-import { CircleCheck } from 'lucide-react-native';
+import { ArrowLeft, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import {
+    ScrollView,
+    StyleSheet,
+    useWindowDimensions,
+    View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { parseAmount } from '../amount';
+import { parseAmount, typeKey } from '../amount';
 import { useApp } from '../app-state';
 import { useCart } from '../cart/CartProvider';
+import { AmountPad } from '../components/AmountPad';
+import { MethodIcon } from '../components/MethodIcon';
 import { recordMetric } from '../db/database';
+import { useRows } from '../db/hooks';
 import { t } from '../i18n';
-import { newSettlement, saveSale } from '../sale';
+import { widthClass } from '../layout';
+import {
+    exactFor,
+    previewSurcharge,
+    settle,
+    type PayState,
+    type PayTender,
+} from '../pay/settle';
+import { saveSale, type SaleLine } from '../sale';
 import { spacing, useTheme } from '../theme';
+import {
+    feeRulesFor,
+    methodName,
+    methodPriceFor,
+    tillMethods,
+    type FeeRuleRow,
+    type ImttRateRow,
+    type MethodPriceRow,
+    type PaymentMethodRow,
+    type TillMethod,
+} from '../till/payments';
 import { useTill } from '../till/TillProvider';
-import { Button, Card, Chip, ErrorText, Field, Row, Text } from '../ui';
+import { Button, Card, Chip, ErrorText, IconButton, Text } from '../ui';
+import { dayKey } from '../when';
 
 /**
- * Still the spike's cash payment (ADR 0013) until slice 2 brings quick
- * cash, methods and split change (ADR 0025 section 6). It now charges the
- * real cart, with the synced rates, cash rules and tax. One local write
- * transaction per sale, uploaded as one batch.
+ * Pay (POS-08, CUR-05 to CUR-09, ADR 0025 section 6). Pick the currency and
+ * method, tap a quick-cash amount or key one in; each tender becomes a line
+ * and "Still to pay" or "Change" follows live. Change can be split across
+ * currencies. Every number comes from a Settlement replayed in @pos/core
+ * (src/pay/settle.ts), and Complete sale writes the sale in one local
+ * transaction, online or offline (POS-11).
  */
+type Entry = { for: 'tender' | 'change'; text: string };
+
 export default function Pay() {
     const { db, session, cashier } = useApp();
-    const { c } = useTheme();
-    const { terms, currencies } = useTill();
+    const { c, tint } = useTheme();
+    const { width } = useWindowDimensions();
+    const wide = widthClass(width) !== 'compact';
+    const { terms, currencies, taxFor } = useTill();
     const cart = useCart();
-    const [tenders, setTenders] = useState<Money[]>([]);
-    const [tenderText, setTenderText] = useState('');
-    const [tenderCurrency, setTenderCurrency] = useState(terms.currency);
-    const [changeCurrency, setChangeCurrency] = useState(terms.currency);
+    const [now] = useState(() => new Date());
+
+    const methodRows = useRows<PaymentMethodRow>(
+        db,
+        'SELECT id, key, name, enabled, currencies, position FROM payment_methods',
+    );
+    const priceRows = useRows<MethodPriceRow>(
+        db,
+        'SELECT payment_method_id, currency, type, percent, fixed_minor, effective_at, seq FROM payment_method_prices',
+    );
+    const feeRows = useRows<FeeRuleRow>(
+        db,
+        'SELECT payment_method_id, currency, percent, fixed_minor, business_bears_imtt, effective_at, seq FROM payment_fee_rules',
+    );
+    const imttRows = useRows<ImttRateRow>(
+        db,
+        'SELECT currency, rate_percent, effective_from FROM imtt_rates',
+    );
+
+    const methods = useMemo(
+        () => tillMethods(methodRows, currencies),
+        [methodRows, currencies],
+    );
+    const changeCurrencies = currencies.filter(
+        (code) => terms.cash[code] !== undefined,
+    );
+
+    const [currency, setCurrency] = useState(terms.currency);
+    const [methodId, setMethodId] = useState<string | null>(null);
+    const [tenders, setTenders] = useState<PayTender[]>([]);
+    const [changeGiven, setChangeGiven] = useState<Money[]>([]);
+    const [changeCurrency, setChangeCurrency] = useState(
+        changeCurrencies.includes(terms.currency)
+            ? terms.currency
+            : (changeCurrencies[0] ?? terms.currency),
+    );
+    const [entry, setEntry] = useState<Entry | null>(null);
     const [saving, setSaving] = useState(false);
+    // Set once the sale is saved, so the emptied cart does not send us back to Sell.
+    const [finished, setFinished] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [done, setDone] = useState<{
-        receipt: string;
-        change: Money | null;
-    } | null>(null);
 
-    const total = cart.totals?.total ?? null;
+    const due = cart.totals?.total ?? null;
 
-    /** Replays the tenders into a settlement: what is left, and the change. */
-    const state = useMemo(() => {
-        if (total === null) {
-            return null;
-        }
+    // The chosen method, if it takes the chosen currency; otherwise the first that does.
+    const takesCurrency = methods.filter((m) =>
+        m.currencies.includes(currency),
+    );
+    const method: TillMethod | null =
+        takesCurrency.find((m) => m.id === methodId) ??
+        takesCurrency[0] ??
+        null;
+    const rule =
+        method === null
+            ? null
+            : methodPriceFor(priceRows, method.id, terms.currency, now);
+    const fees =
+        method === null
+            ? []
+            : feeRulesFor(
+                  feeRows,
+                  imttRows,
+                  method,
+                  currency,
+                  now,
+                  dayKey(now),
+              );
 
-        try {
-            const settlement = newSettlement(total, terms);
-
-            for (const tender of tenders) {
-                settlement.pay('cash', 'cash', tender);
-            }
-
-            const remaining = settlement.remaining();
-            const changeDue = settlement.changeDue();
-            let completed: CompletedSettlement | null = null;
-            let change: Money | null = null;
-
-            if (remaining.minor === 0) {
-                if (changeDue.minor > 0) {
-                    change = settlement.suggestChange(changeCurrency);
-                    settlement.giveChange('cash', change);
-                }
-
-                completed = settlement.complete();
-            }
-
-            return {
-                remaining,
-                changeDue,
-                change,
-                completed,
-                problem: null as string | null,
-            };
-        } catch (e) {
-            return {
-                remaining: null,
-                changeDue: null,
-                change: null,
-                completed: null,
-                problem: e instanceof Error ? e.message : String(e),
-            };
-        }
-    }, [total, terms, tenders, changeCurrency]);
+    const state: PayState | null = useMemo(
+        () =>
+            due === null
+                ? null
+                : settle(due, terms, tenders, changeGiven, changeCurrency),
+        [due, terms, tenders, changeGiven, changeCurrency],
+    );
 
     if (session === null || cashier === null) {
         return <Redirect href="/unlock" />;
     }
 
-    if (done !== null) {
-        return (
-            <SafeAreaView style={styles.safe}>
-                <View style={styles.done}>
-                    <CircleCheck color={c.success} size={72} />
-                    <Text variant="title">{t('pay.done')}</Text>
-                    <Text variant="muted">
-                        {t('pay.receipt', { receipt: done.receipt })}
-                    </Text>
-                    {done.change !== null && (
-                        <>
-                            <Text variant="label">{t('pay.change')}</Text>
-                            <Text variant="display">{format(done.change)}</Text>
-                        </>
-                    )}
-                    <Button
-                        label={t('pay.newSale')}
-                        style={styles.wide}
-                        onPress={() => router.replace('/sell')}
-                    />
-                </View>
-            </SafeAreaView>
-        );
+    if (finished) {
+        return null;
     }
 
-    if (total === null) {
+    if (due === null || state === null) {
         return <Redirect href="/sell" />;
     }
 
-    const addTender = (): void => {
-        const amount = parseAmount(tenderText, tenderCurrency);
+    const paying = state.remaining.minor > 0;
+    const exact =
+        paying && method !== null
+            ? exactFor(due, terms, tenders, currency, rule)
+            : null;
+    const quick =
+        exact === null || method === null
+            ? []
+            : method.kind === 'cash'
+              ? quickCash(exact)
+              : [exact];
+    const surcharge = previewSurcharge(state.remaining, rule);
+    const fee =
+        exact !== null && fees.length > 0
+            ? paymentFees(exact, fees).total
+            : null;
+    // On wide screens the keypad is always there while money is owed.
+    const active: Entry | null =
+        entry ??
+        (wide && paying && methods.length > 0
+            ? { for: 'tender', text: '' }
+            : null);
+    const entryCurrency = active?.for === 'change' ? changeCurrency : currency;
+    const entryAmount =
+        active === null ? null : parseAmount(active.text, entryCurrency);
 
-        if (amount === null || amount.minor <= 0) {
+    /** Adds a tender, unless the kernel would refuse it. */
+    const addTender = (amount: Money): void => {
+        if (method === null || amount.minor <= 0) {
             return;
         }
 
-        setTenders([...tenders, amount]);
-        setTenderText('');
+        const next = [...tenders, { method, amount, rule, fees }];
+        const tried = settle(due, terms, next, [], changeCurrency);
+
+        if (tried.problem !== null) {
+            setError(
+                t('pay.tooMuch', {
+                    method: methodName(method.key, method.name),
+                    amount: exact === null ? '' : format(exact),
+                }),
+            );
+
+            return;
+        }
+
+        setError(null);
+        setTenders(next);
+        setChangeGiven([]);
+        setEntry(null);
     };
 
+    const removeTender = (index: number): void => {
+        setTenders(tenders.filter((_, i) => i !== index));
+        setChangeGiven([]);
+        setError(null);
+    };
+
+    const addChange = (amount: Money): void => {
+        if (amount.minor <= 0) {
+            return;
+        }
+
+        const next = [...changeGiven, amount];
+        const tried = settle(due, terms, tenders, next, changeCurrency);
+
+        if (tried.problem !== null) {
+            setError(
+                t('pay.badChange', {
+                    currency: amount.currency,
+                    smallest: format(
+                        money(
+                            amount.currency,
+                            terms.cash[amount.currency] ?? 1,
+                        ),
+                    ),
+                }),
+            );
+
+            return;
+        }
+
+        setError(null);
+        setChangeGiven(next);
+        setEntry(null);
+    };
+
+    const addEntry = (): void => {
+        if (entryAmount === null || active === null) {
+            return;
+        }
+
+        if (active.for === 'change') {
+            addChange(entryAmount);
+        } else {
+            addTender(entryAmount);
+        }
+    };
+
+    // Each surcharge becomes its own tax-inclusive, standard-rated line (ADR 0009, ADR 0019).
+    const standard = taxFor('standard');
+    const surcharged = state.lines.filter((l) => l.surcharge !== null);
+    const surchargeLines: SaleLine[] | null =
+        surcharged.length > 0 && standard === null
+            ? null
+            : surcharged.map((l) => ({
+                  itemId: null,
+                  name: t('pay.surchargeLine', {
+                      method: methodName(
+                          l.tender.method.key,
+                          l.tender.method.name,
+                      ),
+                  }),
+                  unitPrice: l.surcharge ?? money(terms.currency, 0),
+                  quantity: '1',
+                  taxCategory: standard ?? { code: 'standard', rate: '0' },
+                  priceIncludesTax: true,
+              }));
+
     const complete = async (): Promise<void> => {
-        if (state?.completed == null) {
+        const completed = state.completed;
+
+        if (completed === null || surchargeLines === null || saving) {
             return;
         }
 
@@ -136,137 +277,449 @@ export default function Pay() {
         setError(null);
 
         try {
-            const { receiptNumber, ms } = await saveSale(
+            const { saleId, receiptNumber, ms } = await saveSale(
                 db,
                 session,
                 cashier.membershipId,
-                cart.lines.map((line) => ({
-                    itemId: line.variantId,
-                    name: line.name,
-                    unitPrice: line.unitPrice,
-                    quantity: line.quantity,
-                    taxCategory: line.taxCategory,
-                })),
-                state.completed,
+                [
+                    ...cart.lines.map((line) => ({
+                        itemId: line.variantId,
+                        name: line.name,
+                        unitPrice: line.unitPrice,
+                        quantity: line.quantity,
+                        taxCategory: line.taxCategory,
+                    })),
+                    ...surchargeLines,
+                ],
+                completed,
                 terms,
+                state.lines.map((line) => ({
+                    id: line.tender.method.id,
+                    key: line.tender.method.key,
+                    fee: line.fee,
+                })),
             );
             await recordMetric(db, 'sale_write_ms', ms, {
                 receiptNumber,
                 lines: cart.lines.length,
                 tenders: tenders.length,
             });
+            setFinished(true);
+            router.replace({ pathname: '/done', params: { saleId } });
             cart.clear();
-            setDone({ receipt: receiptNumber, change: state.change });
         } catch (e) {
             setError(
                 t('common.error', {
                     message: e instanceof Error ? e.message : String(e),
                 }),
             );
-        } finally {
             setSaving(false);
         }
     };
 
-    return (
-        <SafeAreaView style={styles.safe}>
-            <ScrollView
-                contentContainerStyle={styles.screen}
-                keyboardShouldPersistTaps="handled"
-            >
-                <Card>
-                    <Text variant="muted">{t('pay.due')}</Text>
-                    <Text variant="display">{format(total)}</Text>
-                </Card>
+    const summary = (
+        <SummaryCard
+            state={state}
+            due={due}
+            hasTenders={tenders.length > 0}
+            others={
+                paying
+                    ? currencies
+                          .filter((code) => code !== terms.currency)
+                          .map((code) =>
+                              exactFor(due, terms, tenders, code, null),
+                          )
+                    : []
+            }
+        />
+    );
 
-                <Card>
-                    <Row>
+    const tenderList =
+        state.lines.length === 0 ? null : (
+            <Card>
+                {state.lines.map((line, i) => {
+                    const name = methodName(
+                        line.tender.method.key,
+                        line.tender.method.name,
+                    );
+                    const amount = format(line.tender.amount);
+                    const converted =
+                        line.tender.amount.currency === terms.currency
+                            ? amount
+                            : t('pay.converted', {
+                                  amount,
+                                  converted: format(line.inSaleCurrency),
+                              });
+
+                    return (
+                        <View key={i} style={styles.line}>
+                            <MethodIcon
+                                methodKey={line.tender.method.key}
+                                color={c.mutedForeground}
+                            />
+                            <View style={styles.flex}>
+                                <Text variant="label">{`${name} · ${converted}`}</Text>
+                                {line.surcharge !== null && (
+                                    <Text variant="muted">
+                                        {t('pay.includesSurcharge', {
+                                            amount: format(line.surcharge),
+                                        })}
+                                    </Text>
+                                )}
+                                {line.fee !== null && line.fee.minor > 0 && (
+                                    <Text variant="muted">
+                                        {t('pay.fee', {
+                                            amount: format(line.fee),
+                                        })}
+                                    </Text>
+                                )}
+                            </View>
+                            <IconButton
+                                label={t('pay.remove', {
+                                    what: `${name} ${amount}`,
+                                })}
+                                onPress={() => removeTender(i)}
+                            >
+                                <X color={c.mutedForeground} size={20} />
+                            </IconButton>
+                        </View>
+                    );
+                })}
+            </Card>
+        );
+
+    const changeCard =
+        paying || state.changeDue.minor === 0 ? null : (
+            <Card>
+                <Text variant="muted">{t('pay.changeIn')}</Text>
+                <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.chips}
+                >
+                    {changeCurrencies.map((code) => (
+                        <Chip
+                            key={code}
+                            label={code}
+                            selected={code === changeCurrency}
+                            onPress={() => setChangeCurrency(code)}
+                        />
+                    ))}
+                </ScrollView>
+                {state.change.given.map((part, i) => (
+                    <View key={i} style={styles.line}>
+                        <Text variant="label" style={styles.flex}>
+                            {`${t('pay.changeGiven')} ${format(part)}`}
+                        </Text>
+                        <IconButton
+                            label={t('pay.remove', { what: format(part) })}
+                            onPress={() =>
+                                setChangeGiven(
+                                    changeGiven.filter((_, n) => n !== i),
+                                )
+                            }
+                        >
+                            <X color={c.mutedForeground} size={20} />
+                        </IconButton>
+                    </View>
+                ))}
+                {state.change.suggested !== null && (
+                    <Text variant="display">
+                        {t('pay.give', {
+                            amount: format(state.change.suggested),
+                        })}
+                    </Text>
+                )}
+                {changeCurrencies.length > 1 && (
+                    <Button
+                        kind="text"
+                        label={t('pay.splitChange')}
+                        onPress={() =>
+                            setEntry(
+                                entry?.for === 'change'
+                                    ? null
+                                    : { for: 'change', text: '' },
+                            )
+                        }
+                    />
+                )}
+            </Card>
+        );
+
+    const keypad =
+        active === null ? null : (
+            <View style={styles.pad}>
+                <View style={[styles.entry, { borderColor: c.input }]}>
+                    <Text variant="muted">
+                        {t('pay.amountIn', { currency: entryCurrency })}
+                    </Text>
+                    <Text variant="title">
+                        {active.text === '' ? '0' : active.text}
+                    </Text>
+                </View>
+                <AmountPad
+                    onKey={(key) =>
+                        setEntry({
+                            ...active,
+                            text: typeKey(active.text, key, entryCurrency),
+                        })
+                    }
+                />
+                <Button
+                    kind="outline"
+                    label={t('pay.add')}
+                    disabled={entryAmount === null || entryAmount.minor <= 0}
+                    onPress={addEntry}
+                />
+            </View>
+        );
+
+    const tenderInput = !paying ? null : (
+        <Card>
+            {methods.length === 0 ? (
+                <Text variant="muted">{t('pay.noMethods')}</Text>
+            ) : (
+                <>
+                    <Text variant="muted">{t('pay.currency')}</Text>
+                    <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.chips}
+                    >
                         {currencies.map((code) => (
                             <Chip
                                 key={code}
                                 label={code}
-                                selected={code === tenderCurrency}
-                                onPress={() => setTenderCurrency(code)}
+                                selected={code === currency}
+                                onPress={() => setCurrency(code)}
+                                disabled={
+                                    !methods.some((m) =>
+                                        m.currencies.includes(code),
+                                    )
+                                }
                             />
                         ))}
-                    </Row>
-                    <Field
-                        label={`${t('pay.tender')} (${tenderCurrency})`}
-                        value={tenderText}
-                        onChangeText={setTenderText}
-                        keyboardType="decimal-pad"
-                    />
-                    <Button
-                        kind="outline"
-                        label={t('pay.addTender')}
-                        onPress={addTender}
-                        disabled={state?.remaining?.minor === 0}
-                    />
-                    {tenders.map((tender, i) => (
-                        <Text key={i}>
-                            {tender.currency === terms.currency
-                                ? format(tender)
-                                : `${format(tender)} = ${format(terms.rates.convert(tender, terms.currency))}`}
+                    </ScrollView>
+                    <Text variant="muted">{t('pay.method')}</Text>
+                    <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.chips}
+                    >
+                        {takesCurrency.map((m) => (
+                            <Chip
+                                key={m.id}
+                                label={methodName(m.key, m.name)}
+                                selected={m.id === method?.id}
+                                onPress={() => setMethodId(m.id)}
+                                icon={(color) => (
+                                    <MethodIcon
+                                        methodKey={m.key}
+                                        color={color}
+                                    />
+                                )}
+                            />
+                        ))}
+                    </ScrollView>
+                    {method !== null && surcharge !== null && (
+                        <Text variant="label" color={tint.warning.foreground}>
+                            {t('pay.surcharge', {
+                                method: methodName(method.key, method.name),
+                                amount: format(surcharge),
+                            })}
                         </Text>
-                    ))}
-                    {state?.remaining != null && state.remaining.minor > 0 && (
-                        <Text variant="heading">{`${t('pay.remaining')}: ${format(state.remaining)}`}</Text>
                     )}
-                </Card>
+                    {method !== null && rule?.type === 'discount' && (
+                        <Text variant="muted">
+                            {t('pay.discountNotApplied', {
+                                method: methodName(method.key, method.name),
+                            })}
+                        </Text>
+                    )}
+                    {fee !== null && fee.minor > 0 && (
+                        <Text variant="muted">
+                            {t('pay.fee', { amount: format(fee) })}
+                        </Text>
+                    )}
+                    <View style={styles.quick}>
+                        {quick.map((amount, i) => (
+                            <Button
+                                key={`${amount.currency}${amount.minor}`}
+                                kind="outline"
+                                label={format(amount)}
+                                style={[
+                                    styles.quickButton,
+                                    i === 0 && styles.exact,
+                                ]}
+                                onPress={() => addTender(amount)}
+                            />
+                        ))}
+                    </View>
+                    {!wide && (
+                        <Button
+                            kind="text"
+                            label={
+                                entry?.for === 'tender'
+                                    ? t('pay.hideKeypad')
+                                    : t('pay.otherAmount')
+                            }
+                            onPress={() =>
+                                setEntry(
+                                    entry?.for === 'tender'
+                                        ? null
+                                        : { for: 'tender', text: '' },
+                                )
+                            }
+                        />
+                    )}
+                </>
+            )}
+        </Card>
+    );
 
-                {state?.changeDue != null && state.changeDue.minor > 0 && (
-                    <Card>
-                        <Text variant="heading">{`${t('pay.changeDue')}: ${format(state.changeDue)}`}</Text>
-                        <Text variant="muted">{t('pay.changeIn')}</Text>
-                        <Row>
-                            {currencies.map((code) => (
-                                <Chip
-                                    key={code}
-                                    label={code}
-                                    selected={code === changeCurrency}
-                                    onPress={() => setChangeCurrency(code)}
-                                />
-                            ))}
-                        </Row>
-                        {state.change !== null && (
-                            <Text variant="display">
-                                {format(state.change)}
-                            </Text>
-                        )}
-                    </Card>
-                )}
+    const blocked = surchargeLines === null ? t('pay.noVatForSurcharge') : null;
 
-                <ErrorText message={state?.problem ?? error} />
-                <Button
-                    label={t('pay.complete')}
-                    onPress={() => void complete()}
-                    disabled={saving || state?.completed == null}
-                />
-                <Button
-                    kind="text"
+    const footer = (
+        <View
+            style={[
+                styles.footer,
+                { borderColor: c.border, backgroundColor: c.background },
+            ]}
+        >
+            <ErrorText message={blocked ?? error ?? state.problem} />
+            <Button
+                label={saving ? t('pay.saving') : t('pay.complete')}
+                onPress={() => void complete()}
+                disabled={
+                    saving || state.completed === null || blocked !== null
+                }
+            />
+        </View>
+    );
+
+    return (
+        <SafeAreaView
+            style={styles.safe}
+            edges={['top', 'bottom', 'left', 'right']}
+        >
+            <View style={styles.header}>
+                <IconButton
                     label={t('common.back')}
                     onPress={() => router.back()}
-                />
-            </ScrollView>
+                >
+                    <ArrowLeft color={c.foreground} size={24} />
+                </IconButton>
+                <Text variant="title">{t('pay.title')}</Text>
+            </View>
+            {wide ? (
+                <View style={styles.columns}>
+                    <ScrollView contentContainerStyle={styles.column}>
+                        {summary}
+                        {tenderList}
+                        {changeCard}
+                    </ScrollView>
+                    <ScrollView
+                        style={styles.side}
+                        contentContainerStyle={styles.column}
+                        keyboardShouldPersistTaps="handled"
+                    >
+                        {tenderInput}
+                        {keypad}
+                    </ScrollView>
+                </View>
+            ) : (
+                <ScrollView
+                    contentContainerStyle={styles.column}
+                    keyboardShouldPersistTaps="handled"
+                >
+                    {summary}
+                    {tenderList}
+                    {tenderInput}
+                    {changeCard}
+                    {keypad}
+                </ScrollView>
+            )}
+            {footer}
         </SafeAreaView>
+    );
+}
+
+/** What matters now, large: the amount due, what is still to pay, or the change. */
+function SummaryCard({
+    state,
+    due,
+    hasTenders,
+    others,
+}: {
+    state: PayState;
+    due: Money;
+    hasTenders: boolean;
+    others: Money[];
+}) {
+    const paying = state.remaining.minor > 0;
+    const label = paying
+        ? hasTenders
+            ? t('pay.remaining')
+            : t('pay.due')
+        : state.changeDue.minor > 0
+          ? t('pay.change')
+          : t('pay.paid');
+    const amount = paying
+        ? state.remaining
+        : state.changeDue.minor > 0
+          ? state.changeDue
+          : state.total;
+
+    return (
+        <Card>
+            <Text variant="muted">{label}</Text>
+            <Text variant="display">{format(amount)}</Text>
+            {others.length > 0 && (
+                <Text variant="muted">
+                    {others.map((m) => format(m)).join(' · ')}
+                </Text>
+            )}
+            {(hasTenders || state.total.minor !== due.minor) && (
+                <Text variant="muted">
+                    {t('pay.total', { amount: format(state.total) })}
+                </Text>
+            )}
+        </Card>
     );
 }
 
 const styles = StyleSheet.create({
     safe: { flex: 1 },
-    screen: {
+    header: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.sm,
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xs,
+    },
+    columns: { flex: 1, flexDirection: 'row' },
+    side: { width: 380, flexGrow: 0 },
+    column: {
         padding: spacing.lg,
         gap: spacing.md,
-        maxWidth: 640,
-        width: '100%',
-        alignSelf: 'center',
+        flexGrow: 1,
     },
-    done: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: spacing.md,
-        padding: spacing.xl,
+    flex: { flex: 1, gap: 2 },
+    line: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    chips: { gap: spacing.sm, paddingVertical: spacing.xxs },
+    quick: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    quickButton: { flexBasis: '45%', flexGrow: 1 },
+    exact: { flexBasis: '100%' },
+    pad: { gap: spacing.md },
+    entry: {
+        borderWidth: 1,
+        borderRadius: 6,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.sm,
     },
-    wide: { alignSelf: 'stretch', maxWidth: 420, width: '100%' },
+    footer: {
+        padding: spacing.lg,
+        gap: spacing.sm,
+        borderTopWidth: StyleSheet.hairlineWidth,
+    },
 });

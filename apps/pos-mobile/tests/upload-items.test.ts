@@ -72,6 +72,22 @@ describe('toUploadItems', () => {
         expect(other?.data.prices_include_tax).toBe(false);
     });
 
+    it("sends a line's tax override as true, false or null (a surcharge line, ADR 0009)", () => {
+        const items = toUploadItems([
+            write('sale_lines', { price_includes_tax: 1 }, 1),
+            write('sale_lines', { price_includes_tax: 0 }, 2),
+            write('sale_lines', { price_includes_tax: null }, 3),
+            write('sale_lines', { name: 'Bread' }, 4),
+        ]);
+
+        expect(items.map((i) => i.data.price_includes_tax)).toEqual([
+            true,
+            false,
+            null,
+            undefined,
+        ]);
+    });
+
     it('keeps money as integers and decimals as text', () => {
         const [tender] = toUploadItems([
             write(

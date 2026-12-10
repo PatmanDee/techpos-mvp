@@ -199,20 +199,27 @@ export function Chip({
     label,
     selected,
     onPress,
+    icon,
+    disabled = false,
 }: {
     label: string;
     selected: boolean;
     onPress: () => void;
+    /** Drawn before the label, in the chip's text colour. */
+    icon?: (color: string) => ReactNode;
+    disabled?: boolean;
 }) {
     const { c, tint } = useTheme();
 
     return (
         <Pressable
             accessibilityRole="button"
-            accessibilityState={{ selected }}
+            accessibilityState={{ selected, disabled }}
             onPress={onPress}
+            disabled={disabled}
             style={[
                 styles.chip,
+                disabled && styles.disabled,
                 selected
                     ? {
                           backgroundColor: tint.primary.background,
@@ -221,6 +228,7 @@ export function Chip({
                     : { backgroundColor: c.card, borderColor: c.border },
             ]}
         >
+            {icon?.(selected ? c.primary : c.foreground)}
             <Text variant="label" color={selected ? c.primary : c.foreground}>
                 {label}
             </Text>
@@ -338,6 +346,8 @@ export const styles = StyleSheet.create({
         paddingHorizontal: spacing.lg,
         alignItems: 'center',
         justifyContent: 'center',
+        flexDirection: 'row',
+        gap: spacing.xs,
     },
     iconButton: {
         width: sizes.touch,

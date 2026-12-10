@@ -179,6 +179,13 @@ const payment_fee_rules = new Table({
     seq: column.integer,
 });
 
+/** National IMTT rates (ADR 0019): the fee the shop bears on electronic tenders. */
+const imtt_rates = new Table({
+    currency: column.text,
+    rate_percent: column.text,
+    effective_from: column.text,
+});
+
 const product_images = new Table({
     business_id: column.text,
     product_id: column.text,
@@ -227,6 +234,8 @@ const sale_lines = new Table(
         amount_minor: column.integer,
         tax_minor: column.integer,
         total_minor: column.integer,
+        /** 1 for a method surcharge line, which is always tax-inclusive (ADR 0009). */
+        price_includes_tax: column.integer,
         server_received_at: column.text,
     },
     { indexes: { by_sale: ['sale_id'] } },
@@ -244,6 +253,7 @@ const sale_tenders = new Table(
         rate: column.text,
         in_sale_currency_minor: column.integer,
         fee_minor: column.integer,
+        payment_method_id: column.text,
         server_received_at: column.text,
     },
     { indexes: { by_sale: ['sale_id'] } },
@@ -311,6 +321,7 @@ export const AppSchema = new Schema({
     payment_methods,
     payment_method_prices,
     payment_fee_rules,
+    imtt_rates,
     product_images,
     sales,
     sale_lines,

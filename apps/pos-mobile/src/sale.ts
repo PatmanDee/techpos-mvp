@@ -1,5 +1,6 @@
 import {
     calculateCart,
+    compare,
     ExchangeRates,
     isBalanced,
     Settlement,
@@ -20,8 +21,8 @@ export { parseAmount } from './amount';
 /**
  * A sale, worked out with @pos/core (the same rules and test vectors as the
  * server) and written to the local database in one transaction, so it
- * uploads as one batch (ADR 0012). Lines come from the synced catalogue
- * (ADR 0025); payment is still the spike's cash screen until slice 2.
+ * uploads as one batch (ADR 0012). Lines come from the synced catalogue;
+ * tenders, change and method surcharges from the Pay screen (ADR 0025).
  */
 export type SaleLine = {
     /** The variant sold; null for a custom amount. */
@@ -31,6 +32,17 @@ export type SaleLine = {
     /** Decimal string, up to 3 places. */
     quantity: string;
     taxCategory: TaxCategory;
+    /** Set on a method surcharge line, which is always tax-inclusive (ADR 0009). */
+    priceIncludesTax?: boolean;
+};
+
+/** The method behind each tender, in the settlement's order (ADR 0019). */
+export type TenderMethod = {
+    id: string;
+    /** A built-in key; null for the business's own method. */
+    key: string | null;
+    /** PAY-12, in the tender currency; null for cash. */
+    fee: Money | null;
 };
 
 /** What the till knows about selling in this business and shop. */
@@ -43,7 +55,10 @@ export type SaleTerms = {
 };
 
 export function cartTotals(
-    lines: readonly Pick<SaleLine, 'unitPrice' | 'quantity' | 'taxCategory'>[],
+    lines: readonly Pick<
+        SaleLine,
+        'unitPrice' | 'quantity' | 'taxCategory' | 'priceIncludesTax'
+    >[],
     terms: SaleTerms,
 ): CartTotals {
     return calculateCart({
@@ -54,6 +69,9 @@ export function cartTotals(
             unitPrice: line.unitPrice,
             quantity: line.quantity,
             taxCategory: line.taxCategory,
+            ...(line.priceIncludesTax === undefined
+                ? {}
+                : { priceIncludesTax: line.priceIncludesTax }),
         })),
     });
 }
@@ -88,8 +106,10 @@ async function nextReceiptNumber(
 }
 
 /**
- * Writes the sale, its line, tenders and change in one local transaction.
- * Returns the receipt number and how long the write took.
+ * Writes the sale, its lines (surcharge lines included), tenders and change
+ * in one local transaction. Stored rates and amounts are the settlement's
+ * own and are never recomputed. Returns the sale id, the receipt number and
+ * how long the write took.
  */
 export async function saveSale(
     db: PowerSyncDatabase,
@@ -98,11 +118,20 @@ export async function saveSale(
     lines: readonly SaleLine[],
     settlement: CompletedSettlement,
     terms: SaleTerms,
-): Promise<{ receiptNumber: string; ms: number }> {
-    const cart = cartTotals(lines, terms);
-
+    methods: readonly TenderMethod[],
+): Promise<{ saleId: string; receiptNumber: string; ms: number }> {
     if (lines.length === 0) {
         throw new Error('A sale needs a line.');
+    }
+
+    const cart = cartTotals(lines, terms);
+
+    if (compare(cart.total, settlement.total) !== 0) {
+        throw new Error('The lines do not add up to the amount paid for.');
+    }
+
+    if (methods.length !== settlement.tenders.length) {
+        throw new Error('Every tender needs its payment method.');
     }
 
     if (
@@ -164,8 +193,8 @@ export async function saveSale(
             await tx.execute(
                 `INSERT INTO sale_lines (id, business_id, sale_id, position, item_id, name, unit_price_minor,
                     quantity, tax_category, tax_rate, discount_minor, cart_discount_minor, amount_minor,
-                    tax_minor, total_minor)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    tax_minor, total_minor, price_includes_tax)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [
                     uuidv7(),
                     businessId,
@@ -182,27 +211,35 @@ export async function saveSale(
                     totals.amount.minor,
                     totals.tax.minor,
                     totals.total.minor,
+                    line.priceIncludesTax === undefined
+                        ? null
+                        : line.priceIncludesTax
+                          ? 1
+                          : 0,
                 ],
             );
         }
 
         for (const [i, tender] of settlement.tenders.entries()) {
+            const method = methods[i];
+
             await tx.execute(
                 `INSERT INTO sale_tenders (id, business_id, sale_id, position, kind, method, currency,
-                    amount_minor, rate, in_sale_currency_minor, fee_minor)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    amount_minor, rate, in_sale_currency_minor, fee_minor, payment_method_id)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [
                     uuidv7(),
                     businessId,
                     saleId,
                     i + 1,
                     tender.kind,
-                    tender.method,
+                    method?.key ?? 'custom',
                     tender.amount.currency,
                     tender.amount.minor,
                     tender.rate,
                     tender.inSaleCurrency.minor,
-                    tender.fee?.minor ?? null,
+                    method?.fee?.minor ?? null,
+                    method?.id ?? null,
                 ],
             );
         }
@@ -227,5 +264,5 @@ export async function saveSale(
         }
     });
 
-    return { receiptNumber, ms: Date.now() - started };
+    return { saleId, receiptNumber, ms: Date.now() - started };
 }
