@@ -490,3 +490,29 @@ adding the Techpos logo, within the decision above:
   on "Uploading 5…" for hours; after repeated failures it should turn to "Needs attention" with a
   plain reason (section 5). Also not in slice 5: a chosen category order, subcategories and the
   camera scanner.
+
+## Slice 6 as built (2026-12-10)
+
+A follow-up to slice 5: the logo is centred, the way a launch screen should be, and the boot and
+splash screens match it.
+
+- **Unlock, centred.** The header is the business and shop names with the sync pill again; the
+  logo leaves it. Choosing who is selling, a stacked launch logo (the mark above two centred
+  lines of wordmark, 120 dp wide) sits centred above "Who's selling?". On the PIN pad the
+  112 dp horizontal logo replaces the avatar, centred above "PIN for …", the dots and the keys.
+  This replaces slice 5's "logo above the business name" and its hide-on-short-phones rule: the
+  pad view has room for the logo at 360 × 640 dp and 1.3× (checked on the emulator).
+- **The boot screen.** While the database opens and fonts load, `_layout.tsx` shows the stacked
+  launch logo (160 dp) centred on the page colour, following the system light or dark setting
+  (the till's own theme is not loaded yet), so the native splash hands over without a jump.
+- **The splash.** `splash-icon.png` and a new `splash-icon-dark.png` are 1024 px with the art
+  440 px wide, so the whole stacked logo stays inside the circle Android 12+ shows of a 288 dp
+  splash icon (radius one third of the side). `app.json` sets `imageWidth: 288` and a dark
+  image and background (`#232333`).
+- **`BrandImage`** (`src/components/TechposLogo.tsx`) takes a variant (`launch`, `large`,
+  `small`) and a scheme, so the boot screen can use it before the theme provider exists;
+  `TechposLogo` wraps it with the till's theme. Assets: `assets/brand/launch*.png`, light and
+  dark, 1x, 2x and 3x.
+- **Native build.** The splash images are baked into the build, so they show after the next EAS
+  development build (the one slice 5 already needs). The Unlock and boot-screen changes work
+  through Metro now.

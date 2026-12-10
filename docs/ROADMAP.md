@@ -17,8 +17,8 @@ this file updated if a decision changed.
 - Pest replaces PHPUnit; tests run against real PostgreSQL (`techpos_test`), never SQLite. **Done.**
 - CI: PostgreSQL service, Pint, Larastan, `vp check`, `tsc`, Pest, `composer audit`, `pnpm audit`. **Done.**
 - Larastan: level max for new code (`phpstan-strict.neon`), level 7 for starter-kit code. **Done.**
-- Infection installed and configured for `app/Domain/Money` only (min MSI 90). **Done**; the CI
-  step with PCOV is added in Stage 1 when the money code exists.
+- Mutation testing on `app/Domain/Money` only. **Done**; Infection was replaced by Pest's
+  mutation plugin (covered-only score >= 95) on 2026-12-10, see the ADR 0008 amendment.
 - Pest architecture tests: no debug calls, strict PHP, security preset, money kernel free of
   Laravel. **Done.**
 - `/api/v1` with RFC 9457 problem details, OpenAPI 3.1 generated from code (Scramble). **Done.**
@@ -328,6 +328,13 @@ The till app is built in this stage too, by [ADR 0025](adr/0025-till-app-design.
   - The Techpos logo on Unlock and in More → About, light and dark copies at 1x, 2x and 3x; the
     app icon, adaptive icon, themed icon and splash (`expo-splash-screen`) made from the logo mark.
   - Needs a new EAS development build: `expo-haptics` and `expo-splash-screen`, and the icons.
+- **Slice 6: the logo centred on Unlock, the boot screen and the splash: built, checked on the
+  emulator at 1080 × 2400 and at 360 × 640 dp with font scale 1.3; the new splash shows after
+  the slice 5 native build.**
+  - A stacked launch logo centred above "Who's selling?"; the horizontal logo centred above the
+    PIN dots and keys; the header back to names and sync pill.
+  - The boot screen shows the launch logo centred on the page colour, light or dark.
+  - Splash images sized for Android 12+'s circle, with a dark splash.
 - Later slices: the camera scanner and a hidden scanner input (POS-02), product thumbnails, the
   Sales receipt view (RCP-05), and reference verification with providers (Stage 7).
 
