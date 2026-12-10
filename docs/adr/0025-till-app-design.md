@@ -1,14 +1,14 @@
 # 0025. Till app design: mobile first, the Sneat look, screens and offline catalogue
 
-- Status: Accepted. Slice 1 is built (the catalogue streams, Unlock and Sell) and tests pass; it has not
-  yet been checked on the tablet.
+- Status: Accepted. Slice 1 (the catalogue streams, Unlock and Sell) and slice 2 (Pay and Done) are
+  built and tests pass; neither has yet been checked on the tablet.
 - Date: 2026-12-09
 - Refines: [ADR 0013](0013-sync-spike-device.md) (replaces the spike screens), [ADR 0024](0024-back-office-design-navigation-and-lists.md)
   (the same look on the till), [ADR 0006](0006-sync-and-conflicts.md), [ADR 0020](0020-units-packs-open-prices-tiles-and-images.md) (tiles)
 - Spec: 11 (hardware), 12.1 and 12.3 (UI), POS-01 to POS-12, CUR-05 to CUR-09, PRD-15, RCP-04 to RCP-06, DEV-02
 - Code: `apps/pos-mobile`, a new `packages/tokens`, `packages/core` (pricing), `infra/powersync/sync-config.yaml`,
   `infra/powersync/publication.sql`, `apps/platform/app/Domain/Money/Pricing.php` (`forTill`),
-  `test-vectors/{till-prices,rates-in-force}.json`
+  `test-vectors/{till-prices,rates-in-force,quick-cash,method-portions}.json`
 
 ## Context
 
@@ -241,3 +241,65 @@ These decisions were made while building slice 1, within the decision above:
   print and send.
 - A tile is disabled until the till has the product's VAT rate and a price in the sale currency
   (or the item has an open price), so the till never guesses tax.
+
+## Slice 2 as built (2026-12-10)
+
+These decisions were made while building Pay and Done, within the decision above:
+
+- **The screen replays the kernel.** `src/pay/settle.ts` replays every tender and change part into a
+  `Settlement` from `@pos/core` on each tap, so "Still to pay", "Change" and the completed sale are
+  the kernel's own numbers. A tender or change part the kernel would refuse is not added; the
+  cashier sees why in plain words.
+- **What is large.** The top card shows what matters now: the amount due, then "Still to pay" after
+  a part payment, then the change. Under it, the balance in the other currencies (CUR-06), each
+  rounded up to its minor unit so that paying it settles the sale (`Settlement::remainingIn` and
+  `remainingIn`, new in both kernels, in `settlement.json`).
+- **Notes live in the money kernel.** Banknotes are national facts, the same for every shop, so the
+  notes per currency (USD, ZWG, ZAR) are a table in `QuickCash` and `@pos/core`, not a business
+  setting. Quick cash shows the exact amount, then the amount rounded up to a whole number of each
+  note that could pay it five or fewer at a time (adding the next smaller notes when fewer than
+  three qualify), up to three: USD 12.30 gives 12.30, 15, 20, 50. Shared in `quick-cash.json`.
+  A currency without notes in the table gets the exact amount and the keypad. A business setting
+  can follow if shops ask to hide a note.
+- **Methods.** Cash first, then the enabled methods in the business's order, each in the currencies
+  it takes and the till accepts. Account and store credit wait for customers (Stage 6). Changing
+  the currency keeps the method if it takes that currency, otherwise picks the first that does.
+- **Method price on a part payment (CUR-09).** A tender pays the largest portion of the balance
+  whose price, with the method's surcharge, fits what was tendered; cash over the full price pays all
+  of it and the rest is change (`MethodPrice::portionPaidBy` and `methodPortion`, in
+  `method-portions.json`). The surcharge on the balance shows on the Pay screen before the money is
+  taken, and a non-cash method's exact button includes it.
+- **A surcharge is its own sale line**: standard-rated at the VAT rate the till has, and always
+  tax-inclusive (ADR 0009, ADR 0019). `sale_lines.price_includes_tax` (expand only) marks it, and
+  `CheckSale` passes it to the cart calculator, so the server's recompute agrees when prices
+  exclude tax. A sale with a surcharge cannot complete until the till has the standard VAT rate.
+- **Method discounts are not applied yet.** A discount line is a negative sale line, which neither
+  kernel allows (allocation weights must not be negative). The Pay screen says the discount is not
+  applied, and the sale is charged at the shown price. Applying them is a money-kernel change of its
+  own, with vectors.
+- **Fees (PAY-12)** are shown before tender as "paid by the shop" and stored as the total on
+  `sale_tenders.fee_minor`. The national IMTT rates now stream to tills (global, like VAT rates),
+  so IMTT is included when the business bears it. The separate IMTT and provider columns wait for
+  Stage 5, as ADR 0019 planned.
+- **Which method.** `sale_tenders.method` keeps a built-in key, or `custom` for the business's own
+  method, and the new `sale_tenders.payment_method_id` (expand only, no foreign key, so a sale is
+  never refused) names the method.
+- **Change** is offered in every accepted currency that has a smallest cash denomination. The
+  suggestion in the chosen currency is given when the sale completes; "Split change" keys a part in
+  one currency and suggests the rest in another (CUR-08), each rounded to the smallest cash in the
+  business's rounding direction (CUR-05).
+- **Keypad, not the system keyboard.** A 3 × 4 keypad (digits, point, delete) is lighter than the
+  system keyboard on a 3 GB tablet and never covers the buttons. Phones open it with "Other amount";
+  from 600 dp it sits beside the tenders, always open while money is owed.
+- **Done** reads the sale back from the local database, so it shows what was saved: the change parts
+  in large type, and each tender with "1 USD = 26.5 ZWG" when it was not in the main currency.
+  Print and Send are shown disabled until their stages.
+- **Sales rows** show the icon of each method paid by (cash, card, mobile money, bank). The
+  "Uploading" and "Needs attention" tags were already there.
+- **Not in slice 2:** method discounts (above), tender references and verification (PAY-10, Stage
+  5 and 7), and the receipt view with reprint (RCP-05). A non-cash tender in a currency with a
+  larger minor unit than the sale currency (a USD card payment on a ZWG sale) can round a cent over
+  the balance; the till refuses it, and the cashier keys a cent less and takes the rest in cash.
+- **No new native build.** Slice 2 adds no native package; the local schema change (an `imtt_rates`
+  table and two columns) is JavaScript and reaches the app through Metro.
+

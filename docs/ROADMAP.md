@@ -261,9 +261,26 @@ The till app is built in this stage too, by [ADR 0025](adr/0025-till-app-design.
     - an idle lock after 2 minutes, and after 30 seconds in the background;
     - Sales grouped by day, and More (sync, lock, appearance, about, spike measurements).
   - Pay is still the spike's cash screen, now charging the real cart.
-- **Slice 2: Pay and Done.** Quick cash, methods and method prices (CUR-09), split change, the
-  receipt view.
-- Later slices: the line sheet (packs, notes, discounts, price override, POS-04/05/10), "+ Amount"
+- **Slice 2: Pay and Done: built, tests passing, emulator and tablet check pending.**
+  - Pay (POS-08, CUR-05 to CUR-09): the amount due large, with the balance in the other
+    currencies; currency and method chips from the synced payment methods, cash first; the
+    method surcharge and the fee the shop pays shown before tender; quick-cash buttons (the exact
+    amount, then the next notes up) and a keypad; each tender a removable line; "Still to pay" or
+    "Change" live; change in any currency with cash, split across currencies, rounded to the
+    smallest cash; one filled button, Complete sale.
+  - Done (RCP-04): tick, receipt number, change to give in large type, tenders with their rate;
+    New sale; Print and Send shown, waiting for their stages.
+  - Sales rows show the icons of the methods paid by.
+  - Money kernel, both sides with shared vectors: `QuickCash` and `quickCash` with the notes per
+    currency (`quick-cash.json`); `MethodPrice::portionPaidBy` and `methodPortion`, the portion
+    of the balance a tender pays with its method price (`method-portions.json`);
+    `Settlement::remainingIn`, the balance in another currency rounded up (`settlement.json`).
+  - A method surcharge is stored as its own tax-inclusive, standard-rated sale line:
+    `sale_lines.price_includes_tax` (expand only), read by `CheckSale`. `sale_tenders` gains
+    `payment_method_id` for custom methods. The national IMTT rates stream to tills.
+  - Not in slice 2: method discounts (shown, not applied), tender references, the receipt view.
+- Later slices: method discounts (a negative sale line in both kernels), tender references
+  (PAY-10), the line sheet (packs, notes, discounts, price override, POS-04/05/10), "+ Amount"
   (POS-06), the camera scanner and a hidden scanner input (POS-02), product thumbnails, and the
   Sales receipt view (RCP-05).
 
