@@ -126,6 +126,14 @@
             "pestphp/pest-plugin": true,
             "php-http/discovery": true,
             "infection/extension-installer": true
+        },
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-4hy6-m98j-dz9f": "Packagist range \">=12.45.0|<13.27.0\" is an OR typo; GHSA-5wcm-3v2w-8362 affects >=12.45.0,<13.27.0, patched in 13.27.0. Remove when Packagist fixes the range.",
+                    "PKSA-8qx3-n5y5-vvnd": "Packagist range \"<11.44.1|>=12|<12.1.1\" is an OR typo; CVE-2025-27515 (GHSA-78fx-h6xr-vch4) is patched in 11.44.1 and 12.1.1, so Laravel 13 is unaffected. Remove when Packagist fixes the range."
+                }
+            }
         }
     },
     "minimum-stability": "stable",
