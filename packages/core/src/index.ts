@@ -34,6 +34,7 @@ export {
     type PricingMode,
 } from './pricing';
 export {
+    methodDiscountLines,
     methodPortion,
     methodPriceAdjustment,
     paymentFees,
@@ -47,6 +48,7 @@ export { largestRemainder } from './allocation';
 export {
     calculateCart,
     discountOf,
+    discountWithinLimit,
     type CartInput,
     type CartLine,
     type CartTotals,

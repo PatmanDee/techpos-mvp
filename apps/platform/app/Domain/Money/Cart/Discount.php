@@ -9,7 +9,7 @@ use InvalidArgumentException;
 
 /**
  * A line or cart discount: a percentage or a fixed amount (POS-05).
- * The per-role maximum is a permission check, not a money rule.
+ * Whether a discount is within a role's maximum is withinLimit.
  */
 final readonly class Discount
 {
@@ -58,5 +58,20 @@ final readonly class Discount
         }
 
         return $fixed->isGreaterThan($base) ? $base : $fixed;
+    }
+
+    /**
+     * Whether a discount is within a role's maximum (POS-05, EMP-05):
+     * discount x 100 <= base x max percent, compared exactly. Above it, the
+     * till asks for a manager PIN and the server flags a sale without one.
+     */
+    public static function withinLimit(Money $discount, Money $base, string|BigDecimal $maxPercent): bool
+    {
+        if (! $discount->getCurrency()->isEqualTo($base->getCurrency())) {
+            throw new InvalidArgumentException('A discount and its base must be in one currency.');
+        }
+
+        return Rounding::exact($discount)->multipliedBy(100)
+            ->isLessThanOrEqualTo(Rounding::exact($base)->multipliedBy(BigDecimal::of($maxPercent)));
     }
 }

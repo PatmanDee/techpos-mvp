@@ -1,0 +1,10 @@
+[
+    { "name": "exactly at the role's limit", "discount": { "currency": "USD", "minor": 50 }, "base": { "currency": "USD", "minor": 1000 }, "max_percent": "5", "expected": true },
+    { "name": "one cent over the limit", "discount": { "currency": "USD", "minor": 51 }, "base": { "currency": "USD", "minor": 1000 }, "max_percent": "5", "expected": false },
+    { "name": "a fractional limit, compared exactly", "discount": { "currency": "USD", "minor": 33 }, "base": { "currency": "USD", "minor": 1000 }, "max_percent": "3.3", "expected": true },
+    { "name": "a fractional limit, one cent over", "discount": { "currency": "USD", "minor": 34 }, "base": { "currency": "USD", "minor": 1000 }, "max_percent": "3.3", "expected": false },
+    { "name": "no discount is always within", "discount": { "currency": "USD", "minor": 0 }, "base": { "currency": "USD", "minor": 1000 }, "max_percent": "0", "expected": true },
+    { "name": "any discount is above a zero limit", "discount": { "currency": "ZWG", "minor": 1 }, "base": { "currency": "ZWG", "minor": 100000 }, "max_percent": "0", "expected": false },
+    { "name": "the whole amount at 100", "discount": { "currency": "USD", "minor": 1000 }, "base": { "currency": "USD", "minor": 1000 }, "max_percent": "100", "expected": true },
+    { "name": "a discount on nothing is above any limit below 100", "discount": { "currency": "USD", "minor": 1 }, "base": { "currency": "USD", "minor": 0 }, "max_percent": "99", "expected": false }
+]

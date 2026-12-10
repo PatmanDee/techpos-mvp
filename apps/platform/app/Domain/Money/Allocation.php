@@ -20,8 +20,11 @@ final class Allocation
      * the leftover minor units go one each to the parts with the largest
      * fractional remainders (ties to the earliest part). Zero weights get
      * nothing unless every weight is zero, in which case the split is equal.
+     * A weight may be negative (a method discount line in a tax group,
+     * ADR 0025) and then gets a negative share, as long as the weights do
+     * not add up to zero.
      *
-     * @param  list<BigNumber|int|string>  $weights  Non-negative.
+     * @param  list<BigNumber|int|string>  $weights
      * @return list<Money> One part per weight, in the same order.
      */
     public static function largestRemainder(Money $total, array $weights): array
@@ -32,17 +35,18 @@ final class Allocation
 
         $weights = array_map(fn (BigNumber|int|string $w): BigRational => BigRational::of($w), $weights);
 
-        foreach ($weights as $weight) {
-            if ($weight->isNegative()) {
-                throw new InvalidArgumentException('Allocation weights must not be negative.');
-            }
-        }
-
         $sum = BigRational::sum(...$weights);
+        $allZero = array_filter($weights, fn (BigRational $w): bool => ! $w->isZero()) === [];
 
-        if ($sum->isZero()) {
+        if ($allZero) {
             $weights = array_fill(0, count($weights), BigRational::one());
             $sum = BigRational::of(count($weights));
+        } elseif ($sum->isZero()) {
+            throw new InvalidArgumentException('Allocation weights with mixed signs must not add up to zero.');
+        } elseif ($sum->isNegative()) {
+            // Shares depend on weight / sum only, so flipping both changes nothing.
+            $weights = array_map(fn (BigRational $w): BigRational => $w->negated(), $weights);
+            $sum = $sum->negated();
         }
 
         $sign = $total->isNegative() ? -1 : 1;

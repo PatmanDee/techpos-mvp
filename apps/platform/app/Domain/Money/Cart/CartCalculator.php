@@ -13,8 +13,9 @@ use InvalidArgumentException;
  * Computes cart totals (POS-04, POS-05, TAX-01 to TAX-04, ADR 0002):
  *
  * 1. Line gross = unit price x quantity, rounded half up.
- * 2. Line discount, then the cart discount allocated across lines in
- *    proportion to their discounted amounts (largest remainder).
+ * 2. Line discount, then the cart discount allocated across the item lines
+ *    in proportion to their discounted amounts (largest remainder).
+ *    Adjustment lines (method surcharges and discounts) take no share.
  * 3. Tax per tax category on the category total (inclusive: extracted;
  *    exclusive: added), allocated back to the category's lines.
  */
@@ -47,7 +48,9 @@ final class CartCalculator
             $afterLineDiscount[$i] = $gross[$i]->minus($lineDiscount[$i]);
         }
 
-        $cartShares = self::cartDiscountShares($afterLineDiscount, $cartDiscount, $zero);
+        $items = array_filter($afterLineDiscount, fn (int $i): bool => ! $lines[$i]->adjustment, ARRAY_FILTER_USE_KEY);
+        $cartShares = self::cartDiscountShares($items, $cartDiscount, $zero) + array_map(fn (): Money => $zero, $afterLineDiscount);
+        ksort($cartShares);
 
         $amount = [];
         foreach ($afterLineDiscount as $i => $value) {

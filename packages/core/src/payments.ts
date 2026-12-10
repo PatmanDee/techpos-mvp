@@ -9,6 +9,7 @@ import {
     zero,
     type Money,
 } from './money';
+import { largestRemainder } from './allocation';
 import { toMinor } from './rounding';
 import { paymentFee, type FeeRule } from './settlement';
 
@@ -133,4 +134,58 @@ export function methodPortion(
                 ? zero(paid.currency)
                 : methodPriceAdjustment(portion, rule),
     };
+}
+
+/**
+ * A method discount as sale lines (CUR-09, ADR 0025): one negative,
+ * tax-inclusive line per VAT category the sale has, sharing the discount in
+ * proportion to what the customer pays in each (largest remainder, ties to
+ * the first category sold). A discount lowers the price of what was sold,
+ * so it carries the goods' VAT; a zero-rated basket never earns negative
+ * standard-rate VAT. A category whose share is nothing gets no line.
+ * Mirrors MethodPrice::discountLines.
+ *
+ * @param discount The method's adjustment: zero or negative.
+ * @param lines The item lines' totals with their VAT category, in sale order.
+ */
+export function methodDiscountLines(
+    discount: Money,
+    lines: readonly { readonly code: string; readonly total: Money }[],
+): { code: string; amount: Money }[] {
+    if (discount.minor > 0) {
+        throw new RangeError('A method discount cannot be positive.');
+    }
+
+    if (discount.minor === 0 || lines.length === 0) {
+        return [];
+    }
+
+    const totals = new Map<string, Money>();
+
+    for (const line of lines) {
+        if (line.total.currency !== discount.currency) {
+            throw new MoneyRuleViolation(
+                'A method discount and the lines must be in one currency.',
+            );
+        }
+
+        totals.set(
+            line.code,
+            plus(totals.get(line.code) ?? zero(discount.currency), line.total),
+        );
+    }
+
+    const codes = [...totals.keys()];
+    const shares = largestRemainder(
+        discount,
+        codes.map((code) => totals.get(code)?.minor ?? 0),
+    );
+
+    return codes.flatMap((code, i) => {
+        const amount = shares[i];
+
+        return amount === undefined || amount.minor === 0
+            ? []
+            : [{ code, amount }];
+    });
 }

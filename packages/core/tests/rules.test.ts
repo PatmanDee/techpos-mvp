@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
+    calculateCart,
+    discountWithinLimit,
     ExchangeRates,
+    largestRemainder,
+    methodDiscountLines,
     format,
     money,
     MoneyRuleViolation,
@@ -117,5 +121,65 @@ describe('format', () => {
         [money('USD', -730), 'USD -7.30'],
     ])('shows %o as %s', (amount, text) => {
         expect(format(amount)).toBe(text);
+    });
+});
+
+describe('adjustment lines and signed allocation (ADR 0025)', () => {
+    const std = { code: 'standard', rate: '15' };
+
+    it('refuses mixed weights that add up to zero', () => {
+        expect(() => largestRemainder(money('USD', 10), ['1', '-1'])).toThrow(
+            /add up to zero/,
+        );
+    });
+
+    it('refuses a negative price on an item line', () => {
+        expect(() =>
+            calculateCart({
+                currency: 'USD',
+                pricesIncludeTax: true,
+                lines: [
+                    {
+                        id: 'a',
+                        unitPrice: money('USD', -1),
+                        quantity: '1',
+                        taxCategory: std,
+                    },
+                ],
+            }),
+        ).toThrow(/cannot be negative/);
+    });
+
+    it('refuses a discount on an adjustment line', () => {
+        expect(() =>
+            calculateCart({
+                currency: 'USD',
+                pricesIncludeTax: true,
+                lines: [
+                    {
+                        id: 's',
+                        unitPrice: money('USD', 50),
+                        quantity: '1',
+                        taxCategory: std,
+                        adjustment: true,
+                        discount: { percent: '10' },
+                    },
+                ],
+            }),
+        ).toThrow(/adjustment line takes no discount/);
+    });
+
+    it('refuses a positive method discount', () => {
+        expect(() =>
+            methodDiscountLines(money('USD', 5), [
+                { code: 'standard', total: money('USD', 100) },
+            ]),
+        ).toThrow(/cannot be positive/);
+    });
+
+    it('compares a discount limit in one currency only', () => {
+        expect(() =>
+            discountWithinLimit(money('USD', 1), money('ZWG', 100), '5'),
+        ).toThrow(/one currency/);
     });
 });

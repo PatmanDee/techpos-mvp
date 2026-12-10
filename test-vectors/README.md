@@ -19,8 +19,10 @@ Conventions:
 |---|---|
 | `conversion.json` | Currency conversion through the base, rounded once, half up |
 | `tax.json` | Tax included in or added to an amount |
-| `allocation.json` | Largest-remainder allocation |
-| `cart.json` | Cart totals: discounts and tax per category on the receipt total |
+| `allocation.json` | Largest-remainder allocation; a negative weight gets a negative share, as long as the weights do not add up to zero (ADR 0025) |
+| `cart.json` | Cart totals: discounts and tax per category on the receipt total; adjustment lines (method surcharges and discounts) may be negative and take no share of the cart discount (ADR 0025) |
+| `discount-limits.json` | Whether a discount is within a role's maximum percentage, compared exactly (POS-05, ADR 0025) |
+| `method-discount-lines.json` | A method discount as one negative line per VAT category, in proportion to what each costs (CUR-09, ADR 0025) |
 | `settlement.json` | Tender and change across currencies, rounding lines, drawer effects; the balance in another currency, rounded up (`remaining_in`) |
 | `derived-prices.json` | A price worked out from the base currency at a rate, rounded to a price step; never free when above zero (ADR 0018) |
 | `price-lookup.json` | Which price applies for a level and currency: typed, worked out, or Retail (ADR 0018) |

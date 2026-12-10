@@ -42,6 +42,17 @@ it('allocates negative totals symmetrically', function () {
     expect(minorAmounts(Allocation::largestRemainder(money('-1.00', 'USD'), [1, 1, 1])))->toBe([-34, -33, -33]);
 });
 
-it('refuses negative weights or an empty list', function (array $weights) {
+it('refuses mixed weights that add up to zero, or an empty list', function (array $weights) {
     Allocation::largestRemainder(money('1.00', 'USD'), $weights);
-})->with([[[1, -1]], [[]]])->throws(InvalidArgumentException::class);
+})->with([[[1, -1]], [[2, -1, -1]], [[]]])->throws(InvalidArgumentException::class);
+
+// ADR 0025: a method discount line is a negative weight in its tax group.
+it('gives a negative weight a negative share, and the parts still add up', function () {
+    $parts = Allocation::largestRemainder(money('1.17', 'USD'), [1000, -100]);
+
+    expect(minorAmounts($parts))->toBe([130, -13]);
+});
+
+it('allocates across weights that are all negative as across their sizes', function () {
+    expect(minorAmounts(Allocation::largestRemainder(money('0.07', 'USD'), [-1, -2])))->toBe([2, 5]);
+});

@@ -4,12 +4,14 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     calculateCart,
     derivePrice,
+    discountWithinLimit,
     drawerEffects,
     ExchangeRates,
     isBalanced,
     largestRemainder,
     lookupPackPrice,
     lookupPrice,
+    methodDiscountLines,
     methodPriceAdjustment,
     money,
     paymentFees,
@@ -116,6 +118,9 @@ describe('cart.json', () => {
                 ...(l.price_includes_tax === undefined
                     ? {}
                     : { priceIncludesTax: l.price_includes_tax }),
+                ...(l.adjustment === undefined
+                    ? {}
+                    : { adjustment: l.adjustment }),
             })),
         });
 
@@ -139,6 +144,30 @@ describe('cart.json', () => {
                 total: l.total.minor,
             })),
         ).toEqual(e.lines);
+    });
+});
+
+describe('discount-limits.json', () => {
+    it.each(vectors('discount-limits.json'))('$name', (c) => {
+        expect(
+            discountWithinLimit(m(c.discount), m(c.base), c.max_percent),
+        ).toBe(c.expected);
+    });
+});
+
+describe('method-discount-lines.json', () => {
+    it.each(vectors('method-discount-lines.json'))('$name', (c) => {
+        const lines = methodDiscountLines(
+            m(c.discount),
+            c.lines.map((l: Case) => ({ code: l.code, total: m(l.total) })),
+        );
+
+        expect(lines).toEqual(
+            c.expected.map((l: Case) => ({
+                code: l.code,
+                amount: m(l.amount),
+            })),
+        );
     });
 });
 

@@ -95,6 +95,7 @@ it('calculates cart totals', function (array $case) {
         TaxCategory::of($l['tax']['code'], $l['tax']['rate']),
         $discount($l['discount'] ?? null),
         $l['price_includes_tax'] ?? null,
+        $l['adjustment'] ?? false,
     ), $case['lines']);
 
     $totals = CartCalculator::calculate(
@@ -114,6 +115,19 @@ it('calculates cart totals', function (array $case) {
         ->and(array_map(fn ($l) => ['id' => $l->id, 'tax' => minor($l->tax), 'total' => minor($l->total)], $totals->lines))
         ->toBe($expected['lines']);
 })->with(vectors('cart.json'));
+
+it('checks a discount against a role limit', function (array $case) {
+    expect(Discount::withinLimit(vectorMoney($case['discount']), vectorMoney($case['base']), $case['max_percent']))
+        ->toBe($case['expected']);
+})->with(vectors('discount-limits.json'));
+
+it('splits a method discount across VAT categories', function (array $case) {
+    $totals = array_map(fn (array $l): array => [$l['code'], vectorMoney($l['total'])], $case['lines']);
+    $lines = MethodPrice::discountLines(vectorMoney($case['discount']), $totals);
+
+    expect(array_map(fn (array $l): array => ['code' => $l[0], 'amount' => (string) $l[1]], $lines))
+        ->toBe(array_map(fn (array $l): array => ['code' => $l['code'], 'amount' => (string) vectorMoney($l['amount'])], $case['expected']));
+})->with(vectors('method-discount-lines.json'));
 
 it('settles tender and change', function (array $case) {
     $sale = new Settlement(

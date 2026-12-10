@@ -12,6 +12,10 @@ use InvalidArgumentException;
  *
  * $priceIncludesTax overrides the business setting for this line only. A
  * payment-method surcharge is always quoted as a tax-inclusive amount.
+ *
+ * $adjustment marks a method surcharge or method discount line (ADR 0009,
+ * ADR 0025): it may be negative, takes no line discount and no share of
+ * the cart discount.
  */
 final readonly class CartLine
 {
@@ -24,6 +28,7 @@ final readonly class CartLine
         public TaxCategory $taxCategory,
         public ?Discount $discount,
         public ?bool $priceIncludesTax,
+        public bool $adjustment,
     ) {}
 
     public static function of(
@@ -33,6 +38,7 @@ final readonly class CartLine
         TaxCategory $taxCategory,
         ?Discount $discount = null,
         ?bool $priceIncludesTax = null,
+        bool $adjustment = false,
     ): self {
         $quantity = BigDecimal::of($quantity);
 
@@ -40,10 +46,14 @@ final readonly class CartLine
             throw new InvalidArgumentException("Line [{$id}]: quantity must be positive with at most 3 decimal places.");
         }
 
-        if ($unitPrice->isNegative()) {
+        if ($unitPrice->isNegative() && ! $adjustment) {
             throw new InvalidArgumentException("Line [{$id}]: unit price cannot be negative.");
         }
 
-        return new self($id, $unitPrice, $quantity, $taxCategory, $discount, $priceIncludesTax);
+        if ($adjustment && $discount !== null) {
+            throw new InvalidArgumentException("Line [{$id}]: an adjustment line takes no discount.");
+        }
+
+        return new self($id, $unitPrice, $quantity, $taxCategory, $discount, $priceIncludesTax, $adjustment);
     }
 }

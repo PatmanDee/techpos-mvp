@@ -1,0 +1,17 @@
+[
+    { "name": "one VAT category: one discount line", "discount": { "currency": "USD", "minor": -50 },
+      "lines": [ { "code": "standard", "total": { "currency": "USD", "minor": 600 } }, { "code": "standard", "total": { "currency": "USD", "minor": 400 } } ],
+      "expected": [ { "code": "standard", "amount": { "currency": "USD", "minor": -50 } } ] },
+    { "name": "split across categories in proportion to what each costs, in the order first sold", "discount": { "currency": "USD", "minor": -50 },
+      "lines": [ { "code": "zero", "total": { "currency": "USD", "minor": 400 } }, { "code": "standard", "total": { "currency": "USD", "minor": 600 } } ],
+      "expected": [ { "code": "zero", "amount": { "currency": "USD", "minor": -20 } }, { "code": "standard", "amount": { "currency": "USD", "minor": -30 } } ] },
+    { "name": "largest remainder, ties to the first category", "discount": { "currency": "USD", "minor": -5 },
+      "lines": [ { "code": "standard", "total": { "currency": "USD", "minor": 100 } }, { "code": "exempt", "total": { "currency": "USD", "minor": 100 } } ],
+      "expected": [ { "code": "standard", "amount": { "currency": "USD", "minor": -3 } }, { "code": "exempt", "amount": { "currency": "USD", "minor": -2 } } ] },
+    { "name": "a category whose share is nothing gets no line", "discount": { "currency": "USD", "minor": -10 },
+      "lines": [ { "code": "standard", "total": { "currency": "USD", "minor": 1000 } }, { "code": "exempt", "total": { "currency": "USD", "minor": 0 } } ],
+      "expected": [ { "code": "standard", "amount": { "currency": "USD", "minor": -10 } } ] },
+    { "name": "no discount: no lines", "discount": { "currency": "ZWG", "minor": 0 },
+      "lines": [ { "code": "standard", "total": { "currency": "ZWG", "minor": 26500 } } ],
+      "expected": [] }
+]

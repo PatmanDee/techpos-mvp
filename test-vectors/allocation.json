@@ -4,5 +4,9 @@
     { "name": "largest remainder wins", "total": { "currency": "USD", "minor": 10 }, "weights": ["1", "2"], "expected": [3, 7] },
     { "name": "zero weight gets nothing", "total": { "currency": "ZWG", "minor": 12345 }, "weights": ["7", "13", "1", "0", "29"], "expected": [1728, 3210, 247, 0, 7160] },
     { "name": "all zero weights split equally", "total": { "currency": "USD", "minor": 5 }, "weights": ["0", "0"], "expected": [3, 2] },
-    { "name": "negative total", "total": { "currency": "USD", "minor": -100 }, "weights": ["1", "1", "1"], "expected": [-34, -33, -33] }
+    { "name": "negative total", "total": { "currency": "USD", "minor": -100 }, "weights": ["1", "1", "1"], "expected": [-34, -33, -33] },
+    { "name": "mixed signs: a negative weight gets a negative share", "total": { "currency": "USD", "minor": 117 }, "weights": ["1000", "-100"], "expected": [130, -13] },
+    { "name": "mixed signs: floor, then the largest remainders, ties to the earliest", "total": { "currency": "USD", "minor": 100 }, "weights": ["2", "2", "-1"], "expected": [67, 67, -34] },
+    { "name": "mixed signs with a negative total", "total": { "currency": "USD", "minor": -117 }, "weights": ["1000", "-100"], "expected": [-130, 13] },
+    { "name": "all weights negative: shares as for their sizes", "total": { "currency": "USD", "minor": 7 }, "weights": ["-1", "-2"], "expected": [2, 5] }
 ]

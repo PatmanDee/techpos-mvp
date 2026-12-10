@@ -4,6 +4,7 @@ use App\Domain\Money\Payments\FeeRule;
 use App\Domain\Money\Payments\MethodPrice;
 use App\Domain\Money\Payments\MethodPriceRule;
 use App\Domain\Money\Payments\PaymentFee;
+use Brick\Money\Money;
 
 /*
 | CUR-09: price per payment method, applied only to the amount paid by that
@@ -46,4 +47,12 @@ it('refuses a fixed amount in another currency or a negative percentage', functi
     fn () => PaymentFee::for(money('1.00', 'USD'), FeeRule::of('0', money('1.00', 'ZAR'))),
     fn () => MethodPriceRule::surcharge('-1'),
     fn () => FeeRule::of('-1'),
+])->throws(InvalidArgumentException::class);
+
+// ADR 0025: a method discount as one negative line per VAT category.
+it('refuses a positive method discount or lines in another currency', function (Closure $call) {
+    $call();
+})->with([
+    'positive' => fn () => MethodPrice::discountLines(Money::ofMinor(5, 'USD'), [['standard', Money::ofMinor(100, 'USD')]]),
+    'currency' => fn () => MethodPrice::discountLines(Money::ofMinor(-5, 'USD'), [['standard', Money::ofMinor(100, 'ZWG')]]),
 ])->throws(InvalidArgumentException::class);

@@ -18,8 +18,9 @@ import { taxAddedTo, taxIncludedIn } from './tax';
  * Mirrors App\Domain\Money\Cart\CartCalculator:
  *
  * 1. Line gross = unit price x quantity, rounded half up.
- * 2. Line discount, then the cart discount allocated across lines in
- *    proportion to their discounted amounts (largest remainder).
+ * 2. Line discount, then the cart discount allocated across the item lines
+ *    in proportion to their discounted amounts (largest remainder).
+ *    Adjustment lines (method surcharges and discounts) take no share.
  * 3. Tax per (category, inclusive or not) on the group total, allocated back
  *    to the group's lines.
  */
@@ -37,6 +38,11 @@ export type CartLine = {
     readonly discount?: Discount;
     /** Overrides the business setting for this line (e.g. a method surcharge). */
     readonly priceIncludesTax?: boolean;
+    /**
+     * A method surcharge or method discount line (ADR 0009, ADR 0025): it may
+     * be negative, takes no line discount and no share of the cart discount.
+     */
+    readonly adjustment?: boolean;
 };
 
 export type LineTotals = {
@@ -98,6 +104,29 @@ export function discountOf(discount: Discount, base: Money): Money {
     return compare(discount.fixed, base) > 0 ? base : discount.fixed;
 }
 
+/**
+ * Whether a discount is within a role's maximum (POS-05, EMP-05): discount
+ * x 100 <= base x max percent, compared exactly. Above it, the till asks
+ * for a manager PIN. Mirrors Discount::withinLimit.
+ */
+export function discountWithinLimit(
+    discount: Money,
+    base: Money,
+    maxPercent: string,
+): boolean {
+    if (discount.currency !== base.currency) {
+        throw new MoneyRuleViolation(
+            'A discount and its base must be in one currency.',
+        );
+    }
+
+    return (
+        exact(discount)
+            .times(100)
+            .compare(exact(base).times(Ratio.of(maxPercent))) <= 0
+    );
+}
+
 export function calculateCart(input: CartInput): CartTotals {
     const { currency, lines, pricesIncludeTax } = input;
     const taxEnabled = input.taxEnabled ?? true;
@@ -110,9 +139,15 @@ export function calculateCart(input: CartInput): CartTotals {
             );
         }
 
-        if (line.unitPrice.minor < 0) {
+        if (line.unitPrice.minor < 0 && line.adjustment !== true) {
             throw new RangeError(
                 `Line [${line.id}]: unit price cannot be negative.`,
+            );
+        }
+
+        if (line.adjustment === true && line.discount !== undefined) {
+            throw new RangeError(
+                `Line [${line.id}]: an adjustment line takes no discount.`,
             );
         }
 
@@ -135,14 +170,24 @@ export function calculateCart(input: CartInput): CartTotals {
         minus(g, at(lineDiscount, i)),
     );
 
-    let cartShares = afterLineDiscount.map(() => none);
+    const cartShares = afterLineDiscount.map(() => none);
+    const items = lines.flatMap((line, i) =>
+        line.adjustment === true ? [] : [i],
+    );
 
-    if (input.cartDiscount !== undefined && afterLineDiscount.length > 0) {
-        const base = afterLineDiscount.reduce((acc, m) => plus(acc, m), none);
-        cartShares = largestRemainder(
-            discountOf(input.cartDiscount, base),
-            afterLineDiscount.map((m) => m.minor),
+    if (input.cartDiscount !== undefined && items.length > 0) {
+        const base = items.reduce(
+            (acc, i) => plus(acc, at(afterLineDiscount, i)),
+            none,
         );
+        const shares = largestRemainder(
+            discountOf(input.cartDiscount, base),
+            items.map((i) => at(afterLineDiscount, i).minor),
+        );
+
+        items.forEach((i, n) => {
+            cartShares[i] = at(shares, n);
+        });
     }
 
     const amount = afterLineDiscount.map((m, i) => minus(m, at(cartShares, i)));

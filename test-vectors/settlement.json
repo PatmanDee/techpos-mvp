@@ -93,6 +93,18 @@
         "expected": { "total": 206, "change_due": 0, "rounding": 0, "drawer": {}, "wallet": [] }
     },
     {
+        "name": "a method discount lowers the amount to pay: 5% EcoCash discount on USD 10.00, then cash on a part payment",
+        "base": "USD", "rates": { "ZWG": "40" },
+        "cash": { "USD": 100 }, "change_rounding": "up",
+        "due": { "currency": "USD", "minor": 1000 },
+        "steps": [
+            { "pay": { "kind": "electronic", "method": "ecocash", "amount": { "currency": "USD", "minor": 570 }, "surcharge": { "currency": "USD", "minor": -30 } } },
+            { "pay": { "kind": "cash", "method": "cash", "amount": { "currency": "USD", "minor": 500 } } },
+            { "change": { "kind": "cash", "amount": { "currency": "USD", "minor": 100 } } }
+        ],
+        "expected": { "total": 970, "change_due": 100, "rounding": 0, "drawer": { "USD": 400 }, "wallet": [] }
+    },
+    {
         "name": "ZWG sale paid with a USD note",
         "base": "USD", "rates": { "ZWG": "40", "ZAR": "20" },
         "cash": { "USD": 100, "ZWG": 100, "ZAR": 100 }, "change_rounding": "up",

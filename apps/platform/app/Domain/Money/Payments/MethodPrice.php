@@ -2,6 +2,7 @@
 
 namespace App\Domain\Money\Payments;
 
+use App\Domain\Money\Allocation;
 use App\Domain\Money\Rounding;
 use Brick\Money\Money;
 use InvalidArgumentException;
@@ -79,5 +80,54 @@ final class MethodPrice
             $portion,
             $low === 0 ? Money::zero($currency) : self::adjustmentFor($portion, $rule),
         );
+    }
+
+    /**
+     * A method discount as sale lines (CUR-09, ADR 0025): one negative,
+     * tax-inclusive line per VAT category the sale has, sharing the discount
+     * in proportion to what the customer pays in each (largest remainder,
+     * ties to the first category sold). A category whose share is nothing
+     * gets no line.
+     *
+     * @param  Money  $discount  The method's adjustment: zero or negative.
+     * @param  list<array{0: string, 1: Money}>  $lines  Each item line's VAT category and total, in sale order.
+     * @return list<array{0: string, 1: Money}>
+     */
+    public static function discountLines(Money $discount, array $lines): array
+    {
+        if ($discount->isPositive()) {
+            throw new InvalidArgumentException('A method discount cannot be positive.');
+        }
+
+        if ($discount->isZero() || $lines === []) {
+            return [];
+        }
+
+        /** @var array<string, Money> $totals */
+        $totals = [];
+
+        foreach ($lines as [$code, $total]) {
+            if (! $total->getCurrency()->isEqualTo($discount->getCurrency())) {
+                throw new InvalidArgumentException('A method discount and the lines must be in one currency.');
+            }
+
+            $totals[$code] = isset($totals[$code]) ? $totals[$code]->plus($total) : $total;
+        }
+
+        $codes = array_map(strval(...), array_keys($totals));
+        $shares = Allocation::largestRemainder(
+            $discount,
+            array_map(fn (Money $m) => $m->getMinorAmount(), array_values($totals)),
+        );
+
+        $result = [];
+
+        foreach ($codes as $i => $code) {
+            if (! $shares[$i]->isZero()) {
+                $result[] = [$code, $shares[$i]];
+            }
+        }
+
+        return $result;
     }
 }

@@ -156,5 +156,26 @@ it('refuses invalid lines', function (Closure $make) {
     'negative quantity' => fn () => line('a', '1.00', '-1'),
     'quantity beyond 3 decimals' => fn () => line('a', '1.00', '1.2345'),
     'negative price' => fn () => line('a', '-1.00'),
+    'discount on an adjustment line' => fn () => CartLine::of('s', money('0.50', 'USD'), '1', standard(), Discount::percent('10'), true, adjustment: true),
     'discount over 100%' => fn () => line('a', '1.00', discount: Discount::percent('101')),
 ])->throws(InvalidArgumentException::class);
+
+// ADR 0025: method surcharges and discounts are adjustment lines.
+it('gives an adjustment line no share of the cart discount, and lets it be negative', function () {
+    $totals = CartCalculator::calculate('USD', [
+        line('a', '10.00'),
+        CartLine::of('s', money('0.50', 'USD'), '1', standard(), priceIncludesTax: true, adjustment: true),
+        CartLine::of('d', money('-0.20', 'USD'), '1', standard(), priceIncludesTax: true, adjustment: true),
+    ], pricesIncludeTax: true, cartDiscount: Discount::fixed(money('1.00', 'USD')));
+
+    expect((string) $totals->lines[0]->cartDiscount)->toBe('USD 1.00')
+        ->and($totals->lines[1]->cartDiscount->isZero())->toBeTrue()
+        ->and($totals->lines[2]->cartDiscount->isZero())->toBeTrue()
+        ->and((string) $totals->lines[2]->total)->toBe('USD -0.20')
+        ->and((string) $totals->total)->toBe('USD 9.30');
+    expectAddsUp($totals);
+});
+
+it('compares a discount with a role limit in one currency only', function () {
+    Discount::withinLimit(money('0.01', 'USD'), money('1.00', 'ZWG'), '5');
+})->throws(InvalidArgumentException::class);
