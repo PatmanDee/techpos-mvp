@@ -301,8 +301,20 @@ The till app is built in this stage too, by [ADR 0025](adr/0025-till-app-design.
   - Expand-only columns: `sale_lines.kind`, `note`, `list_price_minor`,
     `approved_by_membership_id`; `sales.price_level_id`, `price_level_approved_by_membership_id`,
     `cart_discount_approved_by_membership_id`.
-- Later slices: tender references (PAY-10), the camera scanner and a hidden scanner input
-  (POS-02), product thumbnails, and the Sales receipt view (RCP-05).
+- **Slice 4: payment method tiles and tender references: built, tests passing, emulator and
+  tablet check pending.**
+  - Pay (PAY-01, PAY-05 to PAY-08): method tiles in a wrapping grid, 2 columns on a phone and 4
+    where they fit, never scrolling sideways; Cash, EcoCash, Card and Bank transfer first; a logo
+    or lucide icon over the name and the price change (CUR-09) small underneath; disabled when the
+    method does not take the currency. Currency and change chips wrap.
+  - One logo map (`src/till/method-logos.ts`) for tiles, tender lines and Sales rows. The EcoCash
+    logo ships at 1x, 2x and 3x (`assets/methods/`); no brand mark is drawn.
+  - Tender references (PAY-10): a field on the tender line for electronic methods whose
+    `needs_reference` is on; Complete sale waits for it. Stored in `sale_tenders.reference`
+    (expand only); a missing one flags `reference_missing` on arrival (`CheckReferences`), never
+    refuses the sale.
+- Later slices: the camera scanner and a hidden scanner input (POS-02), product thumbnails, the
+  Sales receipt view (RCP-05), and reference verification with providers (Stage 7).
 
 ## Stage 5: Sales and stock
 

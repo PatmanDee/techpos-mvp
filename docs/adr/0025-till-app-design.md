@@ -1,11 +1,12 @@
 # 0025. Till app design: mobile first, the Sneat look, screens and offline catalogue
 
-- Status: Accepted. Slice 1 (the catalogue streams, Unlock and Sell) and slice 2 (Pay and Done) are
-  built and tests pass; neither has yet been checked on the tablet.
+- Status: Accepted. Slices 1 to 4 (the catalogue streams, Unlock and Sell; Pay and Done; the line
+  sheet and discounts; method tiles and tender references) are built and tests pass; none has yet
+  been checked on the tablet.
 - Date: 2026-12-09
 - Refines: [ADR 0013](0013-sync-spike-device.md) (replaces the spike screens), [ADR 0024](0024-back-office-design-navigation-and-lists.md)
   (the same look on the till), [ADR 0006](0006-sync-and-conflicts.md), [ADR 0020](0020-units-packs-open-prices-tiles-and-images.md) (tiles)
-- Spec: 11 (hardware), 12.1 and 12.3 (UI), POS-01 to POS-12, CUR-05 to CUR-09, PRD-15, RCP-04 to RCP-06, DEV-02
+- Spec: 11 (hardware), 12.1 and 12.3 (UI), POS-01 to POS-12, CUR-05 to CUR-09, PAY-01, PAY-05 to PAY-08, PAY-10, PRD-15, RCP-04 to RCP-06, DEV-02
 - Code: `apps/pos-mobile`, a new `packages/tokens`, `packages/core` (pricing), `infra/powersync/sync-config.yaml`,
   `infra/powersync/publication.sql`, `apps/platform/app/Domain/Money/Pricing.php` (`forTill`),
   `test-vectors/{till-prices,rates-in-force,quick-cash,method-portions}.json`
@@ -365,3 +366,61 @@ level and method discounts, within the decision above:
   `docs/fdms/`).
 - **No new native build.** Slice 3 adds no native package; the new local columns are JavaScript
   and reach the app through Metro.
+
+## Slice 4 as built (2026-12-10)
+
+These decisions were made while building the payment method tiles and tender references (PAY-01,
+PAY-05 to PAY-08, PAY-10), within the decision above:
+
+- **Method tiles, not chips.** Pay shows the methods as a grid that wraps and never scrolls sideways:
+  2 columns on a 360 dp phone, 4 once four 88 dp tiles fit (`methodColumns`), never 3, which would
+  leave the fourth default method alone on a row. A fifth method starts a new row. The side pane
+  on Pay grows from 380 dp to 472 dp from 840 dp (`payPaneWidth`) so a tablet gets four across.
+  Each tile is at least 72 dp tall, with the logo or icon above the name (two lines at most, so a
+  long custom name fits a narrow tile) and the method's price change small underneath
+  (`methodPriceText`: "+2%", "−USD 0.50", "+1.5% + USD 0.10"). The selected tile has the primary
+  border and tint. Every method the till offers is shown; one that does not take the chosen
+  currency is disabled and says which currencies it takes to a screen reader.
+- **Order.** Cash, EcoCash, Card and Bank transfer lead, then the rest in the business's order
+  (`tillMethods`). Owners cannot reorder built-in methods, whose positions follow the enum
+  (Cash, Card, Bank transfer, EcoCash…), so the till applies this order itself; the back office
+  list is unchanged. Account and store credit still wait for customers (Stage 6).
+- **One logo map.** `src/till/method-logos.ts` maps a method key to a brand image or a lucide icon:
+  Cash `Banknote`, Card `CreditCard`, Bank transfer `Landmark`, OneMoney `Smartphone`, Account
+  `BookUser`, Store credit `Wallet`, the business's own methods `CircleDollarSign`, and EcoCash
+  its logo. `MethodIcon` draws it on tiles, tender lines and Sales rows. No brand mark is drawn or
+  copied: a brand image is used only when its PNG ships with the app. Card and OneMoney already
+  name the image they would use; adding `assets/methods/card.png` (with @2x and @3x), its name in
+  `METHOD_IMAGES` and its import in `components/method-images.ts` shows it, and `types:check` fails
+  if the import is missing.
+- **The EcoCash logo** is `assets/Ecocash-Logo.png` (1471 × 420, the source) resized to
+  `assets/methods/ecocash.png` at 96, 192 and 288 px wide (about 3.6, 9 and 14 KB); only the small
+  copies are bundled. It is drawn with React Native's `Image` and `resizeMode="contain"` at a fixed
+  ratio, never stretched. `expo-image` (`contentFit`) was not added: it is a native module and
+  would need a new build for no visible gain on a 22 dp logo. The logo is transparent with a dark
+  blue "Eco", so in dark mode it sits on a small white plate.
+- **Currency and change chips wrap** in a row instead of scrolling sideways. The Sell category chips
+  are unchanged (they scroll on purpose, section 1).
+- **Tender references (PAY-10).** Nothing new was needed in the method settings:
+  `payment_methods.needs_reference` (ADR 0019) already synced to the till. A tender by an
+  electronic method whose setting is on shows a field on its tender line, named for the method:
+  "EcoCash transaction ID", "OneMoney transaction ID", "Card slip or approval code", "Transfer
+  reference", or "Reference" for the business's own methods. Cash, account and store credit never
+  ask. Complete sale stays disabled, with "Type the EcoCash reference before completing the sale.",
+  until each one is filled. The reference is trimmed, at most 64 characters, typed with the system
+  keyboard (letters and dots), and works offline like the rest of the sale.
+- **Stored on the tender.** `sale_tenders.reference` (string 64, nullable, expand only) is written
+  in the sale's local transaction and uploads with it; the stream sends `sale_tenders` with
+  `SELECT *`, so the column reaches other tills of the business without a sync-config change.
+  The upload accepts it (`max:64`).
+- **Checked on arrival, never refused.** `CheckReferences` (run by `CheckSale`) finds the tender's
+  method by `payment_method_id`, then by its built-in key, and flags the new
+  `reference_missing` when the method takes a reference, its setting (as it is now) asks for one
+  and the tender has none or only spaces. The flag names each tender and its method. A method the
+  server does not know is not checked. Sales from slice 2 and 3 apps carry no reference, so their
+  electronic tenders are flagged: none have been used in a shop yet.
+- **Not in slice 4:** verifying a reference with the provider and reconciliation (PAY-10, PAY-11,
+  Stage 7), showing the reference on Done and the receipt view (RCP-05), the plain-words text for
+  flag reasons on More → Sync (they show their code today), and the camera scanner.
+- **No new native build.** Slice 4 adds no native package. The new PNGs and the local column reach
+  the app through Metro; restart Metro with `--clear` so it picks up the new asset folder.
