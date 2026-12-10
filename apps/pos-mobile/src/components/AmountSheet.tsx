@@ -1,13 +1,15 @@
-import { format, type TaxCategory } from '@pos/core';
+import { format, fractionDigits, type TaxCategory } from '@pos/core';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { parseAmount, typeKey } from '../amount';
 import type { CartLine } from '../cart/cart';
 import { t, type MessageKey } from '../i18n';
 import { uuidv7 } from '../ids';
-import { fonts, radius, sizes, spacing, useTheme } from '../theme';
+import { pressKey } from '../keypad';
+import { spacing } from '../theme';
 import { useTill } from '../till/TillProvider';
 import { Button, Chip, Field, Text } from '../ui';
+import { AmountDisplay } from './AmountDisplay';
 import { AmountPad } from './AmountPad';
 import { Sheet } from './Sheet';
 
@@ -24,7 +26,6 @@ export function AmountSheet({
     onAdd: (line: CartLine) => void;
     onClose: () => void;
 }) {
-    const { c } = useTheme();
     const { terms, taxCategories } = useTill();
     const [text, setText] = useState('');
     const [name, setName] = useState('');
@@ -69,17 +70,18 @@ export function AmountSheet({
                 />
             }
         >
-            <View
-                style={[
-                    styles.display,
-                    { borderColor: c.primary, backgroundColor: c.card },
-                ]}
-            >
-                <Text variant="muted">{terms.currency}</Text>
-                <Text style={styles.amount}>{text === '' ? '0' : text}</Text>
-            </View>
+            <AmountDisplay unit={terms.currency} text={text} />
             <AmountPad
-                onKey={(key) => setText((x) => typeKey(x, key, terms.currency))}
+                decimal={fractionDigits(terms.currency) > 0}
+                onKey={(key) =>
+                    setText((x) =>
+                        pressKey(
+                            (y, k) => typeKey(y, k, terms.currency),
+                            x,
+                            key,
+                        ),
+                    )
+                }
             />
             <Field
                 label={t('amount.name')}
@@ -112,15 +114,5 @@ export function vatLabel(category: TaxCategory): string {
 }
 
 const styles = StyleSheet.create({
-    display: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        borderWidth: 1,
-        borderRadius: radius.md,
-        minHeight: sizes.button,
-        paddingHorizontal: spacing.md,
-    },
-    amount: { fontFamily: fonts.semibold, fontSize: 28 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

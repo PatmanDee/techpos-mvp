@@ -6,11 +6,13 @@ import type { CartDiscount } from '../cart/CartProvider';
 import { useCart } from '../cart/CartProvider';
 import { cartDiscountBase } from '../cart/totals';
 import { t } from '../i18n';
+import { pressKey } from '../keypad';
 import { typePercent } from '../quantity';
-import { fonts, radius, sizes, spacing, useTheme } from '../theme';
+import { spacing } from '../theme';
 import { mayApprove, needsApproval, type Change } from '../till/rights';
 import { useTill } from '../till/TillProvider';
-import { Button, Chip, Text } from '../ui';
+import { Button, Chip } from '../ui';
+import { AmountDisplay } from './AmountDisplay';
 import { AmountPad } from './AmountPad';
 import { ApprovalStep } from './ApprovalStep';
 import { Sheet } from './Sheet';
@@ -22,7 +24,6 @@ import { Sheet } from './Sheet';
  * above it, a manager approves with their PIN.
  */
 export function CartDiscountSheet({ onClose }: { onClose: () => void }) {
-    const { c } = useTheme();
     const cart = useCart();
     const { terms, rights, approvers } = useTill();
     const current = cart.cartDiscount?.discount;
@@ -142,23 +143,22 @@ export function CartDiscountSheet({ onClose }: { onClose: () => void }) {
                     }}
                 />
             </View>
-            <View
-                style={[
-                    styles.display,
-                    { borderColor: c.primary, backgroundColor: c.card },
-                ]}
-            >
-                <Text variant="muted">
-                    {percent ? t('line.percent') : terms.currency}
-                </Text>
-                <Text style={styles.amount}>{text === '' ? '0' : text}</Text>
-            </View>
+            <AmountDisplay
+                unit={percent ? t('line.percent') : terms.currency}
+                unitAfter={percent}
+                text={text}
+            />
             <AmountPad
                 onKey={(key) =>
                     setText((x) =>
-                        percent
-                            ? typePercent(x, key)
-                            : typeKey(x, key, terms.currency),
+                        pressKey(
+                            (y, k) =>
+                                percent
+                                    ? typePercent(y, k)
+                                    : typeKey(y, k, terms.currency),
+                            x,
+                            key,
+                        ),
                     )
                 }
             />
@@ -168,14 +168,4 @@ export function CartDiscountSheet({ onClose }: { onClose: () => void }) {
 
 const styles = StyleSheet.create({
     chips: { flexDirection: 'row', gap: spacing.sm },
-    display: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        borderWidth: 1,
-        borderRadius: radius.md,
-        minHeight: sizes.button,
-        paddingHorizontal: spacing.md,
-    },
-    amount: { fontFamily: fonts.semibold, fontSize: 28 },
 });

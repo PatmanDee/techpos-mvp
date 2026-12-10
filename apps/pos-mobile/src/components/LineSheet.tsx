@@ -1,4 +1,4 @@
-import { format, type Discount, type Money } from '@pos/core';
+import { format, fractionDigits, type Discount, type Money } from '@pos/core';
 import { Minus, Plus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -7,6 +7,7 @@ import type { CartLine } from '../cart/cart';
 import { editedLine, keepsApproval } from '../cart/draft';
 import { lineAmounts } from '../cart/totals';
 import { t } from '../i18n';
+import { pressKey } from '../keypad';
 import { allowsFractions, step, typePercent, typeQuantity } from '../quantity';
 import { fonts, fontSizes, radius, sizes, spacing, useTheme } from '../theme';
 import { mayApprove, needsApproval, type Change } from '../till/rights';
@@ -136,17 +137,33 @@ export function LineSheet({
 
     const onKey = (key: string): void => {
         if (field === 'quantity') {
-            setQuantity((q) => typeQuantity(q, key, decimals));
+            setQuantity((q) =>
+                pressKey((x, k) => typeQuantity(x, k, decimals), q, key),
+            );
         } else if (field === 'price') {
-            setPriceText((p) => typeKey(p ?? '', key, currency));
+            setPriceText((p) =>
+                pressKey((x, k) => typeKey(x, k, currency), p ?? '', key),
+            );
         } else if (field === 'discount') {
             setDiscountText((d) =>
-                mode === 'percent'
-                    ? typePercent(d, key)
-                    : typeKey(d, key, currency),
+                pressKey(
+                    (x, k) =>
+                        mode === 'percent'
+                            ? typePercent(x, k)
+                            : typeKey(x, k, currency),
+                    d,
+                    key,
+                ),
             );
         }
     };
+    // The point where the field takes decimals, otherwise 00 (slice 5).
+    const padDecimal =
+        field === 'quantity'
+            ? decimals
+            : field === 'discount' && mode === 'percent'
+              ? true
+              : fractionDigits(currency) > 0;
 
     const save = (): void => {
         if (draft === null) {
@@ -375,7 +392,7 @@ export function LineSheet({
                 </Text>
             )}
 
-            {field !== null && <AmountPad onKey={onKey} />}
+            {field !== null && <AmountPad decimal={padDecimal} onKey={onKey} />}
 
             <Text variant="label">{t('line.note')}</Text>
             <TextInput

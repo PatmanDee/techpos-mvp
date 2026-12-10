@@ -1,28 +1,25 @@
-import { Delete } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
-import { t } from '../i18n';
-import { fonts, sizes, spacing, useTheme } from '../theme';
-import { Text } from '../ui';
+import { Animated, StyleSheet, View } from 'react-native';
+import type { PadKey } from '../keypad';
+import { spacing, useTheme } from '../theme';
+import { KeypadKey } from './KeypadKey';
 
 /**
- * ADR 0025 section 6: four dots and a large keypad. A wrong PIN shakes the
- * dots (the only animation besides short fades).
+ * ADR 0025 section 6 and slice 5: four dots and a large round keypad in
+ * the Sneat look, the same keys as the amount pad. A wrong PIN shakes the
+ * dots (the only animation besides short fades). The bottom row is a
+ * blank, 0 and delete.
  */
-const KEYS = [
-    '1',
-    '2',
-    '3',
-    '4',
-    '5',
-    '6',
-    '7',
-    '8',
-    '9',
-    '',
-    '0',
-    'delete',
-] as const;
+const ROWS: readonly (readonly (PadKey | null)[])[] = [
+    ['1', '2', '3'],
+    ['4', '5', '6'],
+    ['7', '8', '9'],
+    [null, '0', 'delete'],
+];
+
+/** 3 keys of 76 dp and two 16 dp gaps: 260 dp, inside a 360 dp phone. */
+const KEY = 76;
+const KEY_HEIGHT = 64;
 
 export function PinPad({
     length,
@@ -57,6 +54,14 @@ export function PinPad({
         ).start();
     }, [shake, offset]);
 
+    const press = (key: PadKey): void => {
+        if (key === 'delete') {
+            onDelete();
+        } else {
+            onDigit(key);
+        }
+    };
+
     return (
         <View style={styles.pad}>
             <Animated.View
@@ -74,38 +79,26 @@ export function PinPad({
                 ))}
             </Animated.View>
             <View style={styles.keys}>
-                {KEYS.map((key) =>
-                    key === '' ? (
-                        <View key="blank" style={styles.key} />
-                    ) : (
-                        <Pressable
-                            key={key}
-                            accessibilityRole="button"
-                            accessibilityLabel={
-                                key === 'delete' ? t('unlock.delete') : key
-                            }
-                            disabled={disabled}
-                            onPress={() =>
-                                key === 'delete' ? onDelete() : onDigit(key)
-                            }
-                            style={({ pressed }) => [
-                                styles.key,
-                                {
-                                    backgroundColor: pressed
-                                        ? c.accent
-                                        : c.card,
-                                    borderColor: c.border,
-                                },
-                            ]}
-                        >
-                            {key === 'delete' ? (
-                                <Delete color={c.foreground} size={26} />
+                {ROWS.map((row, r) => (
+                    <View key={r} style={styles.row}>
+                        {row.map((key, i) =>
+                            key === null ? (
+                                <View key={`blank${i}`} style={styles.blank} />
                             ) : (
-                                <Text style={styles.digit}>{key}</Text>
-                            )}
-                        </Pressable>
-                    ),
-                )}
+                                <View key={key} style={styles.cell}>
+                                    <KeypadKey
+                                        keyName={key}
+                                        onPress={press}
+                                        disabled={disabled}
+                                        shape="round"
+                                        height={KEY_HEIGHT}
+                                        fontSize={28}
+                                    />
+                                </View>
+                            ),
+                        )}
+                    </View>
+                ))}
             </View>
         </View>
     );
@@ -115,20 +108,8 @@ const styles = StyleSheet.create({
     pad: { alignItems: 'center', gap: spacing.xl },
     dots: { flexDirection: 'row', gap: spacing.lg },
     dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2 },
-    keys: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        width: 3 * 84 + 2 * spacing.md,
-        gap: spacing.md,
-    },
-    key: {
-        width: 84,
-        height: 64,
-        minHeight: sizes.touch,
-        borderRadius: 32,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: StyleSheet.hairlineWidth,
-    },
-    digit: { fontFamily: fonts.semibold, fontSize: 26 },
+    keys: { gap: spacing.md },
+    row: { flexDirection: 'row', gap: spacing.lg },
+    cell: { width: KEY, flexDirection: 'row' },
+    blank: { width: KEY, height: KEY_HEIGHT },
 });

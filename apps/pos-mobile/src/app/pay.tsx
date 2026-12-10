@@ -1,5 +1,6 @@
 import {
     format,
+    fractionDigits,
     money,
     negated,
     paymentFees,
@@ -19,12 +20,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { parseAmount, typeKey } from '../amount';
 import { useApp } from '../app-state';
 import { useCart } from '../cart/CartProvider';
+import { AmountDisplay } from '../components/AmountDisplay';
 import { AmountPad } from '../components/AmountPad';
 import { MethodIcon } from '../components/MethodIcon';
 import { MethodTiles } from '../components/MethodTiles';
 import { recordMetric } from '../db/database';
 import { useRows } from '../db/hooks';
 import { t } from '../i18n';
+import { pressKey } from '../keypad';
 import { payPaneWidth, widthClass } from '../layout';
 import {
     exactFor,
@@ -525,19 +528,21 @@ export default function Pay() {
     const keypad =
         active === null ? null : (
             <View style={styles.pad}>
-                <View style={[styles.entry, { borderColor: c.input }]}>
-                    <Text variant="muted">
-                        {t('pay.amountIn', { currency: entryCurrency })}
-                    </Text>
-                    <Text variant="title">
-                        {active.text === '' ? '0' : active.text}
-                    </Text>
-                </View>
+                <AmountDisplay
+                    label={t('pay.amountIn', { currency: entryCurrency })}
+                    unit={entryCurrency}
+                    text={active.text}
+                />
                 <AmountPad
+                    decimal={fractionDigits(entryCurrency) > 0}
                     onKey={(key) =>
                         setEntry({
                             ...active,
-                            text: typeKey(active.text, key, entryCurrency),
+                            text: pressKey(
+                                (x, k) => typeKey(x, k, entryCurrency),
+                                active.text,
+                                key,
+                            ),
                         })
                     }
                 />
@@ -807,12 +812,6 @@ const styles = StyleSheet.create({
     quickButton: { flexBasis: '45%', flexGrow: 1 },
     exact: { flexBasis: '100%' },
     pad: { gap: spacing.md },
-    entry: {
-        borderWidth: 1,
-        borderRadius: 6,
-        paddingHorizontal: spacing.md,
-        paddingVertical: spacing.sm,
-    },
     footer: {
         padding: spacing.lg,
         gap: spacing.sm,

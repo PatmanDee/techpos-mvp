@@ -1,76 +1,49 @@
-import { Delete } from 'lucide-react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { t } from '../i18n';
-import { fonts, radius, sizes, spacing, useTheme } from '../theme';
-import { Text } from '../ui';
+import { StyleSheet, View } from 'react-native';
+import { padKeys, type PadKey } from '../keypad';
+import { spacing } from '../theme';
+import { KeypadKey } from './KeypadKey';
 
 /**
- * The Pay keypad (ADR 0025 section 6): digits, a point and delete, in a
- * 3 x 4 grid that fills its width. Keys are 52 dp tall, above the 48 dp
- * touch minimum. What a key does to the text is typeKey in amount.ts.
+ * The amount keypad on Pay, "+ Amount", the cart discount and the line
+ * sheet (ADR 0025 slice 5): a 3 × 4 grid of 56 dp keys, evenly spaced,
+ * that fills its width, from a 360 dp phone to the Pay side pane. The
+ * bottom row is the point (or 00 when the field takes no decimals), 0 and
+ * delete. What a key does to the text stays in typeKey, typeQuantity and
+ * typePercent; "00" arrives as two "0" presses (pressKey in keypad.ts).
  */
-const KEYS = [
-    '1',
-    '2',
-    '3',
-    '4',
-    '5',
-    '6',
-    '7',
-    '8',
-    '9',
-    '.',
-    '0',
-    'delete',
-] as const;
-
-export function AmountPad({ onKey }: { onKey: (key: string) => void }) {
-    const { c } = useTheme();
+export function AmountPad({
+    onKey,
+    decimal = true,
+}: {
+    onKey: (key: PadKey) => void;
+    /** False shows 00 in place of the point. */
+    decimal?: boolean;
+}) {
+    const keys = padKeys(decimal);
 
     return (
         <View style={styles.keys}>
-            {KEYS.map((key) => (
-                <Pressable
-                    key={key}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                        key === 'delete' ? t('unlock.delete') : key
-                    }
-                    onPress={() => onKey(key)}
-                    style={({ pressed }) => [
-                        styles.key,
-                        {
-                            backgroundColor: pressed ? c.accent : c.card,
-                            borderColor: c.border,
-                        },
-                    ]}
-                >
-                    {key === 'delete' ? (
-                        <Delete color={c.foreground} size={22} />
-                    ) : (
-                        <Text style={styles.digit}>{key}</Text>
-                    )}
-                </Pressable>
+            {[0, 1, 2, 3].map((row) => (
+                <View key={row} style={styles.row}>
+                    {keys.slice(row * 3, row * 3 + 3).map((key) => (
+                        <KeypadKey
+                            key={key}
+                            keyName={key}
+                            onPress={onKey}
+                            height={KEY_HEIGHT}
+                            fontSize={24}
+                        />
+                    ))}
+                </View>
             ))}
         </View>
     );
 }
 
+/** ADR 0025 slice 5: at least 56 dp, above the 48 dp touch minimum. */
+export const KEY_HEIGHT = 56;
+
 const styles = StyleSheet.create({
-    keys: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: spacing.sm,
-    },
-    key: {
-        // Three keys and two gaps per row.
-        flexBasis: '30%',
-        flexGrow: 1,
-        height: sizes.button,
-        borderRadius: radius.md,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: StyleSheet.hairlineWidth,
-    },
-    digit: { fontFamily: fonts.semibold, fontSize: 22 },
+    keys: { gap: spacing.sm },
+    row: { flexDirection: 'row', gap: spacing.sm },
 });
