@@ -10,13 +10,15 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { colors, type Scheme } from '@pos/tokens';
+import { StyleSheet, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider, useApp } from '../app-state';
 import { getSetting, openDatabase } from '../db/database';
 import { t } from '../i18n';
 import { loadSession, type Session } from '../session';
 import { CartProvider } from '../cart/CartProvider';
+import { BrandImage } from '../components/TechposLogo';
 import { SyncProvider } from '../sync/SyncProvider';
 import { TillProvider } from '../till/TillProvider';
 import { ThemeProvider, useTheme, type Appearance } from '../theme';
@@ -40,6 +42,7 @@ export default function RootLayout() {
         PublicSans_700Bold,
     });
     const [boot, setBoot] = useState<Boot | null>(null);
+    const systemScheme: Scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
@@ -65,7 +68,18 @@ export default function RootLayout() {
     }
 
     if (boot === null || !fontsLoaded) {
-        return <View style={styles.boot} />;
+        // ADR 0025 slice 6: the same centred logo as the native splash,
+        // while the encrypted database opens, so there is no blank frame.
+        return (
+            <View
+                style={[
+                    styles.boot,
+                    { backgroundColor: colors[systemScheme].background },
+                ]}
+            >
+                <BrandImage variant="launch" scheme={systemScheme} />
+            </View>
+        );
     }
 
     return (

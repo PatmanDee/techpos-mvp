@@ -36,7 +36,7 @@ export default function Unlock() {
     const { db, session, cashier, unlock } = useApp();
     const { c } = useTheme();
     const { businessName, shopName } = useTill();
-    const { width, height } = useWindowDimensions();
+    const { width } = useWindowDimensions();
     const members = useRows<Member>(
         db,
         'SELECT id, display_name, pin_hash FROM memberships WHERE deactivated_at IS NULL AND pin_hash IS NOT NULL ORDER BY display_name COLLATE NOCASE',
@@ -129,36 +129,18 @@ export default function Unlock() {
     const side = widthClass(width) !== 'compact';
     const showTiles = members.length > 1 && (side || chosen === undefined);
     const showPad = chosen !== undefined;
-    // Slice 5: the logo sits above the business name, except while the PIN
-    // pad is open on a short phone (360 × 640 dp), where the pad needs the
-    // height.
-    const showLogo = !showPad || side || height >= 720;
-
-    const names = (
-        <View style={styles.names}>
-            <Text variant="heading" numberOfLines={1}>
-                {businessName}
-            </Text>
-            <Text variant="muted" numberOfLines={1}>
-                {`${shopName} · ${session.device.name}`}
-            </Text>
-        </View>
-    );
-
     return (
         <SafeAreaView style={styles.safe}>
             <View style={styles.top}>
-                <View style={styles.topRow}>
-                    {showLogo ? (
-                        <View style={styles.logo}>
-                            <TechposLogo size="large" />
-                        </View>
-                    ) : (
-                        names
-                    )}
-                    <SyncPill />
+                <View style={styles.names}>
+                    <Text variant="heading" numberOfLines={1}>
+                        {businessName}
+                    </Text>
+                    <Text variant="muted" numberOfLines={1}>
+                        {`${shopName} · ${session.device.name}`}
+                    </Text>
                 </View>
-                {showLogo && names}
+                <SyncPill />
             </View>
 
             {members.length === 0 ? (
@@ -174,6 +156,12 @@ export default function Unlock() {
                             contentContainerStyle={styles.tiles}
                             style={side ? styles.tilesSide : undefined}
                         >
+                            {/* Slice 6: centred, as the splash shows it. */}
+                            {!showPad && (
+                                <View style={styles.launchLogo}>
+                                    <TechposLogo size="launch" width={120} />
+                                </View>
+                            )}
                             <Text variant="title" style={styles.fullWidth}>
                                 {t('unlock.whoIsSelling')}
                             </Text>
@@ -216,11 +204,9 @@ export default function Unlock() {
 
                     {showPad && (
                         <View style={styles.padArea}>
-                            <Avatar
-                                id={chosen.id}
-                                name={nameOf(chosen)}
-                                size={64}
-                            />
+                            {/* Slice 6: the logo centred over the PIN, in
+                                place of the avatar; the heading names who. */}
+                            <TechposLogo size="large" />
                             <Text variant="heading">
                                 {t('unlock.pinFor', { name: nameOf(chosen) })}
                             </Text>
@@ -262,18 +248,19 @@ export default function Unlock() {
 const styles = StyleSheet.create({
     safe: { flex: 1 },
     top: {
-        gap: spacing.sm,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.md,
         paddingHorizontal: spacing.lg,
         paddingVertical: spacing.md,
     },
-    topRow: {
-        flexDirection: 'row',
+    names: { flex: 1, minWidth: 0 },
+    launchLogo: {
+        width: '100%',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: spacing.md,
+        paddingTop: spacing.lg,
+        paddingBottom: spacing.sm,
     },
-    names: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
-    logo: { flexShrink: 0 },
     center: {
         flex: 1,
         alignItems: 'center',
