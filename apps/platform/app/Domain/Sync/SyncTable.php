@@ -8,6 +8,7 @@ use App\Domain\Sales\Models\Sale;
 use App\Domain\Sales\Models\SaleChangePart;
 use App\Domain\Sales\Models\SaleLine;
 use App\Domain\Sales\Models\SaleTender;
+use App\Domain\Sales\SaleLineKind;
 use Brick\Money\Currency;
 use Brick\Money\Exception\UnknownCurrencyException;
 use Closure;
@@ -92,6 +93,9 @@ enum SyncTable: string
                 'tax_minor' => $minor,
                 'total_minor' => $minor,
                 'rounding_minor' => $minor,
+                'price_level_id' => ['sometimes', 'nullable', 'uuid'],
+                'price_level_approved_by_membership_id' => ['sometimes', 'nullable', 'uuid'],
+                'cart_discount_approved_by_membership_id' => ['sometimes', 'nullable', 'uuid'],
             ],
             self::SaleLines => [
                 'sale_id' => ['required', 'uuid'],
@@ -108,6 +112,10 @@ enum SyncTable: string
                 'tax_minor' => $minor,
                 'total_minor' => $minor,
                 'price_includes_tax' => ['sometimes', 'nullable', self::boolean(...)],
+                'kind' => ['sometimes', 'nullable', Rule::enum(SaleLineKind::class)],
+                'note' => ['sometimes', 'nullable', 'string', 'max:255'],
+                'list_price_minor' => ['sometimes', 'nullable', self::integer(...)],
+                'approved_by_membership_id' => ['sometimes', 'nullable', 'uuid'],
             ],
             self::SaleTenders => [
                 'sale_id' => ['required', 'uuid'],

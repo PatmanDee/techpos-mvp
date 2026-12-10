@@ -2,6 +2,7 @@
 
 namespace App\Domain\Sales\Models;
 
+use App\Domain\Sales\SaleLineKind;
 use App\Domain\Tenancy\BelongsToBusiness;
 use App\Support\Database\AppendOnly;
 use Illuminate\Database\Eloquent\Model;
@@ -25,7 +26,11 @@ use Illuminate\Support\Carbon;
  * @property int $amount_minor
  * @property int $tax_minor
  * @property int $total_minor
- * @property bool|null $price_includes_tax Overrides the sale setting; true for a method surcharge
+ * @property bool|null $price_includes_tax Overrides the sale setting; true for a method surcharge or discount
+ * @property SaleLineKind|null $kind Null from apps before till slice 3
+ * @property string|null $note
+ * @property int|null $list_price_minor The till price before a price override
+ * @property string|null $approved_by_membership_id
  * @property Carbon $server_received_at
  */
 class SaleLine extends Model
@@ -58,6 +63,8 @@ class SaleLine extends Model
             'tax_minor' => 'integer',
             'total_minor' => 'integer',
             'price_includes_tax' => 'boolean',
+            'kind' => SaleLineKind::class,
+            'list_price_minor' => 'integer',
             'server_received_at' => 'datetime',
         ];
     }

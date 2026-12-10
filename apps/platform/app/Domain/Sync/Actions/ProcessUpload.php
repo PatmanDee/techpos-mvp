@@ -6,6 +6,7 @@ use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Licensing\Entitlements;
 use App\Domain\Licensing\LicenceState;
+use App\Domain\Sales\Actions\AuditSaleApprovals;
 use App\Domain\Sales\CheckSale;
 use App\Domain\Sales\Models\Sale;
 use App\Domain\Sales\Models\SaleFlag;
@@ -31,6 +32,8 @@ use Throwable;
  *   payload and logged as client defects, never silently dropped.
  * - Sales are stored as the device recorded them, then recomputed with the
  *   money kernel; any difference becomes a flag for the owner (LPV-07).
+ *   Price overrides and approved discounts are written to the audit log
+ *   (ADR 0025).
  * - A suspended business's uploads are still stored: a sale made after the
  *   suspension began is flagged, never refused (ADR 0016).
  */
@@ -38,6 +41,7 @@ final readonly class ProcessUpload
 {
     public function __construct(
         private CheckSale $checkSale,
+        private AuditSaleApprovals $auditApprovals,
         private Entitlements $entitlements,
     ) {}
 
@@ -303,6 +307,7 @@ final readonly class ProcessUpload
     {
         $sale = Sale::query()->findOrFail($saleId);
         $problems = $this->checkSale->handle($sale);
+        $this->auditApprovals->handle($sale);
 
         foreach ($writerFlags as $reason) {
             $problems[$reason] = ['receipt_number' => $sale->receipt_number];

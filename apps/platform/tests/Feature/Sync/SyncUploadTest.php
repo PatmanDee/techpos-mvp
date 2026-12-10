@@ -1,12 +1,15 @@
 <?php
 
+use App\Domain\Catalogue\Models\PriceLevel;
 use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Models\Membership;
+use App\Domain\Identity\SystemRole;
 use App\Domain\Sales\Models\Sale;
 use App\Domain\Sales\Models\SaleChangePart;
 use App\Domain\Sales\Models\SaleFlag;
 use App\Domain\Sales\Models\SaleLine;
 use App\Domain\Sales\Models\SaleTender;
+use App\Domain\Sales\SaleLineKind;
 use App\Domain\Sync\Models\SyncUploadItem;
 use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\Models\Store;
@@ -443,3 +446,147 @@ describe('when the business is suspended', function () {
             ->and(SaleFlag::query()->sole()->details)->toBe(['suspended_since' => '2026-11-08T00:00:00+02:00']);
     });
 });
+
+/*
+| Till slice 3 (ADR 0025, ADR 0009): adjustment lines, line and cart
+| discounts, price overrides and who approved them.
+*/
+
+/**
+ * USD 10.00 of bread with USD 1.00 off (10%), VAT-inclusive at 15.5%, paid
+ * with a USD 10 note and USD 1.00 change given as ZWG 40.00.
+ *
+ * @return list<array<string, mixed>>
+ */
+function discountedSale(array $sale = [], array $line = []): array
+{
+    return saleItems(
+        array_merge(['subtotal_minor' => 1000, 'discount_minor' => 100, 'tax_minor' => 121, 'total_minor' => 900], $sale),
+        array_merge(['unit_price_minor' => 1000, 'amount_minor' => 900, 'tax_minor' => 121, 'total_minor' => 900], $line),
+        change: ['amount_minor' => 4000, 'in_sale_currency_minor' => 100],
+    );
+}
+
+/** A line discount of 10%. */
+function lineDiscount(array $line = [], array $sale = []): array
+{
+    return discountedSale($sale, array_merge(['discount_minor' => 100], $line));
+}
+
+/** A cart discount of 10%. */
+function cartDiscount(array $sale = []): array
+{
+    return discountedSale(array_merge(['cart_discount_minor' => 100], $sale), ['cart_discount_minor' => 100]);
+}
+
+it('gives a method surcharge line no share of the cart discount (ADR 0025)', function (?string $kind, array $flagged) {
+    $saleId = (string) Str::uuid7();
+    [$sale, $line, $tender] = saleItems(
+        ['subtotal_minor' => 1030, 'discount_minor' => 100, 'cart_discount_minor' => 100, 'tax_minor' => 125, 'total_minor' => 930],
+        ['unit_price_minor' => 1000, 'cart_discount_minor' => 100, 'amount_minor' => 900, 'tax_minor' => 121, 'total_minor' => 900],
+        ['kind' => 'electronic', 'method' => 'ecocash', 'amount_minor' => 930, 'in_sale_currency_minor' => 930],
+        saleId: $saleId,
+    );
+    $surcharge = saleItems(saleId: $saleId, line: [
+        'position' => 2, 'name' => 'EcoCash surcharge', 'kind' => $kind, 'price_includes_tax' => true,
+        'unit_price_minor' => 30, 'amount_minor' => 30, 'tax_minor' => 4, 'total_minor' => 30,
+    ])[1];
+
+    upload([$sale, $line, $surcharge, $tender])->assertOk()
+        ->assertJsonPath('flagged', array_map(fn ($r) => ['id' => $saleId, 'reason' => $r], $flagged));
+})->with([
+    'marked as a surcharge' => ['surcharge', []],
+    'unmarked: shared as an item would be' => [null, ['totals_mismatch']],
+]);
+
+it('stores a method discount as a negative tax-inclusive line (CUR-09, ADR 0025)', function () {
+    $saleId = (string) Str::uuid7();
+    [$sale, $line, $tender] = saleItems(
+        ['subtotal_minor' => 950, 'tax_minor' => 127, 'total_minor' => 950],
+        ['unit_price_minor' => 1000, 'amount_minor' => 1000, 'tax_minor' => 134, 'total_minor' => 1000],
+        ['kind' => 'electronic', 'method' => 'ecocash', 'amount_minor' => 950, 'in_sale_currency_minor' => 950],
+        saleId: $saleId,
+    );
+    $discount = saleItems(saleId: $saleId, line: [
+        'position' => 2, 'name' => 'EcoCash discount', 'kind' => 'method_discount', 'price_includes_tax' => true,
+        'unit_price_minor' => -50, 'amount_minor' => -50, 'tax_minor' => -7, 'total_minor' => -50,
+    ])[1];
+
+    upload([$sale, $line, $discount, $tender])->assertOk()->assertJsonPath('flagged', []);
+
+    inBusiness($this->business);
+
+    expect(SaleLine::query()->where('position', 2)->sole())
+        ->kind->toBe(SaleLineKind::MethodDiscount)
+        ->unit_price_minor->toBe(-50);
+});
+
+it('refuses a line kind the server does not know', function () {
+    $items = saleItems(line: ['kind' => 'gift']);
+
+    upload($items)->assertOk()->assertJsonFragment(['id' => $items[1]['id'], 'reason' => 'invalid']);
+});
+
+it('keeps the note, the till price before an override and who approved it, and audits the override (POS-10)', function () {
+    $items = saleItems(line: ['note' => 'Dented tin', 'list_price_minor' => 1200, 'approved_by_membership_id' => $this->ownerMembership->id]);
+
+    upload($items)->assertOk()->assertJsonPath('flagged', []);
+
+    inBusiness($this->business);
+    $line = SaleLine::query()->sole();
+    $entry = audited($this->business, 'sale.price_overridden');
+
+    expect($line)->note->toBe('Dented tin')->list_price_minor->toBe(1200)
+        ->approved_by_membership_id->toBe($this->ownerMembership->id)
+        ->and($entry->subject_id)->toBe($line->id)
+        ->and($entry->after)->toMatchArray([
+            'receipt' => 'HRE1-POS1-000001', 'item' => 'Bread', 'from' => 'USD 12.00', 'to' => 'USD 9.50',
+        ]);
+});
+
+describe('a cashier with a 5% discount limit and no price override', function () {
+    beforeEach(function () {
+        $this->cashier = addMember($this->business, User::factory()->create(), SystemRole::Cashier);
+        $this->otherCashier = addMember($this->business, User::factory()->create(), SystemRole::Cashier);
+        $this->asCashier = ['cashier_membership_id' => $this->cashier->id];
+    });
+
+    it('needs an approver for a discount above the limit, an override or another price level', function (Closure $items, array $flagged) {
+        $upload = $items($this);
+
+        upload($upload)->assertOk()
+            ->assertJsonPath('flagged', array_map(fn ($r) => ['id' => $upload[0]['id'], 'reason' => $r], $flagged));
+    })->with([
+        'line discount within the limit' => [fn ($t) => saleItems($t->asCashier + ['subtotal_minor' => 1000, 'discount_minor' => 50], ['unit_price_minor' => 1000, 'discount_minor' => 50]), []],
+        'line discount above it' => [fn ($t) => lineDiscount([], $t->asCashier), ['approval_missing']],
+        'line discount approved by the owner' => [fn ($t) => lineDiscount(['approved_by_membership_id' => $t->ownerMembership->id], $t->asCashier), []],
+        'approved by someone who may not approve' => [fn ($t) => lineDiscount(['approved_by_membership_id' => $t->otherCashier->id], $t->asCashier), ['approval_missing']],
+        'cart discount above it' => [fn ($t) => cartDiscount($t->asCashier), ['approval_missing']],
+        'cart discount approved' => [fn ($t) => cartDiscount($t->asCashier + ['cart_discount_approved_by_membership_id' => $t->ownerMembership->id]), []],
+        'price override' => [fn ($t) => saleItems($t->asCashier, ['list_price_minor' => 1200]), ['approval_missing']],
+        'price override approved' => [fn ($t) => saleItems($t->asCashier, ['list_price_minor' => 1200, 'approved_by_membership_id' => $t->ownerMembership->id]), []],
+        'wholesale prices' => [fn ($t) => saleItems($t->asCashier + ['price_level_id' => levelId($t->business, 'wholesale')]), ['approval_missing']],
+        'wholesale approved' => [fn ($t) => saleItems($t->asCashier + ['price_level_id' => levelId($t->business, 'wholesale'), 'price_level_approved_by_membership_id' => $t->ownerMembership->id]), []],
+        'retail prices' => [fn ($t) => saleItems($t->asCashier + ['price_level_id' => levelId($t->business, 'retail')]), []],
+    ]);
+
+    it('audits each approval with the receipt and who gave it', function () {
+        upload(lineDiscount(['approved_by_membership_id' => $this->ownerMembership->id], $this->asCashier))->assertOk();
+        upload(cartDiscount($this->asCashier + [
+            'receipt_number' => 'HRE1-POS1-000002',
+            'cart_discount_approved_by_membership_id' => $this->ownerMembership->id,
+        ]))->assertOk();
+
+        $owner = $this->ownerMembership->display_name;
+
+        expect(audited($this->business, 'sale.discount_approved')->after)
+            ->toMatchArray(['receipt' => 'HRE1-POS1-000001', 'item' => 'Bread', 'discount' => 'USD 1.00', 'approver' => $owner])
+            ->and(audited($this->business, 'sale.cart_discount_approved')->after)
+            ->toMatchArray(['receipt' => 'HRE1-POS1-000002', 'discount' => 'USD 1.00', 'approver' => $owner]);
+    });
+});
+
+function levelId(Business $business, string $key): string
+{
+    return inBusiness($business, fn () => PriceLevel::query()->where('key', $key)->sole()->id);
+}

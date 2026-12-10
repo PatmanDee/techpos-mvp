@@ -29,6 +29,9 @@ use Illuminate\Support\Carbon;
  * @property int $tax_minor
  * @property int $total_minor
  * @property int $rounding_minor
+ * @property string|null $price_level_id
+ * @property string|null $price_level_approved_by_membership_id
+ * @property string|null $cart_discount_approved_by_membership_id
  * @property Carbon $device_created_at
  * @property Carbon $server_received_at
  * @property-read Collection<int, SaleLine> $lines

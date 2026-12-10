@@ -31,6 +31,8 @@ use InvalidArgumentException;
  */
 final class CheckSale
 {
+    public function __construct(private readonly CheckApprovals $approvals = new CheckApprovals) {}
+
     /**
      * @return array<string, array<string, mixed>> Details keyed by SaleFlagReason value.
      */
@@ -40,14 +42,23 @@ final class CheckSale
 
         $problems = [];
 
+        $computed = null;
+
         if ($sale->lines->isEmpty()) {
             $problems[SaleFlagReason::NoLines->value] = ['lines' => 0];
         } else {
-            $totals = $this->totalsDifferences($sale);
+            $computed = $this->computed($sale);
+            $totals = is_string($computed) ? ['error' => $computed] : $this->totalsDifferences($sale, $computed);
 
             if ($totals !== []) {
                 $problems[SaleFlagReason::TotalsMismatch->value] = $totals;
             }
+        }
+
+        $approvals = $this->approvals->problems($sale, $computed instanceof CartTotals ? $computed : null);
+
+        if ($approvals !== []) {
+            $problems[SaleFlagReason::ApprovalMissing->value] = $approvals;
         }
 
         $rates = $this->rates($sale);
@@ -81,12 +92,14 @@ final class CheckSale
     }
 
     /**
-     * @return array<string, mixed>
+     * The sale recomputed from its own lines, or why it cannot be. A method
+     * surcharge or discount line is an adjustment: it may be negative and
+     * takes no share of the cart discount (ADR 0025).
      */
-    private function totalsDifferences(Sale $sale): array
+    private function computed(Sale $sale): CartTotals|string
     {
         try {
-            $computed = CartCalculator::calculate(
+            return CartCalculator::calculate(
                 $sale->currency,
                 array_values($sale->lines->map(fn (SaleLine $line): CartLine => CartLine::of(
                     id: $line->id,
@@ -95,14 +108,21 @@ final class CheckSale
                     taxCategory: TaxCategory::of($line->tax_category, $line->tax_rate),
                     discount: $line->discount_minor === 0 ? null : Discount::fixed($this->money($line->discount_minor, $sale->currency)),
                     priceIncludesTax: $line->price_includes_tax,
+                    adjustment: $line->kind?->isAdjustment() ?? false,
                 ))->all()),
                 pricesIncludeTax: $sale->prices_include_tax,
                 cartDiscount: $sale->cart_discount_minor === 0 ? null : Discount::fixed($this->money($sale->cart_discount_minor, $sale->currency)),
             );
         } catch (InvalidArgumentException|MathException|MoneyException $e) {
-            return ['error' => $e->getMessage()];
+            return $e->getMessage();
         }
+    }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function totalsDifferences(Sale $sale, CartTotals $computed): array
+    {
         $differences = $this->saleDifferences($sale, $computed);
         $lines = [];
 

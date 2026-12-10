@@ -887,6 +887,7 @@ return [
             'staff' => 'Staff',
             'shops' => 'Shops and tills',
             'money' => 'Currencies and payments',
+            'sales' => 'Sales',
             'business' => 'Business',
         ],
         'actions' => [
@@ -937,6 +938,11 @@ return [
             'business_pricing_mode_changed' => 'Changed how prices in other currencies are set',
             'business_barcode_sharing_on' => 'Turned on sharing barcodes with the Techpos catalogue',
             'business_barcode_sharing_off' => 'Turned off sharing barcodes with the Techpos catalogue',
+            'sale_price_overridden' => 'Changed the price of :item from :from to :to on receipt :receipt',
+            'sale_price_overridden_approved' => 'Changed the price of :item from :from to :to on receipt :receipt, approved by :approver',
+            'sale_discount_approved' => 'Gave :discount off :item on receipt :receipt, approved by :approver',
+            'sale_cart_discount_approved' => 'Gave :discount off receipt :receipt, approved by :approver',
+            'sale_price_level_approved' => 'Sold at :level prices on receipt :receipt, approved by :approver',
         ],
     ],
 ];

@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Audit\Audit;
 use App\Domain\Audit\Models\AuditLogEntry;
 use App\Domain\Identity\Actions\ManageRoles;
 use App\Domain\Identity\Data\RoleDefinition;
@@ -181,4 +182,20 @@ describe('filters', function () {
             ->has('entries', 25)
             ->where('pagination.per_page', 25));
     });
+});
+
+// ADR 0025: overrides and approvals at the till, written when the sale arrives.
+it('describes price overrides and approvals at the till under Sales', function () {
+    inBusiness($this->business, fn () => app(Audit::class)->record('sale.price_overridden', after: [
+        'receipt' => 'MBR1-POS1-000007', 'item' => 'Cement 50kg', 'from' => 'USD 12.00', 'to' => 'USD 11.00', 'approver' => 'Tendai Moyo',
+    ]));
+    $this->travel(1)->minutes();
+    inBusiness($this->business, fn () => app(Audit::class)->record('sale.cart_discount_approved', after: [
+        'receipt' => 'MBR1-POS1-000008', 'discount' => 'USD 2.00', 'approver' => 'Tendai Moyo',
+    ]));
+
+    expect(array_column(activitySummaries(['area' => 'sales']), 0))->toBe([
+        'Gave USD 2.00 off receipt MBR1-POS1-000008, approved by Tendai Moyo',
+        'Changed the price of Cement 50kg from USD 12.00 to USD 11.00 on receipt MBR1-POS1-000007, approved by Tendai Moyo',
+    ]);
 });

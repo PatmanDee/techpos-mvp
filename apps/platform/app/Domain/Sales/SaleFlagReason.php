@@ -34,4 +34,11 @@ enum SaleFlagReason: string
 
     /** The device made the sale after the business's licence was suspended (ADR 0016). */
     case LicenceSuspended = 'licence_suspended';
+
+    /**
+     * A price override, a discount above the cashier's limit or a price
+     * level the cashier may not choose, with no approver who may approve it
+     * (ADR 0025).
+     */
+    case ApprovalMissing = 'approval_missing';
 }

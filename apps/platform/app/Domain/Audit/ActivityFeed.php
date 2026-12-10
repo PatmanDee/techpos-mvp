@@ -37,6 +37,7 @@ final class ActivityFeed
         'staff' => ['employee.', 'role.', 'pin.'],
         'shops' => ['store.', 'counter.', 'device.'],
         'money' => ['currency.', 'exchange_rate.', 'payment_method.', 'payment_fee.', 'payment_method_price.'],
+        'sales' => ['sale.'],
         'business' => ['business.'],
     ];
 
@@ -205,6 +206,13 @@ final class ActivityFeed
                 ['currency' => $text('currency'), 'rate' => $text('rate'), 'shop' => $text('shop')],
             ],
             'payment_fee.set', 'payment_method_price.set' => [$entry->action, ['method' => $method($text('method')), 'currency' => $text('currency')]],
+            'sale.price_overridden' => [
+                $text('approver') === '' ? $entry->action : 'sale.price_overridden_approved',
+                ['item' => $text('item'), 'receipt' => $text('receipt'), 'from' => $text('from'), 'to' => $text('to'), 'approver' => $text('approver')],
+            ],
+            'sale.discount_approved' => [$entry->action, ['item' => $text('item'), 'receipt' => $text('receipt'), 'discount' => $text('discount'), 'approver' => $text('approver')]],
+            'sale.cart_discount_approved' => [$entry->action, ['receipt' => $text('receipt'), 'discount' => $text('discount'), 'approver' => $text('approver')]],
+            'sale.price_level_approved' => [$entry->action, ['receipt' => $text('receipt'), 'level' => $text('level'), 'approver' => $text('approver')]],
             'business.pricing_mode_changed' => [$entry->action, []],
             'business.barcode_sharing' => [($after['shares_barcodes'] ?? false) === true ? 'business.barcode_sharing_on' : 'business.barcode_sharing_off', []],
             default => [null, []],

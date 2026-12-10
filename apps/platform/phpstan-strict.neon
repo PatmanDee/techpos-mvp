@@ -49,6 +49,9 @@ parameters:
         - database/migrations/2026_12_09_000001_create_product_imports_table.php
         - database/migrations/2026_12_10_000001_create_shared_catalogue_tables.php
         - database/migrations/2026_12_11_000001_add_activity_view_permission.php
+        - database/migrations/2026_12_12_000001_add_membership_display_names.php
+        - database/migrations/2026_12_13_000001_add_method_price_columns_to_sales.php
+        - database/migrations/2026_12_14_000001_add_till_cart_columns_to_sales.php
         - config/pos.php
         - routes/admin.php
         - routes/api.php
