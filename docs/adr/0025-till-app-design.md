@@ -1,8 +1,8 @@
 # 0025. Till app design: mobile first, the Sneat look, screens and offline catalogue
 
-- Status: Accepted. Slices 1 to 4 (the catalogue streams, Unlock and Sell; Pay and Done; the line
-  sheet and discounts; method tiles and tender references) are built and tests pass; none has yet
-  been checked on the tablet.
+- Status: Accepted. Slices 1 to 5 (the catalogue streams, Unlock and Sell; Pay and Done; the line
+  sheet and discounts; method tiles and tender references; categories, keypads and the logo) are
+  built and tests pass; none has yet been checked on the tablet. Slice 5 needs a new native build.
 - Date: 2026-12-09
 - Refines: [ADR 0013](0013-sync-spike-device.md) (replaces the spike screens), [ADR 0024](0024-back-office-design-navigation-and-lists.md)
   (the same look on the till), [ADR 0006](0006-sync-and-conflicts.md), [ADR 0020](0020-units-packs-open-prices-tiles-and-images.md) (tiles)
@@ -424,3 +424,69 @@ PAY-05 to PAY-08, PAY-10), within the decision above:
   flag reasons on More → Sync (they show their code today), and the camera scanner.
 - **No new native build.** Slice 4 adds no native package. The new PNGs and the local column reach
   the app through Metro; restart Metro with `--clear` so it picks up the new asset folder.
+
+## Slice 5 as built (2026-12-10)
+
+These decisions were made while fixing the missing category chips, redesigning the keypads and
+adding the Techpos logo, within the decision above:
+
+- **Why categories went missing.** Two things together. The dev database lacked the slice 3 and 4
+  migrations, so every sale upload failed on `sale_lines.kind` from 12:13 that day, and the till
+  kept saying "Uploading 5…". PowerSync does not apply a downloaded checkpoint while local uploads
+  are waiting, so the till's catalogue stayed as it was. A product moved into Grocery afterwards
+  never reached it, and `useCatalogue` hid every category with no product on the till, so the
+  Grocery chip disappeared. Price and VAT were not the cause: a product without them is a
+  disabled tile but still counts. Running the migrations let the five sales upload (three are
+  flagged `reference_missing`, as slice 4 expected) and the catalogue apply.
+- **Every category gets a chip (POS-03).** Each synced, non-archived category shows, whether or
+  not a product on this till is in it, so a sync delay or products switched off show as an empty
+  category, never as a chip that disappears. An empty category says "No items in Grocery on this
+  till yet…" above the "+ Amount" tile, which every category keeps. The assembly moved out of the
+  hook into `buildCatalogue` (`src/catalogue/build.ts`), which is pure and tested on Node.
+- **Chip order.** Categories have no position and no parents; the back office lists them by name
+  (archived last, and the till never has archived ones). The till sorts the same way, ignoring
+  case and accents (`Intl.Collator`, base sensitivity), which matches PostgreSQL's language
+  collation (checked on the dev database: apples, Bread, Électrique, zinc paint). A database
+  created with the `C` collation would put capitals first in the back office. Names that differ
+  only in case cannot both exist (`categories_name_unique` on `lower(name)`); the id still breaks
+  any tie so the row never reorders. If owners ask for their own order, a `position` column (expand only) and a stream
+  column would follow; subcategories would be a separate decision.
+- **Keypads in the Sneat look.** One `KeypadKey` for both pads: a white card key with a hairline
+  border and the navbar shadow that turns the soft primary tint, with primary text and border,
+  while pressed. Amount keys are 56 dp tall in a 3 × 4 grid that fills its width (from a 360 dp
+  phone to the Pay side pane); PIN keys are 76 × 64 dp circles. The bottom row is the point, 0 and
+  a lucide `Delete` key; where the field takes no decimals (a whole-unit quantity, a currency
+  without minor units) the point becomes 00. `typeKey`, `typeQuantity` and `typePercent` are
+  unchanged: `pressKey` sends "00" as two "0" presses through them (`src/keypad.ts`, tested).
+- **The amount display.** `AmountDisplay` shows the typed amount right-aligned in display type
+  with the code muted before it ("USD 12.30"; "12 %" for a percentage), a static primary caret
+  (no blinking, section 9) and a soft primary underline, read out as one phrase and announced
+  as it changes. Used on Pay, "+ Amount" and the cart discount; the line sheet keeps its small
+  field boxes above the pad. Never the system keyboard.
+- **Haptics.** `expo-haptics` gives each key Android's own "virtual key" feedback, which the
+  system Touch feedback setting turns off. It is loaded lazily and any failure is ignored, so a
+  build from before slice 5 still runs the new keypads through Metro. It adds the `VIBRATE`
+  permission, a normal one that Android grants at install without asking.
+- **Font scale and small phones.** Digits scale with the system font up to 1.3×. On Unlock the
+  logo sits above the business name, with the sync pill beside the logo; on a phone shorter than
+  720 dp it hides while the PIN pad is open, so the pad, the message and "Someone else" fit on a
+  360 × 640 dp phone at 1.3×. Checked on the emulator at that size.
+- **The Techpos logo.** `techposlogo-transparent.png` (381 × 184) is cropped to its 355 × 138
+  content and resized to 112 dp (Unlock) and 64 dp (More → About) at 1x, 2x and 3x in
+  `assets/brand/`, so no copy is enlarged. The dark copies turn the dark blue lettering and bar
+  (`#175EA8`, too dark on `#232333`) light blue (`#B0C8F0`) and keep the hexagons; `TechposLogo`
+  picks the copy for the theme.
+- **App icon, adaptive icon and splash.** They were Expo's defaults. Now: `icon.png` is the
+  hexagon mark (the back office's 512 px favicon) on white; the adaptive icon is the mark inside
+  the safe zone on a white layer, with a white themed (monochrome) layer for Android 13; the
+  splash is the mark on the page colour (`#f5f5f9`, dark `#232333`) through the
+  `expo-splash-screen` config plugin. The mark is enlarged from 512 px, so it is slightly soft at
+  1024 px; a vector or 1024 px source of the mark would sharpen the icon.
+- **A new native build.** `expo-haptics` and `expo-splash-screen` are native modules, and the
+  icon and splash are baked into the build, so slice 5 needs a new EAS development build. Until
+  then the category, keypad and logo changes work through Metro (restart it with `--clear` for
+  the new `assets/brand` folder), without haptics and with the old icon and splash.
+- **Not in slice 5:** telling the cashier when uploads keep failing. A server error kept the pill
+  on "Uploading 5…" for hours; after repeated failures it should turn to "Needs attention" with a
+  plain reason (section 5). Also not in slice 5: a chosen category order, subcategories and the
+  camera scanner.

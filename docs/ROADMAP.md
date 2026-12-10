@@ -313,6 +313,21 @@ The till app is built in this stage too, by [ADR 0025](adr/0025-till-app-design.
     `needs_reference` is on; Complete sale waits for it. Stored in `sale_tenders.reference`
     (expand only); a missing one flags `reference_missing` on arrival (`CheckReferences`), never
     refuses the sale.
+- **Slice 5: every category on Sell, the keypads and the Techpos logo: built, tests passing,
+  checked on the emulator at 360 × 640 dp and font scale 1.3 (Unlock); a native build, the
+  tablet and dark mode pending.**
+  - Category chips (POS-03): every synced category gets a chip, in the back office's order (by
+    name), even with no product on the till yet; an empty one says so above the "+ Amount" tile.
+    `buildCatalogue` (`src/catalogue/build.ts`) is pure and tested. The missing chips came from a
+    dev database without the slice 3 and 4 migrations: every upload failed, so PowerSync held
+    back the catalogue download, and the till hid the category it thought was empty.
+  - Keypads in the Sneat look: 56 dp amount keys and 64 dp round PIN keys with a soft primary
+    pressed state, the point or 00, 0 and a lucide Delete key; a right-aligned amount display with
+    the code muted, a caret and a soft underline; a short haptic tap (`expo-haptics`). `typeKey`
+    and the other typing rules are unchanged; "00" is two presses of "0".
+  - The Techpos logo on Unlock and in More → About, light and dark copies at 1x, 2x and 3x; the
+    app icon, adaptive icon, themed icon and splash (`expo-splash-screen`) made from the logo mark.
+  - Needs a new EAS development build: `expo-haptics` and `expo-splash-screen`, and the icons.
 - Later slices: the camera scanner and a hidden scanner input (POS-02), product thumbnails, the
   Sales receipt view (RCP-05), and reference verification with providers (Stage 7).
 
