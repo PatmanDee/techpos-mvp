@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property int $amount_minor
  * @property int $tax_minor
  * @property int $total_minor
+ * @property bool|null $price_includes_tax Overrides the sale setting; true for a method surcharge
  * @property Carbon $server_received_at
  */
 class SaleLine extends Model
@@ -56,6 +57,7 @@ class SaleLine extends Model
             'amount_minor' => 'integer',
             'tax_minor' => 'integer',
             'total_minor' => 'integer',
+            'price_includes_tax' => 'boolean',
             'server_received_at' => 'datetime',
         ];
     }

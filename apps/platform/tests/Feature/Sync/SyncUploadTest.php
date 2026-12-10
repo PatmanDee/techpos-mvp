@@ -223,6 +223,47 @@ it('accepts the shop rates the device used, in any currency mix', function () {
     upload([$sale, $line, $usd, $zar])->assertOk()->assertJsonPath('flagged', []);
 });
 
+/**
+ * USD 10.00 + 15.5% VAT = 11.55, paid by EcoCash with a 3% surcharge of
+ * USD 0.35, which is VAT-inclusive whatever the business's setting.
+ *
+ * @return list<array<string, mixed>>
+ */
+function surchargedSale(array $surchargeLine = [], array $tender = []): array
+{
+    $saleId = (string) Str::uuid7();
+    [$sale, $line, $ecocash] = saleItems(
+        ['prices_include_tax' => false, 'subtotal_minor' => 1035, 'tax_minor' => 160, 'total_minor' => 1190],
+        ['unit_price_minor' => 1000, 'amount_minor' => 1000, 'tax_minor' => 155, 'total_minor' => 1155],
+        array_merge(['kind' => 'electronic', 'method' => 'ecocash', 'amount_minor' => 1190, 'in_sale_currency_minor' => 1190], $tender),
+        saleId: $saleId,
+    );
+    $surcharge = saleItems(saleId: $saleId, line: array_merge([
+        'position' => 2, 'item_id' => null, 'name' => 'EcoCash surcharge',
+        'unit_price_minor' => 35, 'amount_minor' => 35, 'tax_minor' => 5, 'total_minor' => 35,
+    ], $surchargeLine))[1];
+
+    return [$sale, $line, $surcharge, $ecocash];
+}
+
+it('stores a method surcharge as its own tax-inclusive line, even when prices exclude tax (CUR-09, ADR 0009)', function () {
+    $methodId = (string) Str::uuid7();
+
+    upload(surchargedSale(['price_includes_tax' => true], ['payment_method_id' => $methodId, 'fee_minor' => 24]))
+        ->assertOk()
+        ->assertJsonPath('flagged', []);
+
+    inBusiness($this->business);
+
+    expect(SaleLine::query()->where('position', 2)->sole())->price_includes_tax->toBeTrue()
+        ->and(SaleLine::query()->where('position', 1)->sole())->price_includes_tax->toBeNull()
+        ->and(SaleTender::query()->sole())->payment_method_id->toBe($methodId)->fee_minor->toBe(24);
+});
+
+it('flags a surcharge line not marked tax-inclusive when prices exclude tax', function () {
+    upload(surchargedSale())->assertOk()->assertJsonPath('flagged.0.reason', 'totals_mismatch');
+});
+
 it('flags a sale uploaded without any lines', function () {
     $items = saleItems();
     unset($items[1]);

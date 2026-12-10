@@ -94,6 +94,7 @@ final class CheckSale
                     quantity: $line->quantity,
                     taxCategory: TaxCategory::of($line->tax_category, $line->tax_rate),
                     discount: $line->discount_minor === 0 ? null : Discount::fixed($this->money($line->discount_minor, $sale->currency)),
+                    priceIncludesTax: $line->price_includes_tax,
                 ))->all()),
                 pricesIncludeTax: $sale->prices_include_tax,
                 cartDiscount: $sale->cart_discount_minor === 0 ? null : Discount::fixed($this->money($sale->cart_discount_minor, $sale->currency)),

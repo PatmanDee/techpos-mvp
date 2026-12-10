@@ -72,7 +72,7 @@ function runStream(string $query, string $businessId, string $storeId): array
 const CATALOGUE_TABLES = [
     'businesses', 'categories', 'products', 'product_variants', 'variant_barcodes', 'variant_packs',
     'variant_prices', 'price_levels', 'tax_rates', 'exchange_rates', 'payment_methods',
-    'payment_method_prices', 'payment_fee_rules', 'product_images',
+    'payment_method_prices', 'payment_fee_rules', 'imtt_rates', 'product_images',
 ];
 
 /** Never on a device: costs, PIN lookups, storage paths, who did what. */
@@ -104,12 +104,12 @@ it('never sends a cost price or a server-only column to a till', function () {
     }
 });
 
-it('filters every stream on the device token business, except the national VAT rates', function () {
+it('filters every stream on the device token business, except the national VAT and IMTT rates', function () {
     foreach (syncStreams() as $name => $stream) {
         $query = $stream['query'];
 
         match (streamTable($query)) {
-            'tax_rates' => expect($query)->not->toContain('WHERE'),
+            'tax_rates', 'imtt_rates' => expect($query)->not->toContain('WHERE'),
             'businesses' => expect($query)->toContain("WHERE id = auth.parameter('business_id')"),
             default => expect(str_contains($query, "business_id = auth.parameter('business_id')"))->toBeTrue("Stream {$name} must be filtered on the business."),
         };

@@ -88,6 +88,12 @@ streams:
     auto_subscribe: true
     query: SELECT id, category, rate_percent, effective_from FROM tax_rates
 
+  # National IMTT rates (spec 6.5, ADR 0019): the same for every business, so a
+  # till can show the fee the shop bears on an electronic tender offline.
+  imtt_rates:
+    auto_subscribe: true
+    query: SELECT id, currency, rate_percent, effective_from FROM imtt_rates
+
   # CUR-02, ADR 0018: every dated row, so a till offline switches to a rate
   # scheduled ahead on time. The till picks the rate in force with
   # ratesInForce in @pos/core, as CurrentRates does on the server.

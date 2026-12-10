@@ -107,6 +107,7 @@ enum SyncTable: string
                 'amount_minor' => $minor,
                 'tax_minor' => $minor,
                 'total_minor' => $minor,
+                'price_includes_tax' => ['sometimes', 'nullable', self::boolean(...)],
             ],
             self::SaleTenders => [
                 'sale_id' => ['required', 'uuid'],
@@ -118,6 +119,7 @@ enum SyncTable: string
                 'rate' => $rate,
                 'in_sale_currency_minor' => $minor,
                 'fee_minor' => ['nullable', self::integer(...)],
+                'payment_method_id' => ['sometimes', 'nullable', 'uuid'],
             ],
             self::SaleChangeParts => [
                 'sale_id' => ['required', 'uuid'],

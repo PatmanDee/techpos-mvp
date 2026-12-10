@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string $rate
  * @property int $in_sale_currency_minor
  * @property int|null $fee_minor
+ * @property string|null $payment_method_id
  * @property Carbon $server_received_at
  */
 class SaleTender extends Model
