@@ -335,8 +335,23 @@ The till app is built in this stage too, by [ADR 0025](adr/0025-till-app-design.
     PIN dots and keys; the header back to names and sync pill.
   - The boot screen shows the launch logo centred on the page colour, light or dark.
   - Splash images sized for Android 12+'s circle, with a dark splash.
-- Later slices: the camera scanner and a hidden scanner input (POS-02), product thumbnails, the
-  Sales receipt view (RCP-05), and reference verification with providers (Stage 7).
+- **Slice 7: barcode scanning, Sell tile thumbnails and the receipt view: built, tests passing,
+  checked on the emulator (360 × 640 dp at 1.3, light and dark, tablet width); the camera needs
+  the native build.**
+  - Scanning (POS-02): a hidden scanner input for keyboard-wedge, Bluetooth, USB and built-in
+    scanners that never opens the soft keyboard; a camera scanner (`expo-camera`) that stays open
+    for a basket; one offline lookup (barcode, its UPC-A or EAN-13 twin, then an exact SKU) where a
+    pack adds its pack, an open price asks for the price, an unknown code says so and offers search,
+    and a picker opens only when the till briefly has two matches.
+  - Thumbnails (PRD-15): `GET /api/v1/catalogue/images/{image}/thumb` for active devices, scoped to
+    the business, with an ETag (Pest: `TillThumbnailsTest`, including a cross-tenant 404); the till
+    keeps each tile's first image in its own files and falls back to the plain tile.
+  - Sales and receipts (RCP-05): this till's sales, 100 at a time; a receipt read only from the
+    stored rows, in the Sneat look, full screen on phones and beside the list from 840 dp; flag
+    reasons in plain words on the receipt and More → Sync.
+  - Needs a new EAS development build for `expo-camera` (the same build as slice 5).
+- Later slices: reprint and resend (RCP-01, RCP-02) and reference verification with providers
+  (Stage 7).
 
 ## Stage 5: Sales and stock
 

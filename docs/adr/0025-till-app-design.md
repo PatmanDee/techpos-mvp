@@ -1,14 +1,17 @@
 # 0025. Till app design: mobile first, the Sneat look, screens and offline catalogue
 
-- Status: Accepted. Slices 1 to 5 (the catalogue streams, Unlock and Sell; Pay and Done; the line
-  sheet and discounts; method tiles and tender references; categories, keypads and the logo) are
-  built and tests pass; none has yet been checked on the tablet. Slice 5 needs a new native build.
+- Status: Accepted. Slices 1 to 7 (the catalogue streams, Unlock and Sell; Pay and Done; the line
+  sheet and discounts; method tiles and tender references; categories, keypads and the logo; the
+  centred logo; scanning, thumbnails and receipts) are built and tests pass. Slice 7 was checked
+  at emulator tablet width; the real tablet is still pending. Slices 5 and 7 need one new native
+  build.
 - Date: 2026-12-09
 - Refines: [ADR 0013](0013-sync-spike-device.md) (replaces the spike screens), [ADR 0024](0024-back-office-design-navigation-and-lists.md)
   (the same look on the till), [ADR 0006](0006-sync-and-conflicts.md), [ADR 0020](0020-units-packs-open-prices-tiles-and-images.md) (tiles)
-- Spec: 11 (hardware), 12.1 and 12.3 (UI), POS-01 to POS-12, CUR-05 to CUR-09, PAY-01, PAY-05 to PAY-08, PAY-10, PRD-15, RCP-04 to RCP-06, DEV-02
+- Spec: 11 (hardware), 12.1 and 12.3 (UI), POS-01 to POS-12, CUR-05 to CUR-09, PAY-01, PAY-05 to PAY-08, PAY-10, PRD-15, RCP-04 to RCP-06, DEV-02 (slice 7: POS-02, PRD-15, RCP-05)
 - Code: `apps/pos-mobile`, a new `packages/tokens`, `packages/core` (pricing), `infra/powersync/sync-config.yaml`,
   `infra/powersync/publication.sql`, `apps/platform/app/Domain/Money/Pricing.php` (`forTill`),
+  `apps/platform/app/Http/Controllers/Api/V1/Catalogue/ThumbnailController.php`,
   `test-vectors/{till-prices,rates-in-force,quick-cash,method-portions}.json`
 
 ## Context
@@ -516,3 +519,92 @@ splash screens match it.
 - **Native build.** The splash images are baked into the build, so they show after the next EAS
   development build (the one slice 5 already needs). The Unlock and boot-screen changes work
   through Metro now.
+
+## Slice 7 as built (2026-12-10)
+
+These decisions were made while building barcode scanning (POS-02), Sell tile thumbnails (PRD-15)
+and the Sales receipt view (RCP-05), within the decision above:
+
+- **One scan path.** A code from a keyboard-wedge, Bluetooth or USB scanner, a terminal's
+  built-in scanner, the camera, or Enter in the search box goes through `resolveScan`
+  (`src/scan/resolve.ts`, pure and tested). The code is cleaned (the Enter, Tab, spaces and
+  control characters a scanner adds are dropped; more than 48 characters is noise), then looked up
+  offline: the barcode, then its UPC-A or EAN-13 twin (the same code with or without a leading 0),
+  then an exact SKU. A pack barcode adds one pack line, which is `factor` units at the pack price
+  from `tillPrice`. A pack the till does not sell is never swapped for a single, which would charge
+  one unit for six. An open-price item opens the price keypad. A known barcode for a product not on
+  this till, or one the till cannot price, says so in plain words. An unknown code says it may
+  arrive when the till is online and offers "Search instead".
+- **The variant picker on a scan.** Barcodes are unique per business, so a barcode names one
+  variant. The picker (`ScanChoiceSheet`) opens only when the local database briefly holds more
+  than one match, while a sync moves a barcode, or when an SKU matches several variants.
+- **The hidden scanner input** (`ScannerInput`) is a `TextInput` that cannot be seen and never
+  opens the soft keyboard (`showSoftInputOnFocus={false}`). It holds focus while Sell is on screen,
+  no dialog is open and the search box is not in use; when the search box's keyboard closes, the
+  scanner gets focus back. A code ends with Enter or Tab, or, for scanners that send neither,
+  after a 600 ms pause once it has at least 8 characters (EAN-8). On the emulator, adb typing
+  with a 250 ms pause split one code into two, so the pause and the minimum length were raised.
+  Every scan restarts the idle lock, so a cashier scanning without touching the screen is not
+  locked out. With a hardware keyboard or scanner connected, Gboard may show its small floating
+  toolbar instead of the keyboard; that is Android's, not the till's.
+- **The camera scanner** (`CameraScanner`, `expo-camera`) opens from the scan button in the search
+  box. It asks for the camera the first time, with one line saying why ("Techpos uses the camera
+  only to scan barcodes. No photos are taken or saved.", the owner's choice). The same text is the
+  iOS permission string in `app.json`, the one string outside `src/i18n` because the build
+  needs it. If the camera has been refused for good, it offers Android Settings. The scanner stays open
+  so a basket can be scanned in one go (owner's choice): each new code adds its item with a tap and
+  "3 scanned". A code is taken again only after it has been out of view for 1.5 s
+  (`repeatGuard`). EAN-13/8, UPC-A/E, Code 128/39/93, ITF-14 and Codabar are read. The light can
+  be turned on. A price or a choice closes the camera and opens its dialog, so no dialog opens over
+  another. The microphone permission is left out (`recordAudioAndroid: false`).
+- **Built before the camera module.** `requireOptionalNativeModule('ExpoCamera')` is checked
+  before importing `expo-camera`, because importing it without the native module logs an error
+  first. A build from before slice 7 says "This copy of the app cannot use the camera yet" and the
+  other ways to scan still work.
+- **Thumbnails: the server side.** The till synced which images exist but had no way to fetch
+  one. The only route served the back office's signed-in managers. New:
+  `GET /api/v1/catalogue/images/{image}/thumb` (`ThumbnailController`), for active devices only,
+  found through the device's business scope (another business's image is a 404) and limited to
+  600 a minute per device (`catalogue-images`). It sends the 200 px WebP, never the full-size
+  image, with `Cache-Control: private` and an ETag from the image's `updated_at`, so a till that
+  holds this version gets a 304. A missing file is a problem document. No sync-config change: the
+  till builds the URL from the image id, so no host or storage path is stored.
+- **Thumbnails on the till** (`useThumbnails`, `src/catalogue/thumbs.ts`). Only for products whose
+  tile is their image (`tile_image`), the first image by position. The file is
+  `documentDirectory/thumbs/{image}-{version}.webp`, the app's own folder, never the gallery.
+  Missing files download one at a time while the till is online, with the device token. A file
+  that is not WebP (an error page) is thrown away. Downloads go to `.part` first, so a broken
+  download never shows. Files no tile needs (an old version, a removed image) are deleted. The
+  image sits on top of the tile above the name and price. Until the file arrives, or if it cannot
+  be shown, the tile looks as it did before. `expo-file-system` is now declared in `package.json`.
+  It was already in the native build through `expo` (checked in the installed APK).
+- **Sales are this till's own** (RCP-05). The list shows only this device's sales, newest first,
+  100 at a time with "Show earlier sales"; the "Other till" rows are gone. Tapping a sale opens its
+  receipt: full screen below 840 dp (`/receipt/[id]`), beside the list from 840 dp. The method icons
+  wrap under the receipt number when a row is narrow.
+- **The receipt view** (`ReceiptView`, built by the pure `buildReceipt`) reads only what the sale
+  stored and works no amount or rate out again (ADR 0002). It shows:
+  - who and when;
+  - each line as quantity × price, with its own discount and note;
+  - the subtotal, the discounts, VAT per rate ("Includes VAT 15.5%", or "VAT 15.5%" when added;
+    a surcharge is its own inclusive group), the total, and the rounding and amount paid when
+    rounded;
+  - each tender with its stored converted amount, rate and reference, and the change given.
+  A line's amount before discounts is its stored amount plus its two stored discounts, added with
+  `@pos/core`. Quantities synced back as "2.000" read "2". Reprint and Send again are shown
+  disabled until RCP-01 and RCP-02.
+- **Flags in plain words.** `flagText` gives every `SaleFlagReason` a sentence, used on the receipt
+  and on More → Sync (which showed codes since slice 4). A reason this app does not know yet shows
+  its code.
+- **Offline, late sync, two devices.**
+  - Scanning, thumbnails already downloaded and receipts all work from the local database offline.
+  - When sync is days late, a new barcode reads as unknown with that explanation, an image keeps
+    its old file, and a sale stays "Uploading" without changing.
+  - Tills only read barcodes and images (the back office writes them), and a sale is written by
+    one device and never changed, so two devices have nothing to merge.
+- **A new native build.** `expo-camera` is a native module, and its permission and plugin are
+  baked into the build: the same EAS development build slice 5 needs. Everything else in slice 7
+  runs through Metro on the current build.
+- **Not in slice 7:** reprint and resend (RCP-01, RCP-02); refunds on the receipt (Stage 5);
+  GS1-128 element strings (weights and prices in the barcode) and in-store weight labels; a
+  setting for scanners that send a prefix.
