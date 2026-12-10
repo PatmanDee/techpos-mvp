@@ -24,7 +24,6 @@
     },
     "require-dev": {
         "fakerphp/faker": "^1.24",
-        "infection/infection": "^0.35.12",
         "larastan/larastan": "^3.9",
         "laravel/pail": "^1.2.5",
         "laravel/pao": "^1.0.6",
@@ -107,7 +106,7 @@
         ],
         "mutate": [
             "Composer\\Config::disableProcessTimeout",
-            "infection --show-mutations"
+            "pest --testsuite=Unit --mutate --everything --covered-only --path=app/Domain/Money --min=95"
         ]
     },
     "extra": {
@@ -124,8 +123,7 @@
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true,
-            "php-http/discovery": true,
-            "infection/extension-installer": true
+            "php-http/discovery": true
         },
         "policy": {
             "advisories": {

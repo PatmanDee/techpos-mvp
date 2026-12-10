@@ -2,6 +2,7 @@
 
 use App\Domain\Money\ExchangeRates;
 use App\Domain\Money\MoneyRuleViolation;
+use App\Domain\Money\RoundingDirection;
 use App\Domain\Money\Settlement\CashDenominations;
 use App\Domain\Money\Settlement\Payout;
 use App\Domain\Money\Settlement\PayoutKind;
@@ -65,3 +66,17 @@ it('requires a method for an electronic refund', function () {
 it('refuses a negative amount owed', function () {
     new Payout(money('-1.00', 'USD'), $this->storedRates, $this->cash);
 })->throws(MoneyRuleViolation::class);
+
+it('suggests nothing more once the refund is fully paid out', function () {
+    $refund = new Payout(money('1.00', 'USD'), $this->today, $this->cash);
+    $refund->give(PayoutKind::Cash, money('1.00', 'USD'));
+
+    expectMoney($refund->suggest('ZAR'), '0.00', 'ZAR');
+});
+
+it('lets the shop keep a sub-coin remainder, ignoring cash in currencies without a rate', function () {
+    $cash = CashDenominations::of(['GBP' => '0.01', 'USD' => '1.00']);
+    $refund = new Payout(money('0.30', 'USD'), ExchangeRates::of('USD', ['ZAR' => '20']), $cash, RoundingDirection::Down);
+
+    expectMoney($refund->complete()->rounding, '0.30', 'USD');
+});

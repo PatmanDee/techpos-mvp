@@ -76,3 +76,10 @@ it('keeps stored rates and falls back to current rates for other currencies (ref
 it('refuses to combine rate tables with different base currencies', function () {
     ExchangeRates::of('USD', [])->withFallback(ExchangeRates::of('ZWG', []));
 })->throws(InvalidArgumentException::class);
+
+it('accepts the base currency listed at rate 1 and keeps it out of the rate table', function () {
+    $rates = ExchangeRates::of('USD', ['USD' => '1', 'ZAR' => '20']);
+
+    expect(array_map('strval', $rates->all()))->toBe(['ZAR' => '20'])
+        ->and((string) $rates->rateFor('USD'))->toBe('1');
+});
