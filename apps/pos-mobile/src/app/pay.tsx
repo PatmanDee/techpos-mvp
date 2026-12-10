@@ -1,4 +1,11 @@
-import { format, money, paymentFees, quickCash, type Money } from '@pos/core';
+import {
+    format,
+    money,
+    negated,
+    paymentFees,
+    quickCash,
+    type Money,
+} from '@pos/core';
 import { Redirect, router } from 'expo-router';
 import { ArrowLeft, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
@@ -20,11 +27,12 @@ import { t } from '../i18n';
 import { widthClass } from '../layout';
 import {
     exactFor,
-    previewSurcharge,
+    previewAdjustment,
     settle,
     type PayState,
     type PayTender,
 } from '../pay/settle';
+import { methodDiscountSaleLines, saleLinesOf } from '../cart/totals';
 import { saveSale, type SaleLine } from '../sale';
 import { spacing, useTheme } from '../theme';
 import {
@@ -57,7 +65,7 @@ export default function Pay() {
     const { c, tint } = useTheme();
     const { width } = useWindowDimensions();
     const wide = widthClass(width) !== 'compact';
-    const { terms, currencies, taxFor } = useTill();
+    const { terms, currencies, taxFor, levels } = useTill();
     const cart = useCart();
     const [now] = useState(() => new Date());
 
@@ -158,7 +166,7 @@ export default function Pay() {
             : method.kind === 'cash'
               ? quickCash(exact)
               : [exact];
-    const surcharge = previewSurcharge(state.remaining, rule);
+    const adjustment = previewAdjustment(state.remaining, rule);
     const fee =
         exact !== null && fees.length > 0
             ? paymentFees(exact, fees).total
@@ -246,25 +254,50 @@ export default function Pay() {
         }
     };
 
-    // Each surcharge becomes its own tax-inclusive, standard-rated line (ADR 0009, ADR 0019).
+    // Each surcharge becomes its own tax-inclusive, standard-rated line
+    // (ADR 0009, ADR 0019); each method discount one negative tax-inclusive
+    // line per VAT category of the cart (ADR 0025).
     const standard = taxFor('standard');
-    const surcharged = state.lines.filter((l) => l.surcharge !== null);
+    const cartTotals = cart.totals;
+    const surcharged = state.lines.filter(
+        (l) => l.adjustment !== null && l.adjustment.minor > 0,
+    );
     const surchargeLines: SaleLine[] | null =
         surcharged.length > 0 && standard === null
             ? null
-            : surcharged.map((l) => ({
-                  itemId: null,
-                  name: t('pay.surchargeLine', {
-                      method: methodName(
-                          l.tender.method.key,
-                          l.tender.method.name,
-                      ),
-                  }),
-                  unitPrice: l.surcharge ?? money(terms.currency, 0),
-                  quantity: '1',
-                  taxCategory: standard ?? { code: 'standard', rate: '0' },
-                  priceIncludesTax: true,
-              }));
+            : [
+                  ...surcharged.map((l) => ({
+                      itemId: null,
+                      kind: 'surcharge' as const,
+                      name: t('pay.surchargeLine', {
+                          method: methodName(
+                              l.tender.method.key,
+                              l.tender.method.name,
+                          ),
+                      }),
+                      unitPrice: l.adjustment ?? money(terms.currency, 0),
+                      quantity: '1',
+                      taxCategory: standard ?? { code: 'standard', rate: '0' },
+                      priceIncludesTax: true,
+                  })),
+                  ...(cartTotals === null
+                      ? []
+                      : state.lines.flatMap((l) =>
+                            l.adjustment !== null && l.adjustment.minor < 0
+                                ? methodDiscountSaleLines(
+                                      l.adjustment,
+                                      cart.lines,
+                                      cartTotals,
+                                      t('pay.discountLine', {
+                                          method: methodName(
+                                              l.tender.method.key,
+                                              l.tender.method.name,
+                                          ),
+                                      }),
+                                  )
+                                : [],
+                        )),
+              ];
 
     const complete = async (): Promise<void> => {
         const completed = state.completed;
@@ -281,16 +314,7 @@ export default function Pay() {
                 db,
                 session,
                 cashier.membershipId,
-                [
-                    ...cart.lines.map((line) => ({
-                        itemId: line.variantId,
-                        name: line.name,
-                        unitPrice: line.unitPrice,
-                        quantity: line.quantity,
-                        taxCategory: line.taxCategory,
-                    })),
-                    ...surchargeLines,
-                ],
+                [...saleLinesOf(cart.lines), ...surchargeLines],
                 completed,
                 terms,
                 state.lines.map((line) => ({
@@ -298,6 +322,21 @@ export default function Pay() {
                     key: line.tender.method.key,
                     fee: line.fee,
                 })),
+                {
+                    ...(cart.cartDiscount === null
+                        ? {}
+                        : {
+                              cartDiscount: cart.cartDiscount.discount,
+                              cartDiscountApprovedBy:
+                                  cart.cartDiscount.approvedBy,
+                          }),
+                    priceLevelId:
+                        cart.level === 'retail'
+                            ? null
+                            : (levels.find((l) => l.key === cart.level)?.id ??
+                              null),
+                    priceLevelApprovedBy: cart.levelApprovedBy,
+                },
             );
             await recordMetric(db, 'sale_write_ms', ms, {
                 receiptNumber,
@@ -359,11 +398,19 @@ export default function Pay() {
                             />
                             <View style={styles.flex}>
                                 <Text variant="label">{`${name} · ${converted}`}</Text>
-                                {line.surcharge !== null && (
+                                {line.adjustment !== null && (
                                     <Text variant="muted">
-                                        {t('pay.includesSurcharge', {
-                                            amount: format(line.surcharge),
-                                        })}
+                                        {line.adjustment.minor > 0
+                                            ? t('pay.includesSurcharge', {
+                                                  amount: format(
+                                                      line.adjustment,
+                                                  ),
+                                              })
+                                            : t('pay.includesDiscount', {
+                                                  amount: format(
+                                                      negated(line.adjustment),
+                                                  ),
+                                              })}
                                     </Text>
                                 )}
                                 {line.fee !== null && line.fee.minor > 0 && (
@@ -521,19 +568,30 @@ export default function Pay() {
                             />
                         ))}
                     </ScrollView>
-                    {method !== null && surcharge !== null && (
-                        <Text variant="label" color={tint.warning.foreground}>
-                            {t('pay.surcharge', {
-                                method: methodName(method.key, method.name),
-                                amount: format(surcharge),
-                            })}
-                        </Text>
-                    )}
-                    {method !== null && rule?.type === 'discount' && (
-                        <Text variant="muted">
-                            {t('pay.discountNotApplied', {
-                                method: methodName(method.key, method.name),
-                            })}
+                    {method !== null && adjustment !== null && (
+                        <Text
+                            variant="label"
+                            color={
+                                adjustment.minor > 0
+                                    ? tint.warning.foreground
+                                    : tint.success.foreground
+                            }
+                        >
+                            {adjustment.minor > 0
+                                ? t('pay.surcharge', {
+                                      method: methodName(
+                                          method.key,
+                                          method.name,
+                                      ),
+                                      amount: format(adjustment),
+                                  })
+                                : t('pay.discount', {
+                                      method: methodName(
+                                          method.key,
+                                          method.name,
+                                      ),
+                                      amount: format(negated(adjustment)),
+                                  })}
                         </Text>
                     )}
                     {fee !== null && fee.minor > 0 && (

@@ -22,9 +22,12 @@ export type TileModel = {
 export const ProductTile = memo(function ProductTile({
     tile,
     onPress,
+    onLongPress,
 }: {
     tile: TileModel;
     onPress: (id: string) => void;
+    /** Opens the line sheet (ADR 0025). */
+    onLongPress?: (id: string) => void;
 }) {
     const { c, shadow } = useTheme();
     const colour =
@@ -40,6 +43,12 @@ export const ProductTile = memo(function ProductTile({
             accessibilityState={{ disabled: tile.disabled }}
             disabled={tile.disabled}
             onPress={() => onPress(tile.id)}
+            onLongPress={
+                onLongPress === undefined
+                    ? undefined
+                    : () => onLongPress(tile.id)
+            }
+            delayLongPress={400}
             style={({ pressed }) => [
                 styles.tile,
                 {

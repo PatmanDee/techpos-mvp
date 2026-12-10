@@ -51,3 +51,17 @@ export function typeKey(text: string, key: string, currency: string): string {
 
     return whole.length >= 9 ? text : `${whole}${key}`;
 }
+
+/** An amount as the keypad types it: USD 12.50 becomes "12.50". */
+export function keypadText(amount: Money): string {
+    const digits = fractionDigits(amount.currency);
+    const minor = BigInt(amount.minor);
+    const sign = minor < 0n ? '-' : '';
+    const size = minor < 0n ? -minor : minor;
+    const scale = 10n ** BigInt(digits);
+    const whole = (size / scale).toString();
+
+    return digits === 0
+        ? `${sign}${whole}`
+        : `${sign}${whole}.${(size % scale).toString().padStart(digits, '0')}`;
+}

@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { parseAmount } from '../../amount';
 import { useApp, useSession } from '../../app-state';
-import { lineKey } from '../../cart/cart';
+import { lineKey, type CartLine } from '../../cart/cart';
 import { useCart } from '../../cart/CartProvider';
 import {
     findBarcode,
@@ -28,7 +28,12 @@ import {
 } from '../../catalogue/catalogue';
 import { priceOf } from '../../catalogue/prices';
 import { looksLikeBarcode } from '../../catalogue/search';
+import { AmountSheet } from '../../components/AmountSheet';
+import { ApprovalStep } from '../../components/ApprovalStep';
+import { CartDiscountSheet } from '../../components/CartDiscountSheet';
 import { CartBar, CartList } from '../../components/CartList';
+import { LineSheet, type PackOption } from '../../components/LineSheet';
+import { Sheet } from '../../components/Sheet';
 import { ProductTile, type TileModel } from '../../components/ProductTile';
 import { t } from '../../i18n';
 import { cartPaneWidth, tileColumns } from '../../layout';
@@ -40,6 +45,7 @@ import {
     spacing,
     useTheme,
 } from '../../theme';
+import { mayApprove, needsApproval } from '../../till/rights';
 import { useTill } from '../../till/TillProvider';
 import {
     Button,
@@ -52,15 +58,21 @@ import {
 } from '../../ui';
 
 /**
- * POS-01, POS-02, POS-03 (ADR 0025 section 6): search by name, SKU or
- * barcode from the local database, category chips starting with
- * Favourites, product tiles with the price this till charges, and the cart
- * as a bar on phones or a pane from 600 dp.
+ * POS-01 to POS-06, POS-10, POS-12 (ADR 0025 section 6): search by name,
+ * SKU or barcode from the local database, category chips starting with
+ * Favourites, product tiles with the price this till charges at the cart's
+ * price level, a "+ Amount" tile, and the cart as a bar on phones or a pane
+ * from 600 dp. Long-press a tile, or tap a cart line, for the line sheet.
  */
 type Filter =
     | { kind: 'favourites' }
     | { kind: 'all' }
     | { kind: 'category'; id: string };
+
+/** The "+ Amount" tile's id; no variant has it. */
+const AMOUNT_TILE = '+amount';
+
+type LineSheetState = { index: number } | { line: CartLine } | null;
 
 export default function Sell() {
     const { db } = useApp();
@@ -68,7 +80,7 @@ export default function Sell() {
     const { c } = useTheme();
     const { width } = useWindowDimensions();
     const insets = useSafeAreaInsets();
-    const { pricing, terms, taxFor } = useTill();
+    const { pricing, terms, taxFor, levels, rights, approvers } = useTill();
     const cart = useCart();
     const catalogue = useCatalogue(db);
     const searchMode = useSearchIndex(db, catalogue);
@@ -84,6 +96,15 @@ export default function Sell() {
     } | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [cartOpen, setCartOpen] = useState(false);
+    const [detail, setDetail] = useState(false);
+    const [lineSheet, setLineSheet] = useState<LineSheetState>(null);
+    const [amountOpen, setAmountOpen] = useState(false);
+    const [discountOpen, setDiscountOpen] = useState(false);
+    const [levelToApprove, setLevelToApprove] = useState<string | null>(null);
+    const levelPricing = useMemo(
+        () => ({ ...pricing, level: cart.level }),
+        [pricing, cart.level],
+    );
 
     const pane = cartPaneWidth(width);
     const gridWidth = width - pane - (width >= 840 ? sizes.rail : 0);
@@ -118,7 +139,7 @@ export default function Sell() {
 
             return (
                 priceOf(
-                    pricing,
+                    levelPricing,
                     variant.id,
                     pack === undefined || pack === null
                         ? null
@@ -127,7 +148,75 @@ export default function Sell() {
                 )?.price ?? null
             );
         },
+        [levelPricing, catalogue.packs, terms.currency],
+    );
+
+    // POS-12: a cart line's price at another level, by the same tillPrice.
+    const priceAtLevel = useCallback(
+        (line: CartLine, level: string): Money | null => {
+            const pack =
+                line.packId === null
+                    ? undefined
+                    : catalogue.packs.get(line.packId);
+
+            return line.variantId === null
+                ? null
+                : (priceOf(
+                      { ...pricing, level },
+                      line.variantId,
+                      pack === undefined
+                          ? null
+                          : { id: pack.id, factor: pack.factor },
+                      terms.currency,
+                  )?.price ?? null);
+        },
         [pricing, catalogue.packs, terms.currency],
+    );
+
+    const changeLevel = (level: string): void => {
+        if (needsApproval(rights, { priceLevel: level !== 'retail' })) {
+            setLevelToApprove(level);
+        } else {
+            cart.setLevel(level, null, priceAtLevel);
+        }
+    };
+
+    /** The line a tile would add, before it is added. */
+    const lineFor = useCallback(
+        (
+            product: Product,
+            variant: Variant,
+            packId: string | null = null,
+            typed: Money | null = null,
+        ): CartLine | null => {
+            const tax = taxFor(product.taxCategory);
+            const price = typed ?? priceFor(variant, packId);
+
+            if (tax === null || price === null) {
+                return null;
+            }
+
+            const pack =
+                packId === null ? undefined : catalogue.packs.get(packId);
+            const baseName = [product.name, variant.name]
+                .filter(Boolean)
+                .join(' · ');
+
+            return {
+                key: lineKey(variant.id, packId),
+                variantId: variant.id,
+                packId,
+                name: [baseName, pack?.name].filter(Boolean).join(' · '),
+                baseName,
+                unit: variant.unit,
+                unitPrice: price,
+                quantity: '1',
+                taxCategory: tax,
+                kind: 'item',
+                ...(typed === null ? {} : { typedPrice: true }),
+            };
+        },
+        [catalogue.packs, priceFor, taxFor],
     );
 
     const addVariant = useCallback(
@@ -137,42 +226,48 @@ export default function Sell() {
             packId: string | null = null,
             typed: Money | null = null,
         ) => {
-            const tax = taxFor(product.taxCategory);
-            const price = typed ?? priceFor(variant, packId);
+            const line = lineFor(product, variant, packId, typed);
 
-            if (tax === null || price === null) {
-                return;
+            if (line !== null) {
+                cart.add(line);
             }
-
-            const pack =
-                packId === null ? undefined : catalogue.packs.get(packId);
-            const name = [product.name, variant.name, pack?.name]
-                .filter(Boolean)
-                .join(' · ');
-
-            cart.add({
-                key: lineKey(variant.id, packId),
-                variantId: variant.id,
-                packId,
-                name,
-                unit: variant.unit,
-                unitPrice: price,
-                taxCategory: tax,
-            });
         },
-        [cart, catalogue.packs, priceFor, taxFor],
+        [cart, lineFor],
     );
 
     const pick = useCallback(
-        (product: Product, variant: Variant) => {
+        (product: Product, variant: Variant, sheet = false) => {
             if (variant.openPrice) {
                 setOpenItem({ product, variant });
+            } else if (sheet) {
+                const line = lineFor(product, variant);
+
+                if (line !== null) {
+                    setLineSheet({ line });
+                }
             } else {
                 addVariant(product, variant);
             }
         },
-        [addVariant],
+        [addVariant, lineFor],
     );
+
+    const packsFor = (line: CartLine): PackOption[] => {
+        const variant =
+            line.variantId === null
+                ? undefined
+                : catalogue.variants.get(line.variantId);
+
+        return variant === undefined
+            ? []
+            : [...catalogue.packs.values()]
+                  .filter((p) => p.variantId === variant.id)
+                  .map((p) => ({
+                      id: p.id,
+                      name: p.name,
+                      price: priceFor(variant, p.id),
+                  }));
+    };
 
     // Tiles: one per product (variants share the product's tile and are
     // chosen after the tap), or one per variant in search results.
@@ -245,11 +340,27 @@ export default function Sell() {
             products = products.filter((p) => ids.has(p.id));
         }
 
-        return products.flatMap((p) =>
-            p.variants[0] === undefined
-                ? []
-                : [forVariant(p, p.variants[0], false)],
-        );
+        const amountTile = {
+            product: { id: AMOUNT_TILE } as Product,
+            variant: null,
+            tile: {
+                id: AMOUNT_TILE,
+                name: t('sell.customAmount'),
+                price: t('sell.customAmountHint'),
+                colour: null,
+                round: false,
+                disabled: taxFor('standard') === null,
+            },
+        };
+
+        return [
+            ...products.flatMap((p) =>
+                p.variants[0] === undefined
+                    ? []
+                    : [forVariant(p, p.variants[0], false)],
+            ),
+            amountTile,
+        ];
     }, [
         found,
         filter,
@@ -261,7 +372,13 @@ export default function Sell() {
     ]);
 
     const onTile = useCallback(
-        (id: string) => {
+        (id: string, sheet = false) => {
+            if (id === AMOUNT_TILE) {
+                setAmountOpen(true);
+
+                return;
+            }
+
             const entry = tiles.find((x) => x.tile.id === id);
 
             if (entry === undefined) {
@@ -269,13 +386,15 @@ export default function Sell() {
             }
 
             if (entry.variant !== null) {
-                pick(entry.product, entry.variant);
+                pick(entry.product, entry.variant, sheet);
             } else {
+                setDetail(sheet);
                 setChoosing(entry.product);
             }
         },
         [tiles, pick],
     );
+    const onTileLong = useCallback((id: string) => onTile(id, true), [onTile]);
 
     // POS-02: an exact barcode adds the item straight to the cart.
     const tryBarcode = useCallback(
@@ -416,7 +535,11 @@ export default function Sell() {
                         keyboardShouldPersistTaps="handled"
                         contentContainerStyle={styles.grid}
                         renderItem={({ item }) => (
-                            <ProductTile tile={item.tile} onPress={onTile} />
+                            <ProductTile
+                                tile={item.tile}
+                                onPress={onTile}
+                                onLongPress={onTileLong}
+                            />
                         )}
                     />
                 )}
@@ -440,7 +563,12 @@ export default function Sell() {
                         },
                     ]}
                 >
-                    <CartList onCharge={charge} />
+                    <CartList
+                        onCharge={charge}
+                        onOpenLine={(index) => setLineSheet({ index })}
+                        onCartDiscount={() => setDiscountOpen(true)}
+                        onLevel={changeLevel}
+                    />
                 </View>
             )}
 
@@ -467,7 +595,12 @@ export default function Sell() {
                             <X color={c.foreground} size={22} />
                         </IconButton>
                     </View>
-                    <CartList onCharge={charge} />
+                    <CartList
+                        onCharge={charge}
+                        onOpenLine={(index) => setLineSheet({ index })}
+                        onCartDiscount={() => setDiscountOpen(true)}
+                        onLevel={changeLevel}
+                    />
                 </View>
             </Modal>
 
@@ -480,10 +613,104 @@ export default function Sell() {
                     setChoosing(null);
 
                     if (product !== null) {
-                        pick(product, variant);
+                        pick(product, variant, detail);
                     }
                 }}
             />
+
+            {lineSheet !== null &&
+                (() => {
+                    const index = 'index' in lineSheet ? lineSheet.index : null;
+                    const line =
+                        index === null
+                            ? 'line' in lineSheet
+                                ? lineSheet.line
+                                : undefined
+                            : cart.lines[index];
+
+                    if (line === undefined) {
+                        return null;
+                    }
+
+                    const variant =
+                        line.variantId === null
+                            ? undefined
+                            : catalogue.variants.get(line.variantId);
+
+                    return (
+                        <LineSheet
+                            key={
+                                index === null
+                                    ? `new:${line.key}`
+                                    : `line:${index}`
+                            }
+                            line={line}
+                            isNew={index === null}
+                            packs={packsFor(line)}
+                            priceFor={(packId) =>
+                                variant === undefined
+                                    ? null
+                                    : priceFor(variant, packId)
+                            }
+                            onClose={() => setLineSheet(null)}
+                            onSave={(next) => {
+                                if (index === null) {
+                                    cart.append(next);
+                                } else {
+                                    cart.update(index, next);
+                                }
+
+                                setLineSheet(null);
+                            }}
+                            {...(index === null
+                                ? {}
+                                : {
+                                      onRemove: () => {
+                                          cart.remove(index);
+                                          setLineSheet(null);
+                                      },
+                                  })}
+                        />
+                    );
+                })()}
+
+            {amountOpen && (
+                <AmountSheet
+                    onClose={() => setAmountOpen(false)}
+                    onAdd={(line) => {
+                        cart.append(line);
+                        setAmountOpen(false);
+                    }}
+                />
+            )}
+
+            {discountOpen && (
+                <CartDiscountSheet onClose={() => setDiscountOpen(false)} />
+            )}
+
+            {levelToApprove !== null && (
+                <Sheet
+                    visible
+                    title={t('approve.title')}
+                    onClose={() => setLevelToApprove(null)}
+                >
+                    <ApprovalStep
+                        reason={t('approve.level', {
+                            level:
+                                levels.find((l) => l.key === levelToApprove)
+                                    ?.name ?? levelToApprove,
+                        })}
+                        approvers={approvers.filter((a) =>
+                            mayApprove(a.rights, { priceLevel: true }),
+                        )}
+                        onApproved={(id) => {
+                            cart.setLevel(levelToApprove, id, priceAtLevel);
+                            setLevelToApprove(null);
+                        }}
+                        onCancel={() => setLevelToApprove(null)}
+                    />
+                </Sheet>
+            )}
 
             <PriceSheet
                 item={openItem}

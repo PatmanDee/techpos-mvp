@@ -9,7 +9,7 @@ import {
     type MethodPriceRule,
     type Money,
 } from '@pos/core';
-import type { SaleTerms } from '../sale';
+import type { SaleTerms } from '../cart/totals';
 import type { TillMethod } from '../till/payments';
 
 /**
@@ -31,19 +31,17 @@ export type PayTender = {
 export type PayLine = {
     tender: PayTender;
     inSaleCurrency: Money;
-    /** The method surcharge this tender carries, in the sale currency. */
-    surcharge: Money | null;
+    /**
+     * The method price this tender carries, in the sale currency: positive
+     * for a surcharge, negative for a discount (CUR-09); null for none.
+     */
+    adjustment: Money | null;
     /** In the tender currency; null for cash. */
     fee: Money | null;
-    /**
-     * A method discount is set but not applied: a discount line needs a
-     * negative sale line, which the money kernel does not allow yet.
-     */
-    discountNotApplied: boolean;
 };
 
 export type PayState = {
-    /** The cart total plus method surcharges. */
+    /** The cart total plus method surcharges, less method discounts. */
     total: Money;
     remaining: Money;
     changeDue: Money;
@@ -63,11 +61,6 @@ function newSettlement(due: Money, terms: SaleTerms): Settlement {
     return new Settlement(due, terms.rates, terms.cash, terms.changeRounding);
 }
 
-/** Only surcharges are applied for now; see PayLine.discountNotApplied. */
-function applied(rule: MethodPriceRule | null): MethodPriceRule | null {
-    return rule?.type === 'surcharge' ? rule : null;
-}
-
 export function settle(
     due: Money,
     terms: SaleTerms,
@@ -83,12 +76,12 @@ export function settle(
 
     try {
         for (const tender of tenders) {
-            const rule = applied(tender.rule);
+            const rule = tender.rule;
             const inSaleCurrency = terms.rates.convert(
                 tender.amount,
                 due.currency,
             );
-            const surcharge =
+            const adjustment =
                 rule === null
                     ? null
                     : methodPortion(
@@ -105,17 +98,16 @@ export function settle(
                 tender.method.kind,
                 tender.method.key ?? 'custom',
                 tender.amount,
-                surcharge ?? undefined,
+                adjustment ?? undefined,
             );
             lines.push({
                 tender,
                 inSaleCurrency,
-                surcharge:
-                    surcharge !== null && surcharge.minor !== 0
-                        ? surcharge
+                adjustment:
+                    adjustment !== null && adjustment.minor !== 0
+                        ? adjustment
                         : null,
                 fee,
-                discountNotApplied: tender.rule?.type === 'discount',
             });
         }
 
@@ -164,8 +156,8 @@ export function settle(
 }
 
 /**
- * The exact amount for the next tender in a currency: the balance, plus
- * the method's surcharge on it, rounded up so it always covers.
+ * The exact amount for the next tender in a currency: the balance with the
+ * method's surcharge or discount on it, rounded up so it always covers.
  */
 export function exactFor(
     due: Money,
@@ -178,17 +170,16 @@ export function exactFor(
 
     try {
         for (const tender of tenders) {
-            const surchargeRule = applied(tender.rule);
             settlement.pay(
                 tender.method.kind,
                 tender.method.key ?? 'custom',
                 tender.amount,
-                surchargeRule === null
+                tender.rule === null
                     ? undefined
                     : methodPortion(
                           terms.rates.convert(tender.amount, due.currency),
                           settlement.remaining(),
-                          surchargeRule,
+                          tender.rule,
                       ).adjustment,
             );
         }
@@ -196,29 +187,29 @@ export function exactFor(
         return zero(currency);
     }
 
-    const surchargeRule = applied(rule);
     const remaining = settlement.remaining();
 
     return settlement.remainingIn(
         currency,
-        surchargeRule === null || remaining.minor === 0
+        rule === null || remaining.minor === 0
             ? undefined
-            : methodPriceAdjustment(remaining, surchargeRule),
+            : methodPriceAdjustment(remaining, rule),
     );
 }
 
-/** The method price on the balance, shown before the money is taken. */
-export function previewSurcharge(
+/**
+ * The method price on the balance, shown before the money is taken:
+ * positive for a surcharge, negative for a discount.
+ */
+export function previewAdjustment(
     remaining: Money,
     rule: MethodPriceRule | null,
 ): Money | null {
-    const surchargeRule = applied(rule);
-
-    if (surchargeRule === null || remaining.minor === 0) {
+    if (rule === null || remaining.minor === 0) {
         return null;
     }
 
-    const amount = methodPriceAdjustment(remaining, surchargeRule);
+    const amount = methodPriceAdjustment(remaining, rule);
 
     return amount.minor === 0 ? null : amount;
 }

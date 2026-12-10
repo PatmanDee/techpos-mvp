@@ -1,40 +1,28 @@
 import {
-    calculateCart,
     compare,
-    ExchangeRates,
     isBalanced,
     Settlement,
-    type CartTotals,
-    type CashDenominations,
+    sum,
     type CompletedSettlement,
+    type Discount,
     type Money,
-    type RoundingDirection,
-    type TaxCategory,
 } from '@pos/core';
 import type { PowerSyncDatabase } from '@powersync/react-native';
+import { cartTotals, type SaleLine, type SaleTerms } from './cart/totals';
 import { getSetting, setSetting } from './db/database';
 import { uuidv7 } from './ids';
 import type { Session } from './session';
 
 export { parseAmount } from './amount';
+export { cartTotals, type SaleLine, type SaleTerms } from './cart/totals';
 
 /**
  * A sale, worked out with @pos/core (the same rules and test vectors as the
  * server) and written to the local database in one transaction, so it
- * uploads as one batch (ADR 0012). Lines come from the synced catalogue;
- * tenders, change and method surcharges from the Pay screen (ADR 0025).
+ * uploads as one batch (ADR 0012). Lines come from the cart; tenders,
+ * change and method surcharge and discount lines from the Pay screen
+ * (ADR 0025).
  */
-export type SaleLine = {
-    /** The variant sold; null for a custom amount. */
-    itemId: string | null;
-    name: string;
-    unitPrice: Money;
-    /** Decimal string, up to 3 places. */
-    quantity: string;
-    taxCategory: TaxCategory;
-    /** Set on a method surcharge line, which is always tax-inclusive (ADR 0009). */
-    priceIncludesTax?: boolean;
-};
 
 /** The method behind each tender, in the settlement's order (ADR 0019). */
 export type TenderMethod = {
@@ -45,36 +33,14 @@ export type TenderMethod = {
     fee: Money | null;
 };
 
-/** What the till knows about selling in this business and shop. */
-export type SaleTerms = {
-    currency: string;
-    pricesIncludeTax: boolean;
-    rates: ExchangeRates;
-    cash: CashDenominations;
-    changeRounding: RoundingDirection;
+/** What the cart says about the whole sale (POS-05, POS-12). */
+export type SaleExtras = {
+    cartDiscount?: Discount;
+    cartDiscountApprovedBy?: string | null;
+    /** The price level's id; null for Retail. */
+    priceLevelId?: string | null;
+    priceLevelApprovedBy?: string | null;
 };
-
-export function cartTotals(
-    lines: readonly Pick<
-        SaleLine,
-        'unitPrice' | 'quantity' | 'taxCategory' | 'priceIncludesTax'
-    >[],
-    terms: SaleTerms,
-): CartTotals {
-    return calculateCart({
-        currency: terms.currency,
-        pricesIncludeTax: terms.pricesIncludeTax,
-        lines: lines.map((line, i) => ({
-            id: String(i),
-            unitPrice: line.unitPrice,
-            quantity: line.quantity,
-            taxCategory: line.taxCategory,
-            ...(line.priceIncludesTax === undefined
-                ? {}
-                : { priceIncludesTax: line.priceIncludesTax }),
-        })),
-    });
-}
 
 export function newSettlement(total: Money, terms: SaleTerms): Settlement {
     return new Settlement(total, terms.rates, terms.cash, terms.changeRounding);
@@ -119,12 +85,17 @@ export async function saveSale(
     settlement: CompletedSettlement,
     terms: SaleTerms,
     methods: readonly TenderMethod[],
+    extras: SaleExtras = {},
 ): Promise<{ saleId: string; receiptNumber: string; ms: number }> {
     if (lines.length === 0) {
         throw new Error('A sale needs a line.');
     }
 
-    const cart = cartTotals(lines, terms);
+    const cart = cartTotals(lines, terms, extras.cartDiscount);
+    const cartDiscount = sum(
+        terms.currency,
+        cart.lines.map((l) => l.cartDiscount),
+    );
 
     if (compare(cart.total, settlement.total) !== 0) {
         throw new Error('The lines do not add up to the amount paid for.');
@@ -160,8 +131,9 @@ export async function saveSale(
         await tx.execute(
             `INSERT INTO sales (id, business_id, store_id, device_id, cashier_membership_id, receipt_number,
                 currency, base_currency, rate, prices_include_tax, subtotal_minor, discount_minor,
-                cart_discount_minor, tax_minor, total_minor, rounding_minor, device_created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                cart_discount_minor, tax_minor, total_minor, rounding_minor, device_created_at,
+                price_level_id, price_level_approved_by_membership_id, cart_discount_approved_by_membership_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 saleId,
                 businessId,
@@ -175,11 +147,16 @@ export async function saveSale(
                 terms.pricesIncludeTax ? 1 : 0,
                 cart.subtotal.minor,
                 cart.discountTotal.minor,
-                0,
+                cartDiscount.minor,
                 cart.taxTotal.minor,
                 settlement.total.minor,
                 settlement.rounding.minor,
                 now,
+                extras.priceLevelId ?? null,
+                extras.priceLevelApprovedBy ?? null,
+                cartDiscount.minor > 0
+                    ? (extras.cartDiscountApprovedBy ?? null)
+                    : null,
             ],
         );
 
@@ -193,8 +170,9 @@ export async function saveSale(
             await tx.execute(
                 `INSERT INTO sale_lines (id, business_id, sale_id, position, item_id, name, unit_price_minor,
                     quantity, tax_category, tax_rate, discount_minor, cart_discount_minor, amount_minor,
-                    tax_minor, total_minor, price_includes_tax)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    tax_minor, total_minor, price_includes_tax, kind, note, list_price_minor,
+                    approved_by_membership_id)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [
                     uuidv7(),
                     businessId,
@@ -216,6 +194,10 @@ export async function saveSale(
                         : line.priceIncludesTax
                           ? 1
                           : 0,
+                    line.kind,
+                    line.note ?? null,
+                    line.listPrice?.minor ?? null,
+                    line.approvedBy ?? null,
                 ],
             );
         }

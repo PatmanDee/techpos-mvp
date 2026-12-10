@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { parseAmount, typeKey } from '../src/amount';
+import { money } from '@pos/core';
+import { keypadText, parseAmount, typeKey } from '../src/amount';
 
 /*
 | What a cashier types becomes integer minor units, never a float (ADR 0002).
@@ -46,5 +47,13 @@ describe('typeKey', () => {
         ['1234567890', '123456789'],
     ])('typing %j shows %j', (keys, text) => {
         expect(type(keys)).toBe(text);
+    });
+});
+
+describe('keypadText', () => {
+    it('writes an amount as the keypad types it', () => {
+        expect(keypadText(money('USD', 1250))).toBe('12.50');
+        expect(keypadText(money('USD', 5))).toBe('0.05');
+        expect(keypadText(money('USD', 123456789))).toBe('1234567.89');
     });
 });

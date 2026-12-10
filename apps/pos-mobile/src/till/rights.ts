@@ -1,0 +1,147 @@
+import { discountWithinLimit, type Money } from '@pos/core';
+
+/**
+ * What a person may do at the till (POS-05, POS-10, POS-12, EMP-05, ADR
+ * 0025), from the synced role. Mirrors App\Domain\Sales\CheckApprovals,
+ * which checks the same when the sale arrives. Pure, so tested on Node.
+ */
+export type RoleRow = { permissions: string | null; limits: string | null };
+
+export type Rights = {
+    permissions: ReadonlySet<string>;
+    /** Decimal string, e.g. "5". */
+    maxDiscountPercent: string;
+};
+
+/** What a change at the till asks for; leave out what does not apply. */
+export type Change = {
+    /** A price override (POS-10). */
+    overridden?: boolean;
+    /** A discount and what it applies to (the line, or the cart's items). */
+    discount?: { amount: Money; base: Money };
+    /** A price level other than Retail (POS-12). */
+    priceLevel?: boolean;
+};
+
+const PERCENT = /^\d{1,3}(\.\d{1,4})?$/;
+
+export function rightsOf(row: RoleRow | undefined): Rights {
+    return {
+        permissions: new Set(parseList(row?.permissions ?? null)),
+        maxDiscountPercent: parseMax(row?.limits ?? null),
+    };
+}
+
+/** Whether the cashier needs a manager's PIN for this change. */
+export function needsApproval(rights: Rights, change: Change): boolean {
+    if (
+        change.overridden === true &&
+        !rights.permissions.has('sales.price_override')
+    ) {
+        return true;
+    }
+
+    if (
+        change.priceLevel === true &&
+        !rights.permissions.has('sales.price_level')
+    ) {
+        return true;
+    }
+
+    const discount = change.discount;
+
+    return (
+        discount !== undefined &&
+        discount.amount.minor > 0 &&
+        !(
+            rights.permissions.has('sales.discount') &&
+            discountWithinLimit(
+                discount.amount,
+                discount.base,
+                rights.maxDiscountPercent,
+            )
+        )
+    );
+}
+
+/** Whether a person may approve the change: they give approvals, within their own limit. */
+export function mayApprove(rights: Rights, change: Change): boolean {
+    if (!rights.permissions.has('approvals.give')) {
+        return false;
+    }
+
+    const discount = change.discount;
+
+    return (
+        discount === undefined ||
+        discount.amount.minor === 0 ||
+        discountWithinLimit(
+            discount.amount,
+            discount.base,
+            rights.maxDiscountPercent,
+        )
+    );
+}
+
+export type Approver = {
+    id: string;
+    name: string;
+    pinHash: string;
+    rights: Rights;
+};
+
+/** Active staff with a PIN whose role gives approvals, by name. */
+export function approvers(
+    members: readonly {
+        id: string;
+        role_id: string | null;
+        display_name: string | null;
+        pin_hash: string | null;
+    }[],
+    roles: readonly ({ id: string } & RoleRow)[],
+): Approver[] {
+    const byId = new Map(roles.map((role) => [role.id, rightsOf(role)]));
+
+    return members.flatMap((member) => {
+        const rights = byId.get(member.role_id ?? '');
+
+        return member.pin_hash === null ||
+            rights === undefined ||
+            !rights.permissions.has('approvals.give')
+            ? []
+            : [
+                  {
+                      id: member.id,
+                      name: member.display_name ?? '?',
+                      pinHash: member.pin_hash,
+                      rights,
+                  },
+              ];
+    });
+}
+
+function parseList(json: string | null): string[] {
+    try {
+        const value: unknown = JSON.parse(json ?? '[]');
+
+        return Array.isArray(value)
+            ? value.filter((v): v is string => typeof v === 'string')
+            : [];
+    } catch {
+        return [];
+    }
+}
+
+function parseMax(json: string | null): string {
+    try {
+        const value: unknown = JSON.parse(json ?? '{}');
+        const max =
+            typeof value === 'object' && value !== null
+                ? (value as Record<string, unknown>).max_discount_percent
+                : undefined;
+
+        return typeof max === 'string' && PERCENT.test(max) ? max : '0';
+    } catch {
+        return '0';
+    }
+}

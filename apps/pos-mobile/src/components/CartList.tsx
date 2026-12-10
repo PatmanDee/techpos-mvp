@@ -1,22 +1,46 @@
-import { format } from '@pos/core';
+import { format, sum, type Discount } from '@pos/core';
 import { Minus, Plus, X } from 'lucide-react-native';
-import { FlatList, StyleSheet, View } from 'react-native';
+import {
+    FlatList,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    View,
+} from 'react-native';
 import { useCart } from '../cart/CartProvider';
 import { plural, t } from '../i18n';
 import { spacing, useTheme } from '../theme';
 import { useTill } from '../till/TillProvider';
-import { Button, IconButton, Text } from '../ui';
+import { Button, Chip, IconButton, Text } from '../ui';
 
 /**
- * POS-04: the cart lines with − / + steppers, the total in the sale
- * currency and in the other accepted currencies underneath (CUR-06), and
- * the one filled button, Charge.
+ * POS-04, POS-05, POS-12 (ADR 0025 section 6): the cart lines with − / +
+ * steppers (tap a line for the line sheet), the price level chips, the
+ * cart discount, the total in the sale currency and in the other accepted
+ * currencies underneath (CUR-06), and the one filled button, Charge.
  */
-export function CartList({ onCharge }: { onCharge: () => void }) {
+export function CartList({
+    onCharge,
+    onOpenLine,
+    onCartDiscount,
+    onLevel,
+}: {
+    onCharge: () => void;
+    onOpenLine: (index: number) => void;
+    onCartDiscount: () => void;
+    onLevel: (level: string) => void;
+}) {
     const { c } = useTheme();
     const cart = useCart();
-    const { terms, currencies } = useTill();
+    const { terms, currencies, levels } = useTill();
     const total = cart.totals?.total ?? null;
+    const cartDiscount =
+        cart.totals === null
+            ? null
+            : sum(
+                  terms.currency,
+                  cart.totals.lines.map((l) => l.cartDiscount),
+              );
 
     return (
         <View style={styles.cart}>
@@ -34,6 +58,28 @@ export function CartList({ onCharge }: { onCharge: () => void }) {
                     />
                 )}
             </View>
+            {levels.length > 1 && (
+                <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    style={styles.levelRow}
+                    contentContainerStyle={styles.levels}
+                >
+                    <Text variant="muted">{t('cart.prices')}</Text>
+                    {levels.map((level) => (
+                        <Chip
+                            key={level.id}
+                            label={level.name}
+                            selected={cart.level === level.key}
+                            onPress={() => {
+                                if (cart.level !== level.key) {
+                                    onLevel(level.key);
+                                }
+                            }}
+                        />
+                    ))}
+                </ScrollView>
+            )}
             <FlatList
                 data={cart.lines}
                 keyExtractor={(line, i) => `${line.key}:${i}`}
@@ -52,9 +98,30 @@ export function CartList({ onCharge }: { onCharge: () => void }) {
                 renderItem={({ item: line, index }) => {
                     const lineTotal = cart.totals?.lines[index]?.total;
 
+                    const details = [
+                        line.discount === undefined
+                            ? null
+                            : t('cart.lineDiscount', {
+                                  what: discountText(line.discount),
+                              }),
+                        line.listPrice === undefined
+                            ? null
+                            : t('cart.wasPrice', {
+                                  amount: format(line.listPrice),
+                              }),
+                        line.note ?? null,
+                    ].filter((d): d is string => d !== null && d !== '');
+
                     return (
                         <View style={styles.line}>
-                            <View style={styles.lineTop}>
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={t('cart.edit', {
+                                    name: line.name,
+                                })}
+                                onPress={() => onOpenLine(index)}
+                                style={styles.lineTop}
+                            >
                                 <Text
                                     variant="label"
                                     style={styles.lineName}
@@ -67,7 +134,16 @@ export function CartList({ onCharge }: { onCharge: () => void }) {
                                         ? ''
                                         : format(lineTotal)}
                                 </Text>
-                            </View>
+                            </Pressable>
+                            {details.length > 0 && (
+                                <Text
+                                    variant="muted"
+                                    numberOfLines={2}
+                                    color={c.primary}
+                                >
+                                    {details.join(' · ')}
+                                </Text>
+                            )}
                             <View style={styles.lineBottom}>
                                 <Text variant="muted" style={styles.lineName}>
                                     {t('cart.perUnit', {
@@ -107,6 +183,31 @@ export function CartList({ onCharge }: { onCharge: () => void }) {
                 }}
             />
             <View style={[styles.footer, { borderColor: c.border }]}>
+                {cart.lines.length > 0 && (
+                    <View style={styles.lineTop}>
+                        <Button
+                            kind="text"
+                            style={styles.discountButton}
+                            label={
+                                cart.cartDiscount === null
+                                    ? t('cart.addDiscount')
+                                    : t('cart.cartDiscount', {
+                                          what: discountText(
+                                              cart.cartDiscount.discount,
+                                          ),
+                                      })
+                            }
+                            onPress={onCartDiscount}
+                        />
+                        {cartDiscount !== null && cartDiscount.minor > 0 && (
+                            <Text variant="label" color={c.primary}>
+                                {t('line.discountOff', {
+                                    amount: format(cartDiscount),
+                                })}
+                            </Text>
+                        )}
+                    </View>
+                )}
                 <View style={styles.lineTop}>
                     <Text variant="heading">{t('cart.total')}</Text>
                     <Text variant="title">
@@ -180,7 +281,17 @@ export function CartBar({
     );
 }
 
+/** "10%" or "USD 1.00". */
+function discountText(discount: Discount): string {
+    return 'percent' in discount
+        ? `${discount.percent}%`
+        : format(discount.fixed);
+}
+
 const styles = StyleSheet.create({
+    levelRow: { flexGrow: 0 },
+    levels: { gap: spacing.sm, alignItems: 'center' },
+    discountButton: { flex: 1, justifyContent: 'flex-start' },
     cart: { flex: 1, padding: spacing.lg, gap: spacing.sm },
     heading: {
         flexDirection: 'row',

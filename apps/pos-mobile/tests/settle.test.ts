@@ -122,19 +122,20 @@ describe('settle', () => {
         );
 
         expect(state.total).toEqual(money('USD', 206));
-        expect(state.lines[0]?.surcharge).toEqual(money('USD', 6));
+        expect(state.lines[0]?.adjustment).toEqual(money('USD', 6));
         expect(state.lines[0]?.fee).toEqual(money('USD', 4));
         expect(state.completed?.surcharges).toEqual([
             { method: 'ecocash', amount: money('USD', 6) },
         ]);
     });
 
-    it('does not apply a method discount yet, and says so', () => {
+    it('applies a method discount on the portion paid (CUR-09, ADR 0025)', () => {
         const state = settle(
             due,
             terms,
             [
-                tender(money('USD', 1230), {
+                tender(money('USD', 1168), {
+                    method: ecocash,
                     rule: { type: 'discount', percent: '5' },
                 }),
             ],
@@ -142,10 +143,11 @@ describe('settle', () => {
             'USD',
         );
 
-        expect(state.total).toEqual(due);
-        expect(state.lines[0]?.surcharge).toBeNull();
-        expect(state.lines[0]?.discountNotApplied).toBe(true);
-        expect(state.completed).not.toBeNull();
+        expect(state.total).toEqual(money('USD', 1168));
+        expect(state.lines[0]?.adjustment).toEqual(money('USD', -62));
+        expect(state.completed?.surcharges).toEqual([
+            { method: 'ecocash', amount: money('USD', -62) },
+        ]);
     });
 
     it('reports a tender the kernel refuses instead of throwing', () => {
@@ -179,5 +181,11 @@ describe('exactFor', () => {
                 percent: '3',
             }),
         ).toEqual(money('USD', 206));
+    });
+
+    it('takes the method discount off the balance', () => {
+        expect(
+            exactFor(due, terms, [], 'USD', { type: 'discount', percent: '5' }),
+        ).toEqual(money('USD', 1168));
     });
 });

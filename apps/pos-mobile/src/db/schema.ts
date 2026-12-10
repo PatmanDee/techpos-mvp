@@ -214,6 +214,10 @@ const sales = new Table(
         rounding_minor: column.integer,
         device_created_at: column.text,
         server_received_at: column.text,
+        /** POS-12: the price level used; null for Retail. */
+        price_level_id: column.text,
+        price_level_approved_by_membership_id: column.text,
+        cart_discount_approved_by_membership_id: column.text,
     },
     { indexes: { by_time: ['device_created_at'] } },
 );
@@ -234,8 +238,14 @@ const sale_lines = new Table(
         amount_minor: column.integer,
         tax_minor: column.integer,
         total_minor: column.integer,
-        /** 1 for a method surcharge line, which is always tax-inclusive (ADR 0009). */
+        /** 1 for a method surcharge or discount line, always tax-inclusive (ADR 0009). */
         price_includes_tax: column.integer,
+        /** item, custom, surcharge or method_discount (ADR 0025). */
+        kind: column.text,
+        note: column.text,
+        /** POS-10: the till price before an override. */
+        list_price_minor: column.integer,
+        approved_by_membership_id: column.text,
         server_received_at: column.text,
     },
     { indexes: { by_sale: ['sale_id'] } },
