@@ -7,6 +7,7 @@ import { useApp } from '../app-state';
 import { MethodIcon } from '../components/MethodIcon';
 import { useRows } from '../db/hooks';
 import { t } from '../i18n';
+import { plainRate } from '../receipt/receipt';
 import { spacing, useTheme } from '../theme';
 import { methodName } from '../till/payments';
 import { Button, Card, Text } from '../ui';
@@ -159,11 +160,6 @@ export default function Done() {
             </ScrollView>
         </SafeAreaView>
     );
-}
-
-/** "26.500000" -> "26.5": a stored rate as people read it. */
-function plainRate(rate: string): string {
-    return rate.includes('.') ? rate.replace(/\.?0+$/, '') : rate;
 }
 
 const styles = StyleSheet.create({

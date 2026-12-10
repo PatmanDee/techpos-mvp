@@ -1,0 +1,276 @@
+import { format, money, plus, sum, type Money } from '@pos/core';
+import { t, type MessageKey } from '../i18n';
+import { methodName } from '../till/payments';
+
+/**
+ * RCP-05 (ADR 0025 slice 7): a completed sale as the receipt view shows
+ * it, from the rows this phone stored when the sale was made. Amounts and
+ * rates are the stored ones, only added up for display; nothing is priced
+ * or converted again (ADR 0002). Pure, so it is tested on Node.
+ */
+export type ReceiptSaleRow = {
+    id: string;
+    receipt_number: string;
+    currency: string;
+    base_currency: string;
+    prices_include_tax: number;
+    subtotal_minor: number;
+    discount_minor: number;
+    cart_discount_minor: number;
+    tax_minor: number;
+    total_minor: number;
+    rounding_minor: number;
+    device_created_at: string;
+    server_received_at: string | null;
+    business_name: string | null;
+    store_name: string | null;
+    cashier_name: string | null;
+};
+
+export type ReceiptLineRow = {
+    name: string;
+    kind: string | null;
+    quantity: string;
+    unit_price_minor: number;
+    tax_category: string;
+    tax_rate: string;
+    /** 1 for a surcharge or method discount line; null: the sale's setting. */
+    price_includes_tax: number | null;
+    discount_minor: number;
+    cart_discount_minor: number;
+    amount_minor: number;
+    tax_minor: number;
+    total_minor: number;
+    note: string | null;
+};
+
+export type ReceiptTenderRow = {
+    method: string;
+    method_name: string | null;
+    currency: string;
+    amount_minor: number;
+    rate: string;
+    in_sale_currency_minor: number;
+    reference: string | null;
+};
+
+export type ReceiptChangeRow = {
+    currency: string;
+    amount_minor: number;
+    rate: string;
+    in_sale_currency_minor: number;
+};
+
+export type ReceiptRows = {
+    sale: ReceiptSaleRow;
+    lines: readonly ReceiptLineRow[];
+    tenders: readonly ReceiptTenderRow[];
+    change: readonly ReceiptChangeRow[];
+    /** Flag reasons the server sent for this sale (sync_flags). */
+    flags: readonly string[];
+};
+
+export type ReceiptLine = {
+    name: string;
+    /** "2 × USD 1.50" */
+    detail: string;
+    /** Quantity times price, before discounts. */
+    amount: string;
+    /** The line's own discount; the cart discount is in the totals. */
+    discount: string | null;
+    note: string | null;
+};
+
+export type ReceiptTotal = { label: string; value: string; strong: boolean };
+
+export type ReceiptTender = {
+    methodKey: string;
+    label: string;
+    amount: string;
+    /** In the sale currency, when the tender was in another one. */
+    converted: string | null;
+    rate: string | null;
+    reference: string | null;
+};
+
+export type ReceiptStatus = 'uploading' | 'uploaded' | 'attention';
+
+export type Receipt = {
+    lines: ReceiptLine[];
+    totals: ReceiptTotal[];
+    tenders: ReceiptTender[];
+    change: string[];
+    status: ReceiptStatus;
+    flags: string[];
+};
+
+export function buildReceipt(rows: ReceiptRows): Receipt {
+    const { sale } = rows;
+    const of = (minor: number): Money => money(sale.currency, minor);
+
+    const lines = rows.lines.map((line): ReceiptLine => {
+        // Before any discount: what the line came to after both discounts,
+        // plus the two discounts it stored.
+        const gross = sum(sale.currency, [
+            of(line.amount_minor),
+            of(line.discount_minor),
+            of(line.cart_discount_minor),
+        ]);
+
+        return {
+            name: line.name,
+            detail: t('receipt.quantity', {
+                // Synced back from the server as "2.000".
+                quantity: plainRate(line.quantity),
+                price: format(of(line.unit_price_minor)),
+            }),
+            amount: format(gross),
+            discount:
+                line.discount_minor === 0
+                    ? null
+                    : format(of(-line.discount_minor)),
+            note:
+                line.note === null || line.note.trim() === ''
+                    ? null
+                    : line.note,
+        };
+    });
+
+    const totals: ReceiptTotal[] = [
+        row('receipt.subtotal', of(sale.subtotal_minor)),
+    ];
+
+    if (sale.discount_minor !== 0) {
+        totals.push(row('receipt.discounts', of(-sale.discount_minor)));
+    }
+
+    for (const group of vatGroups(rows)) {
+        totals.push({
+            label: t(group.inclusive ? 'receipt.vatIncluded' : 'receipt.vat', {
+                rate: plainRate(group.rate),
+            }),
+            value: format(group.tax),
+            strong: false,
+        });
+    }
+
+    totals.push(row('receipt.total', of(sale.total_minor), true));
+
+    if (sale.rounding_minor !== 0) {
+        totals.push(row('receipt.rounding', of(sale.rounding_minor)));
+        totals.push(
+            row(
+                'receipt.paid',
+                plus(of(sale.total_minor), of(sale.rounding_minor)),
+                true,
+            ),
+        );
+    }
+
+    const flags = [...new Set(rows.flags)];
+
+    return {
+        lines,
+        totals,
+        tenders: rows.tenders.map((tender) => {
+            const other = tender.currency !== sale.currency;
+
+            return {
+                methodKey: tender.method,
+                label: methodName(
+                    tender.method === 'custom' ? null : tender.method,
+                    tender.method_name,
+                ),
+                amount: format(money(tender.currency, tender.amount_minor)),
+                converted: other
+                    ? format(of(tender.in_sale_currency_minor))
+                    : null,
+                rate: other
+                    ? t('done.rate', {
+                          base: sale.base_currency,
+                          rate: plainRate(tender.rate),
+                          currency: tender.currency,
+                      })
+                    : null,
+                reference:
+                    tender.reference === null || tender.reference === ''
+                        ? null
+                        : tender.reference,
+            };
+        }),
+        change: rows.change.map((part) =>
+            format(money(part.currency, part.amount_minor)),
+        ),
+        status:
+            flags.length > 0
+                ? 'attention'
+                : sale.server_received_at === null
+                  ? 'uploading'
+                  : 'uploaded',
+        flags: flags.map(flagText),
+    };
+}
+
+function row(key: MessageKey, value: Money, strong = false): ReceiptTotal {
+    return { label: t(key), value: format(value), strong };
+}
+
+/**
+ * The stored tax per VAT rate and per inclusive or added, in the order the
+ * lines first use them. Groups with no tax are left out.
+ */
+function vatGroups(
+    rows: ReceiptRows,
+): { rate: string; inclusive: boolean; tax: Money }[] {
+    const groups = new Map<
+        string,
+        { rate: string; inclusive: boolean; taxes: Money[] }
+    >();
+
+    for (const line of rows.lines) {
+        const inclusive =
+            (line.price_includes_tax ?? rows.sale.prices_include_tax) === 1;
+        const key = `${line.tax_category}|${line.tax_rate}|${inclusive}`;
+        const group = groups.get(key) ?? {
+            rate: line.tax_rate,
+            inclusive,
+            taxes: [],
+        };
+        group.taxes.push(money(rows.sale.currency, line.tax_minor));
+        groups.set(key, group);
+    }
+
+    return [...groups.values()]
+        .map((g) => ({
+            rate: g.rate,
+            inclusive: g.inclusive,
+            tax: sum(rows.sale.currency, g.taxes),
+        }))
+        .filter((g) => g.tax.minor !== 0);
+}
+
+/** "26.500000" -> "26.5": a stored rate or quantity as people read it. */
+export function plainRate(rate: string): string {
+    return rate.includes('.') ? rate.replace(/\.?0+$/, '') : rate;
+}
+
+const FLAGS: Record<string, MessageKey> = {
+    no_lines: 'flag.no_lines',
+    totals_mismatch: 'flag.totals_mismatch',
+    conversion_mismatch: 'flag.conversion_mismatch',
+    rates_inconsistent: 'flag.rates_inconsistent',
+    unbalanced: 'flag.unbalanced',
+    currency_not_enabled: 'flag.currency_not_enabled',
+    unknown_cashier: 'flag.unknown_cashier',
+    duplicate_receipt_number: 'flag.duplicate_receipt_number',
+    licence_suspended: 'flag.licence_suspended',
+    approval_missing: 'flag.approval_missing',
+    reference_missing: 'flag.reference_missing',
+};
+
+/** A flag reason (App\Domain\Sales\SaleFlagReason) in plain words. */
+export function flagText(reason: string): string {
+    const key = FLAGS[reason];
+
+    return key === undefined ? t('flag.other', { reason }) : t(key);
+}

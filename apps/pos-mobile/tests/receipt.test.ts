@@ -1,0 +1,318 @@
+import { describe, expect, it } from 'vite-plus/test';
+import {
+    buildReceipt,
+    flagText,
+    plainRate,
+    type ReceiptRows,
+} from '../src/receipt/receipt';
+
+/**
+ * RCP-05, ADR 0025 slice 7: the receipt view reads only what the sale
+ * stored on this phone and never works an amount or a rate out again
+ * (ADR 0002).
+ */
+const rows = (over: Partial<ReceiptRows> = {}): ReceiptRows => ({
+    sale: {
+        id: 's1',
+        receipt_number: 'T1-000042',
+        currency: 'USD',
+        base_currency: 'USD',
+        prices_include_tax: 1,
+        subtotal_minor: 500,
+        discount_minor: 50,
+        cart_discount_minor: 30,
+        tax_minor: 59,
+        total_minor: 450,
+        rounding_minor: 0,
+        device_created_at: '2026-12-10T12:02:00.000Z',
+        server_received_at: '2026-12-10T12:03:00.000Z',
+        business_name: 'Mbare Grocers',
+        store_name: 'Mbare',
+        cashier_name: 'Tendai',
+    },
+    lines: [
+        {
+            name: 'Bread',
+            kind: 'item',
+            quantity: '2',
+            unit_price_minor: 150,
+            tax_category: 'standard',
+            tax_rate: '15.5',
+            price_includes_tax: null,
+            discount_minor: 20,
+            cart_discount_minor: 17,
+            amount_minor: 263,
+            tax_minor: 35,
+            total_minor: 263,
+            note: 'Sliced',
+        },
+        {
+            name: 'Milk 2L',
+            kind: 'item',
+            quantity: '1',
+            unit_price_minor: 200,
+            tax_category: 'standard',
+            tax_rate: '15.5',
+            price_includes_tax: null,
+            discount_minor: 0,
+            cart_discount_minor: 13,
+            amount_minor: 187,
+            tax_minor: 24,
+            total_minor: 187,
+            note: null,
+        },
+    ],
+    tenders: [
+        {
+            method: 'cash',
+            method_name: null,
+            currency: 'USD',
+            amount_minor: 500,
+            rate: '1',
+            in_sale_currency_minor: 500,
+            reference: null,
+        },
+    ],
+    change: [
+        {
+            currency: 'USD',
+            amount_minor: 50,
+            rate: '1',
+            in_sale_currency_minor: 50,
+        },
+    ],
+    flags: [],
+    ...over,
+});
+
+describe('buildReceipt', () => {
+    it('shows each line as quantity times price, its own discount and its note', () => {
+        const r = buildReceipt(rows());
+
+        expect(r.lines[0]).toEqual({
+            name: 'Bread',
+            detail: '2 × USD 1.50',
+            amount: 'USD 3.00',
+            discount: 'USD -0.20',
+            note: 'Sliced',
+        });
+        expect(r.lines[1]?.discount).toBeNull();
+    });
+
+    it('shows a quantity the server sent back ("2.000") as people write it', () => {
+        const r = buildReceipt(
+            rows({ lines: [{ ...rows().lines[1]!, quantity: '2.000' }] }),
+        );
+
+        expect(r.lines[0]?.detail).toBe('2 × USD 2.00');
+    });
+
+    it('gives the stored subtotal, discounts, VAT and total, without working them out again', () => {
+        const r = buildReceipt(rows());
+
+        expect(r.totals).toEqual([
+            { label: 'Subtotal', value: 'USD 5.00', strong: false },
+            { label: 'Discounts', value: 'USD -0.50', strong: false },
+            {
+                label: 'Includes VAT 15.5%',
+                value: 'USD 0.59',
+                strong: false,
+            },
+            { label: 'Total', value: 'USD 4.50', strong: true },
+        ]);
+    });
+
+    it('adds VAT on top when prices exclude it, and shows rounding and what was paid', () => {
+        const r = buildReceipt(
+            rows({
+                sale: {
+                    ...rows().sale,
+                    prices_include_tax: 0,
+                    subtotal_minor: 1000,
+                    discount_minor: 0,
+                    cart_discount_minor: 0,
+                    tax_minor: 155,
+                    total_minor: 1155,
+                    rounding_minor: -5,
+                },
+                lines: [
+                    {
+                        ...rows().lines[1]!,
+                        quantity: '5',
+                        cart_discount_minor: 0,
+                        amount_minor: 1000,
+                        tax_minor: 155,
+                        total_minor: 1155,
+                    },
+                ],
+            }),
+        );
+
+        expect(r.totals.map((x) => [x.label, x.value])).toEqual([
+            ['Subtotal', 'USD 10.00'],
+            ['VAT 15.5%', 'USD 1.55'],
+            ['Total', 'USD 11.55'],
+            ['Rounding', 'USD -0.05'],
+            ['Paid', 'USD 11.50'],
+        ]);
+    });
+
+    it('keeps a surcharge, always tax-inclusive, in its own VAT group', () => {
+        const r = buildReceipt(
+            rows({
+                sale: { ...rows().sale, prices_include_tax: 0, tax_minor: 61 },
+                lines: [
+                    { ...rows().lines[1]!, tax_minor: 29, total_minor: 216 },
+                    {
+                        name: 'EcoCash extra charge',
+                        kind: 'surcharge',
+                        quantity: '1',
+                        unit_price_minor: 20,
+                        tax_category: 'standard',
+                        tax_rate: '15.5',
+                        price_includes_tax: 1,
+                        discount_minor: 0,
+                        cart_discount_minor: 0,
+                        amount_minor: 20,
+                        tax_minor: 3,
+                        total_minor: 20,
+                        note: null,
+                    },
+                ],
+            }),
+        );
+
+        expect(r.totals.filter((x) => x.label.includes('VAT'))).toEqual([
+            { label: 'VAT 15.5%', value: 'USD 0.29', strong: false },
+            {
+                label: 'Includes VAT 15.5%',
+                value: 'USD 0.03',
+                strong: false,
+            },
+        ]);
+    });
+
+    it('leaves out VAT groups with no tax (zero-rated, exempt or not registered)', () => {
+        const r = buildReceipt(
+            rows({
+                sale: { ...rows().sale, tax_minor: 0 },
+                lines: [
+                    {
+                        ...rows().lines[1]!,
+                        tax_category: 'zero_rated',
+                        tax_rate: '0',
+                        tax_minor: 0,
+                    },
+                ],
+            }),
+        );
+
+        expect(r.totals.some((x) => x.label.includes('VAT'))).toBe(false);
+    });
+
+    it('shows a tender in another currency with its stored rate and amount, and its reference', () => {
+        const r = buildReceipt(
+            rows({
+                tenders: [
+                    {
+                        method: 'ecocash',
+                        method_name: 'EcoCash',
+                        currency: 'ZWG',
+                        amount_minor: 11925,
+                        rate: '26.500000',
+                        in_sale_currency_minor: 450,
+                        reference: 'MP2612.1042.A1',
+                    },
+                ],
+                change: [],
+            }),
+        );
+
+        expect(r.tenders).toEqual([
+            {
+                methodKey: 'ecocash',
+                label: 'EcoCash',
+                amount: 'ZWG 119.25',
+                converted: 'USD 4.50',
+                rate: '1 USD = 26.5 ZWG',
+                reference: 'MP2612.1042.A1',
+            },
+        ]);
+        expect(r.change).toEqual([]);
+    });
+
+    it('names a business own method by its name, and the change given', () => {
+        const r = buildReceipt(
+            rows({
+                tenders: [
+                    {
+                        method: 'custom',
+                        method_name: 'Voucher',
+                        currency: 'USD',
+                        amount_minor: 500,
+                        rate: '1',
+                        in_sale_currency_minor: 500,
+                        reference: null,
+                    },
+                ],
+            }),
+        );
+
+        expect(r.tenders[0]).toMatchObject({
+            label: 'Voucher',
+            converted: null,
+            rate: null,
+        });
+        expect(r.change).toEqual(['USD 0.50']);
+    });
+
+    it('says a sale is uploading until the server has it, then uploaded', () => {
+        expect(
+            buildReceipt(
+                rows({ sale: { ...rows().sale, server_received_at: null } }),
+            ).status,
+        ).toBe('uploading');
+        expect(buildReceipt(rows()).status).toBe('uploaded');
+    });
+
+    it('says a flagged sale needs attention, with each reason in plain words', () => {
+        const r = buildReceipt(
+            rows({ flags: ['reference_missing', 'reference_missing'] }),
+        );
+
+        expect(r.status).toBe('attention');
+        expect(r.flags).toEqual([flagText('reference_missing')]);
+    });
+});
+
+describe('flagText', () => {
+    it('gives every reason the server sends in plain words', () => {
+        for (const reason of [
+            'no_lines',
+            'totals_mismatch',
+            'conversion_mismatch',
+            'rates_inconsistent',
+            'unbalanced',
+            'currency_not_enabled',
+            'unknown_cashier',
+            'duplicate_receipt_number',
+            'licence_suspended',
+            'approval_missing',
+            'reference_missing',
+        ]) {
+            expect(flagText(reason)).not.toContain('_');
+        }
+    });
+
+    it('still says something for a reason this app does not know yet', () => {
+        expect(flagText('something_new')).toContain('something_new');
+    });
+});
+
+describe('plainRate', () => {
+    it('drops trailing zeros from a stored rate', () => {
+        expect(plainRate('26.500000')).toBe('26.5');
+        expect(plainRate('1.000000')).toBe('1');
+        expect(plainRate('30')).toBe('30');
+    });
+});

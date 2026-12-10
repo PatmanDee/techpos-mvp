@@ -6,6 +6,7 @@ import { TechposLogo } from '../../components/TechposLogo';
 import { APP_VERSION } from '../../config';
 import { useRows } from '../../db/hooks';
 import { t } from '../../i18n';
+import { flagText } from '../../receipt/receipt';
 import { useSync } from '../../sync/SyncProvider';
 import { spacing, type Appearance } from '../../theme';
 import { Button, Card, Chip, Row, Text } from '../../ui';
@@ -77,7 +78,7 @@ export default function More() {
                         {t('sync.detail.reason', {
                             receipt:
                                 flag.receipt_number ?? flag.sale_id.slice(0, 8),
-                            reason: flag.reason,
+                            reason: flagText(flag.reason),
                         })}
                     </Text>
                 ))}
