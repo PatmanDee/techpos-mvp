@@ -40,6 +40,8 @@ export const en = {
         'Waiting for staff PINs to download. Connect to the internet once.',
     'unlock.otherPerson': 'Someone else',
     'unlock.delete': 'Delete',
+    'keypad.point': 'Point',
+    'brand.name': 'Techpos',
     'unlock.checking': 'Checking…',
 
     'tabs.sell': 'Sell',
@@ -70,6 +72,8 @@ export const en = {
     'sell.noResults': 'Nothing matches "{query}".',
     'sell.emptyCatalogue':
         'No products on this till yet. Add them in the back office; they arrive when the till is online.',
+    'sell.emptyCategory':
+        'No items in {category} on this till yet. Products arrive when they are for sale and the till is online.',
     'sell.notSold': 'Not for sale in {currency}',
     'sell.typedPrice': 'Price at till',
     'sell.chooseVariant': 'Which one?',

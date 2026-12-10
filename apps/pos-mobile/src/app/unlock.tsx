@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../app-state';
 import { PinPad } from '../components/PinPad';
 import { SyncPill } from '../components/SyncPill';
+import { TechposLogo } from '../components/TechposLogo';
 import { recordMetric } from '../db/database';
 import { useRows } from '../db/hooks';
 import { t } from '../i18n';
@@ -35,7 +36,7 @@ export default function Unlock() {
     const { db, session, cashier, unlock } = useApp();
     const { c } = useTheme();
     const { businessName, shopName } = useTill();
-    const { width } = useWindowDimensions();
+    const { width, height } = useWindowDimensions();
     const members = useRows<Member>(
         db,
         'SELECT id, display_name, pin_hash FROM memberships WHERE deactivated_at IS NULL AND pin_hash IS NOT NULL ORDER BY display_name COLLATE NOCASE',
@@ -128,19 +129,36 @@ export default function Unlock() {
     const side = widthClass(width) !== 'compact';
     const showTiles = members.length > 1 && (side || chosen === undefined);
     const showPad = chosen !== undefined;
+    // Slice 5: the logo sits above the business name, except while the PIN
+    // pad is open on a short phone (360 × 640 dp), where the pad needs the
+    // height.
+    const showLogo = !showPad || side || height >= 720;
+
+    const names = (
+        <View style={styles.names}>
+            <Text variant="heading" numberOfLines={1}>
+                {businessName}
+            </Text>
+            <Text variant="muted" numberOfLines={1}>
+                {`${shopName} · ${session.device.name}`}
+            </Text>
+        </View>
+    );
 
     return (
         <SafeAreaView style={styles.safe}>
             <View style={styles.top}>
-                <View style={styles.names}>
-                    <Text variant="heading" numberOfLines={1}>
-                        {businessName}
-                    </Text>
-                    <Text variant="muted" numberOfLines={1}>
-                        {`${shopName} · ${session.device.name}`}
-                    </Text>
+                <View style={styles.topRow}>
+                    {showLogo ? (
+                        <View style={styles.logo}>
+                            <TechposLogo size="large" />
+                        </View>
+                    ) : (
+                        names
+                    )}
+                    <SyncPill />
                 </View>
-                <SyncPill />
+                {showLogo && names}
             </View>
 
             {members.length === 0 ? (
@@ -244,13 +262,18 @@ export default function Unlock() {
 const styles = StyleSheet.create({
     safe: { flex: 1 },
     top: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.md,
+        gap: spacing.sm,
         paddingHorizontal: spacing.lg,
         paddingVertical: spacing.md,
     },
-    names: { flex: 1, minWidth: 0 },
+    topRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: spacing.md,
+    },
+    names: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
+    logo: { flexShrink: 0 },
     center: {
         flex: 1,
         alignItems: 'center',

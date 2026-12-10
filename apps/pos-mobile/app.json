@@ -12,7 +12,7 @@
         "android": {
             "package": "zw.co.techpos.pos",
             "adaptiveIcon": {
-                "backgroundColor": "#E6F4FE",
+                "backgroundColor": "#ffffff",
                 "foregroundImage": "./assets/android-icon-foreground.png",
                 "backgroundImage": "./assets/android-icon-background.png",
                 "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -23,6 +23,19 @@
             "expo-router",
             "expo-font",
             "expo-secure-store",
+            [
+                "expo-splash-screen",
+                {
+                    "image": "./assets/splash-icon.png",
+                    "imageWidth": 160,
+                    "resizeMode": "contain",
+                    "backgroundColor": "#f5f5f9",
+                    "dark": {
+                        "image": "./assets/splash-icon.png",
+                        "backgroundColor": "#232333"
+                    }
+                }
+            ],
             [
                 "expo-build-properties",
                 {
