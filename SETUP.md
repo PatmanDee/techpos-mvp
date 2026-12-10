@@ -16,7 +16,7 @@ More detail lives in:
 
 | Tool | Version | Notes |
 | --- | --- | --- |
-| [Laravel Herd](https://herd.laravel.com/windows) | PHP 8.3 or later | Serves the back office at `http://techpos-mvp.test` and provides `php` and `composer`. |
+| [Laravel Herd](https://herd.laravel.com/windows) | PHP 8.4 or later | Serves the back office at `http://techpos-mvp.test` and provides `php` and `composer`. |
 | PostgreSQL | 17 | Windows installer. Keep the `postgres` password. |
 | Node.js | 22.13 or later | |
 | pnpm | 10 | `corepack enable`, then `corepack prepare pnpm@10 --activate`. Never npm or yarn. |
