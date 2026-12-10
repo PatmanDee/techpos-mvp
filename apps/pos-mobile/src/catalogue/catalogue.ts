@@ -9,6 +9,7 @@ import {
     type ProductRow,
     type VariantRow,
 } from './build';
+import { barcodeCandidates, type ScanHits } from '../scan/resolve';
 import { ftsQuery, likePatterns } from './search';
 
 export type { Catalogue, Category, Pack, Product, Variant } from './build';
@@ -168,22 +169,42 @@ export async function searchVariants(
     return rows.map((r) => r.variant_id);
 }
 
-/** POS-02: an exact barcode, for a single or a pack. */
-export async function findBarcode(
+/**
+ * POS-02: the barcode rows for any form of a scanned code (UPC-A and
+ * EAN-13), then the variants whose SKU is exactly the code. Every match
+ * is returned: barcodes are unique per business, so more than one only
+ * happens while a sync is moving a barcode, and the cashier then chooses.
+ */
+export async function scanHits(
     db: PowerSyncDatabase,
-    barcode: string,
-): Promise<{ variantId: string; packId: string | null } | null> {
-    const row = await db.getOptional<{
+    code: string,
+): Promise<ScanHits> {
+    const forms = barcodeCandidates(code);
+    const barcodes = await db.getAll<{
         variant_id: string;
         pack_id: string | null;
     }>(
-        'SELECT variant_id, pack_id FROM variant_barcodes WHERE barcode = ? LIMIT 1',
-        [barcode.trim()],
+        `SELECT variant_id, pack_id FROM variant_barcodes
+         WHERE barcode IN (${forms.map(() => '?').join(', ')}) ORDER BY barcode, id LIMIT 10`,
+        forms,
     );
 
-    return row === null
-        ? null
-        : { variantId: row.variant_id, packId: row.pack_id };
+    if (barcodes.length > 0) {
+        return {
+            barcodes: barcodes.map((r) => ({
+                variantId: r.variant_id,
+                packId: r.pack_id,
+            })),
+            skus: [],
+        };
+    }
+
+    const skus = await db.getAll<{ id: string }>(
+        'SELECT id FROM product_variants WHERE sku = ? ORDER BY position, id LIMIT 10',
+        [code],
+    );
+
+    return { barcodes: [], skus: skus.map((r) => r.id) };
 }
 
 /**

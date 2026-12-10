@@ -24,6 +24,14 @@
             "expo-font",
             "expo-secure-store",
             [
+                "expo-camera",
+                {
+                    "cameraPermission": "Techpos uses the camera only to scan barcodes. No photos are taken or saved.",
+                    "recordAudioAndroid": false,
+                    "barcodeScannerEnabled": true
+                }
+            ],
+            [
                 "expo-splash-screen",
                 {
                     "image": "./assets/splash-icon.png",

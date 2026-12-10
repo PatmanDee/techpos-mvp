@@ -1,14 +1,16 @@
 import { format, type Money } from '@pos/core';
 import { FlashList } from '@shopify/flash-list';
-import { router } from 'expo-router';
-import { Search, X } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { ScanBarcode, Search, X } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+    Keyboard,
     Modal,
     Pressable,
     ScrollView,
     StyleSheet,
     TextInput,
+    type TextInputInstance,
     View,
     useWindowDimensions,
 } from 'react-native';
@@ -18,7 +20,7 @@ import { useApp, useSession } from '../../app-state';
 import { lineKey, type CartLine } from '../../cart/cart';
 import { useCart } from '../../cart/CartProvider';
 import {
-    findBarcode,
+    scanHits,
     searchVariants,
     useCatalogue,
     useFavourites,
@@ -27,14 +29,21 @@ import {
     type Variant,
 } from '../../catalogue/catalogue';
 import { priceOf } from '../../catalogue/prices';
+import { useThumbnails } from '../../catalogue/thumbnails';
 import { looksLikeBarcode } from '../../catalogue/search';
 import { AmountSheet } from '../../components/AmountSheet';
 import { ApprovalStep } from '../../components/ApprovalStep';
 import { CartDiscountSheet } from '../../components/CartDiscountSheet';
+import {
+    CameraScanner,
+    type ScanFeedback,
+} from '../../components/CameraScanner';
 import { CartBar, CartList } from '../../components/CartList';
 import { LineSheet, type PackOption } from '../../components/LineSheet';
 import { Sheet } from '../../components/Sheet';
 import { ProductTile, type TileModel } from '../../components/ProductTile';
+import { ScanChoiceSheet, optionName } from '../../components/ScanChoiceSheet';
+import { ScannerInput } from '../../components/ScannerInput';
 import { t } from '../../i18n';
 import { cartPaneWidth, tileColumns } from '../../layout';
 import {
@@ -45,7 +54,9 @@ import {
     spacing,
     useTheme,
 } from '../../theme';
+import { cleanScan, resolveScan, type ScanOption } from '../../scan/resolve';
 import { mayApprove, needsApproval } from '../../till/rights';
+import { useSync } from '../../sync/SyncProvider';
 import { useTill } from '../../till/TillProvider';
 import {
     Button,
@@ -75,7 +86,8 @@ const AMOUNT_TILE = '+amount';
 type LineSheetState = { index: number } | { line: CartLine } | null;
 
 export default function Sell() {
-    const { db } = useApp();
+    const { db, touch, session: appSession } = useApp();
+    const { connected } = useSync();
     const session = useSession();
     const { c } = useTheme();
     const { width } = useWindowDimensions();
@@ -85,6 +97,7 @@ export default function Sell() {
     const catalogue = useCatalogue(db);
     const searchMode = useSearchIndex(db, catalogue);
     const favourites = useFavourites(db, session.device.id);
+    const thumbnails = useThumbnails(db, appSession, connected);
 
     const [query, setQuery] = useState('');
     const [found, setFound] = useState<string[] | null>(null);
@@ -94,7 +107,19 @@ export default function Sell() {
         product: Product;
         variant: Variant;
     } | null>(null);
-    const [notice, setNotice] = useState<string | null>(null);
+    /** A scan the till could not sell; `search` offers the code to search. */
+    const [notice, setNotice] = useState<{
+        text: string;
+        search: string | null;
+    } | null>(null);
+    const [cameraOpen, setCameraOpen] = useState(false);
+    const [scanChoice, setScanChoice] = useState<{
+        code: string;
+        options: ScanOption[];
+    } | null>(null);
+    const [searchFocused, setSearchFocused] = useState(false);
+    const [screenFocused, setScreenFocused] = useState(true);
+    const searchRef = useRef<TextInputInstance>(null);
     const [cartOpen, setCartOpen] = useState(false);
     const [detail, setDetail] = useState(false);
     const [lineSheet, setLineSheet] = useState<LineSheetState>(null);
@@ -303,6 +328,7 @@ export default function Sell() {
                     colour: product.tileColour,
                     round: product.tileShape === 'round',
                     disabled: !sellable,
+                    image: thumbnails.get(product.id) ?? null,
                 },
             };
         };
@@ -350,6 +376,7 @@ export default function Sell() {
                 colour: null,
                 round: false,
                 disabled: taxFor('standard') === null,
+                image: null,
             },
         };
 
@@ -369,6 +396,7 @@ export default function Sell() {
         priceFor,
         taxFor,
         terms.currency,
+        thumbnails,
     ]);
 
     const onTile = useCallback(
@@ -396,48 +424,133 @@ export default function Sell() {
     );
     const onTileLong = useCallback((id: string) => onTile(id, true), [onTile]);
 
-    // POS-02: an exact barcode adds the item straight to the cart.
-    const tryBarcode = useCallback(
-        async (text: string, fromScanner: boolean): Promise<void> => {
-            const match = await findBarcode(db, text);
-            const variant =
-                match === null
-                    ? undefined
-                    : catalogue.variants.get(match.variantId);
-            const product =
-                variant === undefined
-                    ? undefined
-                    : catalogue.byId.get(variant.productId);
+    // POS-02 (slice 7): one path for every way a code arrives: a scanner
+    // typing into the hidden input, the camera, or the search box.
+    const handleScan = useCallback(
+        async (raw: string): Promise<ScanFeedback> => {
+            touch();
+            const code = cleanScan(raw) ?? '';
+            const result = resolveScan(
+                code,
+                code === ''
+                    ? { barcodes: [], skus: [] }
+                    : await scanHits(db, code),
+                catalogue,
+            );
 
-            if (
-                variant === undefined ||
-                product === undefined ||
-                match === null
-            ) {
-                if (fromScanner && looksLikeBarcode(text)) {
-                    setNotice(t('sell.notFound', { barcode: text.trim() }));
+            switch (result.kind) {
+                case 'add': {
+                    const line = lineFor(
+                        result.product,
+                        result.variant,
+                        result.packId,
+                    );
+
+                    if (line === null) {
+                        return {
+                            ok: false,
+                            text: t('scan.cannotSell', {
+                                name: optionName(result, catalogue),
+                                currency: terms.currency,
+                            }),
+                        };
+                    }
+
+                    cart.add(line);
+
+                    return {
+                        ok: true,
+                        text: t('camera.added', { name: line.name }),
+                    };
                 }
+                case 'price':
+                    setOpenItem({
+                        product: result.product,
+                        variant: result.variant,
+                    });
 
-                return;
+                    return { close: true };
+                case 'choose':
+                    setScanChoice({
+                        code: result.code,
+                        options: result.options,
+                    });
+
+                    return { close: true };
+                case 'notForSale':
+                    return {
+                        ok: false,
+                        text: t('scan.notForSale', { code: result.code }),
+                    };
+                case 'unknown':
+                    return {
+                        ok: false,
+                        text: t('scan.unknown', { code: result.code }),
+                    };
             }
-
-            if (variant.openPrice) {
-                setOpenItem({ product, variant });
-            } else {
-                addVariant(product, variant, match.packId);
-            }
-
-            setQuery('');
-            setNotice(null);
         },
-        [db, catalogue, addVariant],
+        [db, catalogue, lineFor, cart, terms.currency, touch],
     );
 
+    /** A hardware scan, or Enter in the search box: problems show above the tiles. */
+    const scanToCart = useCallback(
+        async (raw: string, quiet: boolean): Promise<void> => {
+            const feedback = await handleScan(raw);
+
+            if ('close' in feedback || feedback.ok) {
+                setQuery('');
+                setNotice(null);
+            } else if (!quiet) {
+                const code = cleanScan(raw);
+                setNotice({
+                    text: feedback.text,
+                    search:
+                        code !== null && feedback.text.includes(code)
+                            ? code
+                            : null,
+                });
+            }
+        },
+        [handleScan],
+    );
+
+    // A whole barcode typed or scanned into the search box adds the item
+    // straight away; anything else stays a search.
     useEffect(() => {
         if (query.trim().length >= 8 && looksLikeBarcode(query)) {
-            void tryBarcode(query, false);
+            void scanToCart(query, true);
         }
-    }, [query, tryBarcode]);
+    }, [query, scanToCart]);
+
+    useFocusEffect(
+        useCallback(() => {
+            setScreenFocused(true);
+
+            return () => setScreenFocused(false);
+        }, []),
+    );
+
+    // The search box gives focus back to the scanner when its keyboard goes.
+    useEffect(() => {
+        const sub = Keyboard.addListener('keyboardDidHide', () =>
+            searchRef.current?.blur(),
+        );
+
+        return () => sub.remove();
+    }, []);
+
+    const scannerActive =
+        screenFocused &&
+        !searchFocused &&
+        !cartOpen &&
+        !cameraOpen &&
+        !amountOpen &&
+        !discountOpen &&
+        choosing === null &&
+        openItem === null &&
+        lineSheet === null &&
+        levelToApprove === null &&
+        scanChoice === null;
 
     const charge = (): void => {
         setCartOpen(false);
@@ -474,12 +587,17 @@ export default function Sell() {
                 >
                     <Search color={c.mutedForeground} size={20} />
                     <TextInput
+                        ref={searchRef}
                         value={query}
                         onChangeText={(text) => {
                             setQuery(text);
                             setNotice(null);
                         }}
-                        onSubmitEditing={() => void tryBarcode(query, true)}
+                        onFocus={() => setSearchFocused(true)}
+                        onBlur={() => setSearchFocused(false)}
+                        onSubmitEditing={() =>
+                            void scanToCart(query, !looksLikeBarcode(query))
+                        }
                         placeholder={t('sell.search')}
                         placeholderTextColor={c.mutedForeground}
                         returnKeyType="search"
@@ -496,7 +614,20 @@ export default function Sell() {
                             <X color={c.mutedForeground} size={18} />
                         </IconButton>
                     )}
+                    <IconButton
+                        label={t('sell.scan')}
+                        onPress={() => {
+                            setNotice(null);
+                            setCameraOpen(true);
+                        }}
+                    >
+                        <ScanBarcode color={c.primary} size={22} />
+                    </IconButton>
                 </View>
+                <ScannerInput
+                    active={scannerActive}
+                    onCode={(code) => void scanToCart(code, false)}
+                />
 
                 {found === null && (
                     <ScrollView
@@ -516,7 +647,22 @@ export default function Sell() {
                     </ScrollView>
                 )}
 
-                <ErrorText message={notice} />
+                {notice !== null && (
+                    <View style={styles.notice}>
+                        <ErrorText message={notice.text} />
+                        {notice.search !== null && (
+                            <Button
+                                kind="text"
+                                label={t('scan.searchInstead')}
+                                onPress={() => {
+                                    setQuery(notice.search ?? '');
+                                    setNotice(null);
+                                    searchRef.current?.focus();
+                                }}
+                            />
+                        )}
+                    </View>
+                )}
 
                 {found === null &&
                     filter.kind === 'category' &&
@@ -725,6 +871,35 @@ export default function Sell() {
                 </Sheet>
             )}
 
+            <CameraScanner
+                visible={cameraOpen}
+                onScan={handleScan}
+                onClose={() => setCameraOpen(false)}
+            />
+
+            <ScanChoiceSheet
+                choice={scanChoice}
+                catalogue={catalogue}
+                priceFor={(option) => priceFor(option.variant, option.packId)}
+                onClose={() => setScanChoice(null)}
+                onPick={(option) => {
+                    setScanChoice(null);
+
+                    if (option.variant.openPrice) {
+                        setOpenItem({
+                            product: option.product,
+                            variant: option.variant,
+                        });
+                    } else {
+                        addVariant(
+                            option.product,
+                            option.variant,
+                            option.packId,
+                        );
+                    }
+                }}
+            />
+
             <PriceSheet
                 item={openItem}
                 currency={terms.currency}
@@ -916,6 +1091,10 @@ const styles = StyleSheet.create({
         paddingBottom: spacing.sm,
     },
     pane: { borderLeftWidth: StyleSheet.hairlineWidth },
+    notice: {
+        alignItems: 'flex-start',
+        paddingHorizontal: spacing.md,
+    },
     sheet: { flex: 1 },
     sheetClose: { alignItems: 'flex-end', paddingHorizontal: spacing.sm },
     backdrop: {

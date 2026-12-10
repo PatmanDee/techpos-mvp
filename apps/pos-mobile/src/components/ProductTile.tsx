@@ -1,14 +1,15 @@
 import { format } from '@pos/core';
 import { tileColours, type TileColour } from '@pos/tokens';
-import { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { memo, useState } from 'react';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { radius, spacing, useTheme } from '../theme';
 import { Text } from '../ui';
 
 /**
  * PRD-15, ADR 0020: a product's button, in its tile colour and shape, or
- * plain. Images come with thumbnails in a later slice; until then an
- * image tile shows plain. Name and price, nothing else.
+ * plain, with its image's thumbnail on top when the phone has the file
+ * (ADR 0025 slice 7). Until the file arrives, or if it cannot be shown,
+ * the tile looks as it did without one. Name and price, nothing else.
  */
 export type TileModel = {
     id: string;
@@ -17,6 +18,8 @@ export type TileModel = {
     colour: string | null;
     round: boolean;
     disabled: boolean;
+    /** A local file of the tile image's thumbnail. */
+    image: string | null;
 };
 
 export const ProductTile = memo(function ProductTile({
@@ -30,6 +33,9 @@ export const ProductTile = memo(function ProductTile({
     onLongPress?: (id: string) => void;
 }) {
     const { c, shadow } = useTheme();
+    const [broken, setBroken] = useState<string | null>(null);
+    const image =
+        tile.image !== null && tile.image !== broken ? tile.image : null;
     const colour =
         tile.colour !== null && tile.colour in tileColours
             ? tileColours[tile.colour as TileColour]
@@ -61,6 +67,18 @@ export const ProductTile = memo(function ProductTile({
                 tile.disabled && styles.disabled,
             ]}
         >
+            {image !== null && (
+                <Image
+                    source={{ uri: image }}
+                    resizeMode="cover"
+                    accessibilityIgnoresInvertColors
+                    onError={() => setBroken(image)}
+                    style={[
+                        styles.image,
+                        { borderRadius: tile.round ? 20 : radius.md },
+                    ]}
+                />
+            )}
             <Text variant="label" color={text} numberOfLines={2}>
                 {tile.name}
             </Text>
@@ -88,6 +106,12 @@ const styles = StyleSheet.create({
         borderWidth: StyleSheet.hairlineWidth,
     },
     spacer: { flex: 1, minHeight: spacing.sm },
+    image: {
+        width: '100%',
+        aspectRatio: 4 / 3,
+        maxHeight: 120,
+        marginBottom: spacing.sm,
+    },
     pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
     disabled: { opacity: 0.45 },
 });

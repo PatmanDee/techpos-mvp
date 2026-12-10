@@ -79,7 +79,35 @@ export const en = {
     'sell.chooseVariant': 'Which one?',
     'sell.enterPrice': 'Price for {name}',
     'sell.add': 'Add',
-    'sell.notFound': 'No product with barcode {barcode}.',
+    'sell.scan': 'Scan with the camera',
+
+    'scan.unknown':
+        'No product with barcode {code} on this till. A product added recently arrives when the till is online.',
+    'scan.notForSale':
+        'Barcode {code} is for a product that is not for sale on this till.',
+    'scan.cannotSell':
+        '{name} cannot be sold yet: this till has no price in {currency} or no VAT rate for it.',
+    'scan.searchInstead': 'Search instead',
+    'scan.choose': 'Which item is {code}?',
+    'scan.chooseHint':
+        'This barcode is on more than one item while the till catches up with the back office.',
+
+    'camera.title': 'Scan with the camera',
+    'camera.why':
+        'Techpos uses the camera only to scan barcodes. No photos are taken or saved.',
+    'camera.allow': 'Allow camera',
+    'camera.blocked':
+        'The camera is turned off for Techpos. Turn it on in Settings, under Permissions, then come back.',
+    'camera.openSettings': 'Open Settings',
+    'camera.needsUpdate':
+        'This copy of the app cannot use the camera yet. A scanner or the search box still works.',
+    'camera.hint': 'Point the camera at a barcode.',
+    'camera.added': '{name} added',
+    'camera.one': '1 scanned',
+    'camera.many': '{count} scanned',
+    'camera.lightOn': 'Turn the light on',
+    'camera.lightOff': 'Turn the light off',
+    'camera.done': 'Done',
     'sell.customAmount': '+ Amount',
     'sell.customAmountHint': 'Any amount',
 
@@ -212,7 +240,56 @@ export const en = {
     'sales.empty': 'No sales yet.',
     'sales.uploading': 'Uploading',
     'sales.attention': 'Needs attention',
-    'sales.otherTill': 'Other till',
+    'sales.earlier': 'Show earlier sales',
+    'sales.uploaded': 'Uploaded',
+    'sales.pick': 'Choose a sale to see its receipt.',
+
+    'receipt.title': 'Receipt {receipt}',
+    'receipt.servedBy': 'Served by {name}',
+    'receipt.items': 'Items',
+    'receipt.quantity': '{quantity} × {price}',
+    'receipt.subtotal': 'Subtotal',
+    'receipt.discounts': 'Discounts',
+    'receipt.vat': 'VAT {rate}%',
+    'receipt.vatIncluded': 'Includes VAT {rate}%',
+    'receipt.total': 'Total',
+    'receipt.rounding': 'Rounding',
+    'receipt.paid': 'Paid',
+    'receipt.payment': 'Payment',
+    'receipt.reference': 'Reference {reference}',
+    'receipt.change': 'Change given',
+    'receipt.noChange': 'No change',
+    'receipt.attention':
+        'The server saved this sale with a note. Tell the owner or manager; the sale stays as it was made.',
+    'receipt.uploading':
+        'Saved on this phone. It uploads when the till is online.',
+    'receipt.reprint': 'Reprint',
+    'receipt.resend': 'Send again',
+    'receipt.later': 'Reprinting and sending come in a later update.',
+    'receipt.missing': 'This sale is not on this phone.',
+    'receipt.back': 'Back to sales',
+
+    'flag.no_lines': 'The sale arrived without any items.',
+    'flag.totals_mismatch':
+        'The server worked out a different total for the items.',
+    'flag.conversion_mismatch':
+        'A payment in another currency does not match its exchange rate.',
+    'flag.rates_inconsistent':
+        'The sale used two different exchange rates for one currency.',
+    'flag.unbalanced': 'The payments and change do not add up to the total.',
+    'flag.currency_not_enabled':
+        'The sale used a currency the business has turned off.',
+    'flag.unknown_cashier':
+        'The cashier is no longer a member of the business.',
+    'flag.duplicate_receipt_number':
+        'Another sale already has this receipt number.',
+    'flag.licence_suspended':
+        "The sale was made while the business's plan was suspended.",
+    'flag.approval_missing':
+        'A discount, price change or price level had no manager approval.',
+    'flag.reference_missing':
+        'An electronic payment has no transaction reference.',
+    'flag.other': 'The server noted a problem ({reason}).',
 
     'more.title': 'More',
     'more.sync': 'Sync',
