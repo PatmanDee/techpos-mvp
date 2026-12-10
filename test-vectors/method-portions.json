@@ -1,0 +1,72 @@
+[
+    {
+        "name": "(h) spec A.2: EcoCash pays the whole USD 2.00 with its 3% surcharge, USD 2.06",
+        "paid": { "currency": "USD", "minor": 206 },
+        "remaining": { "currency": "USD", "minor": 200 },
+        "rule": { "type": "surcharge", "percent": "3" },
+        "expected": { "portion": { "currency": "USD", "minor": 200 }, "adjustment": { "currency": "USD", "minor": 6 } }
+    },
+    {
+        "name": "cash over the balance pays all of it: USD 5.00 for USD 2.00 at 3%",
+        "paid": { "currency": "USD", "minor": 500 },
+        "remaining": { "currency": "USD", "minor": 200 },
+        "rule": { "type": "surcharge", "percent": "3" },
+        "expected": { "portion": { "currency": "USD", "minor": 200 }, "adjustment": { "currency": "USD", "minor": 6 } }
+    },
+    {
+        "name": "part of the balance: USD 5.15 of USD 10.00 at 3% pays 5.00 plus 0.15",
+        "paid": { "currency": "USD", "minor": 515 },
+        "remaining": { "currency": "USD", "minor": 1000 },
+        "rule": { "type": "surcharge", "percent": "3" },
+        "expected": { "portion": { "currency": "USD", "minor": 500 }, "adjustment": { "currency": "USD", "minor": 15 } }
+    },
+    {
+        "name": "the largest portion that fits: USD 5.16 at 3% pays 5.01 plus 0.15 (0.1503 rounds down)",
+        "paid": { "currency": "USD", "minor": 516 },
+        "remaining": { "currency": "USD", "minor": 1000 },
+        "rule": { "type": "surcharge", "percent": "3" },
+        "expected": { "portion": { "currency": "USD", "minor": 501 }, "adjustment": { "currency": "USD", "minor": 15 } }
+    },
+    {
+        "name": "a percentage and a fixed amount: USD 5.20 at 2% + 0.10 pays 5.00 plus 0.20",
+        "paid": { "currency": "USD", "minor": 520 },
+        "remaining": { "currency": "USD", "minor": 1000 },
+        "rule": { "type": "surcharge", "percent": "2", "fixed": { "currency": "USD", "minor": 10 } },
+        "expected": { "portion": { "currency": "USD", "minor": 500 }, "adjustment": { "currency": "USD", "minor": 20 } }
+    },
+    {
+        "name": "a tender smaller than the fixed surcharge pays no portion and carries none",
+        "paid": { "currency": "USD", "minor": 30 },
+        "remaining": { "currency": "USD", "minor": 1000 },
+        "rule": { "type": "surcharge", "percent": "0", "fixed": { "currency": "USD", "minor": 50 } },
+        "expected": { "portion": { "currency": "USD", "minor": 0 }, "adjustment": { "currency": "USD", "minor": 0 } }
+    },
+    {
+        "name": "ZWG 2.5% on the whole ZWG 133.30: ZWG 136.63",
+        "paid": { "currency": "ZWG", "minor": 13663 },
+        "remaining": { "currency": "ZWG", "minor": 13330 },
+        "rule": { "type": "surcharge", "percent": "2.5" },
+        "expected": { "portion": { "currency": "ZWG", "minor": 13330 }, "adjustment": { "currency": "ZWG", "minor": 333 } }
+    },
+    {
+        "name": "a discount on the whole balance: USD 9.50 pays USD 10.00 at 5% off",
+        "paid": { "currency": "USD", "minor": 950 },
+        "remaining": { "currency": "USD", "minor": 1000 },
+        "rule": { "type": "discount", "percent": "5" },
+        "expected": { "portion": { "currency": "USD", "minor": 1000 }, "adjustment": { "currency": "USD", "minor": -50 } }
+    },
+    {
+        "name": "a discount on part: USD 4.75 at 5% off pays USD 5.00",
+        "paid": { "currency": "USD", "minor": 475 },
+        "remaining": { "currency": "USD", "minor": 1000 },
+        "rule": { "type": "discount", "percent": "5" },
+        "expected": { "portion": { "currency": "USD", "minor": 500 }, "adjustment": { "currency": "USD", "minor": -25 } }
+    },
+    {
+        "name": "no price: 0% pays exactly what is tendered",
+        "paid": { "currency": "USD", "minor": 300 },
+        "remaining": { "currency": "USD", "minor": 1000 },
+        "rule": { "type": "surcharge", "percent": "0" },
+        "expected": { "portion": { "currency": "USD", "minor": 300 }, "adjustment": { "currency": "USD", "minor": 0 } }
+    }
+]

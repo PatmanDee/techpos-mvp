@@ -6,6 +6,7 @@ use App\Domain\Money\ExchangeRates;
 use App\Domain\Money\MoneyRuleViolation;
 use App\Domain\Money\Payments\FeeRule;
 use App\Domain\Money\Payments\PaymentFee;
+use App\Domain\Money\Rounding;
 use App\Domain\Money\RoundingDirection;
 use Brick\Money\Currency;
 use Brick\Money\Money;
@@ -60,6 +61,24 @@ final class Settlement
         $left = $this->total()->minus($this->paid());
 
         return $left->isPositive() ? $left : Money::zero($this->currency());
+    }
+
+    /**
+     * The balance in another enabled currency, rounded up to its minor unit
+     * so that paying it always settles the balance (CUR-06, CUR-07). With a
+     * method surcharge (in the sale currency), the balance includes it.
+     */
+    public function remainingIn(Currency|string $currency, ?Money $surcharge = null): Money
+    {
+        if ($surcharge !== null && ! $surcharge->getCurrency()->isEqualTo($this->currency())) {
+            throw new MoneyRuleViolation('A method surcharge must be in the sale currency.');
+        }
+
+        return Rounding::toIncrement(
+            $this->rates->exactIn($this->remaining()->plus($surcharge ?? Money::zero($this->currency())), $currency),
+            Money::ofMinor(1, $currency),
+            RoundingDirection::Up,
+        );
     }
 
     public function changeDue(): Money

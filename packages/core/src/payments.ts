@@ -1,6 +1,7 @@
 import {
     compare,
     exact,
+    money,
     MoneyRuleViolation,
     negated,
     plus,
@@ -69,4 +70,67 @@ export function paymentFees(
     const parts = rules.map((rule) => paymentFee(tender, rule));
 
     return { parts, total: sum(tender.currency, parts) };
+}
+
+export type MethodPortion = {
+    /** The part of the balance the tender pays, before its method price. */
+    readonly portion: Money;
+    /** The method price on that portion: positive surcharge, negative discount. */
+    readonly adjustment: Money;
+};
+
+/**
+ * What one tender pays towards the balance, with its method price (CUR-09).
+ * The portion is the largest part of the balance, up to all of it, whose
+ * price with the adjustment does not exceed what was paid. A tender that
+ * pays more (cash) pays all of the balance; the rest is change. A tender
+ * that cannot cover even the smallest portion pays none and carries no
+ * adjustment.
+ *
+ * @param paid The tender in the sale currency.
+ * @param remaining The balance before this tender, in the sale currency.
+ */
+export function methodPortion(
+    paid: Money,
+    remaining: Money,
+    rule: MethodPriceRule,
+): MethodPortion {
+    if (paid.currency !== remaining.currency) {
+        throw new MoneyRuleViolation(
+            'A tender and the balance must be in the sale currency.',
+        );
+    }
+
+    const priced = (portion: number): Money =>
+        plus(
+            money(paid.currency, portion),
+            methodPriceAdjustment(money(paid.currency, portion), rule),
+        );
+    const fits = (portion: number): boolean =>
+        compare(priced(portion), paid) <= 0;
+
+    // The price of a portion never falls as the portion grows, so the
+    // largest portion that fits is found by halving.
+    let low = 0;
+    let high = Math.max(0, remaining.minor);
+
+    while (low < high) {
+        const middle = low + Math.ceil((high - low) / 2);
+
+        if (fits(middle)) {
+            low = middle;
+        } else {
+            high = middle - 1;
+        }
+    }
+
+    const portion = money(paid.currency, low);
+
+    return {
+        portion,
+        adjustment:
+            low === 0
+                ? zero(paid.currency)
+                : methodPriceAdjustment(portion, rule),
+    };
 }

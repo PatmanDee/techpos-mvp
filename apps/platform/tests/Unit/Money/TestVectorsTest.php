@@ -15,6 +15,7 @@ use App\Domain\Money\PriceAdjustment;
 use App\Domain\Money\PriceStep;
 use App\Domain\Money\Pricing;
 use App\Domain\Money\PricingMode;
+use App\Domain\Money\QuickCash;
 use App\Domain\Money\RoundingDirection;
 use App\Domain\Money\Settlement\CashDenominations;
 use App\Domain\Money\Settlement\PayoutKind;
@@ -131,6 +132,7 @@ it('settles tender and change', function (array $case) {
                 isset($step['pay']['surcharge']) ? vectorMoney($step['pay']['surcharge']) : null,
             ),
             'suggest' => expect(minor($sale->suggestChange($step['suggest']['currency'])))->toBe($step['suggest']['expected']),
+            'remaining_in' => expect(minor($sale->remainingIn($step['remaining_in']['currency'], isset($step['remaining_in']['surcharge']) ? vectorMoney($step['remaining_in']['surcharge']) : null)))->toBe($step['remaining_in']['expected']),
             'change' => $sale->giveChange(PayoutKind::from($step['change']['kind']), vectorMoney($step['change']['amount'])),
         };
 
@@ -246,6 +248,23 @@ it('works out the price for a payment method', function (array $case) {
     expect((string) MethodPrice::adjustmentFor(vectorMoney($case['portion']), $rule))
         ->toBe((string) vectorMoney($case['expected']));
 })->with(vectors('method-prices.json'));
+
+it('works out the portion a tender pays with its method price', function (array $case) {
+    $fixed = isset($case['rule']['fixed']) ? vectorMoney($case['rule']['fixed']) : null;
+    $rule = $case['rule']['type'] === 'discount'
+        ? MethodPriceRule::discount($case['rule']['percent'], $fixed)
+        : MethodPriceRule::surcharge($case['rule']['percent'], $fixed);
+
+    $result = MethodPrice::portionPaidBy(vectorMoney($case['paid']), vectorMoney($case['remaining']), $rule);
+
+    expect((string) $result->portion)->toBe((string) vectorMoney($case['expected']['portion']))
+        ->and((string) $result->adjustment)->toBe((string) vectorMoney($case['expected']['adjustment']));
+})->with(vectors('method-portions.json'));
+
+it('suggests quick-cash amounts', function (array $case) {
+    expect(array_map(fn (Money $m): string => (string) $m, QuickCash::suggestions(vectorMoney($case['amount']))))
+        ->toBe(array_map(fn (array $m): string => (string) vectorMoney($m), $case['expected']));
+})->with(vectors('quick-cash.json'));
 
 /**
  * @param  array<string, array<string, array{currency: string, minor: int}>>  $json

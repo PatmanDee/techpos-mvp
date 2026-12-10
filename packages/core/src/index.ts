@@ -34,11 +34,14 @@ export {
     type PricingMode,
 } from './pricing';
 export {
+    methodPortion,
     methodPriceAdjustment,
     paymentFees,
     type FeeBreakdown,
+    type MethodPortion,
     type MethodPriceRule,
 } from './payments';
+export { BANKNOTES, quickCash } from './quick-cash';
 export { taxAddedTo, taxIncludedIn } from './tax';
 export { largestRemainder } from './allocation';
 export {

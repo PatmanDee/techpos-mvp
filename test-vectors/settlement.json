@@ -103,5 +103,23 @@
             { "change": { "kind": "cash", "amount": { "currency": "ZAR", "minor": 1000 } } }
         ],
         "expected": { "total": 38000, "change_due": 2000, "rounding": 0, "drawer": { "USD": 1000, "ZAR": -1000 }, "wallet": [] }
+    },
+    {
+        "name": "the balance in each currency, rounded up to its minor unit so it always covers, with or without a method surcharge: USD 12.30 at ZWG 26.53",
+        "base": "USD", "rates": { "ZWG": "26.53", "ZAR": "18" },
+        "cash": { "USD": 100, "ZWG": 100, "ZAR": 100 }, "change_rounding": "up",
+        "due": { "currency": "USD", "minor": 1230 },
+        "steps": [
+            { "remaining_in": { "currency": "USD", "expected": 1230 } },
+            { "remaining_in": { "currency": "ZWG", "expected": 32632 } },
+            { "remaining_in": { "currency": "ZAR", "expected": 22140 } },
+            { "remaining_in": { "currency": "USD", "surcharge": { "currency": "USD", "minor": 37 }, "expected": 1267 } },
+            { "remaining_in": { "currency": "ZWG", "surcharge": { "currency": "USD", "minor": 37 }, "expected": 33614 } },
+            { "pay": { "kind": "cash", "method": "cash", "amount": { "currency": "USD", "minor": 1000 } } },
+            { "remaining_in": { "currency": "ZWG", "expected": 6102 } },
+            { "pay": { "kind": "cash", "method": "cash", "amount": { "currency": "ZWG", "minor": 6102 } } },
+            { "remaining_in": { "currency": "ZWG", "expected": 0 } }
+        ],
+        "expected": { "total": 1230, "change_due": 0, "rounding": 0, "drawer": { "USD": 1000, "ZWG": 6102 }, "wallet": [] }
     }
 ]

@@ -35,4 +35,49 @@ final class MethodPrice
 
         return ($amount->isGreaterThan($portion) ? $portion : $amount)->negated();
     }
+
+    /**
+     * What one tender pays towards the balance, with its method price. The
+     * portion is the largest part of the balance, up to all of it, whose
+     * price with the adjustment does not exceed what was paid. A tender that
+     * pays more (cash) pays all of the balance; the rest is change. A tender
+     * that cannot cover even the smallest portion pays none and carries no
+     * adjustment. Mirrors methodPortion in @pos/core.
+     *
+     * @param  Money  $paid  The tender in the sale currency.
+     * @param  Money  $remaining  The balance before this tender, in the sale currency.
+     */
+    public static function portionPaidBy(Money $paid, Money $remaining, MethodPriceRule $rule): MethodPortion
+    {
+        if (! $paid->getCurrency()->isEqualTo($remaining->getCurrency())) {
+            throw new InvalidArgumentException('A tender and the balance must be in the sale currency.');
+        }
+
+        $currency = $paid->getCurrency();
+        $fits = fn (int $portion): bool => ! Money::ofMinor($portion, $currency)
+            ->plus(self::adjustmentFor(Money::ofMinor($portion, $currency), $rule))
+            ->isGreaterThan($paid);
+
+        // The price of a portion never falls as the portion grows, so the
+        // largest portion that fits is found by halving.
+        $low = 0;
+        $high = max(0, $remaining->getMinorAmount()->toInt());
+
+        while ($low < $high) {
+            $middle = $low + intdiv($high - $low + 1, 2);
+
+            if ($fits($middle)) {
+                $low = $middle;
+            } else {
+                $high = $middle - 1;
+            }
+        }
+
+        $portion = Money::ofMinor($low, $currency);
+
+        return new MethodPortion(
+            $portion,
+            $low === 0 ? Money::zero($currency) : self::adjustmentFor($portion, $rule),
+        );
+    }
 }

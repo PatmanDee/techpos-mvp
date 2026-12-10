@@ -1,0 +1,79 @@
+[
+    {
+        "name": "USD 12.30: the exact amount, then 15, 20 and 50 (ADR 0025)",
+        "amount": { "currency": "USD", "minor": 1230 },
+        "expected": [
+            { "currency": "USD", "minor": 1230 },
+            { "currency": "USD", "minor": 1500 },
+            { "currency": "USD", "minor": 2000 },
+            { "currency": "USD", "minor": 5000 }
+        ]
+    },
+    {
+        "name": "USD 2.30: small notes qualify, so 3, 4 and 5",
+        "amount": { "currency": "USD", "minor": 230 },
+        "expected": [
+            { "currency": "USD", "minor": 230 },
+            { "currency": "USD", "minor": 300 },
+            { "currency": "USD", "minor": 400 },
+            { "currency": "USD", "minor": 500 }
+        ]
+    },
+    {
+        "name": "USD 20.00 is already a note: only larger amounts follow it",
+        "amount": { "currency": "USD", "minor": 2000 },
+        "expected": [
+            { "currency": "USD", "minor": 2000 },
+            { "currency": "USD", "minor": 5000 },
+            { "currency": "USD", "minor": 10000 }
+        ]
+    },
+    {
+        "name": "USD 237.40: only 50 and 100 qualify, so the next smaller note (20) is used too",
+        "amount": { "currency": "USD", "minor": 23740 },
+        "expected": [
+            { "currency": "USD", "minor": 23740 },
+            { "currency": "USD", "minor": 24000 },
+            { "currency": "USD", "minor": 25000 },
+            { "currency": "USD", "minor": 30000 }
+        ]
+    },
+    {
+        "name": "ZWG 326.10: 100 and 200 qualify, plus 50; 400 appears once",
+        "amount": { "currency": "ZWG", "minor": 32610 },
+        "expected": [
+            { "currency": "ZWG", "minor": 32610 },
+            { "currency": "ZWG", "minor": 35000 },
+            { "currency": "ZWG", "minor": 40000 }
+        ]
+    },
+    {
+        "name": "ZAR 221.40: 50, 100 and 200",
+        "amount": { "currency": "ZAR", "minor": 22140 },
+        "expected": [
+            { "currency": "ZAR", "minor": 22140 },
+            { "currency": "ZAR", "minor": 25000 },
+            { "currency": "ZAR", "minor": 30000 },
+            { "currency": "ZAR", "minor": 40000 }
+        ]
+    },
+    {
+        "name": "USD 1,000.00 is above every note: the exact amount only",
+        "amount": { "currency": "USD", "minor": 100000 },
+        "expected": [
+            { "currency": "USD", "minor": 100000 }
+        ]
+    },
+    {
+        "name": "a currency with no notes listed: the exact amount only",
+        "amount": { "currency": "EUR", "minor": 1230 },
+        "expected": [
+            { "currency": "EUR", "minor": 1230 }
+        ]
+    },
+    {
+        "name": "nothing to pay: no buttons",
+        "amount": { "currency": "USD", "minor": 0 },
+        "expected": []
+    }
+]

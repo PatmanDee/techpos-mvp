@@ -326,6 +326,28 @@ export class Settlement {
         return left.minor > 0 ? left : zero(this.currency());
     }
 
+    /**
+     * The balance in another enabled currency, rounded up to its minor unit
+     * so that paying it always settles the balance (CUR-06, CUR-07). With a
+     * method surcharge (in the sale currency), the balance includes it.
+     */
+    remainingIn(currency: string, surcharge?: Money): Money {
+        if (surcharge !== undefined && surcharge.currency !== this.currency()) {
+            throw new MoneyRuleViolation(
+                'A method surcharge must be in the sale currency.',
+            );
+        }
+
+        return toIncrement(
+            this.rates.exactIn(
+                plus(this.remaining(), surcharge ?? zero(this.currency())),
+                currency,
+            ),
+            money(currency, 1),
+            'up',
+        );
+    }
+
     changeDue(): Money {
         const over = minus(this.paid(), this.total());
 

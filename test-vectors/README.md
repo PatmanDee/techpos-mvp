@@ -21,11 +21,13 @@ Conventions:
 | `tax.json` | Tax included in or added to an amount |
 | `allocation.json` | Largest-remainder allocation |
 | `cart.json` | Cart totals: discounts and tax per category on the receipt total |
-| `settlement.json` | Tender and change across currencies, rounding lines, drawer effects |
+| `settlement.json` | Tender and change across currencies, rounding lines, drawer effects; the balance in another currency, rounded up (`remaining_in`) |
 | `derived-prices.json` | A price worked out from the base currency at a rate, rounded to a price step; never free when above zero (ADR 0018) |
 | `price-lookup.json` | Which price applies for a level and currency: typed, worked out, or Retail (ADR 0018) |
 | `payment-fees.json` | Fees on one tender (IMTT, provider), each rounded on its own, and their total (ADR 0019) |
 | `method-prices.json` | Surcharge or discount for the portion paid by a method; a discount never exceeds it (ADR 0019) |
+| `method-portions.json` | The portion of the balance one tender pays with its method price: the largest portion whose price fits what was paid (ADR 0025) |
+| `quick-cash.json` | Quick-cash buttons: the exact amount, then up to three amounts rounded up to whole notes (ADR 0025) |
 | `pack-prices.json` | A pack's price: its own prices, else the single price times the factor, rounded half up once (ADR 0020) |
 | `till-prices.json` | The one price a till charges: the shop's prices laid over the business's, then the single or pack lookup, worked out and rounded to the price step (ADR 0025) |
 | `rates-in-force.json` | Which dated exchange rate a till uses at a moment: newest in force, the shop's own over the business's, the last saved for the same time (ADR 0018, ADR 0025). PHP runs it through `CurrentRates` |

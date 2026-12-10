@@ -13,6 +13,8 @@ import {
     methodPriceAdjustment,
     money,
     paymentFees,
+    quickCash,
+    methodPortion,
     ratesInForce,
     Settlement,
     taxAddedTo,
@@ -166,6 +168,15 @@ describe('settlement.json', () => {
                 expect(sale.suggestChange(step.suggest.currency).minor).toBe(
                     step.suggest.expected,
                 );
+            } else if (step.remaining_in) {
+                expect(
+                    sale.remainingIn(
+                        step.remaining_in.currency,
+                        step.remaining_in.surcharge
+                            ? m(step.remaining_in.surcharge)
+                            : undefined,
+                    ).minor,
+                ).toBe(step.remaining_in.expected);
             } else if (step.change) {
                 sale.giveChange(
                     step.change.kind as PayoutKind,
@@ -197,6 +208,29 @@ describe('settlement.json', () => {
             ),
         ).toEqual(e.drawer);
         expect(walletCredits(done)).toEqual(e.wallet);
+    });
+});
+
+describe('quick-cash.json', () => {
+    it.each(vectors('quick-cash.json'))('$name', (c) => {
+        expect(quickCash(m(c.amount))).toEqual(
+            (c.expected as JsonMoney[]).map(m),
+        );
+    });
+});
+
+describe('method-portions.json', () => {
+    it.each(vectors('method-portions.json'))('$name', (c) => {
+        const rule: MethodPriceRule = {
+            type: c.rule.type,
+            percent: c.rule.percent,
+            ...(c.rule.fixed ? { fixed: m(c.rule.fixed) } : {}),
+        };
+
+        expect(methodPortion(m(c.paid), m(c.remaining), rule)).toEqual({
+            portion: m(c.expected.portion),
+            adjustment: m(c.expected.adjustment),
+        });
     });
 });
 
