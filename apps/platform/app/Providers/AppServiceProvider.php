@@ -134,6 +134,8 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('sync-upload', fn (Request $request) => Limit::perMinute(120)->by($byDevice($request)));
         RateLimiter::for('sync-token', fn (Request $request) => Limit::perMinute(30)->by($byDevice($request)));
+        // A new till fetches every tile thumbnail once (ADR 0025 slice 7).
+        RateLimiter::for('catalogue-images', fn (Request $request) => Limit::perMinute(600)->by($byDevice($request)));
     }
 
     /**

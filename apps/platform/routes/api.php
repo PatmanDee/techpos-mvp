@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Catalogue\ThumbnailController;
 use App\Http\Controllers\Api\V1\Devices\DeviceController;
 use App\Http\Controllers\Api\V1\Sync\SyncController;
 use App\Http\Middleware\Api\EnsureActiveDevice;
@@ -35,5 +36,11 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         Route::post('sync/token', [SyncController::class, 'token'])->middleware('throttle:sync-token')->name('sync.token');
         Route::post('sync/upload', [SyncController::class, 'upload'])->middleware('throttle:sync-upload')->name('sync.upload');
+
+        // PRD-15, ADR 0025 slice 7: Sell tile thumbnails, kept on the till for offline use.
+        Route::get('catalogue/images/{image}/thumb', ThumbnailController::class)
+            ->whereUuid('image')
+            ->middleware('throttle:catalogue-images')
+            ->name('catalogue.images.thumb');
     });
 });
