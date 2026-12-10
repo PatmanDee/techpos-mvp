@@ -1,4 +1,5 @@
 import {
+    format,
     instant,
     money,
     type FeeRule,
@@ -20,6 +21,8 @@ export type PaymentMethodRow = {
     enabled: number | null;
     /** JSON array of ISO codes, in the business's order. */
     currencies: string | null;
+    /** 1 when the method asks for a reference (PAY-10); null if not synced yet. */
+    needs_reference: number | null;
     position: number | null;
 };
 
@@ -58,10 +61,21 @@ export type TillMethod = {
     name: string | null;
     kind: TenderKind;
     currencies: string[];
+    /** The method's setting: ask for a transaction ID, slip or transfer reference (PAY-10). */
+    needsReference: boolean;
 };
 
 /** Account and store credit name a customer, which comes with Stage 6. */
 const NEEDS_CUSTOMER = new Set(['account', 'store_credit']);
+
+/** Cash, EcoCash, Card and Bank transfer lead; the rest follow in the business's order. */
+const FIRST = ['cash', 'ecocash', 'card', 'bank_transfer'];
+
+function rank(key: string | null): number {
+    const at = FIRST.indexOf(key ?? '');
+
+    return at === -1 ? FIRST.length : at;
+}
 
 export function tillMethods(
     rows: readonly PaymentMethodRow[],
@@ -83,13 +97,14 @@ export function tillMethods(
                 currencies: parseCodes(row.currencies).filter((code) =>
                     accepted.includes(code),
                 ),
+                // On by default for electronic methods (ADR 0019).
+                needsReference: row.needs_reference !== 0,
             },
         }))
         .filter(({ method }) => method.currencies.length > 0)
         .sort(
             (a, b) =>
-                Number(b.method.kind === 'cash') -
-                    Number(a.method.kind === 'cash') ||
+                rank(a.row.key) - rank(b.row.key) ||
                 (a.row.position ?? 0) - (b.row.position ?? 0),
         )
         .map(({ method }) => method);
@@ -183,21 +198,79 @@ export function feeRulesFor(
     return rules;
 }
 
-export type MethodIcon = 'cash' | 'card' | 'phone' | 'bank';
-
-/** The icon on a sale row and a method chip. */
-export function methodIcon(key: string | null): MethodIcon {
-    switch (key) {
-        case 'cash':
-            return 'cash';
-        case 'ecocash':
-        case 'onemoney':
-            return 'phone';
-        case 'bank_transfer':
-            return 'bank';
-        default:
-            return 'card';
+/**
+ * The method price in force, small on its tile (CUR-09): "+2%",
+ * "−USD 0.50" or "+1.5% + USD 0.10"; null when there is none.
+ */
+export function methodPriceText(rule: MethodPriceRule | null): string | null {
+    if (rule === null) {
+        return null;
     }
+
+    const parts = [
+        ...(isZero(rule.percent) ? [] : [`${decimal(rule.percent)}%`]),
+        ...(rule.fixed === undefined || rule.fixed.minor === 0
+            ? []
+            : [format(rule.fixed)]),
+    ];
+
+    if (parts.length === 0) {
+        return null;
+    }
+
+    return `${rule.type === 'discount' ? '−' : '+'}${parts.join(' + ')}`;
+}
+
+/** The longest reference a tender keeps (sale_tenders.reference). */
+export const REFERENCE_LENGTH = 64;
+
+/**
+ * Whether a tender by this method needs a reference before the sale can
+ * complete (PAY-10): electronic methods whose setting asks for one. Cash,
+ * account and store credit never do.
+ */
+export function referenceRequired(
+    method: Pick<TillMethod, 'kind' | 'needsReference'>,
+): boolean {
+    return method.kind === 'electronic' && method.needsReference;
+}
+
+/** What the reference is called for this method. */
+export function referenceLabel(key: string | null): string {
+    switch (key) {
+        case 'ecocash':
+            return t('pay.reference.ecocash');
+        case 'onemoney':
+            return t('pay.reference.onemoney');
+        case 'card':
+            return t('pay.reference.card');
+        case 'bank_transfer':
+            return t('pay.reference.bank_transfer');
+        default:
+            return t('pay.reference.other');
+    }
+}
+
+/** What is stored: trimmed, at most 64 characters, null when blank. */
+export function cleanReference(text: string | undefined): string | null {
+    const trimmed = (text ?? '').trim().slice(0, REFERENCE_LENGTH).trim();
+
+    return trimmed === '' ? null : trimmed;
+}
+
+/** The positions of the tenders still waiting for a reference they need. */
+export function missingReferences(
+    tenders: readonly {
+        method: Pick<TillMethod, 'kind' | 'needsReference'>;
+        reference?: string;
+    }[],
+): number[] {
+    return tenders.flatMap((tender, i) =>
+        referenceRequired(tender.method) &&
+        cleanReference(tender.reference) === null
+            ? [i]
+            : [],
+    );
 }
 
 /** The newest row whose start has passed; of two at the same time, the last saved. */

@@ -264,6 +264,8 @@ const sale_tenders = new Table(
         in_sale_currency_minor: column.integer,
         fee_minor: column.integer,
         payment_method_id: column.text,
+        /** PAY-10: transaction ID, slip or approval code, or transfer reference. */
+        reference: column.text,
         server_received_at: column.text,
     },
     { indexes: { by_sale: ['sale_id'] } },

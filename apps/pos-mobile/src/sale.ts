@@ -31,6 +31,8 @@ export type TenderMethod = {
     key: string | null;
     /** PAY-12, in the tender currency; null for cash. */
     fee: Money | null;
+    /** PAY-10: the transaction ID, slip or transfer reference; null for none. */
+    reference: string | null;
 };
 
 /** What the cart says about the whole sale (POS-05, POS-12). */
@@ -207,8 +209,8 @@ export async function saveSale(
 
             await tx.execute(
                 `INSERT INTO sale_tenders (id, business_id, sale_id, position, kind, method, currency,
-                    amount_minor, rate, in_sale_currency_minor, fee_minor, payment_method_id)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    amount_minor, rate, in_sale_currency_minor, fee_minor, payment_method_id, reference)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [
                     uuidv7(),
                     businessId,
@@ -222,6 +224,7 @@ export async function saveSale(
                     tender.inSaleCurrency.minor,
                     method?.fee?.minor ?? null,
                     method?.id ?? null,
+                    method?.reference ?? null,
                 ],
             );
         }

@@ -21,10 +21,11 @@ import { useApp } from '../app-state';
 import { useCart } from '../cart/CartProvider';
 import { AmountPad } from '../components/AmountPad';
 import { MethodIcon } from '../components/MethodIcon';
+import { MethodTiles } from '../components/MethodTiles';
 import { recordMetric } from '../db/database';
 import { useRows } from '../db/hooks';
 import { t } from '../i18n';
-import { widthClass } from '../layout';
+import { payPaneWidth, widthClass } from '../layout';
 import {
     exactFor,
     previewAdjustment,
@@ -36,9 +37,15 @@ import { methodDiscountSaleLines, saleLinesOf } from '../cart/totals';
 import { saveSale, type SaleLine } from '../sale';
 import { spacing, useTheme } from '../theme';
 import {
+    cleanReference,
     feeRulesFor,
     methodName,
     methodPriceFor,
+    methodPriceText,
+    missingReferences,
+    REFERENCE_LENGTH,
+    referenceLabel,
+    referenceRequired,
     tillMethods,
     type FeeRuleRow,
     type ImttRateRow,
@@ -47,7 +54,7 @@ import {
     type TillMethod,
 } from '../till/payments';
 import { useTill } from '../till/TillProvider';
-import { Button, Card, Chip, ErrorText, IconButton, Text } from '../ui';
+import { Button, Card, Chip, ErrorText, Field, IconButton, Text } from '../ui';
 import { dayKey } from '../when';
 
 /**
@@ -71,7 +78,7 @@ export default function Pay() {
 
     const methodRows = useRows<PaymentMethodRow>(
         db,
-        'SELECT id, key, name, enabled, currencies, position FROM payment_methods',
+        'SELECT id, key, name, enabled, currencies, needs_reference, position FROM payment_methods',
     );
     const priceRows = useRows<MethodPriceRow>(
         db,
@@ -207,6 +214,15 @@ export default function Pay() {
         setEntry(null);
     };
 
+    /** PAY-10: the reference is typed on the tender line, kept as typed until the sale is saved. */
+    const setReference = (index: number, reference: string): void => {
+        setTenders(
+            tenders.map((tender, i) =>
+                i === index ? { ...tender, reference } : tender,
+            ),
+        );
+    };
+
     const removeTender = (index: number): void => {
         setTenders(tenders.filter((_, i) => i !== index));
         setChangeGiven([]);
@@ -317,10 +333,11 @@ export default function Pay() {
                 [...saleLinesOf(cart.lines), ...surchargeLines],
                 completed,
                 terms,
-                state.lines.map((line) => ({
+                state.lines.map((line, i) => ({
                     id: line.tender.method.id,
                     key: line.tender.method.key,
                     fee: line.fee,
+                    reference: cleanReference(tenders[i]?.reference),
                 })),
                 {
                     ...(cart.cartDiscount === null
@@ -420,6 +437,22 @@ export default function Pay() {
                                         })}
                                     </Text>
                                 )}
+                                {referenceRequired(line.tender.method) && (
+                                    <Field
+                                        label={referenceLabel(
+                                            line.tender.method.key,
+                                        )}
+                                        value={tenders[i]?.reference ?? ''}
+                                        onChangeText={(text) =>
+                                            setReference(i, text)
+                                        }
+                                        maxLength={REFERENCE_LENGTH}
+                                        autoCapitalize="characters"
+                                        autoCorrect={false}
+                                        autoComplete="off"
+                                        returnKeyType="done"
+                                    />
+                                )}
                             </View>
                             <IconButton
                                 label={t('pay.remove', {
@@ -439,11 +472,7 @@ export default function Pay() {
         paying || state.changeDue.minor === 0 ? null : (
             <Card>
                 <Text variant="muted">{t('pay.changeIn')}</Text>
-                <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.chips}
-                >
+                <View style={styles.chips}>
                     {changeCurrencies.map((code) => (
                         <Chip
                             key={code}
@@ -452,7 +481,7 @@ export default function Pay() {
                             onPress={() => setChangeCurrency(code)}
                         />
                     ))}
-                </ScrollView>
+                </View>
                 {state.change.given.map((part, i) => (
                     <View key={i} style={styles.line}>
                         <Text variant="label" style={styles.flex}>
@@ -528,11 +557,7 @@ export default function Pay() {
             ) : (
                 <>
                     <Text variant="muted">{t('pay.currency')}</Text>
-                    <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={styles.chips}
-                    >
+                    <View style={styles.chips}>
                         {currencies.map((code) => (
                             <Chip
                                 key={code}
@@ -546,28 +571,24 @@ export default function Pay() {
                                 }
                             />
                         ))}
-                    </ScrollView>
+                    </View>
                     <Text variant="muted">{t('pay.method')}</Text>
-                    <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={styles.chips}
-                    >
-                        {takesCurrency.map((m) => (
-                            <Chip
-                                key={m.id}
-                                label={methodName(m.key, m.name)}
-                                selected={m.id === method?.id}
-                                onPress={() => setMethodId(m.id)}
-                                icon={(color) => (
-                                    <MethodIcon
-                                        methodKey={m.key}
-                                        color={color}
-                                    />
-                                )}
-                            />
-                        ))}
-                    </ScrollView>
+                    <MethodTiles
+                        methods={methods}
+                        currency={currency}
+                        selectedId={method?.id ?? null}
+                        onSelect={setMethodId}
+                        priceText={(m) =>
+                            methodPriceText(
+                                methodPriceFor(
+                                    priceRows,
+                                    m.id,
+                                    terms.currency,
+                                    now,
+                                ),
+                            )
+                        }
+                    />
                     {method !== null && adjustment !== null && (
                         <Text
                             variant="label"
@@ -635,7 +656,18 @@ export default function Pay() {
         </Card>
     );
 
-    const blocked = surchargeLines === null ? t('pay.noVatForSurcharge') : null;
+    // PAY-10: every tender whose method needs a reference has one before the sale completes.
+    const missing = missingReferences(tenders)[0];
+    const missingMethod =
+        missing === undefined ? undefined : tenders[missing]?.method;
+    const blocked =
+        surchargeLines === null
+            ? t('pay.noVatForSurcharge')
+            : missingMethod === undefined
+              ? null
+              : t('pay.referenceNeeded', {
+                    method: methodName(missingMethod.key, missingMethod.name),
+                });
 
     const footer = (
         <View
@@ -677,7 +709,7 @@ export default function Pay() {
                         {changeCard}
                     </ScrollView>
                     <ScrollView
-                        style={styles.side}
+                        style={[styles.side, { width: payPaneWidth(width) }]}
                         contentContainerStyle={styles.column}
                         keyboardShouldPersistTaps="handled"
                     >
@@ -756,7 +788,7 @@ const styles = StyleSheet.create({
         paddingVertical: spacing.xs,
     },
     columns: { flex: 1, flexDirection: 'row' },
-    side: { width: 380, flexGrow: 0 },
+    side: { flexGrow: 0 },
     column: {
         padding: spacing.lg,
         gap: spacing.md,
@@ -764,7 +796,13 @@ const styles = StyleSheet.create({
     },
     flex: { flex: 1, gap: 2 },
     line: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-    chips: { gap: spacing.sm, paddingVertical: spacing.xxs },
+    // Wrapping rows: nothing on Pay scrolls sideways (ADR 0025 slice 4).
+    chips: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: spacing.sm,
+        paddingVertical: spacing.xxs,
+    },
     quick: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     quickButton: { flexBasis: '45%', flexGrow: 1 },
     exact: { flexBasis: '100%' },

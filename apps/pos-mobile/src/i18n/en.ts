@@ -173,6 +173,14 @@ export const en = {
         'This till has no VAT rate for the surcharge yet. Connect to the internet once.',
     'pay.noMethods':
         'No payment methods on this till yet. Connect to the internet once.',
+    'pay.reference.ecocash': 'EcoCash transaction ID',
+    'pay.reference.onemoney': 'OneMoney transaction ID',
+    'pay.reference.card': 'Card slip or approval code',
+    'pay.reference.bank_transfer': 'Transfer reference',
+    'pay.reference.other': 'Reference',
+    'pay.referenceNeeded':
+        'Type the {method} reference before completing the sale.',
+    'pay.methodTakes': '{method}, takes {currencies}',
     'pay.complete': 'Complete sale',
     'pay.saving': 'Saving…',
 

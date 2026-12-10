@@ -26,6 +26,8 @@ export type PayTender = {
     rule: MethodPriceRule | null;
     /** What the business pays on this tender (PAY-12); empty for cash. */
     fees: readonly FeeRule[];
+    /** As typed: the transaction ID, slip or transfer reference (PAY-10). */
+    reference?: string;
 };
 
 export type PayLine = {

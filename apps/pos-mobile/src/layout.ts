@@ -23,3 +23,20 @@ export function cartPaneWidth(width: number): number {
 export function tileColumns(gridWidth: number): number {
     return Math.max(2, Math.floor(gridWidth / 150));
 }
+
+/**
+ * Payment method tiles on Pay (ADR 0025 slice 4): 2 columns on a 360 dp
+ * phone, 4 where four 88 dp tiles and their gaps fit. Never 3, which would
+ * leave the fourth default method alone on a row. They wrap; nothing scrolls
+ * sideways.
+ */
+export function methodColumns(gridWidth: number): number {
+    return gridWidth >= 4 * 88 + 3 * 8 ? 4 : 2;
+}
+
+/** Pay's side pane: none on phones, 380 dp, then 472 dp so four method tiles fit. */
+export function payPaneWidth(width: number): number {
+    const size = widthClass(width);
+
+    return size === 'compact' ? 0 : size === 'medium' ? 380 : 472;
+}

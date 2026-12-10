@@ -24,6 +24,7 @@ const cash: TillMethod = {
     name: null,
     kind: 'cash',
     currencies: ['USD', 'ZWG', 'ZAR'],
+    needsReference: false,
 };
 const ecocash: TillMethod = {
     id: 'm-eco',
@@ -31,6 +32,7 @@ const ecocash: TillMethod = {
     name: null,
     kind: 'electronic',
     currencies: ['USD', 'ZWG'],
+    needsReference: true,
 };
 
 const tender = (

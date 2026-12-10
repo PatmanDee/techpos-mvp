@@ -1,11 +1,16 @@
 import { money } from '@pos/core';
 import { describe, expect, it } from 'vite-plus/test';
 import {
+    cleanReference,
     feeRulesFor,
-    methodIcon,
     methodName,
     methodPriceFor,
+    methodPriceText,
+    missingReferences,
+    referenceLabel,
+    referenceRequired,
     tillMethods,
+    type TillMethod,
     type FeeRuleRow,
     type MethodPriceRow,
     type PaymentMethodRow,
@@ -24,15 +29,19 @@ const method = (
     name: null,
     enabled: 1,
     currencies: '["USD","ZWG"]',
+    needs_reference: 1,
     position: 0,
     ...overrides,
 });
 
 describe('tillMethods', () => {
-    it('puts cash first, then the enabled methods in the business order', () => {
+    it('puts Cash, EcoCash, Card and Bank transfer first, then the rest in the business order', () => {
         const methods = tillMethods(
             [
+                method({ id: 'k', name: 'InnBucks', position: 7 }),
+                method({ id: 'b', key: 'bank_transfer', position: 2 }),
                 method({ id: 'e', key: 'ecocash', position: 3 }),
+                method({ id: 'm', key: 'onemoney', position: 4 }),
                 method({ id: 'c', key: 'card', position: 1 }),
                 method({ id: 'x', key: 'cash', position: 9 }),
                 method({ id: 'o', key: 'onemoney', enabled: 0 }),
@@ -40,7 +49,14 @@ describe('tillMethods', () => {
             ['USD', 'ZWG'],
         );
 
-        expect(methods.map((m) => m.id)).toEqual(['x', 'c', 'e']);
+        expect(methods.map((m) => m.id)).toEqual([
+            'x',
+            'e',
+            'c',
+            'b',
+            'm',
+            'k',
+        ]);
         expect(methods[0]?.kind).toBe('cash');
         expect(methods[1]?.kind).toBe('electronic');
     });
@@ -216,14 +232,93 @@ describe('feeRulesFor', () => {
     });
 });
 
-describe('methodIcon', () => {
-    it('picks an icon by method, with a card for anything else', () => {
-        expect(methodIcon('cash')).toBe('cash');
-        expect(methodIcon('ecocash')).toBe('phone');
-        expect(methodIcon('onemoney')).toBe('phone');
-        expect(methodIcon('bank_transfer')).toBe('bank');
-        expect(methodIcon('card')).toBe('card');
-        expect(methodIcon('custom')).toBe('card');
+describe('references (PAY-10)', () => {
+    const till = (overrides: Partial<TillMethod>): TillMethod => ({
+        id: 'e',
+        key: 'ecocash',
+        name: null,
+        kind: 'electronic',
+        currencies: ['USD'],
+        needsReference: true,
+        ...overrides,
+    });
+
+    it('carries the method setting, on for electronic methods when it is unknown', () => {
+        const methods = tillMethods(
+            [
+                method({ id: 'e', key: 'ecocash' }),
+                method({ id: 'c', key: 'card', needs_reference: 0 }),
+                method({
+                    id: 'b',
+                    key: 'bank_transfer',
+                    needs_reference: null,
+                }),
+                method({ id: 'x', key: 'cash', needs_reference: 1 }),
+            ],
+            ['USD'],
+        );
+
+        expect(
+            Object.fromEntries(
+                methods.map((m) => [m.id, referenceRequired(m)]),
+            ),
+        ).toEqual({ x: false, e: true, c: false, b: true });
+    });
+
+    it('never asks cash for one', () => {
+        expect(referenceRequired(till({ key: 'cash', kind: 'cash' }))).toBe(
+            false,
+        );
+    });
+
+    it('asks for what the method calls it', () => {
+        expect(referenceLabel('ecocash')).toBe('EcoCash transaction ID');
+        expect(referenceLabel('onemoney')).toBe('OneMoney transaction ID');
+        expect(referenceLabel('card')).toBe('Card slip or approval code');
+        expect(referenceLabel('bank_transfer')).toBe('Transfer reference');
+        expect(referenceLabel(null)).toBe('Reference');
+    });
+
+    it('trims what was typed, and keeps at most 64 characters', () => {
+        expect(cleanReference('  MP261127.1015.A1  ')).toBe('MP261127.1015.A1');
+        expect(cleanReference('   ')).toBeNull();
+        expect(cleanReference(undefined)).toBeNull();
+        expect(cleanReference('A'.repeat(70))).toBe('A'.repeat(64));
+    });
+
+    it('lists the tenders still waiting for a reference they need', () => {
+        expect(
+            missingReferences([
+                { method: till({ key: 'cash', kind: 'cash' }) },
+                { method: till({}), reference: 'MP1' },
+                { method: till({}), reference: ' ' },
+                { method: till({ key: 'card', needsReference: false }) },
+                { method: till({ key: 'bank_transfer' }) },
+            ]),
+        ).toEqual([2, 4]);
+    });
+});
+
+describe('methodPriceText (CUR-09)', () => {
+    it('shows the price change small on the tile', () => {
+        expect(methodPriceText({ type: 'surcharge', percent: '2' })).toBe(
+            '+2%',
+        );
+        expect(
+            methodPriceText({
+                type: 'discount',
+                percent: '0',
+                fixed: money('USD', 50),
+            }),
+        ).toBe('\u2212USD 0.50');
+        expect(
+            methodPriceText({
+                type: 'surcharge',
+                percent: '1.5',
+                fixed: money('USD', 10),
+            }),
+        ).toBe('+1.5% + USD 0.10');
+        expect(methodPriceText(null)).toBeNull();
     });
 });
 
