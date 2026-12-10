@@ -518,6 +518,19 @@ export default function Sell() {
 
                 <ErrorText message={notice} />
 
+                {found === null &&
+                    filter.kind === 'category' &&
+                    (catalogue.itemsIn.get(filter.id) ?? 0) === 0 && (
+                        <Text variant="muted" style={styles.emptyCategory}>
+                            {t('sell.emptyCategory', {
+                                category:
+                                    catalogue.categories.find(
+                                        (cat) => cat.id === filter.id,
+                                    )?.name ?? '',
+                            })}
+                        </Text>
+                    )}
+
                 {tiles.length === 0 ? (
                     <View style={styles.empty}>
                         <Text variant="muted" style={styles.emptyText}>
@@ -898,6 +911,10 @@ const styles = StyleSheet.create({
         padding: spacing.xl,
     },
     emptyText: { textAlign: 'center' },
+    emptyCategory: {
+        paddingHorizontal: spacing.md,
+        paddingBottom: spacing.sm,
+    },
     pane: { borderLeftWidth: StyleSheet.hairlineWidth },
     sheet: { flex: 1 },
     sheetClose: { alignItems: 'flex-end', paddingHorizontal: spacing.sm },

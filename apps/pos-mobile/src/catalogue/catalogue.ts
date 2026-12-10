@@ -1,69 +1,23 @@
 import type { PowerSyncDatabase } from '@powersync/react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRows } from '../db/hooks';
+import {
+    buildCatalogue,
+    type Catalogue,
+    type Category,
+    type PackRow,
+    type ProductRow,
+    type VariantRow,
+} from './build';
 import { ftsQuery, likePatterns } from './search';
+
+export type { Catalogue, Category, Pack, Product, Variant } from './build';
 
 /**
  * The synced catalogue as the Sell screen uses it (ADR 0025 section 7):
  * products with their variants, packs and categories, plus a local search
  * index built from them. Everything here works offline.
  */
-export type Variant = {
-    id: string;
-    productId: string;
-    name: string | null;
-    sku: string;
-    unit: string;
-    openPrice: boolean;
-};
-
-export type Pack = {
-    id: string;
-    variantId: string;
-    name: string;
-    factor: string;
-};
-
-export type Product = {
-    id: string;
-    name: string;
-    categoryId: string | null;
-    taxCategory: string;
-    tileColour: string | null;
-    tileShape: string | null;
-    variants: Variant[];
-};
-
-export type Category = { id: string; name: string };
-
-export type Catalogue = {
-    products: Product[];
-    byId: ReadonlyMap<string, Product>;
-    variants: ReadonlyMap<string, Variant>;
-    packs: ReadonlyMap<string, Pack>;
-    categories: Category[];
-};
-
-type ProductRow = {
-    id: string;
-    name: string;
-    category_id: string | null;
-    tax_category: string | null;
-    tile_colour: string | null;
-    tile_shape: string | null;
-};
-
-type VariantRow = {
-    id: string;
-    product_id: string;
-    name: string | null;
-    sku: string;
-    unit: string | null;
-    open_price: number | null;
-};
-
-type PackRow = { id: string; variant_id: string; name: string; factor: string };
-
 export function useCatalogue(db: PowerSyncDatabase): Catalogue {
     const products = useRows<ProductRow>(
         db,
@@ -85,63 +39,15 @@ export function useCatalogue(db: PowerSyncDatabase): Catalogue {
     );
     const categories = useRows<Category>(
         db,
-        'SELECT id, name FROM categories ORDER BY name COLLATE NOCASE',
+        'SELECT id, name FROM categories',
         [],
         500,
     );
 
-    return useMemo(() => {
-        const byProduct = new Map<string, Variant[]>();
-        const variantById = new Map<string, Variant>();
-
-        for (const row of variants) {
-            const variant: Variant = {
-                id: row.id,
-                productId: row.product_id,
-                name: row.name,
-                sku: row.sku,
-                unit: row.unit ?? 'each',
-                openPrice: row.open_price === 1,
-            };
-            variantById.set(variant.id, variant);
-            byProduct.set(row.product_id, [
-                ...(byProduct.get(row.product_id) ?? []),
-                variant,
-            ]);
-        }
-
-        const list: Product[] = products
-            .map((row) => ({
-                id: row.id,
-                name: row.name,
-                categoryId: row.category_id,
-                taxCategory: row.tax_category ?? 'standard',
-                tileColour: row.tile_colour,
-                tileShape: row.tile_shape,
-                variants: byProduct.get(row.id) ?? [],
-            }))
-            .filter((product) => product.variants.length > 0);
-
-        return {
-            products: list,
-            byId: new Map(list.map((p) => [p.id, p])),
-            variants: variantById,
-            packs: new Map(
-                packs.map((p) => [
-                    p.id,
-                    {
-                        id: p.id,
-                        variantId: p.variant_id,
-                        name: p.name,
-                        factor: p.factor,
-                    },
-                ]),
-            ),
-            categories: categories.filter((c) =>
-                list.some((p) => p.categoryId === c.id),
-            ),
-        };
-    }, [products, variants, packs, categories]);
+    return useMemo(
+        () => buildCatalogue({ products, variants, packs, categories }),
+        [products, variants, packs, categories],
+    );
 }
 
 /* ---- Search (POS-01) ---------------------------------------------------- */
