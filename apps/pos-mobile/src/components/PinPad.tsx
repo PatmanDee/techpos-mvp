@@ -74,9 +74,9 @@ export function PinPad({
                 ))}
             </Animated.View>
             <View style={styles.keys}>
-                {KEYS.map((key, i) =>
+                {KEYS.map((key) =>
                     key === '' ? (
-                        <View key={i} style={styles.key} />
+                        <View key="blank" style={styles.key} />
                     ) : (
                         <Pressable
                             key={key}

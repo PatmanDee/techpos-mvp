@@ -7,6 +7,9 @@ split-currency payment, and sync through PowerSync and `POST /api/v1/sync/upload
 
 It needs a **development build**: PowerSync, SQLCipher and native PBKDF2 do not run in Expo Go.
 
+For setting up a PC, building on Windows and running on the Android emulator, follow
+[SETUP.md](../../SETUP.md) at the repository root. This file covers the spike.
+
 ## Before you start
 
 - PowerSync is running locally (`infra/powersync/README.md`). `POWERSYNC_URL` in

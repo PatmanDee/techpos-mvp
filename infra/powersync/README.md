@@ -61,7 +61,8 @@ powershell -ExecutionPolicy Bypass -File infra\powersync\setup-windows.ps1
    ```
 
    `POWERSYNC_URL` is what the phone connects to, so it must be this PC's address on the
-   Wi-Fi network (`ipconfig`), not `localhost`.
+   Wi-Fi network (`ipconfig`), not `localhost`. On the Android emulator use
+   `http://10.0.2.2:8080` instead ([SETUP.md](../../SETUP.md), section 4).
 
 5. **Write the PowerSync config and environment:**
 
