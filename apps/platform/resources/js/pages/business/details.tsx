@@ -17,7 +17,12 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useTrans } from '@/hooks/use-trans';
-import { barcodeSharing, edit, update } from '@/routes/business/details';
+import {
+    barcodeSharing,
+    edit,
+    negativeStock,
+    update,
+} from '@/routes/business/details';
 
 type Props = {
     business: {
@@ -30,7 +35,9 @@ type Props = {
         vat_number: string | null;
         base_currency: string;
         shares_barcodes: boolean;
+        negative_stock: string;
     };
+    negativeStockOptions: string[];
     businessTypes: { value: string; label: string }[];
     tinDigits: number;
     vatNumberDigits: number;
@@ -38,6 +45,7 @@ type Props = {
 
 export default function BusinessDetails({
     business,
+    negativeStockOptions,
     businessTypes,
     tinDigits,
     vatNumberDigits,
@@ -240,8 +248,98 @@ export default function BusinessDetails({
                 </CardContent>
             </Card>
 
+            <NegativeStock
+                choice={business.negative_stock}
+                options={negativeStockOptions}
+            />
             <BarcodeSharing shares={business.shares_barcodes} />
         </>
+    );
+}
+
+/**
+ * POS-09, ADR 0027 part 8: what the till does when a sale would take an
+ * item below zero. The till gets the choice with the business and enforces
+ * it; the server never refuses a sale.
+ */
+function NegativeStock({
+    choice,
+    options,
+}: {
+    choice: string;
+    options: string[];
+}) {
+    const { t } = useTrans();
+    const form = useForm({ negative_stock: choice });
+
+    const submit = (event: FormEvent): void => {
+        event.preventDefault();
+        form.put(negativeStock.url(), {
+            preserveScroll: true,
+            onSuccess: () => form.setDefaults(),
+        });
+    };
+
+    return (
+        <Card className="mt-6">
+            <CardContent>
+                <form onSubmit={submit} className="space-y-4">
+                    <Heading
+                        variant="small"
+                        title={t('backoffice.details.negative_stock_title')}
+                        description={t(
+                            'backoffice.details.negative_stock_description',
+                        )}
+                    />
+                    <div className="grid max-w-md gap-2">
+                        <Label htmlFor="negative_stock">
+                            {t('backoffice.details.negative_stock')}
+                        </Label>
+                        <Select
+                            value={form.data.negative_stock}
+                            onValueChange={(value) =>
+                                form.setData('negative_stock', value)
+                            }
+                        >
+                            <SelectTrigger
+                                id="negative_stock"
+                                className="w-full"
+                                aria-invalid={
+                                    form.errors.negative_stock !== undefined
+                                }
+                                data-test="negative-stock"
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {options.map((option) => (
+                                    <SelectItem key={option} value={option}>
+                                        {t(
+                                            `backoffice.details.negative_stock_choices.${option}`,
+                                        )}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <p className="text-sm text-muted-foreground">
+                            {t(
+                                `backoffice.details.negative_stock_hints.${form.data.negative_stock}`,
+                            )}
+                        </p>
+                        <InputError message={form.errors.negative_stock} />
+                    </div>
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        disabled={form.processing || !form.isDirty}
+                        data-test="save-negative-stock"
+                    >
+                        {form.processing && <Spinner />}
+                        {t('backoffice.details.negative_stock_save')}
+                    </Button>
+                </form>
+            </CardContent>
+        </Card>
     );
 }
 

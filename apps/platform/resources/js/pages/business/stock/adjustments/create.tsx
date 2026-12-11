@@ -268,7 +268,11 @@ export default function AdjustStock({
                                     aria-invalid={errors.store_id !== undefined}
                                     data-test="adjust-shop"
                                 >
-                                    <SelectValue />
+                                    <SelectValue
+                                        placeholder={t(
+                                            'backoffice.stock.create.choose_shop',
+                                        )}
+                                    />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {shops.map((shop) => (
@@ -297,7 +301,11 @@ export default function AdjustStock({
                                     aria-invalid={errors.reason !== undefined}
                                     data-test="adjust-reason"
                                 >
-                                    <SelectValue />
+                                    <SelectValue
+                                        placeholder={t(
+                                            'backoffice.stock.create.choose_reason',
+                                        )}
+                                    />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {reasons.map((r) => (

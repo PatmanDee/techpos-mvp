@@ -14,6 +14,7 @@ import {
 } from '@/components/data-table';
 import type { Pagination } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
+import { Badge } from '@/components/ui/badge';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -38,6 +39,8 @@ type Adjustment = {
     lines: number;
     by: string | null;
     via: string | null;
+    /** A till's adjustment the server flagged (ADR 0027 part 8). */
+    flagged: boolean;
     /** Only for people who may see costs; null when no line has a cost. */
     value: string | null;
 };
@@ -277,6 +280,17 @@ export default function StockAdjustments({
                                                 `backoffice.stock.reasons.${adjustment.reason}`,
                                             )}
                                         </Link>
+                                        {adjustment.flagged && (
+                                            <Badge
+                                                variant="warning"
+                                                className="ml-2"
+                                                data-test="adjustment-flagged"
+                                            >
+                                                {t(
+                                                    'backoffice.stock.adjustments_page.needs_attention',
+                                                )}
+                                            </Badge>
+                                        )}
                                         {adjustment.note && (
                                             <div className="line-clamp-1 text-[0.8125rem] text-muted-foreground">
                                                 {adjustment.note}

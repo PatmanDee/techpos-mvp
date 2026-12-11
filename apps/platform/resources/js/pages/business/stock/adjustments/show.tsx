@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, TriangleAlert } from 'lucide-react';
 import {
     DataTable,
     TableBody,
@@ -10,6 +10,7 @@ import {
 } from '@/components/data-table';
 import Heading from '@/components/heading';
 import { signed } from '@/components/stock/stock-status';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useTrans } from '@/hooks/use-trans';
@@ -42,6 +43,8 @@ type Props = {
         lines: Line[];
         value: string | null;
         uncosted: number;
+        /** What the server found about a till's adjustment (ADR 0027 part 8). */
+        flags: { reason: string; label: string }[];
     };
     canSeeCosts: boolean;
     baseCurrency: string;
@@ -101,6 +104,26 @@ export default function StockAdjustment({
                         </Link>
                     </Button>
                 </div>
+
+                {adjustment.flags.length > 0 && (
+                    <Alert
+                        className="border-warning/40 [&>svg]:text-warning"
+                        data-test="adjustment-flags"
+                    >
+                        <TriangleAlert />
+                        <AlertTitle>
+                            {t('backoffice.stock.adjustment.flags_title')}
+                        </AlertTitle>
+                        <AlertDescription>
+                            <ul className="list-disc pl-5">
+                                {adjustment.flags.map((flag) => (
+                                    <li key={flag.reason}>{flag.label}</li>
+                                ))}
+                            </ul>
+                            <p>{t('backoffice.stock.adjustment.flags_hint')}</p>
+                        </AlertDescription>
+                    </Alert>
+                )}
 
                 {(adjustment.note || adjustment.approved_by) && (
                     <Card className="gap-2 px-6 py-4">
