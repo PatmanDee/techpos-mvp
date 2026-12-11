@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { useApp } from '../app-state';
 import { useRows } from '../db/hooks';
-import { TechposConnector } from './connector';
+import { ZimOrbitConnector } from './connector';
 import { syncPill, type SyncFacts, type SyncTone } from './status';
 
 /**
@@ -34,7 +34,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
             return;
         }
 
-        void db.connect(new TechposConnector(session, db));
+        void db.connect(new ZimOrbitConnector(session, db));
 
         const dispose = db.registerListener({
             statusChanged: (status) =>

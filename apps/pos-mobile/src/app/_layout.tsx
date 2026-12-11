@@ -18,7 +18,7 @@ import { getSetting, openDatabase } from '../db/database';
 import { t } from '../i18n';
 import { loadSession, type Session } from '../session';
 import { CartProvider } from '../cart/CartProvider';
-import { BrandImage } from '../components/TechposLogo';
+import { BrandImage } from '../components/ZimOrbitLogo';
 import { SyncProvider } from '../sync/SyncProvider';
 import { TillProvider } from '../till/TillProvider';
 import { ThemeProvider, useTheme, type Appearance } from '../theme';

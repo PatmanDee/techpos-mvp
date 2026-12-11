@@ -23,10 +23,10 @@ export type Session = {
 };
 
 const KEYS = {
-    apiUrl: 'techpos.api_url',
-    token: 'techpos.device_token',
-    device: 'techpos.device',
-    dbKey: 'techpos.db_key',
+    apiUrl: 'zimorbit.api_url',
+    token: 'zimorbit.device_token',
+    device: 'zimorbit.device',
+    dbKey: 'zimorbit.db_key',
 } as const;
 
 export async function loadSession(): Promise<Session | null> {

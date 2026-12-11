@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useApp, useSession } from '../../app-state';
 import { SyncPill } from '../../components/SyncPill';
-import { TechposLogo } from '../../components/TechposLogo';
+import { ZimOrbitLogo } from '../../components/ZimOrbitLogo';
 import { APP_VERSION } from '../../config';
 import { useRows } from '../../db/hooks';
 import { t } from '../../i18n';
@@ -109,7 +109,7 @@ export default function More() {
 
             <Card>
                 <Text variant="heading">{t('more.about')}</Text>
-                <TechposLogo size="small" />
+                <ZimOrbitLogo size="small" />
                 <Text>{t('more.version', { version: APP_VERSION })}</Text>
                 <Text variant="muted">
                     {t('more.device', {

@@ -29,7 +29,7 @@ type DeviceAnswer = { features?: { refund_to_wallet?: unknown } };
 /** The device setting that turns refunds to a customer wallet on (ADR 0026). */
 export const REFUND_TO_WALLET = 'feature.refund_to_wallet';
 
-export class TechposConnector implements PowerSyncBackendConnector {
+export class ZimOrbitConnector implements PowerSyncBackendConnector {
     constructor(
         private readonly session: Session,
         private readonly db: PowerSyncDatabase,

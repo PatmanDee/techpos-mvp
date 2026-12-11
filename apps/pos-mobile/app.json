@@ -1,6 +1,6 @@
 {
     "expo": {
-        "name": "Techpos",
+        "name": "ZimOrbit",
         "slug": "techpos-pos",
         "version": "0.1.0",
         "orientation": "default",
@@ -10,7 +10,7 @@
             "supportsTablet": true
         },
         "android": {
-            "package": "zw.co.techpos.pos",
+            "package": "zw.co.zimorbit.pos",
             "adaptiveIcon": {
                 "backgroundColor": "#ffffff",
                 "foregroundImage": "./assets/android-icon-foreground.png",
@@ -26,7 +26,7 @@
             [
                 "expo-camera",
                 {
-                    "cameraPermission": "Techpos uses the camera only to scan barcodes. No photos are taken or saved.",
+                    "cameraPermission": "ZimOrbit uses the camera only to scan barcodes. No photos are taken or saved.",
                     "recordAudioAndroid": false,
                     "barcodeScannerEnabled": true
                 }
@@ -35,7 +35,7 @@
                 "expo-splash-screen",
                 {
                     "image": "./assets/splash-icon.png",
-                    "imageWidth": 288,
+                    "imageWidth": 228,
                     "resizeMode": "contain",
                     "backgroundColor": "#f5f5f9",
                     "dark": {
@@ -59,7 +59,7 @@
                 "projectId": "08be38fe-11e4-45b3-b290-9bcc0dd8f4d6"
             }
         },
-        "scheme": "techpos",
+        "scheme": "zimorbit",
         "backgroundColor": "#f5f5f9"
     }
 }

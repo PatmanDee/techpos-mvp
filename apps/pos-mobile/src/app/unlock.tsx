@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../app-state';
 import { PinPad } from '../components/PinPad';
 import { SyncPill } from '../components/SyncPill';
-import { TechposLogo } from '../components/TechposLogo';
+import { ZimOrbitLogo } from '../components/ZimOrbitLogo';
 import { recordMetric } from '../db/database';
 import { useRows } from '../db/hooks';
 import { t } from '../i18n';
@@ -159,7 +159,7 @@ export default function Unlock() {
                             {/* Slice 6: centred, as the splash shows it. */}
                             {!showPad && (
                                 <View style={styles.launchLogo}>
-                                    <TechposLogo size="launch" width={120} />
+                                    <ZimOrbitLogo size="launch" width={120} />
                                 </View>
                             )}
                             <Text variant="title" style={styles.fullWidth}>
@@ -206,7 +206,7 @@ export default function Unlock() {
                         <View style={styles.padArea}>
                             {/* Slice 6: the logo centred over the PIN, in
                                 place of the avatar; the heading names who. */}
-                            <TechposLogo size="large" />
+                            <ZimOrbitLogo size="large" />
                             <Text variant="heading">
                                 {t('unlock.pinFor', { name: nameOf(chosen) })}
                             </Text>

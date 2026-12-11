@@ -38,7 +38,7 @@ export async function openDatabase(): Promise<PowerSyncDatabase> {
         schema: AppSchema,
         logger: quietLogger,
         database: {
-            dbFilename: 'techpos.db',
+            dbFilename: 'zimorbit.db',
             sqliteOptions: { encryptionKey: await databaseKey() },
         },
     });

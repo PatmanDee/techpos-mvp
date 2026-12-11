@@ -3,7 +3,7 @@
  * (ADR 0025 section 8). Words shopkeepers use: Charge, Change, Still to pay.
  */
 export const en = {
-    'app.title': 'Techpos',
+    'app.title': 'ZimOrbit',
     'common.back': 'Back',
     'common.cancel': 'Cancel',
     'common.close': 'Close',
@@ -41,7 +41,7 @@ export const en = {
     'unlock.otherPerson': 'Someone else',
     'unlock.delete': 'Delete',
     'keypad.point': 'Point',
-    'brand.name': 'Techpos',
+    'brand.name': 'ZimOrbit',
     'unlock.checking': 'Checking…',
 
     'tabs.sell': 'Sell',
@@ -94,10 +94,10 @@ export const en = {
 
     'camera.title': 'Scan with the camera',
     'camera.why':
-        'Techpos uses the camera only to scan barcodes. No photos are taken or saved.',
+        'ZimOrbit uses the camera only to scan barcodes. No photos are taken or saved.',
     'camera.allow': 'Allow camera',
     'camera.blocked':
-        'The camera is turned off for Techpos. Turn it on in Settings, under Permissions, then come back.',
+        'The camera is turned off for ZimOrbit. Turn it on in Settings, under Permissions, then come back.',
     'camera.openSettings': 'Open Settings',
     'camera.needsUpdate':
         'This copy of the app cannot use the camera yet. A scanner or the search box still works.',

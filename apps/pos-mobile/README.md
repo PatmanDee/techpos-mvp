@@ -1,4 +1,4 @@
-# Techpos POS app (Stage 2.5 spike)
+# ZimOrbit POS app (Stage 2.5 spike)
 
 Expo (SDK 58) Android app: register the phone once, unlock with a PIN, sell offline with a
 split-currency payment, and sync through PowerSync and `POST /api/v1/sync/upload`
@@ -54,7 +54,7 @@ cd apps\pos-mobile
 pnpm start
 ```
 
-Open the installed Techpos app on the phone. It finds the dev server on the same Wi-Fi (or
+Open the installed ZimOrbit app on the phone. It finds the dev server on the same Wi-Fi (or
 scan the QR code shown in the terminal).
 
 ## The spike, step by step
@@ -67,7 +67,7 @@ scan the QR code shown in the terminal).
 4. **Go online.** The header shows the queue emptying. The sale appears on the second phone,
    registered the same way.
 5. **Sales tab → Spike measurements:** PIN check time, sale write time, upload time and
-   payload size. For memory, run `adb shell dumpsys meminfo zw.co.techpos.pos` with the phone
+   payload size. For memory, run `adb shell dumpsys meminfo zw.co.zimorbit.pos` with the phone
    on USB, or read the Android developer options' memory page.
 
 ## Checks

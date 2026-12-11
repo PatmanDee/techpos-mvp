@@ -10,14 +10,13 @@ import { t } from '../i18n';
 import { useTheme } from '../theme';
 
 /**
- * The Techpos logo (ADR 0025 slices 5 and 6), from the back office's
- * techposlogo-transparent.png and favicon, at 1x, 2x and 3x:
- * - launch: the mark centred above the two centred lines of the wordmark,
- *   160 dp wide, on the boot screen and at the top of Unlock (as the
- *   native splash shows it);
- * - large: the wordmark beside the mark, 112 dp wide;
- * - small: the same, 64 dp wide, in More → About.
- * The dark copies turn the dark blue lettering light blue. Never stretched.
+ * The ZimOrbit logo (ADR 0025 slices 5 and 6), from the back office's
+ * public/logo masters, at 1x, 2x and 3x:
+ * - launch: the planet centred above the wordmark, 160 dp wide, on the boot
+ *   screen and at the top of Unlock (as the native splash shows it);
+ * - large: the planet beside the wordmark, 200 dp wide, over the PIN pad;
+ * - small: the same, 128 dp wide, in More → About.
+ * The designer supplies a light and a dark master. Never stretched.
  */
 export type LogoVariant = 'launch' | 'large' | 'small';
 
@@ -31,9 +30,9 @@ const SOURCES: Readonly<
 
 /** Width in dp and width over height of each artwork. */
 const SIZE: Readonly<Record<LogoVariant, { width: number; ratio: number }>> = {
-    launch: { width: 160, ratio: 160 / 183 },
-    large: { width: 112, ratio: 355 / 138 },
-    small: { width: 64, ratio: 355 / 138 },
+    launch: { width: 160, ratio: 1116 / 588 },
+    large: { width: 200, ratio: 1680 / 325 },
+    small: { width: 128, ratio: 1680 / 325 },
 };
 
 /** For places outside the theme, such as the boot screen. */
@@ -57,7 +56,7 @@ export function BrandImage({
     );
 }
 
-export function TechposLogo({
+export function ZimOrbitLogo({
     size,
     width,
 }: {
