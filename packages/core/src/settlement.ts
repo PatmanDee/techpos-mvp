@@ -127,11 +127,33 @@ export function drawerEffects(
     return effects;
 }
 
+/** Cash leaving each currency's drawer for a refund's parts, as negative amounts. */
+export function payoutDrawerEffects(
+    parts: readonly PayoutPart[],
+): Record<string, Money> {
+    const effects: Record<string, Money> = {};
+
+    for (const p of parts) {
+        if (p.kind === 'cash') {
+            effects[p.amount.currency] = minus(
+                effects[p.amount.currency] ?? zero(p.amount.currency),
+                p.amount,
+            );
+        }
+    }
+
+    return effects;
+}
+
 export function walletCredits(done: CompletedSettlement): Money[] {
     return done.change.filter((p) => p.kind === 'wallet').map((p) => p.amount);
 }
 
-class Payout {
+/**
+ * Paying money back to a customer: change, or a refund (CUR-08, RET-02,
+ * RET-03). Mirrors App\Domain\Money\Settlement\Payout.
+ */
+export class Payout {
     readonly parts: PayoutPart[] = [];
 
     constructor(

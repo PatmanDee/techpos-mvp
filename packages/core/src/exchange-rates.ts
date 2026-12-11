@@ -77,6 +77,23 @@ export class ExchangeRates {
         return toMinor(this.exactIn(amount, to), to);
     }
 
+    /**
+     * Rates for a refund (RET-03): these rates (stored on the original sale)
+     * first, and the current rates only for currencies the sale did not use.
+     */
+    withFallback(current: ExchangeRates): ExchangeRates {
+        if (current.base !== this.base) {
+            throw new RangeError(
+                'Rate tables must share the same base currency.',
+            );
+        }
+
+        return new ExchangeRates(
+            this.base,
+            new Map([...current.perBase, ...this.perBase]),
+        );
+    }
+
     private entry(currency: string): { value: Ratio; text: string } {
         if (currency === this.base) {
             return { value: Ratio.of(1), text: '1' };

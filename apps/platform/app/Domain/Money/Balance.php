@@ -32,4 +32,23 @@ final class Balance
 
         return $net->isEqualTo($total->plus($rounding));
     }
+
+    /**
+     * The refund invariant (ADR 0009, ADR 0026): what the customer was owed
+     * equals the payouts converted plus the rounding line.
+     *
+     *   owed = sum(payouts converted) + rounding
+     *
+     * @param  list<Money>  $payouts
+     */
+    public static function isPaidOut(Money $owed, array $payouts, Money $rounding): bool
+    {
+        $paid = $rounding;
+
+        foreach ($payouts as $payout) {
+            $paid = $paid->plus($payout);
+        }
+
+        return $paid->isEqualTo($owed);
+    }
 }

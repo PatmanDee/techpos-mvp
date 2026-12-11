@@ -15,9 +15,14 @@ import {
     methodPriceAdjustment,
     money,
     paymentFees,
+    Payout,
+    payoutDrawerEffects,
     quickCash,
     methodPortion,
     ratesInForce,
+    refundLines,
+    RefundRefused,
+    refundWithinLimit,
     Settlement,
     taxAddedTo,
     taxIncludedIn,
@@ -551,5 +556,101 @@ describe('rates-in-force.json', () => {
 
         expect(rates.base).toBe(c.base);
         expect(actual).toEqual(c.expected);
+    });
+});
+
+// RET-01, ADR 0026: what a refund of chosen quantities gives back per line.
+describe('refunds.json', () => {
+    it.each(vectors('refunds.json'))('$name', (c) => {
+        const lines = (c.lines as Case[]).map((line) => ({
+            id: line.id as string,
+            adjustment:
+                line.kind === 'surcharge' || line.kind === 'method_discount',
+            quantity: line.quantity as string,
+            total: money(c.currency, line.total),
+            tax: money(c.currency, line.tax),
+        }));
+        const run = () => refundLines(c.currency, lines, c.refunded, c.refund);
+
+        if (c.error !== undefined) {
+            expect(run).toThrow(RefundRefused);
+            try {
+                run();
+            } catch (e) {
+                expect((e as RefundRefused).problem).toBe(c.error);
+            }
+
+            return;
+        }
+
+        const result = run();
+
+        expect(
+            result.lines.map((line) => ({
+                id: line.id,
+                quantity: line.quantity,
+                total: line.total.minor,
+                tax: line.tax.minor,
+            })),
+        ).toEqual(c.expected.lines);
+        expect(result.total).toEqual(money(c.currency, c.expected.total));
+        expect(result.tax).toEqual(money(c.currency, c.expected.tax));
+    });
+});
+
+// RET-06, EMP-05: a refund against the role's limit, in the base currency.
+describe('refund-limits.json', () => {
+    it.each(vectors('refund-limits.json'))('$name', (c) => {
+        const limit =
+            c.limit_minor === null ? null : money(c.base, c.limit_minor);
+
+        expect(refundWithinLimit(m(c.refund), c.rate, limit)).toBe(c.expected);
+    });
+});
+
+// RET-02, RET-03: paying a refund back at the sale's stored rates.
+describe('refund-payouts.json', () => {
+    it.each(vectors('refund-payouts.json'))('$name', (c) => {
+        const payout = new Payout(
+            m(c.owed),
+            ExchangeRates.of(c.base, c.stored).withFallback(
+                ExchangeRates.of(c.base, c.today),
+            ),
+            c.cash,
+            c.rounding as RoundingDirection,
+        );
+
+        for (const step of c.steps as Case[]) {
+            if (step.suggest !== undefined) {
+                expect(payout.suggest(step.suggest.currency)).toEqual(
+                    money(step.suggest.currency, step.suggest.expected),
+                );
+                continue;
+            }
+
+            payout.give(
+                step.give.kind as PayoutKind,
+                m(step.give.amount),
+                step.give.method,
+            );
+        }
+
+        const rounding = payout.complete();
+
+        expect(
+            payout.parts.map((p) => ({
+                currency: p.amount.currency,
+                rate: p.rate,
+                in_sale_currency: p.inSaleCurrency.minor,
+            })),
+        ).toEqual(c.expected.parts);
+        expect(rounding.minor).toBe(c.expected.rounding);
+        expect(
+            Object.fromEntries(
+                Object.entries(payoutDrawerEffects(payout.parts)).map(
+                    ([code, amount]) => [code, amount.minor],
+                ),
+            ),
+        ).toEqual(c.expected.drawer);
     });
 });

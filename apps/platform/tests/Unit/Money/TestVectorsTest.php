@@ -16,8 +16,12 @@ use App\Domain\Money\PriceStep;
 use App\Domain\Money\Pricing;
 use App\Domain\Money\PricingMode;
 use App\Domain\Money\QuickCash;
+use App\Domain\Money\Refund\Refund;
+use App\Domain\Money\Refund\RefundableLine;
+use App\Domain\Money\Refund\RefundRefused;
 use App\Domain\Money\RoundingDirection;
 use App\Domain\Money\Settlement\CashDenominations;
+use App\Domain\Money\Settlement\Payout;
 use App\Domain\Money\Settlement\PayoutKind;
 use App\Domain\Money\Settlement\Settlement;
 use App\Domain\Money\Settlement\TenderKind;
@@ -418,3 +422,73 @@ it('changes a price by a percentage or an amount', function (array $case) {
     expect($result === null ? null : (string) $result)
         ->toBe($case['expected'] === null ? null : (string) vectorMoney($case['expected']));
 })->with(vectors('price-adjustments.json'));
+
+// RET-01, ADR 0026: what a refund of chosen quantities gives back per line.
+it('works out a refund of chosen quantities', function (array $case) {
+    $lines = array_map(fn (array $line): RefundableLine => RefundableLine::of(
+        id: $line['id'],
+        adjustment: in_array($line['kind'], ['surcharge', 'method_discount'], true),
+        quantity: $line['quantity'],
+        total: Money::ofMinor($line['total'], $case['currency']),
+        tax: Money::ofMinor($line['tax'], $case['currency']),
+    ), $case['lines']);
+
+    if (isset($case['error'])) {
+        expect(fn () => Refund::lines($case['currency'], $lines, $case['refunded'], $case['refund']))
+            ->toThrow(function (RefundRefused $e) use ($case) {
+                expect($e->problem->value)->toBe($case['error']);
+            });
+
+        return;
+    }
+
+    $result = Refund::lines($case['currency'], $lines, $case['refunded'], $case['refund']);
+
+    expect(array_map(fn ($line): array => [
+        'id' => $line->id,
+        'quantity' => (string) $line->quantity,
+        'total' => minor($line->total),
+        'tax' => minor($line->tax),
+    ], $result->lines))->toBe($case['expected']['lines'])
+        ->and(minor($result->total))->toBe($case['expected']['total'])
+        ->and(minor($result->tax))->toBe($case['expected']['tax']);
+})->with(vectors('refunds.json'));
+
+// RET-06, EMP-05: a refund against the role's limit, in the base currency.
+it('checks a refund against a role limit', function (array $case) {
+    $limit = $case['limit_minor'] === null ? null : Money::ofMinor($case['limit_minor'], $case['base']);
+
+    expect(Refund::withinLimit(vectorMoney($case['refund']), $case['rate'], $limit))->toBe($case['expected']);
+})->with(vectors('refund-limits.json'));
+
+// RET-02, RET-03: paying a refund back at the sale's stored rates.
+it('pays a refund back at the sale\'s stored rates', function (array $case) {
+    $payout = new Payout(
+        vectorMoney($case['owed']),
+        ExchangeRates::of($case['base'], $case['stored'])->withFallback(ExchangeRates::of($case['base'], $case['today'])),
+        CashDenominations::ofMinor($case['cash']),
+        RoundingDirection::from($case['rounding']),
+    );
+    $parts = [];
+
+    foreach ($case['steps'] as $step) {
+        if (isset($step['suggest'])) {
+            expect(minor($payout->suggest($step['suggest']['currency'])))->toBe($step['suggest']['expected']);
+
+            continue;
+        }
+
+        $part = $payout->give(PayoutKind::from($step['give']['kind']), vectorMoney($step['give']['amount']), $step['give']['method']);
+        $parts[] = [
+            'currency' => $part->amount->getCurrency()->getCurrencyCode(),
+            'rate' => (string) $part->rate->strippedOfTrailingZeros(),
+            'in_sale_currency' => minor($part->inSaleCurrency),
+        ];
+    }
+
+    $done = $payout->complete();
+
+    expect($parts)->toBe($case['expected']['parts'])
+        ->and(minor($done->rounding))->toBe($case['expected']['rounding'])
+        ->and(array_map(minor(...), $done->drawerEffects()))->toBe($case['expected']['drawer']);
+})->with(vectors('refund-payouts.json'));

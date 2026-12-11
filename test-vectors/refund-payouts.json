@@ -1,0 +1,79 @@
+[
+    {
+        "name": "a mixed-currency sale is paid back at its stored rate (ZAR 20), not today's (18)",
+        "base": "USD", "stored": { "ZAR": "20" }, "today": { "ZAR": "18", "ZWG": "45" },
+        "cash": { "USD": 100, "ZAR": 100, "ZWG": 100 }, "rounding": "up",
+        "owed": { "currency": "USD", "minor": 1200 },
+        "steps": [
+            { "give": { "kind": "cash", "method": null, "amount": { "currency": "USD", "minor": 1000 } } },
+            { "suggest": { "currency": "ZAR", "expected": 4000 } },
+            { "give": { "kind": "cash", "method": null, "amount": { "currency": "ZAR", "minor": 4000 } } }
+        ],
+        "expected": {
+            "parts": [
+                { "currency": "USD", "rate": "1", "in_sale_currency": 1000 },
+                { "currency": "ZAR", "rate": "20", "in_sale_currency": 200 }
+            ],
+            "rounding": 0, "drawer": { "USD": -1000, "ZAR": -4000 }
+        }
+    },
+    {
+        "name": "a currency the sale did not use is paid back at today's rate, which is kept on the part",
+        "base": "USD", "stored": { "ZAR": "20" }, "today": { "ZAR": "18", "ZWG": "45" },
+        "cash": { "USD": 100, "ZAR": 100, "ZWG": 100 }, "rounding": "up",
+        "owed": { "currency": "USD", "minor": 100 },
+        "steps": [
+            { "suggest": { "currency": "ZWG", "expected": 4500 } },
+            { "give": { "kind": "cash", "method": null, "amount": { "currency": "ZWG", "minor": 4500 } } }
+        ],
+        "expected": {
+            "parts": [ { "currency": "ZWG", "rate": "45", "in_sale_currency": 100 } ],
+            "rounding": 0, "drawer": { "ZWG": -4500 }
+        }
+    },
+    {
+        "name": "a ZWG sale paid back to EcoCash at the stored 26, not today's 27; nothing leaves the drawer",
+        "base": "USD", "stored": { "ZWG": "26" }, "today": { "ZWG": "27" },
+        "cash": { "USD": 100, "ZWG": 100 }, "rounding": "up",
+        "owed": { "currency": "ZWG", "minor": 13260 },
+        "steps": [
+            { "give": { "kind": "electronic", "method": "ecocash", "amount": { "currency": "ZWG", "minor": 13260 } } }
+        ],
+        "expected": {
+            "parts": [ { "currency": "ZWG", "rate": "26", "in_sale_currency": 13260 } ],
+            "rounding": 0, "drawer": {}
+        }
+    },
+    {
+        "name": "cash is rounded up to a whole dollar: USD 3.33 owed, USD 4.00 given, rounding -0.67",
+        "base": "USD", "stored": {}, "today": { "ZWG": "26" },
+        "cash": { "USD": 100, "ZWG": 100 }, "rounding": "up",
+        "owed": { "currency": "USD", "minor": 333 },
+        "steps": [
+            { "suggest": { "currency": "USD", "expected": 400 } },
+            { "give": { "kind": "cash", "method": null, "amount": { "currency": "USD", "minor": 400 } } }
+        ],
+        "expected": {
+            "parts": [ { "currency": "USD", "rate": "1", "in_sale_currency": 400 } ],
+            "rounding": -67, "drawer": { "USD": -400 }
+        }
+    },
+    {
+        "name": "USD 3.00 back to the card, the 0.33 left as ZWG 9 cash at the stored 26 (8.58 rounded up; 9/26 = 0.346 -> 0.35)",
+        "base": "USD", "stored": { "ZWG": "26" }, "today": { "ZWG": "27" },
+        "cash": { "USD": 100, "ZWG": 100 }, "rounding": "up",
+        "owed": { "currency": "USD", "minor": 333 },
+        "steps": [
+            { "give": { "kind": "electronic", "method": "card", "amount": { "currency": "USD", "minor": 300 } } },
+            { "suggest": { "currency": "ZWG", "expected": 900 } },
+            { "give": { "kind": "cash", "method": null, "amount": { "currency": "ZWG", "minor": 900 } } }
+        ],
+        "expected": {
+            "parts": [
+                { "currency": "USD", "rate": "1", "in_sale_currency": 300 },
+                { "currency": "ZWG", "rate": "26", "in_sale_currency": 35 }
+            ],
+            "rounding": -2, "drawer": { "ZWG": -900 }
+        }
+    }
+]

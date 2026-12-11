@@ -24,6 +24,9 @@ Conventions:
 | `discount-limits.json` | Whether a discount is within a role's maximum percentage, compared exactly (POS-05, ADR 0025) |
 | `method-discount-lines.json` | A method discount as one negative line per VAT category, in proportion to what each costs (CUR-09, ADR 0025) |
 | `settlement.json` | Tender and change across currencies, rounding lines, drawer effects; the balance in another currency, rounded up (`remaining_in`) |
+| `refunds.json` | What a refund of chosen quantities gives back per line: each line's total and VAT shared by cumulative quantity, so partial refunds add up to the line exactly; surcharge and method-discount lines follow the goods refunded (RET-01, ADR 0026) |
+| `refund-limits.json` | Whether a refund is within a role's limit in the base currency, at the sale's stored rate, compared exactly (RET-06, EMP-05) |
+| `refund-payouts.json` | Paying a refund back: the sale's stored rates, today's only for a currency the sale did not use; cash rounded to the smallest note; drawer effects (RET-02, RET-03) |
 | `derived-prices.json` | A price worked out from the base currency at a rate, rounded to a price step; never free when above zero (ADR 0018) |
 | `price-lookup.json` | Which price applies for a level and currency: typed, worked out, or Retail (ADR 0018) |
 | `payment-fees.json` | Fees on one tender (IMTT, provider), each rounded on its own, and their total (ADR 0019) |

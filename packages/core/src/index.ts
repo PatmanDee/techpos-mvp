@@ -46,6 +46,15 @@ export { BANKNOTES, quickCash } from './quick-cash';
 export { taxAddedTo, taxIncludedIn } from './tax';
 export { largestRemainder } from './allocation';
 export {
+    refundLines,
+    RefundRefused,
+    refundWithinLimit,
+    type RefundableLine,
+    type RefundedLine,
+    type RefundProblem,
+    type RefundTotals,
+} from './refund';
+export {
     calculateCart,
     discountOf,
     discountWithinLimit,
@@ -60,6 +69,8 @@ export {
     drawerEffects,
     isBalanced,
     paymentFee,
+    Payout,
+    payoutDrawerEffects,
     Settlement,
     walletCredits,
     type CashDenominations,

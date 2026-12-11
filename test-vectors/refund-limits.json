@@ -1,0 +1,9 @@
+[
+    { "name": "exactly at the role's limit", "refund": { "currency": "USD", "minor": 1000 }, "base": "USD", "rate": "1", "limit_minor": 1000, "expected": true },
+    { "name": "one cent over the limit", "refund": { "currency": "USD", "minor": 1001 }, "base": "USD", "rate": "1", "limit_minor": 1000, "expected": false },
+    { "name": "a ZWG refund at the sale's stored rate: ZWG 265.00 at 26.5 is exactly USD 10.00", "refund": { "currency": "ZWG", "minor": 26500 }, "base": "USD", "rate": "26.5", "limit_minor": 1000, "expected": true },
+    { "name": "ZWG 265.01 is a fraction of a cent over USD 10.00, compared exactly", "refund": { "currency": "ZWG", "minor": 26501 }, "base": "USD", "rate": "26.5", "limit_minor": 1000, "expected": false },
+    { "name": "no limit", "refund": { "currency": "USD", "minor": 999999 }, "base": "USD", "rate": "1", "limit_minor": null, "expected": true },
+    { "name": "a zero limit needs approval for any refund", "refund": { "currency": "USD", "minor": 1 }, "base": "USD", "rate": "1", "limit_minor": 0, "expected": false },
+    { "name": "a USD refund against a ZAR base limit: USD 4.00 at 0.054795 USD per ZAR is ZAR 72.9994, within ZAR 73.00", "refund": { "currency": "USD", "minor": 400 }, "base": "ZAR", "rate": "0.054795", "limit_minor": 7300, "expected": true }
+]

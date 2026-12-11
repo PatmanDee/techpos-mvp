@@ -1,0 +1,219 @@
+[
+    {
+        "name": "the whole of one line",
+        "currency": "USD",
+        "lines": [
+            { "id": "L1", "kind": "item", "quantity": "2", "total": 1000, "tax": 135 }
+        ],
+        "refunded": {},
+        "refund": { "L1": "2" },
+        "expected": {
+            "lines": [ { "id": "L1", "quantity": "2", "total": 1000, "tax": 135 } ],
+            "total": 1000, "tax": 135
+        }
+    },
+    {
+        "name": "a third of a line: total 1000 x 1/3 = 333.33 -> 333, tax 137 x 1/3 = 45.67 -> 46",
+        "currency": "USD",
+        "lines": [
+            { "id": "L1", "kind": "item", "quantity": "3", "total": 1000, "tax": 137 }
+        ],
+        "refunded": {},
+        "refund": { "L1": "1" },
+        "expected": {
+            "lines": [ { "id": "L1", "quantity": "1", "total": 333, "tax": 46 } ],
+            "total": 333, "tax": 46
+        }
+    },
+    {
+        "name": "the second third: 2/3 is 666.67 -> 667 less 333 = 334; tax 91.33 -> 91 less 46 = 45",
+        "currency": "USD",
+        "lines": [
+            { "id": "L1", "kind": "item", "quantity": "3", "total": 1000, "tax": 137 }
+        ],
+        "refunded": { "L1": "1" },
+        "refund": { "L1": "1" },
+        "expected": {
+            "lines": [ { "id": "L1", "quantity": "1", "total": 334, "tax": 45 } ],
+            "total": 334, "tax": 45
+        }
+    },
+    {
+        "name": "the last third takes what is left, so the three add up to the line exactly",
+        "currency": "USD",
+        "lines": [
+            { "id": "L1", "kind": "item", "quantity": "3", "total": 1000, "tax": 137 }
+        ],
+        "refunded": { "L1": "2" },
+        "refund": { "L1": "1" },
+        "expected": {
+            "lines": [ { "id": "L1", "quantity": "1", "total": 333, "tax": 46 } ],
+            "total": 333, "tax": 46
+        }
+    },
+    {
+        "name": "a measured quantity: 0.5 of 1.5 kg",
+        "currency": "USD",
+        "lines": [
+            { "id": "L1", "kind": "item", "quantity": "1.500", "total": 750, "tax": 0 }
+        ],
+        "refunded": {},
+        "refund": { "L1": "0.500" },
+        "expected": {
+            "lines": [ { "id": "L1", "quantity": "0.5", "total": 250, "tax": 0 } ],
+            "total": 250, "tax": 0
+        }
+    },
+    {
+        "name": "a surcharge is refunded in proportion to the goods: 500 of 1500 takes 10 of 30, tax 1.33 -> 1",
+        "currency": "USD",
+        "lines": [
+            { "id": "L1", "kind": "item", "quantity": "2", "total": 1000, "tax": 135 },
+            { "id": "L2", "kind": "custom", "quantity": "1", "total": 500, "tax": 0 },
+            { "id": "S", "kind": "surcharge", "quantity": "1", "total": 30, "tax": 4 }
+        ],
+        "refunded": {},
+        "refund": { "L2": "1" },
+        "expected": {
+            "lines": [
+                { "id": "L2", "quantity": "1", "total": 500, "tax": 0 },
+                { "id": "S", "quantity": "0", "total": 10, "tax": 1 }
+            ],
+            "total": 510, "tax": 1
+        }
+    },
+    {
+        "name": "the rest of the goods takes the rest of the surcharge: 30 - 10 = 20, tax 4 - 1 = 3",
+        "currency": "USD",
+        "lines": [
+            { "id": "L1", "kind": "item", "quantity": "2", "total": 1000, "tax": 135 },
+            { "id": "L2", "kind": "custom", "quantity": "1", "total": 500, "tax": 0 },
+            { "id": "S", "kind": "surcharge", "quantity": "1", "total": 30, "tax": 4 }
+        ],
+        "refunded": { "L2": "1" },
+        "refund": { "L1": "2" },
+        "expected": {
+            "lines": [
+                { "id": "L1", "quantity": "2", "total": 1000, "tax": 135 },
+                { "id": "S", "quantity": "0", "total": 20, "tax": 3 }
+            ],
+            "total": 1020, "tax": 138
+        }
+    },
+    {
+        "name": "two lines at once, in the sale's order",
+        "currency": "ZWG",
+        "lines": [
+            { "id": "L1", "kind": "item", "quantity": "2", "total": 5000, "tax": 671 },
+            { "id": "L2", "kind": "item", "quantity": "4", "total": 1000, "tax": 0 }
+        ],
+        "refunded": {},
+        "refund": { "L2": "1", "L1": "1" },
+        "expected": {
+            "lines": [
+                { "id": "L1", "quantity": "1", "total": 2500, "tax": 336 },
+                { "id": "L2", "quantity": "1", "total": 250, "tax": 0 }
+            ],
+            "total": 2750, "tax": 336
+        }
+    },
+    {
+        "name": "a method discount comes back with the goods: -61 x 1/4 = -15.25 -> -15; half a cent rounds away from zero (67.5 -> 68)",
+        "currency": "USD",
+        "lines": [
+            { "id": "L1", "kind": "item", "quantity": "4", "total": 2000, "tax": 270 },
+            { "id": "D", "kind": "method_discount", "quantity": "1", "total": -61, "tax": -8 }
+        ],
+        "refunded": {},
+        "refund": { "L1": "1" },
+        "expected": {
+            "lines": [
+                { "id": "L1", "quantity": "1", "total": 500, "tax": 68 },
+                { "id": "D", "quantity": "0", "total": -15, "tax": -2 }
+            ],
+            "total": 485, "tax": 66
+        }
+    },
+    {
+        "name": "free goods: the surcharge comes back only with the last of them",
+        "currency": "USD",
+        "lines": [
+            { "id": "L1", "kind": "item", "quantity": "2", "total": 0, "tax": 0 },
+            { "id": "S", "kind": "surcharge", "quantity": "1", "total": 10, "tax": 1 }
+        ],
+        "refunded": {},
+        "refund": { "L1": "1" },
+        "expected": {
+            "lines": [ { "id": "L1", "quantity": "1", "total": 0, "tax": 0 } ],
+            "total": 0, "tax": 0
+        }
+    },
+    {
+        "name": "free goods: the last of them takes the whole surcharge",
+        "currency": "USD",
+        "lines": [
+            { "id": "L1", "kind": "item", "quantity": "2", "total": 0, "tax": 0 },
+            { "id": "S", "kind": "surcharge", "quantity": "1", "total": 10, "tax": 1 }
+        ],
+        "refunded": { "L1": "1" },
+        "refund": { "L1": "1" },
+        "expected": {
+            "lines": [
+                { "id": "L1", "quantity": "1", "total": 0, "tax": 0 },
+                { "id": "S", "quantity": "0", "total": 10, "tax": 1 }
+            ],
+            "total": 10, "tax": 1
+        }
+    },
+    {
+        "name": "more than is left to refund",
+        "currency": "USD",
+        "lines": [
+            { "id": "L1", "kind": "item", "quantity": "2", "total": 1000, "tax": 0 }
+        ],
+        "refunded": { "L1": "1" },
+        "refund": { "L1": "2" },
+        "error": "over_refunded"
+    },
+    {
+        "name": "a quantity of nothing",
+        "currency": "USD",
+        "lines": [
+            { "id": "L1", "kind": "item", "quantity": "2", "total": 1000, "tax": 0 }
+        ],
+        "refunded": {},
+        "refund": { "L1": "0" },
+        "error": "invalid_quantity"
+    },
+    {
+        "name": "a line the sale does not have",
+        "currency": "USD",
+        "lines": [
+            { "id": "L1", "kind": "item", "quantity": "2", "total": 1000, "tax": 0 }
+        ],
+        "refunded": {},
+        "refund": { "L9": "1" },
+        "error": "unknown_line"
+    },
+    {
+        "name": "a surcharge cannot be picked on its own",
+        "currency": "USD",
+        "lines": [
+            { "id": "L1", "kind": "item", "quantity": "2", "total": 1000, "tax": 0 },
+            { "id": "S", "kind": "surcharge", "quantity": "1", "total": 30, "tax": 4 }
+        ],
+        "refunded": {},
+        "refund": { "S": "1" },
+        "error": "unknown_line"
+    },
+    {
+        "name": "nothing picked",
+        "currency": "USD",
+        "lines": [
+            { "id": "L1", "kind": "item", "quantity": "2", "total": 1000, "tax": 0 }
+        ],
+        "refunded": {},
+        "refund": {},
+        "error": "invalid_quantity"
+    }
+]
