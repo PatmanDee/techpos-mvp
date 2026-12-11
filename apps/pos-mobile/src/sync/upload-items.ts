@@ -19,8 +19,17 @@ export type QueuedWrite = Pick<
     'op' | 'table' | 'id' | 'opData' | 'clientId'
 >;
 
-/** The rows a transaction is about: a sale, a refund (RET-02) or a void (RET-06). */
-const HEADS = new Set(['sales', 'refunds', 'sale_voids']);
+/**
+ * The rows a transaction is about: a sale, a refund (RET-02), a void
+ * (RET-06) or a stock adjustment (ADR 0027 part 8), with the column that
+ * holds the time it was made.
+ */
+const HEADS = new Map([
+    ['sales', 'device_created_at'],
+    ['refunds', 'device_created_at'],
+    ['sale_voids', 'device_created_at'],
+    ['stock_adjustments', 'occurred_at'],
+]);
 
 /**
  * Every item of one transaction carries its sale's, refund's or void's own
@@ -28,11 +37,18 @@ const HEADS = new Set(['sales', 'refunds', 'sale_voids']);
  * arrived (ADR 0006).
  */
 export function toUploadItems(crud: readonly QueuedWrite[]): UploadItem[] {
-    const headTime = crud.find(
-        (entry) =>
-            HEADS.has(entry.table) &&
-            typeof entry.opData?.device_created_at === 'string',
-    )?.opData?.device_created_at as string | undefined;
+    let headTime: string | undefined;
+
+    for (const entry of crud) {
+        const column = HEADS.get(entry.table);
+        const value = column === undefined ? undefined : entry.opData?.[column];
+
+        if (typeof value === 'string') {
+            headTime = value;
+            break;
+        }
+    }
+
     const deviceTs = headTime ?? new Date().toISOString();
 
     return crud.map((entry) => ({
@@ -122,5 +138,42 @@ export function flaggedSales(
         const saleId = (id === null ? null : saleOf.get(id)) ?? firstSale;
 
         return saleId === null ? [] : [{ saleId, reason }];
+    });
+}
+
+/**
+ * ADR 0027 part 8: the adjustments behind the server's flags, on the
+ * adjustment or one of its lines. Flags without an id belong to the
+ * transaction's adjustment.
+ */
+export function flaggedAdjustments(
+    crud: readonly QueuedWrite[],
+    flagged: readonly { id: string | null; reason: string }[],
+): { adjustmentId: string; reason: string }[] {
+    const adjustmentOf = new Map<string, string>();
+    let first: string | null = null;
+
+    for (const entry of crud) {
+        if (entry.table === 'stock_adjustments') {
+            adjustmentOf.set(entry.id, entry.id);
+            first ??= entry.id;
+        } else if (
+            entry.table === 'stock_adjustment_lines' &&
+            typeof entry.opData?.adjustment_id === 'string'
+        ) {
+            adjustmentOf.set(entry.id, entry.opData.adjustment_id);
+        }
+    }
+
+    if (first === null) {
+        return [];
+    }
+
+    return flagged.flatMap(({ id, reason }) => {
+        const adjustmentId = id === null ? first : adjustmentOf.get(id);
+
+        return adjustmentId === undefined || adjustmentId === null
+            ? []
+            : [{ adjustmentId, reason }];
     });
 }

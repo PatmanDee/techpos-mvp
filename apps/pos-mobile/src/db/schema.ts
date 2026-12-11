@@ -14,6 +14,8 @@ const businesses = new Table({
     prices_include_tax: column.integer,
     change_rounding: column.text,
     vat_registered: column.integer,
+    /** POS-09: allow | warn | block a sale below zero (ADR 0027). */
+    negative_stock: column.text,
 });
 
 const stores = new Table({
@@ -86,6 +88,10 @@ const product_variants = new Table(
         unit: column.text,
         open_price: column.integer,
         position: column.integer,
+        /** 1: keeps stock; 0: a service (ADR 0027). */
+        track_stock: column.integer,
+        /** INV-05: low at or below this many base units, as exact text. */
+        low_stock_at: column.text,
     },
     { indexes: { by_product: ['product_id'], by_sku: ['sku'] } },
 );
@@ -369,13 +375,67 @@ const sale_voids = new Table(
     { indexes: { by_sale: ['sale_id'] } },
 );
 
+/*
+ * Stage 5 slice 2b (ADR 0027 part 8): this shop's stock levels and
+ * adjustments, never another shop's and never a cost. An adjustment this
+ * till made has no created_at until the server's copy comes back.
+ */
+const stock_levels = new Table(
+    {
+        business_id: column.text,
+        store_id: column.text,
+        variant_id: column.text,
+        /** Base units, exact text, may be below zero. */
+        quantity: column.text,
+        last_moved_at: column.text,
+    },
+    { indexes: { by_variant: ['variant_id'] } },
+);
+
+const stock_adjustments = new Table(
+    {
+        business_id: column.text,
+        store_id: column.text,
+        device_id: column.text,
+        membership_id: column.text,
+        approved_by_membership_id: column.text,
+        reason: column.text,
+        note: column.text,
+        occurred_at: column.text,
+        created_at: column.text,
+    },
+    { indexes: { by_device: ['device_id'] } },
+);
+
+const stock_adjustment_lines = new Table(
+    {
+        business_id: column.text,
+        adjustment_id: column.text,
+        position: column.integer,
+        variant_id: column.text,
+        /** Signed base units, exact text. */
+        quantity: column.text,
+        counted_quantity: column.text,
+        created_at: column.text,
+    },
+    {
+        indexes: {
+            by_adjustment: ['adjustment_id'],
+            by_variant: ['variant_id'],
+        },
+    },
+);
+
 /**
  * This phone only: sales the server stored with a flag (ADR 0012), shown
  * as "Needs attention" until someone opens the sync screen.
  */
 const sync_flags = new Table(
     {
+        /** The sale, or with kind "adjustment", the stock adjustment. */
         sale_id: column.text,
+        /** null for a sale; "adjustment" for a stock adjustment (ADR 0027). */
+        kind: column.text,
         reason: column.text,
         created_at: column.text,
         seen_at: column.text,
@@ -426,6 +486,9 @@ export const AppSchema = new Schema({
     refund_lines,
     refund_payouts,
     sale_voids,
+    stock_levels,
+    stock_adjustments,
+    stock_adjustment_lines,
     sync_flags,
     device_settings,
     spike_metrics,

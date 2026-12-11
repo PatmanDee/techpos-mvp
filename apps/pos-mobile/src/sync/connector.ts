@@ -5,7 +5,11 @@ import type {
 } from '@powersync/react-native';
 import { api } from '../api';
 import { recordMetric, setSetting } from '../db/database';
-import { flaggedSales, toUploadItems } from './upload-items';
+import {
+    flaggedAdjustments,
+    flaggedSales,
+    toUploadItems,
+} from './upload-items';
 import type { Session } from '../session';
 import type { PowerSyncDatabase } from '@powersync/react-native';
 
@@ -24,10 +28,19 @@ type UploadAnswer = {
 
 type TokenAnswer = { token: string; expires_at: string; endpoint: string };
 
-type DeviceAnswer = { features?: { refund_to_wallet?: unknown } };
+type DeviceAnswer = {
+    features?: { refund_to_wallet?: unknown; till_stock?: unknown };
+    modules?: { inventory?: unknown };
+};
 
 /** The device setting that turns refunds to a customer wallet on (ADR 0026). */
 export const REFUND_TO_WALLET = 'feature.refund_to_wallet';
+
+/** The Stock tab, behind the Pennant flag TillStock (ADR 0027 part 8). */
+export const TILL_STOCK = 'feature.till_stock';
+
+/** Stock levels and the POS-09 check need the Inventory module. */
+export const INVENTORY = 'module.inventory';
 
 export class ZimOrbitConnector implements PowerSyncBackendConnector {
     constructor(
@@ -69,6 +82,16 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
                 REFUND_TO_WALLET,
                 answer.features?.refund_to_wallet === true ? '1' : '0',
             );
+            await setSetting(
+                this.db,
+                TILL_STOCK,
+                answer.features?.till_stock === true ? '1' : '0',
+            );
+            await setSetting(
+                this.db,
+                INVENTORY,
+                answer.modules?.inventory === true ? '1' : '0',
+            );
         } catch {
             // Offline or refused: keep the stored value.
         }
@@ -94,15 +117,32 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
         // A flagged sale is kept as it was made (ADR 0006); the till shows
         // "Needs attention" until someone opens the sync screen.
         const flags = flaggedSales(transaction.crud, answer.flagged);
+        const adjustmentFlags = flaggedAdjustments(
+            transaction.crud,
+            answer.flagged,
+        );
 
         await transaction.complete();
 
         for (const flag of flags) {
             await this.db.execute(
-                'INSERT OR REPLACE INTO sync_flags (id, sale_id, reason, created_at, seen_at) VALUES (?, ?, ?, ?, NULL)',
+                'INSERT OR REPLACE INTO sync_flags (id, sale_id, kind, reason, created_at, seen_at) VALUES (?, ?, NULL, ?, ?, NULL)',
                 [
                     `${flag.saleId}:${flag.reason}`,
                     flag.saleId,
+                    flag.reason,
+                    new Date().toISOString(),
+                ],
+            );
+        }
+
+        // ADR 0027 part 8: a flagged adjustment is kept as made, too.
+        for (const flag of adjustmentFlags) {
+            await this.db.execute(
+                "INSERT OR REPLACE INTO sync_flags (id, sale_id, kind, reason, created_at, seen_at) VALUES (?, ?, 'adjustment', ?, ?, NULL)",
+                [
+                    `${flag.adjustmentId}:${flag.reason}`,
+                    flag.adjustmentId,
                     flag.reason,
                     new Date().toISOString(),
                 ],

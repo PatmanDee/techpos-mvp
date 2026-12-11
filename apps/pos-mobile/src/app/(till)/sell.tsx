@@ -39,6 +39,10 @@ import {
     type ScanFeedback,
 } from '../../components/CameraScanner';
 import { CartBar, CartList } from '../../components/CartList';
+import { ShortageSheet } from '../../components/ShortageSheet';
+import { stockCheck } from '../../stock/shortages';
+import { useStock } from '../../stock/StockProvider';
+import { useShortages } from '../../stock/useShortages';
 import { LineSheet, type PackOption } from '../../components/LineSheet';
 import { Sheet } from '../../components/Sheet';
 import { ProductTile, type TileModel } from '../../components/ProductTile';
@@ -539,6 +543,13 @@ export default function Sell() {
         return () => sub.remove();
     }, []);
 
+    // POS-09: the owner's setting decides whether a short item warns or
+    // blocks before Charge (ADR 0027 part 8).
+    const stock = useStock();
+    const short = useShortages();
+    const [shortOpen, setShortOpen] = useState(false);
+    const check = stockCheck(stock.mode, short, stock.ready);
+
     const scannerActive =
         screenFocused &&
         !searchFocused &&
@@ -550,11 +561,24 @@ export default function Sell() {
         openItem === null &&
         lineSheet === null &&
         levelToApprove === null &&
-        scanChoice === null;
+        scanChoice === null &&
+        !shortOpen;
 
-    const charge = (): void => {
+    const pay = (): void => {
+        setShortOpen(false);
         setCartOpen(false);
         router.push('/pay');
+    };
+
+    const charge = (): void => {
+        if (check === 'go') {
+            pay();
+
+            return;
+        }
+
+        setCartOpen(false);
+        setShortOpen(true);
     };
 
     const chips: { key: string; label: string; filter: Filter }[] = [
@@ -845,6 +869,15 @@ export default function Sell() {
 
             {discountOpen && (
                 <CartDiscountSheet onClose={() => setDiscountOpen(false)} />
+            )}
+
+            {shortOpen && (
+                <ShortageSheet
+                    short={short}
+                    blocked={check === 'block'}
+                    onSellAnyway={pay}
+                    onClose={() => setShortOpen(false)}
+                />
             )}
 
             {levelToApprove !== null && (

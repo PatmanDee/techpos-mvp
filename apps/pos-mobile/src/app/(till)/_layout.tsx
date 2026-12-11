@@ -7,7 +7,8 @@ import { widthClass } from '../../layout';
 import { useTheme } from '../../theme';
 
 /**
- * ADR 0025 section 4: Sell · Sales · More. Bottom tabs under 840 dp, a rail
+ * ADR 0025 section 4: Sell · Sales · More, and Stock behind the Pennant
+ * flag TillStock (ADR 0027 part 8). Bottom tabs under 840 dp, a rail
  * on the left from 840 dp. Locked tills go back to the PIN screen.
  */
 export default function TillLayout() {
@@ -37,6 +38,7 @@ export default function TillLayout() {
             >
                 <Tabs.Screen name="sell" />
                 <Tabs.Screen name="sales" />
+                <Tabs.Screen name="stock" />
                 <Tabs.Screen name="more" />
             </Tabs>
         </View>

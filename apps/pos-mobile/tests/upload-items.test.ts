@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
+    flaggedAdjustments,
     flaggedSales,
     toUploadItems,
     type QueuedWrite,
@@ -223,5 +224,64 @@ describe('refunds and voids', () => {
                 [{ id: 'v1', reason: 'void_outside_window' }],
             ),
         ).toEqual([{ saleId: 's2', reason: 'void_outside_window' }]);
+    });
+});
+
+/*
+| ADR 0027 part 8: a till's stock adjustment uploads with its lines as one
+| batch, dated by when it was made. The server's flags on it or its lines
+| belong to the adjustment, never to a sale.
+*/
+describe('stock adjustments', () => {
+    const entry = (
+        table: string,
+        id: string,
+        opData: Record<string, unknown>,
+    ): QueuedWrite => ({
+        op: 'PUT' as QueuedWrite['op'],
+        table,
+        id,
+        opData,
+        clientId: 1,
+    });
+    const adjustment = [
+        entry('stock_adjustments', 'a1', {
+            reason: 'damaged',
+            occurred_at: '2026-12-11T07:30:00.000Z',
+        }),
+        entry('stock_adjustment_lines', 'al1', {
+            adjustment_id: 'a1',
+            quantity: '-2',
+        }),
+    ];
+
+    it('gives the adjustment and its lines the time it was made', () => {
+        expect(toUploadItems(adjustment).map((i) => i.device_ts)).toEqual([
+            '2026-12-11T07:30:00.000Z',
+            '2026-12-11T07:30:00.000Z',
+        ]);
+    });
+
+    it('sends the signed quantity as text', () => {
+        expect(toUploadItems(adjustment)[1]?.data.quantity).toBe('-2');
+    });
+
+    it('puts flags on the adjustment, its lines included, and none on a sale', () => {
+        const flagged = [
+            { id: 'a1', reason: 'approval_missing' },
+            { id: 'al1', reason: 'unknown_adjustment' },
+        ];
+
+        expect(flaggedAdjustments(adjustment, flagged)).toEqual([
+            { adjustmentId: 'a1', reason: 'approval_missing' },
+            { adjustmentId: 'a1', reason: 'unknown_adjustment' },
+        ]);
+        expect(flaggedSales(adjustment, flagged)).toEqual([]);
+    });
+
+    it("puts a flag without an id on the batch's adjustment", () => {
+        expect(
+            flaggedAdjustments(adjustment, [{ id: null, reason: 'invalid' }]),
+        ).toEqual([{ adjustmentId: 'a1', reason: 'invalid' }]);
     });
 });

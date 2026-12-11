@@ -20,13 +20,22 @@ type SyncValue = SyncFacts & {
     tone: SyncTone;
     label: string;
     lastUpload: string | null;
+    /** When the till last finished a download: "as of last sync" (ADR 0027). */
+    lastSyncedAt: Date | null;
+    /** Whether the till has finished its first full download. */
+    hasSynced: boolean;
 };
 
 const SyncContext = createContext<SyncValue | null>(null);
 
 export function SyncProvider({ children }: { children: ReactNode }) {
     const { db, session } = useApp();
-    const [link, setLink] = useState({ connected: false, uploading: false });
+    const [link, setLink] = useState({
+        connected: false,
+        uploading: false,
+        lastSyncedAt: db.currentStatus.lastSyncedAt ?? null,
+        hasSynced: db.currentStatus.hasSynced ?? false,
+    });
     const deviceId = session?.device.id ?? '';
 
     useEffect(() => {
@@ -41,6 +50,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
                 setLink({
                     connected: status.connected,
                     uploading: status.dataFlowStatus.uploading ?? false,
+                    lastSyncedAt: status.lastSyncedAt ?? null,
+                    hasSynced: status.hasSynced ?? false,
                 }),
         });
 
@@ -72,7 +83,13 @@ export function SyncProvider({ children }: { children: ReactNode }) {
             flagged: flagged?.n ?? 0,
         };
 
-        return { ...facts, ...syncPill(facts), lastUpload: upload?.at ?? null };
+        return {
+            ...facts,
+            ...syncPill(facts),
+            lastUpload: upload?.at ?? null,
+            lastSyncedAt: link.lastSyncedAt,
+            hasSynced: link.hasSynced,
+        };
     }, [link, waiting, flagged, upload]);
 
     return (

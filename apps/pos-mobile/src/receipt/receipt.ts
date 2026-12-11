@@ -404,7 +404,31 @@ const FLAGS: Record<string, MessageKey> = {
     refund_of_voided_sale: 'flag.refund_of_voided_sale',
     void_after_refund: 'flag.void_after_refund',
     void_outside_window: 'flag.void_outside_window',
+    stock_below_zero: 'flag.stock_below_zero',
 };
+
+const STOCK_FLAGS: Record<string, MessageKey> = {
+    archived_item: 'stockFlag.archived_item',
+    unknown_item: 'stockFlag.unknown_item',
+    not_tracked: 'stockFlag.not_tracked',
+    invalid_quantity: 'stockFlag.invalid_quantity',
+    reason_mismatch: 'stockFlag.reason_mismatch',
+    note_missing: 'stockFlag.note_missing',
+    shop_archived: 'stockFlag.shop_archived',
+    unknown_person: 'stockFlag.unknown_person',
+    approval_missing: 'stockFlag.approval_missing',
+    unknown_adjustment: 'stockFlag.unknown_adjustment',
+};
+
+/**
+ * A flag on a till's stock adjustment (App\Domain\Stock\AdjustmentFlagReason,
+ * ADR 0027 part 8) in plain words.
+ */
+export function stockFlagText(reason: string): string {
+    const key = STOCK_FLAGS[reason];
+
+    return key === undefined ? t('flag.other', { reason }) : t(key);
+}
 
 /**
  * A flag reason (App\Domain\Sales\SaleFlagReason or ReversalFlagReason)

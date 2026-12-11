@@ -46,6 +46,7 @@ export const en = {
 
     'tabs.sell': 'Sell',
     'tabs.sales': 'Sales',
+    'tabs.stock': 'Stock',
     'tabs.more': 'More',
 
     'header.lockHint': 'Lock or switch cashier',
@@ -63,8 +64,9 @@ export const en = {
         "Sales are saved on this phone and upload when you're back online.",
     'sync.detail.uploading': 'Sending sales to the server.',
     'sync.detail.attention':
-        '{count} sales were saved with a note from the server. Tell the owner or manager; the sale is kept as it was made.',
+        '{count} sales or stock changes were saved with a note from the server. Tell the owner or manager; each is kept as it was made.',
     'sync.detail.reason': 'Receipt {receipt}: {reason}',
+    'sync.detail.adjustment': 'Stock adjustment, {when}: {reason}',
 
     'sell.search': 'Search or scan',
     'sell.favourites': 'Favourites',
@@ -156,6 +158,7 @@ export const en = {
     'cart.itemsOne': '1 item',
     'cart.total': 'Total',
     'cart.charge': 'Charge',
+    'cart.inStock': '{quantity} in stock',
     'cart.clear': 'Clear',
     'cart.decrease': 'One less {name}',
     'cart.increase': 'One more {name}',
@@ -368,6 +371,80 @@ export const en = {
     'flag.void_outside_window':
         'This sale was voided on another till or on another day.',
     'flag.other': 'The server noted a problem ({reason}).',
+    'flag.stock_below_zero':
+        'This sale took an item below zero while the shop blocks that. Another till may have sold it first.',
+
+    'stockFlag.archived_item':
+        'The item was archived before this arrived. The stock still moved.',
+    'stockFlag.unknown_item':
+        'The item is not in the products any more. No stock moved.',
+    'stockFlag.not_tracked': 'The item does not keep stock. No stock moved.',
+    'stockFlag.invalid_quantity':
+        'The quantity was zero, or part of an item sold each.',
+    'stockFlag.reason_mismatch': 'The reason does not match the direction.',
+    'stockFlag.note_missing': '"Other" was chosen without a note.',
+    'stockFlag.shop_archived': "This till's shop is archived.",
+    'stockFlag.unknown_person': 'The person is not one of the staff.',
+    'stockFlag.approval_missing':
+        "Made without stock rights or a manager's approval.",
+    'stockFlag.unknown_adjustment':
+        'Part of the adjustment arrived without the rest.',
+
+    'stock.search': 'Search or scan an item',
+    'stock.filter.all': 'All',
+    'stock.filter.low': 'Low',
+    'stock.filter.out': 'Out',
+    'stock.filter.below': 'Below zero',
+    'stock.asOf': 'As of last sync, {when}',
+    'stock.notSynced':
+        'Not synced yet. Connect to the internet once to see stock.',
+    'stock.waitingOne': 'Includes 1 change from this till still to upload.',
+    'stock.waiting': 'Includes {count} changes from this till still to upload.',
+    'stock.status.below': 'Below zero',
+    'stock.status.out': 'Out',
+    'stock.status.low': 'Low',
+    'stock.status.ok': 'In stock',
+    'stock.level': '{quantity} {unit}',
+    'stock.none': 'No items keep stock yet.',
+    'stock.noneFound':
+        'Nothing matches. Only items that keep stock are listed.',
+    'stock.choose': 'Choose an item to see its stock.',
+    'stock.noInventory': 'Stock is not part of this plan.',
+    'stock.item.inShop': 'In this shop',
+    'stock.item.lowAt': 'Low at {quantity}',
+    'stock.item.recent': 'Recent changes here',
+    'stock.item.noRecent': 'No adjustments in this shop yet.',
+    'stock.item.waiting': 'Waiting to upload',
+    'stock.item.add': 'Add stock',
+    'stock.item.remove': 'Remove stock',
+    'stock.reason.opening': 'Opening stock',
+    'stock.reason.damaged': 'Damaged',
+    'stock.reason.expired': 'Expired',
+    'stock.reason.theft': 'Theft',
+    'stock.reason.own_use': 'Own use',
+    'stock.reason.correction': 'Correction',
+    'stock.reason.other': 'Other',
+    'stock.adjust.titleAdd': 'Add {name}',
+    'stock.adjust.titleRemove': 'Remove {name}',
+    'stock.adjust.why': 'Why?',
+    'stock.adjust.howMany': 'How many ({unit})?',
+    'stock.adjust.note': 'Note',
+    'stock.adjust.noteOptional': 'Note (optional)',
+    'stock.adjust.after': 'Now {now}, after {after}',
+    'stock.adjust.save': 'Save',
+    'stock.adjust.chooseReason': 'Choose why.',
+    'stock.adjust.quantity': 'Enter a quantity above zero.',
+    'stock.adjust.whole': 'Enter a whole number: this item is sold each.',
+    'stock.adjust.noteNeeded': 'Say what happened in the note.',
+    'stock.adjust.approval': 'Changing stock needs a manager.',
+
+    'charge.short.title': 'Not enough stock',
+    'charge.short.asOf': 'Going by the stock this till last synced.',
+    'charge.short.line': '{name}: needs {needed}, {inStock} in stock',
+    'charge.short.sellAnyway': 'Sell anyway',
+    'charge.short.goBack': 'Go back',
+    'charge.short.blocked':
+        'This shop does not sell below zero. Remove the items, or ask a manager to add the stock on the Stock tab.',
 
     'more.title': 'More',
     'more.sync': 'Sync',

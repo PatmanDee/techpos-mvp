@@ -10,6 +10,8 @@ import {
 import { useCart } from '../cart/CartProvider';
 import { plural, t } from '../i18n';
 import { spacing, useTheme } from '../theme';
+import { quantityText } from '../stock/levels';
+import { useShortages } from '../stock/useShortages';
 import { useTill } from '../till/TillProvider';
 import { Button, Chip, IconButton, Text } from '../ui';
 
@@ -33,6 +35,9 @@ export function CartList({
     const { c } = useTheme();
     const cart = useCart();
     const { terms, currencies, levels } = useTill();
+    // POS-09: what the till holds of items the cart would take below zero.
+    const shortages = useShortages();
+    const short = new Map(shortages.map((s) => [s.variantId, s.inStock]));
     const total = cart.totals?.total ?? null;
     const cartDiscount =
         cart.totals === null
@@ -144,6 +149,16 @@ export function CartList({
                                     {details.join(' · ')}
                                 </Text>
                             )}
+                            {line.variantId !== null &&
+                                short.has(line.variantId) && (
+                                    <Text variant="muted" color={c.warning}>
+                                        {t('cart.inStock', {
+                                            quantity: quantityText(
+                                                short.get(line.variantId) ?? 0n,
+                                            ),
+                                        })}
+                                    </Text>
+                                )}
                             <View style={styles.lineBottom}>
                                 <Text variant="muted" style={styles.lineName}>
                                     {t('cart.perUnit', {

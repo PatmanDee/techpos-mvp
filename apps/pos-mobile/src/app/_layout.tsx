@@ -19,6 +19,7 @@ import { t } from '../i18n';
 import { loadSession, type Session } from '../session';
 import { CartProvider } from '../cart/CartProvider';
 import { BrandImage } from '../components/ZimOrbitLogo';
+import { StockProvider } from '../stock/StockProvider';
 import { SyncProvider } from '../sync/SyncProvider';
 import { TillProvider } from '../till/TillProvider';
 import { ThemeProvider, useTheme, type Appearance } from '../theme';
@@ -125,15 +126,19 @@ function Shell({ onTouch }: { onTouch: () => void }) {
             <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
             <SyncProvider>
                 <TillProvider>
-                    <CartProvider>
-                        <Stack
-                            screenOptions={{
-                                headerShown: false,
-                                contentStyle: { backgroundColor: c.background },
-                                animation: 'fade',
-                            }}
-                        />
-                    </CartProvider>
+                    <StockProvider>
+                        <CartProvider>
+                            <Stack
+                                screenOptions={{
+                                    headerShown: false,
+                                    contentStyle: {
+                                        backgroundColor: c.background,
+                                    },
+                                    animation: 'fade',
+                                }}
+                            />
+                        </CartProvider>
+                    </StockProvider>
                 </TillProvider>
             </SyncProvider>
         </View>

@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     approvers,
     mayApproveRefund,
+    mayApproveAdjustment,
     mayApproveVoid,
+    needsAdjustApproval,
     needsRefundApproval,
     mayApprove,
     needsApproval,
@@ -202,5 +204,28 @@ describe('refunds and voids', () => {
                 }),
             ),
         ).toBe(true);
+    });
+});
+
+// ADR 0027 part 8, EMP-05: stock.adjust, or a manager's PIN.
+describe('adjusting stock', () => {
+    const stockManager = rightsOf({
+        permissions: '["stock.adjust","approvals.give"]',
+        limits: null,
+    });
+    const adjuster = rightsOf({
+        permissions: '["stock.adjust"]',
+        limits: null,
+    });
+
+    it('lets people with stock.adjust adjust alone', () => {
+        expect(needsAdjustApproval(adjuster)).toBe(false);
+        expect(needsAdjustApproval(cashier)).toBe(true);
+    });
+
+    it('takes approval only from people who adjust stock and give approvals', () => {
+        expect(mayApproveAdjustment(stockManager)).toBe(true);
+        expect(mayApproveAdjustment(adjuster)).toBe(false);
+        expect(mayApproveAdjustment(manager)).toBe(false);
     });
 });

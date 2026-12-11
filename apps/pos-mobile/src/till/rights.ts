@@ -100,6 +100,22 @@ function withinRefundLimit(
     }
 }
 
+/**
+ * EMP-05, ADR 0027 part 8: adjusting stock on the till needs stock.adjust,
+ * or a PIN from someone who adjusts stock and gives approvals. Mirrors
+ * App\Domain\Stock\Actions\AdjustStock::fromTill.
+ */
+export function needsAdjustApproval(rights: Rights): boolean {
+    return !rights.permissions.has('stock.adjust');
+}
+
+export function mayApproveAdjustment(rights: Rights): boolean {
+    return (
+        rights.permissions.has('stock.adjust') &&
+        rights.permissions.has('approvals.give')
+    );
+}
+
 /** Whether the cashier needs a manager's PIN for this change. */
 export function needsApproval(rights: Rights, change: Change): boolean {
     if (
