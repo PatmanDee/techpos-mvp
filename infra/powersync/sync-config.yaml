@@ -17,10 +17,11 @@ config:
   edition: 3
 
 streams:
-  # Base currency, pricing mode and tax setting for the till's prices.
+  # Base currency, pricing mode and tax setting for the till's prices, and
+  # what to do when a sale would take stock below zero (POS-09, ADR 0027).
   businesses:
     auto_subscribe: true
-    query: SELECT id, name, trading_name, base_currency, pricing_mode, prices_include_tax, change_rounding, vat_registered FROM businesses WHERE id = auth.parameter('business_id')
+    query: SELECT id, name, trading_name, base_currency, pricing_mode, prices_include_tax, change_rounding, vat_registered, negative_stock FROM businesses WHERE id = auth.parameter('business_id')
 
   stores:
     auto_subscribe: true
@@ -56,10 +57,11 @@ streams:
     auto_subscribe: true
     query: SELECT id, business_id, category_id, name, tax_category, available_for_sale, tile_colour, tile_shape, tile_image FROM products WHERE business_id = auth.parameter('business_id') AND archived_at IS NULL
 
-  # Never cost_minor: cost prices do not go to a till.
+  # Never cost_minor: cost prices do not go to a till. track_stock and
+  # low_stock_at drive the till's levels and the POS-09 check (ADR 0027).
   product_variants:
     auto_subscribe: true
-    query: SELECT id, business_id, product_id, name, sku, unit, open_price, position FROM product_variants WHERE business_id = auth.parameter('business_id') AND archived_at IS NULL
+    query: SELECT id, business_id, product_id, name, sku, unit, open_price, position, track_stock, low_stock_at FROM product_variants WHERE business_id = auth.parameter('business_id') AND archived_at IS NULL
 
   variant_barcodes:
     auto_subscribe: true
@@ -160,3 +162,19 @@ streams:
   sale_voids:
     auto_subscribe: true
     query: SELECT * FROM sale_voids WHERE business_id = auth.parameter('business_id')
+
+  # Stage 5 slice 2b (ADR 0027 part 8): the till's own shop's stock levels
+  # and adjustments, never another shop's and never a cost (unit_cost_minor
+  # stays on the server). The till shows the level less its own waiting
+  # uploads; an adjustment it made has no created_at until it comes back.
+  stock_levels:
+    auto_subscribe: true
+    query: SELECT id, business_id, store_id, variant_id, quantity, last_moved_at FROM stock_levels WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id')
+
+  stock_adjustments:
+    auto_subscribe: true
+    query: SELECT id, business_id, store_id, device_id, membership_id, approved_by_membership_id, reason, note, occurred_at, created_at FROM stock_adjustments WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id')
+
+  stock_adjustment_lines:
+    auto_subscribe: true
+    query: SELECT id, business_id, adjustment_id, position, variant_id, quantity, counted_quantity, created_at FROM stock_adjustment_lines WHERE business_id = auth.parameter('business_id') AND adjustment_id IN (SELECT id FROM stock_adjustments WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id'))

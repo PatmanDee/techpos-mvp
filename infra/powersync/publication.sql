@@ -14,7 +14,8 @@ GRANT SELECT ON
     price_levels, variant_prices, tax_rates, exchange_rates,
     payment_methods, payment_method_prices, payment_fee_rules, imtt_rates, product_images,
     sales, sale_lines, sale_tenders, sale_change_parts,
-    refunds, refund_lines, refund_payouts, sale_voids
+    refunds, refund_lines, refund_payouts, sale_voids,
+    stock_levels, stock_adjustments, stock_adjustment_lines
 TO powersync_role;
 
 ALTER PUBLICATION powersync SET TABLE
@@ -23,4 +24,5 @@ ALTER PUBLICATION powersync SET TABLE
     price_levels, variant_prices, tax_rates, exchange_rates,
     payment_methods, payment_method_prices, payment_fee_rules, imtt_rates, product_images,
     sales, sale_lines, sale_tenders, sale_change_parts,
-    refunds, refund_lines, refund_payouts, sale_voids;
+    refunds, refund_lines, refund_payouts, sale_voids,
+    stock_levels, stock_adjustments, stock_adjustment_lines;

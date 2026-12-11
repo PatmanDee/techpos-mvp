@@ -1,6 +1,12 @@
 <?php
 
 use App\Domain\Catalogue\Models\PriceLevel;
+use App\Domain\Identity\Models\Membership;
+use App\Domain\Stock\Actions\AdjustStock;
+use App\Domain\Stock\AdjustmentMode;
+use App\Domain\Stock\AdjustmentReason;
+use App\Domain\Stock\Data\AdjustmentData;
+use App\Domain\Stock\Data\AdjustmentLineData;
 use App\Domain\Tenancy\Models\Store;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -77,7 +83,7 @@ const CATALOGUE_TABLES = [
 
 /** Never on a device: costs, PIN lookups, storage paths, who did what. */
 const SERVER_ONLY_COLUMNS = [
-    'cost_minor', 'pin_lookup', 'path', 'thumb_path', 'set_by_user_id', 'uploaded_by_user_id', 'tin', 'address',
+    'cost_minor', 'unit_cost_minor', 'pin_lookup', 'path', 'thumb_path', 'set_by_user_id', 'uploaded_by_user_id', 'tin', 'address',
 ];
 
 it('streams the catalogue a till needs', function () {
@@ -224,4 +230,44 @@ it('sends staff names for the unlock screen without the users table', function (
     expect($members)->toHaveCount(1)
         ->and($members[0]['display_name'])->toBe($owner)
         ->and($members[0])->not->toHaveKey('pin_lookup');
+});
+
+it('sends a till its own shop\'s stock levels and adjustments, never costs or another shop (ADR 0027 part 8)', function () {
+    $business = createBusiness('Mbare Hardware', 'MBR1');
+    $owner = inBusiness($business, fn () => Membership::query()->sole());
+    $bread = stockItem($business, 'Bread', 'BRD', costMinor: 150);
+
+    [$mbare, $avondale] = inBusiness($business, function () use ($bread, $owner) {
+        $mbare = Store::query()->sole();
+        $avondale = Store::query()->create(['name' => 'Avondale', 'code' => 'AVD1']);
+
+        foreach ([$mbare, $avondale] as $shop) {
+            app(AdjustStock::class)->handle(new AdjustmentData((string) Str::uuid7(), $shop->id, AdjustmentReason::Opening, null, [
+                new AdjustmentLineData($bread->id, AdjustmentMode::Add, $shop->is($mbare) ? '5' : '9'),
+            ]), $owner);
+        }
+
+        return [$mbare, $avondale];
+    });
+
+    $download = fn (string $table): array => inBusiness($business, fn () => collect(syncStreams())
+        ->filter(fn (array $s): bool => streamTable($s['query']) === $table)
+        ->flatMap(fn (array $s): array => runStream($s['query'], $business->id, $mbare->id))
+        ->all());
+
+    $levels = $download('stock_levels');
+    $adjustments = $download('stock_adjustments');
+    $lines = $download('stock_adjustment_lines');
+    $variants = $download('product_variants');
+
+    expect($levels)->toHaveCount(1)
+        ->and($levels[0])->toMatchArray(['store_id' => $mbare->id, 'variant_id' => $bread->id, 'quantity' => '5.000'])
+        ->and($adjustments)->toHaveCount(1)
+        ->and($adjustments[0]['store_id'])->toBe($mbare->id)
+        ->and($lines)->toHaveCount(1)
+        ->and($lines[0]['quantity'])->toBe('5.000')
+        ->and($lines[0])->not->toHaveKey('unit_cost_minor')
+        ->and($variants[0])->toMatchArray(['track_stock' => true, 'low_stock_at' => null])
+        ->and($download('businesses')[0]['negative_stock'])->toBe('warn')
+        ->and(collect($levels)->pluck('store_id')->all())->not->toContain($avondale->id);
 });
