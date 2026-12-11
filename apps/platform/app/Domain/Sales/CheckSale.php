@@ -14,7 +14,6 @@ use App\Domain\Sales\Models\SaleChangePart;
 use App\Domain\Sales\Models\SaleLine;
 use App\Domain\Sales\Models\SaleTender;
 use App\Domain\Tenancy\Models\BusinessCurrency;
-use Brick\Math\BigDecimal;
 use Brick\Math\Exception\MathException;
 use Brick\Money\Exception\MoneyException;
 use Brick\Money\Money;
@@ -70,7 +69,7 @@ final class CheckSale
             $problems[SaleFlagReason::ReferenceMissing->value] = $references;
         }
 
-        $rates = $this->rates($sale);
+        $rates = SaleRates::of($sale);
 
         if (is_string($rates)) {
             $problems[SaleFlagReason::RatesInconsistent->value] = ['error' => $rates];
@@ -183,34 +182,6 @@ final class CheckSale
         }
 
         return $differences;
-    }
-
-    /**
-     * The rate table the device used, or why it cannot be built: each
-     * currency must carry one rate throughout the sale, and the base
-     * currency the rate 1.
-     */
-    private function rates(Sale $sale): ExchangeRates|string
-    {
-        /** @var array<string, string> $rates */
-        $rates = [$sale->currency => $sale->rate];
-        $parts = [...$sale->tenders->all(), ...$sale->changeParts->all()];
-
-        foreach ($parts as $part) {
-            $known = $rates[$part->currency] ?? null;
-
-            if ($known !== null && ! BigDecimal::of($known)->isEqualTo($part->rate)) {
-                return "[{$part->currency}] has two rates in one sale: {$known} and {$part->rate}.";
-            }
-
-            $rates[$part->currency] = $part->rate;
-        }
-
-        try {
-            return ExchangeRates::of($sale->base_currency, $rates);
-        } catch (InvalidArgumentException|MoneyException $e) {
-            return $e->getMessage();
-        }
     }
 
     /**

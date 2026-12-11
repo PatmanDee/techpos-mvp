@@ -23,4 +23,7 @@ enum UploadRefusal: string
 
     /** A sale line, tender or change part for a sale this business does not have. */
     case UnknownSale = 'unknown_sale';
+
+    /** A refund line or payout for a refund this business does not have. */
+    case UnknownRefund = 'unknown_refund';
 }

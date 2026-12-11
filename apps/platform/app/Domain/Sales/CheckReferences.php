@@ -32,9 +32,7 @@ final class CheckReferences
                 continue;
             }
 
-            $method = $this->method($tender);
-
-            if ($method !== null && $method->takesReference() && $method->needs_reference) {
+            if ($this->needsReference($tender->payment_method_id, $tender->method)) {
                 $missing[$tender->id] = $tender->method;
             }
         }
@@ -42,22 +40,38 @@ final class CheckReferences
         return $missing === [] ? [] : ['tenders' => $missing];
     }
 
-    private function hasReference(SaleTender $tender): bool
+    /**
+     * Whether money paid with, or back to, a method needs a reference: the
+     * method found by id, else by its built-in key (ADR 0025, ADR 0026).
+     */
+    public function needsReference(?string $paymentMethodId, ?string $methodKey): bool
     {
-        return $tender->reference !== null && trim($tender->reference) !== '';
+        $method = $this->method($paymentMethodId, $methodKey);
+
+        return $method !== null && $method->takesReference() && $method->needs_reference;
     }
 
-    private function method(SaleTender $tender): ?PaymentMethod
+    public static function isFilled(?string $reference): bool
     {
-        if ($tender->payment_method_id !== null) {
-            $byId = PaymentMethod::query()->find($tender->payment_method_id);
+        return $reference !== null && trim($reference) !== '';
+    }
+
+    private function hasReference(SaleTender $tender): bool
+    {
+        return self::isFilled($tender->reference);
+    }
+
+    private function method(?string $paymentMethodId, ?string $methodKey): ?PaymentMethod
+    {
+        if ($paymentMethodId !== null) {
+            $byId = PaymentMethod::query()->find($paymentMethodId);
 
             if ($byId !== null) {
                 return $byId;
             }
         }
 
-        $key = PaymentMethodKey::tryFrom($tender->method);
+        $key = $methodKey === null ? null : PaymentMethodKey::tryFrom($methodKey);
 
         return $key === null ? null : PaymentMethod::query()->where('key', $key)->first();
     }

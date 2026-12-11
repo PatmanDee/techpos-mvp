@@ -13,6 +13,7 @@ use App\Domain\Identity\OneTimeCodes\TooManyCodeRequests;
 use App\Domain\Identity\Permission;
 use App\Domain\Identity\PhoneNumber;
 use App\Domain\Tenancy\Models\Business;
+use App\Features\RefundToWallet;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Devices\RegisterDeviceRequest;
 use App\Http\Resources\Api\V1\DeviceResource;
@@ -20,6 +21,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Laravel\Pennant\Feature;
 
 /**
  * DEV-01 to DEV-03: registering, identifying and deactivating POS devices.
@@ -107,6 +109,10 @@ class DeviceController extends Controller
         return response()->json([
             'device' => new DeviceResource($device->load('store')),
             'business' => ['id' => $business->id, 'name' => $business->name],
+            // Pennant flags the till needs offline; it keeps the last answer (ADR 0026).
+            'features' => [
+                'refund_to_wallet' => Feature::for($business)->active(RefundToWallet::class),
+            ],
         ]);
     }
 

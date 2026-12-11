@@ -37,7 +37,7 @@ final class ActivityFeed
         'staff' => ['employee.', 'role.', 'pin.'],
         'shops' => ['store.', 'counter.', 'device.'],
         'money' => ['currency.', 'exchange_rate.', 'payment_method.', 'payment_fee.', 'payment_method_price.'],
-        'sales' => ['sale.'],
+        'sales' => ['sale.', 'refund.'],
         'business' => ['business.'],
     ];
 
@@ -213,6 +213,12 @@ final class ActivityFeed
             'sale.discount_approved' => [$entry->action, ['item' => $text('item'), 'receipt' => $text('receipt'), 'discount' => $text('discount'), 'approver' => $text('approver')]],
             'sale.cart_discount_approved' => [$entry->action, ['receipt' => $text('receipt'), 'discount' => $text('discount'), 'approver' => $text('approver')]],
             'sale.price_level_approved' => [$entry->action, ['receipt' => $text('receipt'), 'level' => $text('level'), 'approver' => $text('approver')]],
+            'refund.created' => [
+                $text('sale_receipt') === '' ? 'refund.created_no_sale' : $entry->action,
+                ['receipt' => $text('receipt'), 'sale_receipt' => $text('sale_receipt'), 'total' => $text('total')],
+            ],
+            'refund.approved' => [$entry->action, ['receipt' => $text('receipt'), 'total' => $text('total'), 'approver' => $text('approver')]],
+            'sale.voided' => [$entry->action, ['receipt' => $text('receipt'), 'total' => $text('total'), 'approver' => $text('approver')]],
             'business.pricing_mode_changed' => [$entry->action, []],
             'business.barcode_sharing' => [($after['shares_barcodes'] ?? false) === true ? 'business.barcode_sharing_on' : 'business.barcode_sharing_off', []],
             default => [null, []],

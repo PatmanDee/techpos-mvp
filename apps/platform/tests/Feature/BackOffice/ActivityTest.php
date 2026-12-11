@@ -199,3 +199,24 @@ it('describes price overrides and approvals at the till under Sales', function (
         'Changed the price of Cement 50kg from USD 12.00 to USD 11.00 on receipt MBR1-POS1-000007, approved by Tendai Moyo',
     ]);
 });
+
+// ADR 0026: refunds and voids from the till, written when they arrive.
+it('describes refunds and voids from the till under Sales', function () {
+    inBusiness($this->business, fn () => app(Audit::class)->record('refund.created', after: [
+        'receipt' => 'MBR1-POS1-000010', 'sale_receipt' => 'MBR1-POS1-000007', 'total' => 'USD 4.75', 'cashier' => 'Rudo Banda',
+    ]));
+    $this->travel(1)->minutes();
+    inBusiness($this->business, fn () => app(Audit::class)->record('refund.approved', after: [
+        'receipt' => 'MBR1-POS1-000011', 'sale_receipt' => null, 'total' => 'USD 9.50', 'approver' => 'Tendai Moyo',
+    ]));
+    $this->travel(1)->minutes();
+    inBusiness($this->business, fn () => app(Audit::class)->record('sale.voided', after: [
+        'receipt' => 'MBR1-POS1-000008', 'total' => 'USD 9.50', 'approver' => 'Tendai Moyo',
+    ]));
+
+    expect(array_column(activitySummaries(['area' => 'sales']), 0))->toBe([
+        'Voided receipt MBR1-POS1-000008 (USD 9.50), approved by Tendai Moyo',
+        'Refunded USD 9.50 on receipt MBR1-POS1-000011, approved by Tendai Moyo',
+        'Refunded USD 4.75 from receipt MBR1-POS1-000007 on receipt MBR1-POS1-000010',
+    ]);
+});

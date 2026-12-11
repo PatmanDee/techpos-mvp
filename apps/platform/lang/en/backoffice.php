@@ -943,6 +943,10 @@ return [
             'sale_discount_approved' => 'Gave :discount off :item on receipt :receipt, approved by :approver',
             'sale_cart_discount_approved' => 'Gave :discount off receipt :receipt, approved by :approver',
             'sale_price_level_approved' => 'Sold at :level prices on receipt :receipt, approved by :approver',
+            'refund_created' => 'Refunded :total from receipt :sale_receipt on receipt :receipt',
+            'refund_created_no_sale' => 'Refunded :total on receipt :receipt; the sale has not arrived yet',
+            'refund_approved' => 'Refunded :total on receipt :receipt, approved by :approver',
+            'sale_voided' => 'Voided receipt :receipt (:total), approved by :approver',
         ],
     ],
 ];

@@ -141,3 +141,22 @@ streams:
   sale_change_parts:
     auto_subscribe: true
     query: SELECT * FROM sale_change_parts WHERE business_id = auth.parameter('business_id')
+
+  # Stage 5 slice 1 (ADR 0026): every till sees the business's refunds and
+  # voids, so it never refunds more than is left and shows them on the
+  # receipt. Like sales, they hold nothing server-only.
+  refunds:
+    auto_subscribe: true
+    query: SELECT * FROM refunds WHERE business_id = auth.parameter('business_id')
+
+  refund_lines:
+    auto_subscribe: true
+    query: SELECT * FROM refund_lines WHERE business_id = auth.parameter('business_id')
+
+  refund_payouts:
+    auto_subscribe: true
+    query: SELECT * FROM refund_payouts WHERE business_id = auth.parameter('business_id')
+
+  sale_voids:
+    auto_subscribe: true
+    query: SELECT * FROM sale_voids WHERE business_id = auth.parameter('business_id')

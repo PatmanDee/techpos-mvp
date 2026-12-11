@@ -41,6 +41,8 @@ pest()->extend(TestCase::class)
 |--------------------------------------------------------------------------
 */
 
+require_once __DIR__.'/Support/sync.php';
+
 /**
  * Money from a decimal string, e.g. money('9.50', 'USD'). Strings only:
  * money never passes through a float, even in tests.

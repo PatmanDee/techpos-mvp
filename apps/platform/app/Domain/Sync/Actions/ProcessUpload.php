@@ -7,7 +7,9 @@ use App\Domain\Identity\Models\Membership;
 use App\Domain\Licensing\Entitlements;
 use App\Domain\Licensing\LicenceState;
 use App\Domain\Sales\Actions\AuditSaleApprovals;
+use App\Domain\Sales\Actions\IngestReversals;
 use App\Domain\Sales\CheckSale;
+use App\Domain\Sales\Models\Refund;
 use App\Domain\Sales\Models\Sale;
 use App\Domain\Sales\Models\SaleFlag;
 use App\Domain\Sales\SaleFlagReason;
@@ -36,6 +38,10 @@ use Throwable;
  *   (ADR 0025).
  * - A suspended business's uploads are still stored: a sale made after the
  *   suspension began is flagged, never refused (ADR 0016).
+ * - Refunds and voids point at their sale by id and are never refused for
+ *   it; they are checked, flagged and audited like sales, and the server
+ *   writes the stock and cash movements of sales, refunds and voids
+ *   (ADR 0026).
  */
 final readonly class ProcessUpload
 {
@@ -43,6 +49,7 @@ final readonly class ProcessUpload
         private CheckSale $checkSale,
         private AuditSaleApprovals $auditApprovals,
         private Entitlements $entitlements,
+        private IngestReversals $reversals,
     ) {}
 
     /**
@@ -98,6 +105,8 @@ final readonly class ProcessUpload
 
             /** @var array<int, list<string>> $newSales Writer-detected flags of each sale stored now, by item index */
             $newSales = [];
+            /** @var array<int, array{table: SyncTable, flags: list<string>}> $newReversals Refunds and voids stored now */
+            $newReversals = [];
 
             foreach ($this->inApplyOrder($toApply) as $index => $item) {
                 $outcome = $this->apply($device, $item);
@@ -112,8 +121,12 @@ final readonly class ProcessUpload
 
                 if ($item['table'] === SyncTable::Sales) {
                     $newSales[$index] = $outcome;
+                } elseif ($item['table'] === SyncTable::Refunds || $item['table'] === SyncTable::SaleVoids) {
+                    $newReversals[$index] = ['table' => $item['table'], 'flags' => $outcome];
                 }
             }
+
+            $reversalIds = array_values(array_filter(array_map(fn (int $i): ?string => $results[$i]['row_id'] ?? null, array_keys($newReversals))));
 
             // Only now are each new sale's lines, tenders and change in place.
             foreach ($newSales as $index => $writerFlags) {
@@ -121,6 +134,20 @@ final readonly class ProcessUpload
 
                 if ($result !== null && $result['row_id'] !== null) {
                     $result['flags'] = $this->flagSale($result['row_id'], $writerFlags, $licence);
+                    $results[$index] = $result;
+                    $this->reversals->afterSale(Sale::query()->findOrFail($result['row_id']), $reversalIds);
+                }
+            }
+
+            // Then refunds and voids, in the device's order, each against its
+            // sale if the server has it.
+            foreach ($newReversals as $index => ['table' => $table, 'flags' => $writerFlags]) {
+                $result = $results[$index] ?? null;
+
+                if ($result !== null && $result['row_id'] !== null) {
+                    $result['flags'] = $table === SyncTable::Refunds
+                        ? $this->reversals->refund($result['row_id'], $writerFlags)
+                        : $this->reversals->void($result['row_id'], $writerFlags);
                     $results[$index] = $result;
                 }
             }
@@ -232,7 +259,7 @@ final readonly class ProcessUpload
      * Stores one row.
      *
      * @param  array{table: SyncTable, id: string, data: array<string, mixed>, at: CarbonImmutable}  $item
-     * @return list<string>|UploadRefusal For a sale, the flags found while storing it.
+     * @return list<string>|UploadRefusal For a sale, refund or void, the flags found while storing it.
      */
     private function apply(Device $device, array $item): array|UploadRefusal
     {
@@ -259,7 +286,11 @@ final readonly class ProcessUpload
             return UploadRefusal::UnknownSale;
         }
 
-        if ($table === SyncTable::Sales) {
+        if ($table->belongsToRefund() && ! Refund::query()->whereKey($attributes['refund_id'])->exists()) {
+            return UploadRefusal::UnknownRefund;
+        }
+
+        if ($table->isTillRecord()) {
             $attributes += [
                 'store_id' => $device->store_id,
                 'device_id' => $device->id,
@@ -272,10 +303,10 @@ final readonly class ProcessUpload
                 $attributes['cashier_membership_id'] = null;
                 $flags[] = SaleFlagReason::UnknownCashier->value;
             }
+        }
 
-            if (Sale::query()->where('receipt_number', $attributes['receipt_number'])->exists()) {
-                $flags[] = SaleFlagReason::DuplicateReceiptNumber->value;
-            }
+        if ($table === SyncTable::Sales && Sale::query()->where('receipt_number', $attributes['receipt_number'])->exists()) {
+            $flags[] = SaleFlagReason::DuplicateReceiptNumber->value;
         }
 
         try {

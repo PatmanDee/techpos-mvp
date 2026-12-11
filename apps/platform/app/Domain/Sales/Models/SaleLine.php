@@ -31,6 +31,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $note
  * @property int|null $list_price_minor The till price before a price override
  * @property string|null $approved_by_membership_id
+ * @property string|null $pack_id ADR 0020: the pack sold; null for a single or before Stage 5
+ * @property string|null $pack_factor Base units in the pack at the time of sale
  * @property Carbon $server_received_at
  */
 class SaleLine extends Model
@@ -65,6 +67,7 @@ class SaleLine extends Model
             'price_includes_tax' => 'boolean',
             'kind' => SaleLineKind::class,
             'list_price_minor' => 'integer',
+            'pack_factor' => 'decimal:3',
             'server_received_at' => 'datetime',
         ];
     }
