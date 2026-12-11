@@ -49,8 +49,9 @@ plain square tile.
   per kg"). Items sold each take whole quantities at the till; the others take up to 3 decimals,
   as sale lines already do (ADR 0009). `App\Domain\Catalogue\Unit::accepts` is the rule; the till
   gets it with the catalogue streams.
-- The unit may change for now. Once stock movements exist (Stage 5), a variant with stock will keep
-  its unit, because a change would reinterpret its stock.
+- The unit may change until the variant's stock first moves. After that the unit is locked, because
+  a change would reinterpret its stock. Built in Stage 5, slice 2a (ADR 0027): `SaveProduct` refuses
+  the change and the product form disables the unit.
 
 ### Packs (PRD-03)
 

@@ -666,3 +666,9 @@ within the decision above:
 Still to check on the emulator and tablet: light and dark, font scale 1.3, 360 × 640 dp. This was
 not done while building the slice, because the emulator's staff PINs are the owner's.
 
+
+## Next on the till: stock (Stage 5, slice 2b)
+
+Adjusting stock on the till, with a manager's PIN for people without `stock.adjust`, and showing
+stock levels for the till's own shop. The server side and back office came first, in slice 2a
+(ADR 0027 part 8 describes the till part).

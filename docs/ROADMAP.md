@@ -385,8 +385,35 @@ goods received with weighted average cost; WhatsApp supplier order.
       electronic (with references) or wallet at the stored rates, with approval above the limit.
     - The void sheet.
     - Refunds and the void shown on the receipt.
-- Later slices: exchanges, open tickets, stock levels and adjustments, stock takes, suppliers,
-  goods received with weighted average cost, WhatsApp supplier order.
+- **Slice 2a: stock levels and adjustments in the back office: built, tests passing**
+  ([ADR 0027](adr/0027-stock-levels-and-adjustments.md)).
+  - Ledger (INV-01, INV-02): `StockLedger::move()` is the only writer of `stock_movements`. In
+    the same statement it adds each movement to `stock_levels`, a running total per shop and
+    variant. `stock:rebuild-levels` rebuilds the levels from the movements, and the migration
+    backfills them. Sales, refunds and voids now go through the ledger. Movements carry the
+    person (`membership_id`) and the unit cost.
+  - Adjustments (INV-03, INV-04): `stock_adjustments` and `stock_adjustment_lines` are
+    append-only. There are 7 reasons, opening stock included. Each line is add, remove or "set
+    the count to"; only opening stock and corrections may set the count, and the server works
+    out the difference under a row lock. The form makes the id (UUIDv7), so saving twice saves
+    once. Every adjustment writes a `stock.adjusted` audit entry, shown under Stock in Activity.
+  - Valuation: `StockValue` (in `app/Domain/Money`) values quantities at unit cost. New vectors:
+    `stock-values.json`.
+  - Products (INV-05): each variant has "Track stock" and "Low stock at". A variant's unit is
+    locked once its stock has moved (ADR 0020).
+  - Back office, in a new Stock sidebar group (Inventory module):
+    - Stock levels: figures, stock value at cost, filters, sort.
+    - Each item's stock: by shop, with every movement, filtered by shop, type, person and dates.
+    - Adjust stock: review first, then save.
+    - The adjustments list and each adjustment.
+    - The bell and the sidebar badge count items below zero or running low (INV-06).
+    - Values show only to people who may see costs.
+  - Pest: `StockLedgerTest`, `StockAdjustmentsTest`, `StockLevelsPageTest`, `StockSettingsTest`,
+    `StockValueTest`.
+- Slice 2b (next): adjustments on the till, with a manager's PIN for people without
+  `stock.adjust`, through sync upload; the `negative_stock` setting (POS-09); levels on the till.
+- Later slices: exchanges, open tickets, stock takes, suppliers, goods received with weighted
+  average cost, WhatsApp supplier order.
 
 ## Stage 6: Customers, credit, wallet, cash-up, expenses
 

@@ -129,6 +129,13 @@ so nobody re-opens them by accident.
   which scroll inside their card. Fixed: the product form's columns (grid items now shrink), dashboard steps (button on
   its own row on a phone), empty states inside wide tables.
 - [ ] Skip: inline stock toggle in the table. Availability changes are audited and should be deliberate (edit page).
+- [x] Stock pages (ADR 0027, 2026-12-11), laid out like the products list: stock levels (four figures, stock value at
+  cost loaded after the page for people who see costs, shop, category and status filters, search, sort, "⋮" menu with
+  History and Adjust), each item's stock by shop with its movements (shop, type, person and date filters), the
+  adjustments list, one adjustment, and Adjust stock (find items, add, remove or set the count, review, then save).
+  Status badges: below zero (red), out (grey), running low (amber). Stock group in the sidebar, with a badge for items
+  below zero or running low. Covered by Pest.
+- [ ] Check the stock pages in the browser, light and dark, desktop and 375px, with real rows.
 
 ## 6. Forms
 
@@ -150,5 +157,8 @@ so nobody re-opens them by accident.
 - [x] "Add a category" link next to the category field: the name dialog opens in place, the server goes back to the
   form (`for_product`), and the new category is chosen. Checked: dialog opens, light and dark. Not yet clicked through
   with a real save in the browser (it would add a category to the signed-in business); covered by Pest.
+- [x] Product form, each variant: "Track stock" with its hint, "Low stock at" in the variant's unit, and a "Stock
+  and history" link for people who see stock. The unit select is disabled, with a line saying why, once the
+  variant's stock has moved (ADR 0027). Covered by Pest; not yet seen in the browser.
 - [ ] Skip: "Save draft / Publish". A product is either available for sale or not; drafts would confuse tills.
 - [ ] Skip: rich-text description editor. Descriptions are short and print on nothing.

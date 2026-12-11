@@ -147,6 +147,8 @@ till writes a ledger row.
 
 - Sales history is never edited. Reports in Stage 10 net refunds and voids against sales.
 - The ledgers are minimal: no stock levels, adjustments or cash-up yet (later in Stage 5 and
-  Stage 6). They are the source those features will sum.
+  Stage 6). They are the source those features will sum. Stock levels and adjustments came in
+  slice 2a (ADR 0027). Stock movements are now written only through `StockLedger::move()`, which
+  keeps `stock_levels` in step.
 - Wallet refunds wait for Stage 6 and the flag.
 - The till asks for a PIN when a role's limit is unreadable, which is stricter than the server.
