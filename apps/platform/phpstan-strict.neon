@@ -33,6 +33,7 @@ parameters:
         - app/Actions/
         - app/Console/Commands/WritePowerSyncConfig.php
         - app/Console/Commands/PlatformOperatorCommand.php
+        - app/Console/Commands/RebuildStockLevels.php
         - app/Http/Controllers/DashboardController.php
         - app/Http/Controllers/Settings/ProfileController.php
         - app/Http/Requests/Settings/ProfileUpdateRequest.php
@@ -54,6 +55,7 @@ parameters:
         - database/migrations/2026_12_14_000001_add_till_cart_columns_to_sales.php
         - database/migrations/2026_12_15_000001_add_reference_to_sale_tenders.php
         - database/migrations/2026_12_16_000001_create_refunds_voids_and_movements.php
+        - database/migrations/2026_12_17_000001_create_stock_levels_and_adjustments.php
         - app/Features/
         - config/pos.php
         - routes/admin.php

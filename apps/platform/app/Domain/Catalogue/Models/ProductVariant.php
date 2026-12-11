@@ -25,6 +25,8 @@ use Illuminate\Support\Carbon;
  * @property Unit $unit
  * @property bool $open_price
  * @property int $position
+ * @property bool $track_stock ADR 0027: off for services, which hold no stock
+ * @property string|null $low_stock_at INV-05: base units, 3 places; low at or below it
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $archived_at
@@ -37,7 +39,7 @@ class ProductVariant extends Model
 {
     use BelongsToBusiness, HasUuids;
 
-    protected $fillable = ['product_id', 'name', 'sku', 'cost_minor', 'unit', 'open_price', 'position'];
+    protected $fillable = ['product_id', 'name', 'sku', 'cost_minor', 'unit', 'open_price', 'position', 'track_stock', 'low_stock_at'];
 
     /**
      * @return array<string, string>
@@ -48,6 +50,8 @@ class ProductVariant extends Model
             'cost_minor' => 'integer',
             'unit' => Unit::class,
             'open_price' => 'boolean',
+            'track_stock' => 'boolean',
+            'low_stock_at' => 'decimal:3',
             'position' => 'integer',
             'archived_at' => 'datetime',
         ];

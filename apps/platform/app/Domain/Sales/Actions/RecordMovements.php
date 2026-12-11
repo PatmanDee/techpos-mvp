@@ -14,7 +14,8 @@ use App\Domain\Sales\Models\SaleChangePart;
 use App\Domain\Sales\Models\SaleLine;
 use App\Domain\Sales\Models\SaleTender;
 use App\Domain\Sales\Models\SaleVoid;
-use App\Domain\Stock\Models\StockMovement;
+use App\Domain\Stock\StockLedger;
+use App\Domain\Stock\StockMove;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Brick\Money\Money;
@@ -33,9 +34,15 @@ use Carbon\CarbonInterface;
  *   pack, so it moves stock even before its sale arrives.
  * - A void undoes its sale exactly: every item back, the sale's drawer
  *   effects reversed.
+ *
+ * Stock goes through StockLedger, which keeps the levels (ADR 0027), as
+ * the person who moved it: the cashier, or for a void its cashier and else
+ * its approver.
  */
-final class RecordMovements
+final readonly class RecordMovements
 {
+    public function __construct(private StockLedger $ledger) {}
+
     public function forSale(Sale $sale): void
     {
         $sale->loadMissing(['lines', 'tenders', 'changeParts']);
@@ -44,7 +51,7 @@ final class RecordMovements
             $units = $this->units($line);
 
             if ($line->item_id !== null && $units !== null) {
-                $this->stock($sale->store_id, $line->item_id, $units->negated(), 'sale', $sale->id, $line->id, $sale->device_created_at);
+                $this->stock($sale->store_id, $line->item_id, $units->negated(), 'sale', $sale->id, $line->id, $sale->device_created_at, $sale->cashier_membership_id);
             }
         }
 
@@ -61,7 +68,7 @@ final class RecordMovements
             $units = $this->units($line);
 
             if ($line->restock && $line->item_id !== null && $units !== null) {
-                $this->stock($refund->store_id, $line->item_id, $units, 'refund', $refund->id, $line->id, $refund->device_created_at);
+                $this->stock($refund->store_id, $line->item_id, $units, 'refund', $refund->id, $line->id, $refund->device_created_at, $refund->cashier_membership_id);
             }
         }
 
@@ -82,7 +89,7 @@ final class RecordMovements
             $units = $this->units($line);
 
             if ($line->item_id !== null && $units !== null) {
-                $this->stock($sale->store_id, $line->item_id, $units, 'void', $void->id, $line->id, $void->device_created_at);
+                $this->stock($sale->store_id, $line->item_id, $units, 'void', $void->id, $line->id, $void->device_created_at, $void->cashier_membership_id ?? $void->approved_by_membership_id);
             }
         }
 
@@ -119,19 +126,19 @@ final class RecordMovements
         return $units->isPositive() ? $units : null;
     }
 
-    private function stock(string $storeId, string $variantId, BigDecimal $quantity, string $type, string $sourceId, string $lineId, CarbonInterface $at): void
+    private function stock(string $storeId, string $variantId, BigDecimal $quantity, string $type, string $sourceId, string $lineId, CarbonInterface $at, ?string $membershipId): void
     {
-        StockMovement::query()->firstOrCreate(
-            ['source_type' => $type, 'source_line_id' => $lineId],
-            [
-                'store_id' => $storeId,
-                'variant_id' => $variantId,
-                'quantity' => (string) $quantity,
-                'reason' => $type,
-                'source_id' => $sourceId,
-                'occurred_at' => $at,
-            ],
-        );
+        $this->ledger->move(new StockMove(
+            storeId: $storeId,
+            variantId: $variantId,
+            quantity: $quantity,
+            reason: $type,
+            sourceType: $type,
+            sourceId: $sourceId,
+            sourceLineId: $lineId,
+            occurredAt: $at,
+            membershipId: $membershipId,
+        ));
     }
 
     private function cash(string $storeId, string $deviceId, string $currency, Money $amount, string $type, string $sourceId, CarbonInterface $at): void
