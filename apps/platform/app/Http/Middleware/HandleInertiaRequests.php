@@ -9,6 +9,8 @@ use App\Domain\Identity\Permission;
 use App\Domain\Licensing\Entitlements;
 use App\Domain\Licensing\LicenceStatus;
 use App\Domain\Licensing\Module;
+use App\Domain\Stock\Models\StockLevel;
+use App\Domain\Stock\StockSearch;
 use App\Domain\Tenancy\TenantContext;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -99,10 +101,11 @@ class HandleInertiaRequests extends Middleware
 
     /**
      * One cheap count per badge: active staff without a till PIN, tills not
-     * synced for a day (Device's notSynced rule), and for operators the
+     * synced for a day (Device's notSynced rule), items below zero or low in
+     * stock (ADR 0027), and for operators the
      * catalogue barcodes waiting for review across every business.
      *
-     * @return array{employees_without_pin: int|null, devices_not_synced: int|null, catalogue_suggestions: int|null}
+     * @return array{employees_without_pin: int|null, devices_not_synced: int|null, stock_attention: int|null, catalogue_suggestions: int|null}
      */
     private static function navCounts(?User $user, ?Membership $membership): array
     {
@@ -114,6 +117,9 @@ class HandleInertiaRequests extends Middleware
                 : null,
             'devices_not_synced' => $inBusiness && Gate::forUser($user)->allows('viewAny', Device::class)
                 ? Device::query()->notSynced()->count()
+                : null,
+            'stock_attention' => $inBusiness && Gate::forUser($user)->allows('viewAny', StockLevel::class)
+                ? array_sum(StockSearch::attention())
                 : null,
             'catalogue_suggestions' => $user?->is_platform_operator === true
                 ? app(TenantContext::class)->asPlatformOperator(fn (): int => app(SuggestionReview::class)->waitingCount())

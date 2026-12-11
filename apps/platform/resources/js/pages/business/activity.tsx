@@ -8,6 +8,7 @@ import {
     Smartphone,
     Store,
     Users,
+    Warehouse,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import {
@@ -66,6 +67,7 @@ const AREA_ICONS: Record<string, ComponentType<{ className?: string }>> = {
     staff: Users,
     shops: Store,
     money: Coins,
+    stock: Warehouse,
     business: Building2,
 };
 
@@ -74,6 +76,7 @@ const AREA_TONES: Record<string, string> = {
     staff: 'bg-info/16 text-info',
     shops: 'bg-success/16 text-success',
     money: 'bg-warning/16 text-warning',
+    stock: 'bg-info/16 text-info',
     business: 'bg-secondary text-secondary-foreground',
 };
 

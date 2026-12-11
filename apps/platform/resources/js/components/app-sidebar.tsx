@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Boxes, Store, Users } from 'lucide-react';
+import { Boxes, Store, Users, Warehouse } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { BusinessSwitcher } from '@/components/business-switcher';
@@ -35,7 +35,8 @@ function Section({ children }: { children: React.ReactNode }) {
 export function AppSidebar() {
     const { auth } = usePage().props;
     const { t } = useTrans();
-    const { main, products, staff, shops, activity } = useBusinessNavigation();
+    const { main, products, stock, staff, shops, activity } =
+        useBusinessNavigation();
     const [dashboardLink, ...settingsLink] = main;
 
     const console = useConsoleNavigation();
@@ -68,6 +69,14 @@ export function AppSidebar() {
                                     icon={Boxes}
                                     test="nav-group-products"
                                     items={products}
+                                />
+                            )}
+                            {stock.length > 0 && (
+                                <NavGroup
+                                    title={t('backoffice.nav.stock')}
+                                    icon={Warehouse}
+                                    test="nav-group-stock"
+                                    items={stock}
                                 />
                             )}
                             {staff.length > 0 && (

@@ -12,7 +12,8 @@ use Inertia\Testing\AssertableInertia as Assert;
 | ADR 0024: count badges in the sidebar, from real data, one cheap count
 | each, sent with every page as `navCounts`: active employees without a
 | till PIN, active tills not synced for a day (or, never synced, a day after
-| registering), and for operators the catalogue barcodes waiting for review.
+| registering), items below zero or running low (ADR 0027), and for
+| operators the catalogue barcodes waiting for review.
 | A count the person may not see is null, so no badge shows.
 */
 
@@ -41,15 +42,16 @@ it('counts employees without a PIN and tills not synced for a day', function () 
 
     // The owner and one cashier have no PIN; POS3 was registered just now.
     $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
-        ->where('navCounts', ['employees_without_pin' => 2, 'devices_not_synced' => 1, 'catalogue_suggestions' => null]));
+        ->where('navCounts', ['employees_without_pin' => 2, 'devices_not_synced' => 1, 'catalogue_suggestions' => null, 'stock_attention' => 0]));
 });
 
 it('sends null for what the person may not see', function () {
+    // An accountant reads reports, so sees stock (ADR 0027).
     $accountant = User::factory()->create();
     addMember($this->business, $accountant, SystemRole::Accountant);
 
     $this->actingAs($accountant)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
-        ->where('navCounts', ['employees_without_pin' => null, 'devices_not_synced' => null, 'catalogue_suggestions' => null]));
+        ->where('navCounts', ['employees_without_pin' => null, 'devices_not_synced' => null, 'catalogue_suggestions' => null, 'stock_attention' => 0]));
 });
 
 it('counts the catalogue barcodes waiting for an operator', function () {

@@ -24,6 +24,8 @@ use App\Http\Controllers\Business\ProductImportController;
 use App\Http\Controllers\Business\RoleController;
 use App\Http\Controllers\Business\SearchController;
 use App\Http\Controllers\Business\ShopController;
+use App\Http\Controllers\Business\StockAdjustmentController;
+use App\Http\Controllers\Business\StockLevelController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -153,6 +155,16 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::post('price-levels', [PriceLevelController::class, 'store'])->name('price-levels.store');
         Route::put('price-levels/{priceLevel}', [PriceLevelController::class, 'update'])->name('price-levels.update');
         Route::post('price-levels/{priceLevel}/archive', [PriceLevelController::class, 'archive'])->name('price-levels.archive');
+
+        // Stock levels, history and adjustments (INV-01 to INV-08, ADR 0027).
+        Route::get('stock', [StockLevelController::class, 'index'])->name('stock.index');
+        Route::get('stock/items/{variant}', [StockLevelController::class, 'show'])->name('stock.show');
+        Route::get('stock/lookup', [StockAdjustmentController::class, 'lookup'])->middleware('throttle:120,1')->name('stock.lookup');
+        Route::get('stock/adjustments', [StockAdjustmentController::class, 'index'])->name('stock.adjustments.index');
+        Route::get('stock/adjustments/create', [StockAdjustmentController::class, 'create'])->name('stock.adjustments.create');
+        Route::post('stock/adjustments/preview', [StockAdjustmentController::class, 'preview'])->name('stock.adjustments.preview');
+        Route::post('stock/adjustments', [StockAdjustmentController::class, 'store'])->name('stock.adjustments.store');
+        Route::get('stock/adjustments/{adjustment}', [StockAdjustmentController::class, 'show'])->name('stock.adjustments.show');
 
         // The plan and licence, read-only for the owner (ADR 0016).
         Route::get('plan', [PlanController::class, 'show'])->name('plan');

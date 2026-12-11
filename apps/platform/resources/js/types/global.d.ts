@@ -18,6 +18,8 @@ declare module '@inertiajs/core' {
             navCounts: {
                 employees_without_pin: number | null;
                 devices_not_synced: number | null;
+                /** Items below zero or at their low-stock level (ADR 0027). */
+                stock_attention: number | null;
                 catalogue_suggestions: number | null;
             };
             [key: string]: unknown;

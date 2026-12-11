@@ -123,6 +123,7 @@ function SearchPanel({
         const all = [
             ...navigation.main,
             ...navigation.products,
+            ...navigation.stock,
             ...navigation.staff,
             ...navigation.shops,
             ...navigation.settings,

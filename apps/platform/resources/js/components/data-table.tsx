@@ -302,7 +302,8 @@ export function RowMenu({
 export type Figure = {
     key: string;
     label: string;
-    value: number | null;
+    /** A count, or an amount already formatted as text. */
+    value: number | string | null;
     icon: ComponentType<{ className?: string }>;
     tone: string;
     hint?: string;

@@ -11,6 +11,7 @@ use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Payments\Models\PaymentMethod;
 use App\Domain\Payments\PaymentMethodKey;
+use App\Domain\Stock\AdjustmentReason;
 use App\Domain\Tenancy\Models\BusinessCurrency;
 use App\Domain\Tenancy\Models\Counter;
 use App\Domain\Tenancy\Models\Store;
@@ -38,6 +39,7 @@ final class ActivityFeed
         'shops' => ['store.', 'counter.', 'device.'],
         'money' => ['currency.', 'exchange_rate.', 'payment_method.', 'payment_fee.', 'payment_method_price.'],
         'sales' => ['sale.', 'refund.'],
+        'stock' => ['stock.'],
         'business' => ['business.'],
     ];
 
@@ -219,6 +221,11 @@ final class ActivityFeed
             ],
             'refund.approved' => [$entry->action, ['receipt' => $text('receipt'), 'total' => $text('total'), 'approver' => $text('approver')]],
             'sale.voided' => [$entry->action, ['receipt' => $text('receipt'), 'total' => $text('total'), 'approver' => $text('approver')]],
+            'stock.adjusted' => [$text('lines') === '1' ? 'stock.adjusted_one' : $entry->action, [
+                'shop' => $text('shop'),
+                'count' => $text('lines'),
+                'reason' => Str::lower(AdjustmentReason::tryFrom($text('reason'))?->label() ?? $text('reason')),
+            ]],
             'business.pricing_mode_changed' => [$entry->action, []],
             'business.barcode_sharing' => [($after['shares_barcodes'] ?? false) === true ? 'business.barcode_sharing_on' : 'business.barcode_sharing_off', []],
             default => [null, []],

@@ -7,6 +7,8 @@ use App\Domain\Catalogue\Models\ProductImport;
 use App\Domain\Devices\Models\Device;
 use App\Domain\Licensing\Entitlements;
 use App\Domain\Licensing\LicenceStatus;
+use App\Domain\Stock\Models\StockLevel;
+use App\Domain\Stock\StockSearch;
 use App\Domain\Tenancy\Models\Business;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetTenantContext;
@@ -19,7 +21,8 @@ use Illuminate\Support\Facades\Gate;
  * out when the bell asks (nothing is stored, so there is nothing to mark
  * read): the licence ending, in grace or suspended (ADR 0016); active tills
  * that have not synced for a day (DEV-02); imports checked but not imported
- * (ADR 0022). Each shows only to people who may act on it.
+ * (ADR 0022); items below zero or running low in stock (INV-05, INV-06,
+ * ADR 0027). Each shows only to people who may act on it.
  */
 class NotificationController extends Controller
 {
@@ -36,6 +39,7 @@ class NotificationController extends Controller
         $notices = array_values(array_filter([
             $this->licence($business, $entitlements),
             $this->devices(),
+            ...$this->stock(),
             ...$this->imports(),
         ]));
 
@@ -101,6 +105,46 @@ class NotificationController extends Controller
             'href' => route('business.devices.index'),
             'at' => null,
         ];
+    }
+
+    /**
+     * Items below zero in any shop, and items at or below their low-stock
+     * level (counted once each, whatever the number of shops).
+     *
+     * @return list<array{key: string, tone: string, title: string, body: string, href: string|null, at: string|null}>
+     */
+    private function stock(): array
+    {
+        if (! Gate::allows('viewAny', StockLevel::class)) {
+            return [];
+        }
+
+        $attention = StockSearch::attention();
+        $notices = [];
+
+        if ($attention['below_zero'] > 0) {
+            $notices[] = [
+                'key' => 'stock-below-zero',
+                'tone' => 'danger',
+                'title' => trans_choice('{1} 1 item is below zero in stock|[2,*] :count items are below zero in stock', $attention['below_zero']),
+                'body' => __('More was sold than the stock records show. Count it, or record the stock that came in.'),
+                'href' => route('business.stock.index', ['status' => 'below_zero']),
+                'at' => null,
+            ];
+        }
+
+        if ($attention['low'] > 0) {
+            $notices[] = [
+                'key' => 'stock-low',
+                'tone' => 'warning',
+                'title' => trans_choice('{1} 1 item is running low|[2,*] :count items are running low', $attention['low']),
+                'body' => __('They are at or below the low-stock level set on the product. Time to order more.'),
+                'href' => route('business.stock.index', ['status' => 'low']),
+                'at' => null,
+            ];
+        }
+
+        return $notices;
     }
 
     /**

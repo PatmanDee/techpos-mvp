@@ -1,6 +1,9 @@
 import { usePage } from '@inertiajs/react';
 import {
     ArrowLeftRight,
+    ClipboardList,
+    PackageSearch,
+    SlidersHorizontal,
     History,
     BadgeCheck,
     Building2,
@@ -37,17 +40,32 @@ import {
 import { index as productImport } from '@/routes/business/products/import';
 import { index as roles } from '@/routes/business/roles';
 import { index as shops } from '@/routes/business/shops';
+import { index as stockLevels } from '@/routes/business/stock';
+import {
+    create as adjustStock,
+    index as adjustments,
+} from '@/routes/business/stock/adjustments';
 import type { NavItem } from '@/types';
 import { navBadge } from '@/lib/nav-badge';
 
 type Entry = NavItem & {
-    permission: string;
+    /** The permission the page needs, or a list of which any one will do. */
+    permission: string | string[];
     /**
      * The modules the page needs, any one of them (ADR 0016); Core pages
      * need none.
      */
     modules?: string[];
 };
+
+/** Who may see stock: anyone who works with stock or products, or reads reports (ADR 0027). */
+const STOCK_VIEWERS = [
+    'stock.adjust',
+    'stock.count',
+    'stock.receive',
+    'catalogue.manage',
+    'reports.view',
+];
 
 /** The catalogue serves both the till and stock (ADR 0017). */
 const CATALOGUE_MODULES = ['selling', 'inventory'];
@@ -56,6 +74,8 @@ export type BusinessNavigation = {
     /** Top-level links: the dashboard, and Settings when any tab is open to the person. */
     main: NavItem[];
     products: NavItem[];
+    /** Stock levels and adjustments (ADR 0027): the Inventory module. */
+    stock: NavItem[];
     staff: NavItem[];
     shops: NavItem[];
     /** The Settings page's tabs (ADR 0024). */
@@ -78,7 +98,9 @@ export function useBusinessNavigation(): BusinessNavigation {
         entries
             .filter(
                 (item) =>
-                    can(item.permission) &&
+                    (Array.isArray(item.permission)
+                        ? item.permission.some((permission) => can(permission))
+                        : can(item.permission)) &&
                     (item.modules === undefined ||
                         item.modules.some((module) =>
                             auth.modules.includes(module),
@@ -160,6 +182,32 @@ export function useBusinessNavigation(): BusinessNavigation {
             catalogue(t('backoffice.nav.import'), productImport(), Upload),
             catalogue(t('backoffice.nav.categories'), categories(), FolderTree),
             catalogue(t('backoffice.nav.price_levels'), priceLevels(), Tags),
+        ]),
+        stock: visible([
+            {
+                title: t('backoffice.nav.stock_levels'),
+                href: stockLevels(),
+                icon: PackageSearch,
+                badge: navBadge(navCounts?.stock_attention, (count) =>
+                    t('backoffice.nav.badge_stock', { count }),
+                ),
+                permission: STOCK_VIEWERS,
+                modules: ['inventory'],
+            },
+            {
+                title: t('backoffice.nav.adjust_stock'),
+                href: adjustStock(),
+                icon: SlidersHorizontal,
+                permission: ['stock.adjust'],
+                modules: ['inventory'],
+            },
+            {
+                title: t('backoffice.nav.adjustments'),
+                href: adjustments(),
+                icon: ClipboardList,
+                permission: STOCK_VIEWERS,
+                modules: ['inventory'],
+            },
         ]),
         staff: visible([
             {
