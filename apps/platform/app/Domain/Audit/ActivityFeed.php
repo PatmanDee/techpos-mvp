@@ -40,6 +40,7 @@ final class ActivityFeed
         'money' => ['currency.', 'exchange_rate.', 'payment_method.', 'payment_fee.', 'payment_method_price.'],
         'sales' => ['sale.', 'refund.'],
         'stock' => ['stock.'],
+        'suppliers' => ['supplier.'],
         'business' => ['business.'],
     ];
 
@@ -226,6 +227,16 @@ final class ActivityFeed
                 'count' => $text('lines'),
                 'reason' => Str::lower(AdjustmentReason::tryFrom($text('reason'))?->label() ?? $text('reason')),
             ]],
+            'stock.received' => [
+                $entry->action.($text('supplier') === '' ? '' : '_from').($text('lines') === '1' ? '_one' : ''),
+                ['count' => $text('lines'), 'supplier' => $text('supplier'), 'shop' => $text('shop'), 'number' => $text('number')],
+            ],
+            'stock.receipt_reversed' => [
+                $entry->action.($text('lines') === '1' ? '_one' : ''),
+                ['count' => $text('lines'), 'reverses' => $text('reverses'), 'shop' => $text('shop'), 'number' => $text('number')],
+            ],
+            'supplier.created', 'supplier.archived', 'supplier.restored' => [$entry->action, ['name' => $text('name')]],
+            'supplier.updated' => [$text('name', $before) === $text('name') ? $entry->action : 'supplier.renamed', ['from' => $text('name', $before), 'name' => $text('name')]],
             'business.pricing_mode_changed' => [$entry->action, []],
             'business.negative_stock' => [$entry->action, [
                 'choice' => Str::lower(trans()->has('backoffice.details.negative_stock_choices.'.$text('to'))

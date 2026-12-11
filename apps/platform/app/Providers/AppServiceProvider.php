@@ -17,6 +17,8 @@ use App\Domain\Messaging\Contracts\SendsOneTimeCodes;
 use App\Domain\Messaging\LogOneTimeCodeSender;
 use App\Domain\Messaging\UnconfiguredOneTimeCodeSender;
 use App\Domain\Payments\Models\PaymentMethod;
+use App\Domain\Purchasing\Models\GoodsReceipt;
+use App\Domain\Purchasing\Models\Supplier;
 use App\Domain\Stock\Models\StockAdjustment;
 use App\Domain\Stock\Models\StockLevel;
 use App\Domain\Tenancy\Models\Business;
@@ -36,6 +38,7 @@ use App\Policies\PaymentMethodPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\StockPolicy;
 use App\Policies\StorePolicy;
+use App\Policies\SupplierPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -123,6 +126,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(AuditLogEntry::class, AuditLogPolicy::class);
         Gate::policy(StockLevel::class, StockPolicy::class);
         Gate::policy(StockAdjustment::class, StockPolicy::class);
+        Gate::policy(GoodsReceipt::class, StockPolicy::class);
+        Gate::policy(Supplier::class, SupplierPolicy::class);
     }
 
     /**

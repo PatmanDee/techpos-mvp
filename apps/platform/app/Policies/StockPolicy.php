@@ -12,6 +12,10 @@ use App\Models\User;
  * whose plan keeps stock (the Inventory module, ADR 0016). Anyone who works
  * with stock or products, or reads reports, may see stock; adjusting it
  * needs "Adjust stock" (EMP-05). Values need `costs.view` as well.
+ *
+ * Goods received (ADR 0028): receiving needs "Receive stock"; reversing a
+ * receipt's lines takes stock out and moves costs, so it needs "Adjust
+ * stock" as well.
  */
 class StockPolicy extends BackOfficePolicy
 {
@@ -41,6 +45,16 @@ class StockPolicy extends BackOfficePolicy
     public function adjust(User $user): bool
     {
         return $this->keepsStock($user) && $this->allows($user, Permission::AdjustStock);
+    }
+
+    public function receive(User $user): bool
+    {
+        return $this->keepsStock($user) && $this->allows($user, Permission::ReceiveStock);
+    }
+
+    public function reverse(User $user): bool
+    {
+        return $this->receive($user) && $this->allows($user, Permission::AdjustStock);
     }
 
     public static function seesCosts(User $user): bool

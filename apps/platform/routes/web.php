@@ -11,6 +11,7 @@ use App\Http\Controllers\Business\CurrentBusinessController;
 use App\Http\Controllers\Business\DeviceController;
 use App\Http\Controllers\Business\EmployeeController;
 use App\Http\Controllers\Business\ExchangeRateController;
+use App\Http\Controllers\Business\GoodsReceiptController;
 use App\Http\Controllers\Business\NotificationController;
 use App\Http\Controllers\Business\OnboardingController;
 use App\Http\Controllers\Business\PaymentMethodController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Business\SearchController;
 use App\Http\Controllers\Business\ShopController;
 use App\Http\Controllers\Business\StockAdjustmentController;
 use App\Http\Controllers\Business\StockLevelController;
+use App\Http\Controllers\Business\SupplierController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -166,6 +168,22 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::post('stock/adjustments/preview', [StockAdjustmentController::class, 'preview'])->name('stock.adjustments.preview');
         Route::post('stock/adjustments', [StockAdjustmentController::class, 'store'])->name('stock.adjustments.store');
         Route::get('stock/adjustments/{adjustment}', [StockAdjustmentController::class, 'show'])->name('stock.adjustments.show');
+
+        // Goods received and suppliers (SUP-01 to SUP-04, ADR 0028).
+        Route::get('stock/receipts', [GoodsReceiptController::class, 'index'])->name('stock.receipts.index');
+        Route::get('stock/receipts/create', [GoodsReceiptController::class, 'create'])->name('stock.receipts.create');
+        Route::get('stock/receipts/lookup', [GoodsReceiptController::class, 'lookup'])->middleware('throttle:120,1')->name('stock.receipts.lookup');
+        Route::post('stock/receipts/preview', [GoodsReceiptController::class, 'preview'])->name('stock.receipts.preview');
+        Route::post('stock/receipts', [GoodsReceiptController::class, 'store'])->name('stock.receipts.store');
+        Route::get('stock/receipts/{receipt}', [GoodsReceiptController::class, 'show'])->name('stock.receipts.show');
+        Route::post('stock/receipts/{receipt}/reverse', [GoodsReceiptController::class, 'reverse'])->name('stock.receipts.reverse');
+        Route::get('suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
+        Route::get('suppliers/create', [SupplierController::class, 'create'])->name('suppliers.create');
+        Route::post('suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
+        Route::get('suppliers/{supplier}/edit', [SupplierController::class, 'edit'])->name('suppliers.edit');
+        Route::put('suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
+        Route::post('suppliers/{supplier}/archive', [SupplierController::class, 'archive'])->name('suppliers.archive');
+        Route::post('suppliers/{supplier}/restore', [SupplierController::class, 'restore'])->name('suppliers.restore');
 
         // The plan and licence, read-only for the owner (ADR 0016).
         Route::get('plan', [PlanController::class, 'show'])->name('plan');
