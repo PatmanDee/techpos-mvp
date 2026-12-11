@@ -30,10 +30,16 @@ final class ReceiptNumber
      */
     public static function parse(string $receiptNumber): array
     {
-        if (preg_match('/^('.self::PREFIX.')-(\d{6,})$/D', $receiptNumber, $m) !== 1 || (int) $m[2] < 1) {
+        if (preg_match('/^('.self::PREFIX.')-(\d{6,})$/D', $receiptNumber, $m) !== 1) {
             throw new InvalidArgumentException("Invalid receipt number [{$receiptNumber}].");
         }
 
-        return ['prefix' => $m[1], 'sequence' => (int) $m[2]];
+        $sequence = (int) $m[2];
+
+        if ($sequence < 1) {
+            throw new InvalidArgumentException("Invalid receipt number [{$receiptNumber}].");
+        }
+
+        return ['prefix' => $m[1], 'sequence' => $sequence];
     }
 }

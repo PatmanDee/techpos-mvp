@@ -5,6 +5,7 @@ use App\Domain\Money\Cart\CartLine;
 use App\Domain\Money\Cart\CartTotals;
 use App\Domain\Money\Cart\Discount;
 use App\Domain\Money\Cart\TaxCategory;
+use Brick\Money\Currency;
 use Brick\Money\Money;
 
 /*
@@ -179,3 +180,21 @@ it('gives an adjustment line no share of the cart discount, and lets it be negat
 it('compares a discount with a role limit in one currency only', function () {
     Discount::withinLimit(money('0.01', 'USD'), money('1.00', 'ZWG'), '5');
 })->throws(InvalidArgumentException::class);
+
+it('takes the sale currency as a Currency as well as an ISO code', function () {
+    $totals = CartCalculator::calculate(Currency::of('USD'), [line('a', '2.00')], true);
+
+    expect((string) $totals->total)->toBe('USD 2.00');
+});
+
+it('tells a role limit apart from a discount one cent above it (POS-05)', function () {
+    expect(Discount::withinLimit(money('10.00', 'USD'), money('100.00', 'USD'), '10'))->toBeTrue()
+        ->and(Discount::withinLimit(money('10.01', 'USD'), money('100.00', 'USD'), '10'))->toBeFalse();
+});
+
+it('refuses a tax category without a code or with a negative rate', function (string $code, string $rate) {
+    TaxCategory::of($code, $rate);
+})->with([
+    'no code' => ['', '15'],
+    'negative rate' => ['standard', '-1'],
+])->throws(InvalidArgumentException::class);

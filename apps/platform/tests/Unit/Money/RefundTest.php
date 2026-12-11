@@ -6,6 +6,7 @@ use App\Domain\Money\RoundingDirection;
 use App\Domain\Money\Settlement\CashDenominations;
 use App\Domain\Money\Settlement\Payout;
 use App\Domain\Money\Settlement\PayoutKind;
+use Brick\Money\Currency;
 
 /*
 | (f) RET-02, RET-03, ADR 0002: a refund of a mixed-currency sale uses the
@@ -80,3 +81,35 @@ it('lets the shop keep a sub-coin remainder, ignoring cash in currencies without
 
     expectMoney($refund->complete()->rounding, '0.30', 'USD');
 });
+
+it('suggests in a Currency as well as an ISO code, and to the cent without cash in it', function () {
+    // No ZWG cash: the suggestion is rounded to the minor unit, not a note.
+    $refund = new Payout(money('1.01', 'USD'), $this->today, CashDenominations::of(['USD' => '1.00']));
+
+    expectMoney($refund->suggest(Currency::of('ZWG')), '45.45', 'ZWG');
+});
+
+it('suggests nothing more once cash has paid more than was owed', function () {
+    $refund = new Payout(money('0.50', 'USD'), $this->today, $this->cash);
+    $refund->give(PayoutKind::Cash, money('1.00', 'USD'));
+
+    expectMoney($refund->suggest('ZWG'), '0.00', 'ZWG');
+});
+
+it('pays cash in parts and takes them all from the drawer', function () {
+    $refund = new Payout(money('12.00', 'USD'), $this->today, $this->cash);
+    $refund->give(PayoutKind::Cash, money('5.00', 'USD'));
+    $refund->give(PayoutKind::Cash, money('7.00', 'USD'));
+
+    expect(array_map(fn ($m) => (string) $m, $refund->complete()->drawerEffects()))->toBe(['USD' => 'USD -12.00']);
+});
+
+it('refuses an electronic refund with an empty method', function () {
+    (new Payout(money('1.00', 'USD'), $this->today, $this->cash))->give(PayoutKind::Electronic, money('1.00', 'USD'), '');
+})->throws(MoneyRuleViolation::class);
+
+it('never lets the shop keep a remainder when it handles no cash in any enabled currency', function () {
+    $refund = new Payout(money('0.01', 'USD'), $this->today, CashDenominations::of([]), RoundingDirection::Nearest);
+
+    $refund->complete();
+})->throws(MoneyRuleViolation::class);

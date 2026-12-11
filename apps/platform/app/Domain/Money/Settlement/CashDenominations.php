@@ -24,19 +24,13 @@ final readonly class CashDenominations
      */
     public static function of(array $smallest): self
     {
-        $parsed = [];
+        $money = [];
 
         foreach ($smallest as $code => $amount) {
-            $money = Money::of($amount, $code);
-
-            if (! $money->isPositive()) {
-                throw new InvalidArgumentException("The smallest cash denomination for [{$code}] must be positive.");
-            }
-
-            $parsed[$money->getCurrency()->getCurrencyCode()] = $money;
+            $money[] = Money::of($amount, $code);
         }
 
-        return new self($parsed);
+        return self::fromMoney($money);
     }
 
     /**
@@ -44,13 +38,33 @@ final readonly class CashDenominations
      */
     public static function ofMinor(array $smallest): self
     {
-        $decimal = [];
+        $money = [];
 
         foreach ($smallest as $code => $minor) {
-            $decimal[$code] = (string) Money::ofMinor($minor, $code)->getAmount();
+            $money[] = Money::ofMinor($minor, $code);
         }
 
-        return self::of($decimal);
+        return self::fromMoney($money);
+    }
+
+    /**
+     * @param  list<Money>  $denominations
+     */
+    private static function fromMoney(array $denominations): self
+    {
+        $parsed = [];
+
+        foreach ($denominations as $money) {
+            $code = $money->getCurrency()->getCurrencyCode();
+
+            if (! $money->isPositive()) {
+                throw new InvalidArgumentException("The smallest cash denomination for [{$code}] must be positive.");
+            }
+
+            $parsed[$code] = $money;
+        }
+
+        return new self($parsed);
     }
 
     public function smallestFor(Currency|string $currency): ?Money

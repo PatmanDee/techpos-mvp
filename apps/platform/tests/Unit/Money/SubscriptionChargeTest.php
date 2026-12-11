@@ -20,3 +20,7 @@ it('refuses a negative number of shops or devices', function (int $shops, int $q
 it('refuses an add-on priced in another currency', function () {
     SubscriptionCharge::monthly(Money::ofMinor(1000, 'USD'), 1, [[Money::ofMinor(1000, 'ZWG'), 1]]);
 })->throws(MoneyRuleViolation::class);
+
+it('charges nothing per shop for a business with no shops yet', function () {
+    expect((string) SubscriptionCharge::monthly(Money::ofMinor(1000, 'USD'), 0))->toBe('USD 0.00');
+});

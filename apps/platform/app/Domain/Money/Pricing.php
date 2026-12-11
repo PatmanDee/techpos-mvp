@@ -193,11 +193,10 @@ final class Pricing
         }
 
         $step = $steps[$currency] ?? null;
+        $price = $step === null
+            ? self::derive($basePrice, $rates, $currency)
+            : self::derive($basePrice, $rates, $currency, $step->step, $step->direction);
 
-        return new FoundPrice(
-            self::derive($basePrice, $rates, $currency, $step?->step, $step->direction ?? RoundingDirection::Nearest),
-            $level,
-            true,
-        );
+        return new FoundPrice($price, $level, true);
     }
 }

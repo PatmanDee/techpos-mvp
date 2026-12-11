@@ -33,6 +33,17 @@
     "expected": { "price": { "currency": "ZWG", "minor": 9600 }, "level": "retail", "derived": true }
   },
   {
+    "name": "Derived prices: a step that rounds up gives ZiG 96.50, not 96.00",
+    "mode": "derived",
+    "base": "USD",
+    "rates": { "ZWG": "40.1" },
+    "steps": { "ZWG": { "step": { "currency": "ZWG", "minor": 50 }, "direction": "up" } },
+    "prices": { "retail": { "USD": { "currency": "USD", "minor": 240 } } },
+    "level": "retail",
+    "currency": "ZWG",
+    "expected": { "price": { "currency": "ZWG", "minor": 9650 }, "level": "retail", "derived": true }
+  },
+  {
     "name": "Derived prices: a typed ZiG price overrides the worked-out one",
     "mode": "derived",
     "base": "USD",

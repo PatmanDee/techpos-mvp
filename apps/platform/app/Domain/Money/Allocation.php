@@ -39,15 +39,13 @@ final class Allocation
         $allZero = array_filter($weights, fn (BigRational $w): bool => ! $w->isZero()) === [];
 
         if ($allZero) {
-            $weights = array_fill(0, count($weights), BigRational::one());
+            $weights = array_map(fn (): BigRational => BigRational::one(), $weights);
             $sum = BigRational::of(count($weights));
         } elseif ($sum->isZero()) {
             throw new InvalidArgumentException('Allocation weights with mixed signs must not add up to zero.');
-        } elseif ($sum->isNegative()) {
-            // Shares depend on weight / sum only, so flipping both changes nothing.
-            $weights = array_map(fn (BigRational $w): BigRational => $w->negated(), $weights);
-            $sum = $sum->negated();
         }
+
+        // A negative sum needs no flip: each share is weight / sum of the total.
 
         $sign = $total->isNegative() ? -1 : 1;
         $totalMinor = $total->getMinorAmount()->toBigInteger()->abs();
@@ -71,9 +69,8 @@ final class Allocation
             $shares[$i] = $shares[$i]->plus(1);
         }
 
-        ksort($shares);
-
-        return array_values(array_map(
+        // $shares keeps the weights' order; array_values only tells the type checker it is a list.
+        return array_values(array_map( // @pest-mutate-ignore: UnwrapArrayValues
             fn (BigInteger $minor): Money => Money::ofMinor($minor->multipliedBy($sign), $total->getCurrency()),
             $shares,
         ));

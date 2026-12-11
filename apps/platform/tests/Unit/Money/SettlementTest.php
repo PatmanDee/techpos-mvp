@@ -262,3 +262,11 @@ it('gives no change before the sale is fully paid', function () {
     expectMoney($sale->changeDue(), '0.00', 'USD');
     $sale->giveChange(PayoutKind::Cash, money('1.00', 'USD'));
 })->throws(MoneyRuleViolation::class);
+
+it('adds two cash tenders in one currency to the drawer together', function () {
+    $sale = settlement('9.00');
+    $sale->pay(TenderKind::Cash, 'cash', money('5.00', 'USD'));
+    $sale->pay(TenderKind::Cash, 'cash', money('4.00', 'USD'));
+
+    expectDrawer($sale->complete(), ['USD' => 'USD 9.00']);
+});

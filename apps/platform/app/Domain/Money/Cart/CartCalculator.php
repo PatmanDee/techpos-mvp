@@ -50,7 +50,6 @@ final class CartCalculator
 
         $items = array_filter($afterLineDiscount, fn (int $i): bool => ! $lines[$i]->adjustment, ARRAY_FILTER_USE_KEY);
         $cartShares = self::cartDiscountShares($items, $cartDiscount, $zero) + array_map(fn (): Money => $zero, $afterLineDiscount);
-        ksort($cartShares);
 
         $amount = [];
         foreach ($afterLineDiscount as $i => $value) {
@@ -107,7 +106,8 @@ final class CartCalculator
         $base = array_reduce($amounts, fn (Money $sum, Money $m): Money => $sum->plus($m), $zero);
         $shares = Allocation::largestRemainder(
             $discount->amountOf($base),
-            array_map(fn (Money $m) => $m->getMinorAmount(), array_values($amounts)),
+            // Allocation keeps the order of any keys; array_values satisfies its list type.
+            array_map(fn (Money $m) => $m->getMinorAmount(), array_values($amounts)), // @pest-mutate-ignore: UnwrapArrayValues
         );
 
         return array_combine(array_keys($amounts), $shares);
@@ -153,8 +153,6 @@ final class CartCalculator
 
             $byCategory[$category->code] = ($byCategory[$category->code] ?? $zero)->plus($groupTax);
         }
-
-        ksort($tax);
 
         return [$tax, $byCategory];
     }

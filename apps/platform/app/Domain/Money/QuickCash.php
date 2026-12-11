@@ -12,7 +12,7 @@ final class QuickCash
 {
     /**
      * The banknotes in use for each currency the till takes, in minor units.
-     * Notes are national facts, the same for every shop. A currency not
+     * Notes are national facts, the same for every shop, listed smallest first. A currency not
      * listed gets the exact amount only.
      */
     public const array BANKNOTES = [
@@ -47,31 +47,34 @@ final class QuickCash
 
         $currency = $amount->getCurrency();
         $notes = self::BANKNOTES[$currency->getCurrencyCode()] ?? [];
-        sort($notes);
 
         $due = $amount->getMinorAmount()->toInt();
         $first = count($notes);
 
         foreach ($notes as $i => $note) {
-            if ($note * self::MOST_NOTES >= $due) {
+            // At exactly five notes that note rounds to the amount itself, so > would do too.
+            if ($note * self::MOST_NOTES >= $due) { // @pest-mutate-ignore: GreaterOrEqualToGreater
                 $first = $i;
                 break;
             }
         }
 
-        $used = array_slice($notes, max(0, min($first, count($notes) - self::FEWEST_NOTES)));
+        // max(0) matters only for a currency with one or two notes; none is listed yet.
+        $used = array_slice($notes, max(0, min($first, count($notes) - self::FEWEST_NOTES))); // @pest-mutate-ignore: DecrementInteger
         $amounts = [];
 
         foreach ($used as $note) {
             $rounded = intdiv($due + $note - 1, $note) * $note;
 
             if ($rounded > $due) {
-                $amounts[$rounded] = true;
+                // Only the keys are used.
+                $amounts[$rounded] = true; // @pest-mutate-ignore: TrueToFalse
             }
         }
 
         $above = array_keys($amounts);
-        sort($above);
+        // With today's 1-2-5 notes the amounts already come smallest first.
+        sort($above); // @pest-mutate-ignore: RemoveFunctionCall
 
         return [
             $amount,

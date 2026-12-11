@@ -2,9 +2,11 @@
 
 use App\Domain\Money\ExchangeRates;
 use App\Domain\Money\Pricing;
+use App\Domain\Money\QuickCash;
 use App\Domain\Money\ReceiptNumber;
 use App\Domain\Money\RoundingDirection;
 use App\Domain\Money\WeightedAverageCost;
+use Brick\Money\Currency;
 
 /*
 | INV-07, SUP-04: weighted average cost. CUR-04(b), CUR-05: derived prices.
@@ -54,6 +56,12 @@ describe('derived prices', function () {
 
         expectMoney(Pricing::derive(money('1.99', 'USD'), $rates, 'ZWG', money('0.50', 'ZWG'), RoundingDirection::Up), '53.50', 'ZWG');
     });
+
+    it('takes the currency as a Currency as well as an ISO code', function () {
+        $rates = ExchangeRates::of('USD', ['ZWG' => '26.75']);
+
+        expectMoney(Pricing::derive(money('1.99', 'USD'), $rates, Currency::of('ZWG')), '53.23', 'ZWG');
+    });
 });
 
 describe('receipt numbers', function () {
@@ -64,6 +72,11 @@ describe('receipt numbers', function () {
 
     it('parses a receipt number back into prefix and sequence', function () {
         expect(ReceiptNumber::parse('HRE1-POS2-000153'))->toBe(['prefix' => 'HRE1-POS2', 'sequence' => 153]);
+    });
+
+    it('starts the sequence at 1', function () {
+        expect(ReceiptNumber::format('POS1', 1))->toBe('POS1-000001')
+            ->and(ReceiptNumber::parse('POS1-000001'))->toBe(['prefix' => 'POS1', 'sequence' => 1]);
     });
 
     it('refuses bad prefixes and sequences', function (string $prefix, int $sequence) {
@@ -80,4 +93,15 @@ describe('receipt numbers', function () {
         ReceiptNumber::parse($receipt);
     })->with(['HRE1-POS2', 'HRE1-POS2-12', 'HRE1-POS2-000000', "HRE1-POS2-000153\n"])
         ->throws(InvalidArgumentException::class);
+});
+
+describe('quick cash', function () {
+    it('lists each currency\'s notes smallest first, as the suggestions rely on (POS-08)', function () {
+        foreach (QuickCash::BANKNOTES as $notes) {
+            $sorted = $notes;
+            sort($sorted);
+
+            expect($notes)->toBe($sorted);
+        }
+    });
 });

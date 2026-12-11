@@ -62,10 +62,11 @@ final class MethodPrice
         // The price of a portion never falls as the portion grows, so the
         // largest portion that fits is found by halving.
         $low = 0;
-        $high = max(0, $remaining->getMinorAmount()->toInt());
+        $high = $remaining->getMinorAmount()->toInt();
 
         while ($low < $high) {
-            $middle = $low + intdiv($high - $low + 1, 2);
+            // Rounding the middle up keeps the search moving; +2 would too.
+            $middle = $low + intdiv($high - $low + 1, 2); // @pest-mutate-ignore: IncrementInteger
 
             if ($fits($middle)) {
                 $low = $middle;

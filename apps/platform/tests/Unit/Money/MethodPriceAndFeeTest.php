@@ -56,3 +56,21 @@ it('refuses a positive method discount or lines in another currency', function (
     'positive' => fn () => MethodPrice::discountLines(Money::ofMinor(5, 'USD'), [['standard', Money::ofMinor(100, 'USD')]]),
     'currency' => fn () => MethodPrice::discountLines(Money::ofMinor(-5, 'USD'), [['standard', Money::ofMinor(100, 'ZWG')]]),
 ])->throws(InvalidArgumentException::class);
+
+it('pays nothing towards a balance that is already settled', function () {
+    $portion = MethodPrice::portionPaidBy(Money::of('5.00', 'USD'), Money::zero('USD'), MethodPriceRule::surcharge('2'));
+
+    expect((string) $portion->portion)->toBe('USD 0.00')
+        ->and((string) $portion->adjustment)->toBe('USD 0.00');
+});
+
+it('gives no discount lines for a sale without item lines', function () {
+    expect(MethodPrice::discountLines(Money::of('-1.00', 'USD'), []))->toBe([]);
+});
+
+it('keeps a VAT category code that looks like a number as text (CUR-09)', function () {
+    $lines = MethodPrice::discountLines(Money::of('-1.00', 'USD'), [['15', Money::of('10.00', 'USD')]]);
+
+    expect($lines[0][0])->toBe('15')
+        ->and((string) $lines[0][1])->toBe('USD -1.00');
+});

@@ -20,6 +20,16 @@
         ]
     },
     {
+        "name": "USD 2.01: one cent over a note still rounds up to the next note, so 3, 4 and 5",
+        "amount": { "currency": "USD", "minor": 201 },
+        "expected": [
+            { "currency": "USD", "minor": 201 },
+            { "currency": "USD", "minor": 300 },
+            { "currency": "USD", "minor": 400 },
+            { "currency": "USD", "minor": 500 }
+        ]
+    },
+    {
         "name": "USD 20.00 is already a note: only larger amounts follow it",
         "amount": { "currency": "USD", "minor": 2000 },
         "expected": [
