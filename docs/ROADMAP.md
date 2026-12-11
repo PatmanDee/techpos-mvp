@@ -359,6 +359,35 @@ Sales, lines, tenders and change; refunds and exchanges at stored rates; voids w
 approval; open tickets; stock ledger; adjustments; stock takes with several devices; suppliers;
 goods received with weighted average cost; WhatsApp supplier order.
 
+- **Slice 1: refunds and voids: built, tests passing, emulator and tablet check pending**
+  ([ADR 0026](adr/0026-refunds-voids-and-ledgers.md), till slice 8 in
+  [ADR 0025](adr/0025-till-app-design.md)).
+  - Refund kernel (RET-02, RET-03): `Refund::lines` and `refundLines` share each line by
+    cumulative quantity, and surcharges and method discounts in proportion.
+    `Refund::withinLimit` applies role limits (EMP-05) at the sale's stored rate.
+    `Balance::isPaidOut` and `Drawer` were added. New vectors: `refunds.json`,
+    `refund-limits.json`, `refund-payouts.json`. Mutation score 98.98%.
+  - Server: `refunds`, `refund_lines`, `refund_payouts`, `sale_voids` and `reversal_flags` come
+    in through sync upload.
+    - Uploads are idempotent; mismatches are flagged, never rejected.
+    - A refund or void that arrives before its sale is flagged `original_missing`, then checked
+      again when the sale arrives.
+    - Movements: stock ledger (`stock_movements`) and cash ledger (`cash_movements`) for sales,
+      refunds and voids. Sale lines carry `pack_id` and `pack_factor`.
+    - Audit entries are shown under Sales in Activity.
+    - Pest: `RefundsAndVoidsUploadTest`, `RefundRulesTest`.
+  - Wallet refunds are behind the Pennant flag `RefundToWallet` (off until Stage 6); the till
+    reads it from `GET /api/v1/device`.
+  - Void (RET-06): on the till that made the sale, the same Harare day (until Stage 6 shifts),
+    always with a manager's PIN. It is a reversing record.
+  - Till:
+    - Refund from the receipt: pick quantities, mark items damaged, pay back in cash,
+      electronic (with references) or wallet at the stored rates, with approval above the limit.
+    - The void sheet.
+    - Refunds and the void shown on the receipt.
+- Later slices: exchanges, open tickets, stock levels and adjustments, stock takes, suppliers,
+  goods received with weighted average cost, WhatsApp supplier order.
+
 ## Stage 6: Customers, credit, wallet, cash-up, expenses
 
 Customers and consent, credit book ledger, store credit wallet, shifts with per-currency floats,

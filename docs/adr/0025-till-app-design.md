@@ -1,8 +1,8 @@
 # 0025. Till app design: mobile first, the Sneat look, screens and offline catalogue
 
-- Status: Accepted. Slices 1 to 7 (the catalogue streams, Unlock and Sell; Pay and Done; the line
+- Status: Accepted. Slices 1 to 8 (the catalogue streams, Unlock and Sell; Pay and Done; the line
   sheet and discounts; method tiles and tender references; categories, keypads and the logo; the
-  centred logo; scanning, thumbnails and receipts) are built and tests pass. Slice 7 was checked
+  centred logo; scanning, thumbnails and receipts; refunds and voids) are built and tests pass. Slice 7 was checked
   at emulator tablet width; the real tablet is still pending. Slices 5 and 7 need one new native
   build.
 - Date: 2026-12-09
@@ -608,3 +608,60 @@ and the Sales receipt view (RCP-05), within the decision above:
 - **Not in slice 7:** reprint and resend (RCP-01, RCP-02); refunds on the receipt (Stage 5);
   GS1-128 element strings (weights and prices in the barcode) and in-store weight labels; a
   setting for scanners that send a prefix.
+
+## Slice 8 as built (2026-12-11): refunds and voids
+
+The rules are in [ADR 0026](0026-refunds-voids-and-ledgers.md). These are the till's decisions,
+within the decision above:
+
+- **From the receipt.** The receipt view gains **Refund** and **Void** under the payment card.
+  Refunds show in their own card against the sale, from any till of the business:
+  - each refund's receipt number, when and by whom;
+  - its lines ("1 × refunded"; "Damaged, not back in stock" when marked);
+  - how it was paid back, and any rounding;
+  - the total refunded.
+
+  A voided sale shows a red banner with when, who approved it and the reason, and the two buttons
+  are gone. When a void is not allowed, the reason is shown under the disabled button:
+  - another till;
+  - another day;
+  - part refunded;
+  - already voided.
+- **The refund screen** (`/refund/[id]`, full screen on every width) has two steps.
+  1. Pick: each line of goods with "1 of 2 left to refund", − and + steppers (one unit at a time,
+     never below 0 or above what is left; `nudge`), and a **Damaged** chip. Method lines are not
+     listed; a note says card fees and method discounts come back in proportion. The total comes
+     from `planRefund` (the kernel), so the till and the server agree to the cent.
+  2. Pay back: currency chips (the sale's currencies and the till's), the stored rate or "today's
+     rate" under them, then Cash, each electronic method that takes the currency, and Customer
+     wallet when the flag is on. The amount box is pre-filled with the kernel's suggestion; a
+     different amount can be typed. Each payout is listed with Remove and, where the method asks
+     for one, its reference. **Complete refund** is enabled when nothing more is owed and every
+     reference is filled.
+- **Approval.** Above the cashier's refund limit (or without `sales.refund`), **Pay back** asks
+  for a manager's PIN first. Only people whose own limit covers the refund are offered. A void
+  always asks, from people with both void and approval rights.
+- **Pure and tested** (vitest), in `src/refund/refund.ts`:
+  - `refundable`, `planRefund`, `nudge`;
+  - `refundRates`;
+  - `payBack` (replays the payouts through `Payout`, like `settle` on Pay);
+  - `voidBlock` and `hararDay`;
+  - `voidPayback`, which shows what to hand back on a void: net cash per currency (or change to
+    take back) and each electronic payment to reverse with its provider.
+
+  In `src/till/rights.ts`: `needsRefundApproval`, `mayApproveRefund`, `mayApproveVoid`. In
+  `upload-items.ts`:
+  - a refund or void carries its own device time;
+  - `restock` goes as a boolean;
+  - flags on a refund, its rows or a void land on the original sale.
+- **Writers** (`src/refund/save.ts`). `saveRefund` writes the refund, lines and payouts in one
+  transaction. It checks payouts plus rounding equal the refund, and takes the next receipt number
+  from the till's counter. `saveVoid` writes one row. `saveSale` now stores `pack_id` and the
+  pack's `pack_factor`, so stock moves by the pack.
+- **Local schema.** `refunds`, `refund_lines`, `refund_payouts` and `sale_voids` are synced
+  (PowerSync streams, business-wide), so every till sees every refund and void.
+- **No new native module.**
+
+Still to check on the emulator and tablet: light and dark, font scale 1.3, 360 × 640 dp. This was
+not done while building the slice, because the emulator's staff PINs are the owner's.
+

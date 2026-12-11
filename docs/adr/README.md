@@ -30,5 +30,6 @@ never rewrite an accepted one, supersede it with a new record instead.
 | [0023](0023-shared-barcode-catalogue.md) | The shared barcode catalogue: suggestions, agreement, console review, prefill (Stage 3e, part 3) |
 | [0024](0024-back-office-design-navigation-and-lists.md) | Back-office design: the Sneat look, navigation, Settings as one page, lists and error pages |
 | [0025](0025-till-app-design.md) | Till app design: mobile first, the Sneat look, screens and offline catalogue (proposed) |
+| [0026](0026-refunds-voids-and-ledgers.md) | Refunds, voids and the first stock and cash ledgers (Stage 5, slice 1) |
 
 Template: Title, Status, Date, Spec references, Context (optional), Decision, Consequences.
