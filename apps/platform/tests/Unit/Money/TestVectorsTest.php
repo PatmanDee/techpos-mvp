@@ -25,6 +25,7 @@ use App\Domain\Money\Settlement\Payout;
 use App\Domain\Money\Settlement\PayoutKind;
 use App\Domain\Money\Settlement\Settlement;
 use App\Domain\Money\Settlement\TenderKind;
+use App\Domain\Money\StockValue;
 use App\Domain\Money\SubscriptionCharge;
 use App\Domain\Money\Tax;
 use Brick\Money\Money;
@@ -492,3 +493,17 @@ it('pays a refund back at the sale\'s stored rates', function (array $case) {
         ->and(minor($done->rounding))->toBe($case['expected']['rounding'])
         ->and(array_map(minor(...), $done->drawerEffects()))->toBe($case['expected']['drawer']);
 })->with(vectors('refund-payouts.json'));
+
+// INV-07, ADR 0027: what stock is worth at its unit cost. Server only: costs
+// never reach the tills.
+it('values stock at its unit cost', function (array $case) {
+    $lines = array_map(fn (array $line): array => [$line['quantity'], vectorMoney($line['unit_cost'])], $case['lines'] ?? []);
+
+    $value = match ($case['rule']) {
+        'of' => StockValue::of($case['quantity'], vectorMoney($case['unit_cost'])),
+        'total' => StockValue::total($lines, $case['currency']),
+        'on_hand' => StockValue::onHand($lines, $case['currency']),
+    };
+
+    expect((string) $value)->toBe((string) vectorMoney($case['expected']));
+})->with(vectors('stock-values.json'));

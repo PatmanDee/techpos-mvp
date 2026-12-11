@@ -1,0 +1,107 @@
+[
+  {
+    "name": "Three loaves at USD 1.50 each",
+    "rule": "of",
+    "quantity": "3",
+    "unit_cost": { "currency": "USD", "minor": 150 },
+    "expected": { "currency": "USD", "minor": 450 }
+  },
+  {
+    "name": "1.255 kg at USD 2.00 a kg",
+    "rule": "of",
+    "quantity": "1.255",
+    "unit_cost": { "currency": "USD", "minor": 200 },
+    "expected": { "currency": "USD", "minor": 251 }
+  },
+  {
+    "name": "0.333 at USD 1.25 is 0.41625: rounded half up once to 0.42",
+    "rule": "of",
+    "quantity": "0.333",
+    "unit_cost": { "currency": "USD", "minor": 125 },
+    "expected": { "currency": "USD", "minor": 42 }
+  },
+  {
+    "name": "Half a unit at USD 0.05 is 0.025: a tie rounds up",
+    "rule": "of",
+    "quantity": "0.5",
+    "unit_cost": { "currency": "USD", "minor": 5 },
+    "expected": { "currency": "USD", "minor": 3 }
+  },
+  {
+    "name": "Below zero is valued below zero",
+    "rule": "of",
+    "quantity": "-2",
+    "unit_cost": { "currency": "USD", "minor": 150 },
+    "expected": { "currency": "USD", "minor": -300 }
+  },
+  {
+    "name": "A negative tie rounds away from zero",
+    "rule": "of",
+    "quantity": "-0.5",
+    "unit_cost": { "currency": "USD", "minor": 5 },
+    "expected": { "currency": "USD", "minor": -3 }
+  },
+  {
+    "name": "A free item is worth nothing",
+    "rule": "of",
+    "quantity": "4",
+    "unit_cost": { "currency": "USD", "minor": 0 },
+    "expected": { "currency": "USD", "minor": 0 }
+  },
+  {
+    "name": "Two at ZWG 13.37 in a ZiG base",
+    "rule": "of",
+    "quantity": "2",
+    "unit_cost": { "currency": "ZWG", "minor": 1337 },
+    "expected": { "currency": "ZWG", "minor": 2674 }
+  },
+  {
+    "name": "A total is rounded once: 0.41625 + 0.41625 + 0.4175 = 1.25, not 0.42 x 3",
+    "rule": "total",
+    "currency": "USD",
+    "lines": [
+      { "quantity": "0.333", "unit_cost": { "currency": "USD", "minor": 125 } },
+      { "quantity": "0.333", "unit_cost": { "currency": "USD", "minor": 125 } },
+      { "quantity": "0.334", "unit_cost": { "currency": "USD", "minor": 125 } }
+    ],
+    "expected": { "currency": "USD", "minor": 125 }
+  },
+  {
+    "name": "An adjustment that takes stock out is worth less than nothing",
+    "rule": "total",
+    "currency": "USD",
+    "lines": [
+      { "quantity": "-1.5", "unit_cost": { "currency": "USD", "minor": 199 } },
+      { "quantity": "1", "unit_cost": { "currency": "USD", "minor": 0 } }
+    ],
+    "expected": { "currency": "USD", "minor": -299 }
+  },
+  {
+    "name": "No lines is zero",
+    "rule": "total",
+    "currency": "USD",
+    "lines": [],
+    "expected": { "currency": "USD", "minor": 0 }
+  },
+  {
+    "name": "Stock on hand counts only what is held: the -3 is left out",
+    "rule": "on_hand",
+    "currency": "USD",
+    "lines": [
+      { "quantity": "2", "unit_cost": { "currency": "USD", "minor": 150 } },
+      { "quantity": "-3", "unit_cost": { "currency": "USD", "minor": 100 } },
+      { "quantity": "0.5", "unit_cost": { "currency": "USD", "minor": 5 } }
+    ],
+    "expected": { "currency": "USD", "minor": 303 }
+  },
+  {
+    "name": "Nothing held is zero",
+    "rule": "on_hand",
+    "currency": "ZWG",
+    "lines": [
+      { "quantity": "0", "unit_cost": { "currency": "ZWG", "minor": 1000 } },
+      { "quantity": "-1", "unit_cost": { "currency": "ZWG", "minor": 1000 } }
+    ],
+    "expected": { "currency": "ZWG", "minor": 0 }
+  }
+]

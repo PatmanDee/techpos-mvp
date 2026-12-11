@@ -2,7 +2,7 @@
 
 Shared cases for the money rules (ADR 0002). The PHP kernel
 (`apps/platform/app/Domain/Money`) and the TypeScript `@pos/core` must both pass every
-case in every file, except the server-only `subscription.json`, `margin.json` and `price-adjustments.json`. When a money rule changes,
+case in every file, except the server-only `subscription.json`, `margin.json`, `price-adjustments.json` and `stock-values.json`. When a money rule changes,
 change the vector first.
 
 Conventions:
@@ -39,4 +39,5 @@ Conventions:
 | `shop-prices.json` | A shop's own prices laid over the business's for the same level and currency, then the usual lookup, singles and packs (ADR 0021) |
 | `margin.json` | Profit and margin on one unit: shelf price less VAT less cost (ADR 0017). PHP only: costs never reach the tills |
 | `price-adjustments.json` | A bulk price change by a percentage or amount, rounded to a step; never to zero or below (ADR 0021). PHP only: tills never bulk edit |
+| `stock-values.json` | Stock value: quantity times unit cost rounded half up once; a total rounded once; stock on hand counting only quantities above zero (INV-07, ADR 0027). PHP only: costs never reach the tills |
 | `subscription.json` | Monthly licence charge: plan price per shop plus add-ons (ADR 0016). PHP only: `@pos/core` does not bill |
