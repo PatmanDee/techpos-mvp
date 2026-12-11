@@ -516,3 +516,33 @@ it('records every refund and void item it was sent', function () {
     expect(SyncUploadItem::query()->whereIn('table_name', ['refunds', 'refund_lines', 'refund_payouts', 'sale_voids'])->count())->toBe(4)
         ->and(AuditLogEntry::query()->where('action', 'sale.voided')->count())->toBe(1);
 });
+
+describe('the cost on movements (INV-07, ADR 0028)', function () {
+    beforeEach(function () {
+        $this->variantId = stockItem($this->business, 'Bread', 'BRD', costMinor: 150)->id;
+    });
+
+    it('records the item\'s cost when a sale, refund or void arrives, for the cost of goods sold', function () {
+        upload(soldItems())->assertOk();
+        upload(refundItems())->assertOk();
+
+        inBusiness($this->business);
+        expect(StockMovement::query()->where('source_type', 'sale')->sole()->unit_cost_minor)->toBe(150)
+            ->and(StockMovement::query()->where('source_type', 'refund')->sole()->unit_cost_minor)->toBe(150);
+    });
+
+    it('records the cost on a void too', function () {
+        upload(soldItems())->assertOk();
+        upload(voidItems())->assertOk();
+
+        inBusiness($this->business);
+        expect(StockMovement::query()->where('source_type', 'void')->sole()->unit_cost_minor)->toBe(150);
+    });
+});
+
+it('records no cost for an item whose cost is not known', function () {
+    upload(soldItems())->assertOk();
+
+    inBusiness($this->business);
+    expect(StockMovement::query()->where('source_type', 'sale')->sole()->unit_cost_minor)->toBeNull();
+});

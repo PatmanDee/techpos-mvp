@@ -3,6 +3,7 @@
 namespace App\Domain\Sales\Actions;
 
 use App\Domain\Cash\Models\CashMovement;
+use App\Domain\Catalogue\Models\ProductVariant;
 use App\Domain\Money\Settlement\Drawer;
 use App\Domain\Money\Settlement\PayoutKind;
 use App\Domain\Money\Settlement\TenderKind;
@@ -37,7 +38,9 @@ use Carbon\CarbonInterface;
  *
  * Stock goes through StockLedger, which keeps the levels (ADR 0027), as
  * the person who moved it: the cashier, or for a void its cashier and else
- * its approver.
+ * its approver. Each movement records the item's cost when it arrives (the
+ * weighted average cost then, ADR 0028), for the cost of goods sold; null
+ * for an item whose cost is not known.
  */
 final readonly class RecordMovements
 {
@@ -138,7 +141,13 @@ final readonly class RecordMovements
             sourceLineId: $lineId,
             occurredAt: $at,
             membershipId: $membershipId,
+            unitCostMinor: self::cost(ProductVariant::query()->whereKey($variantId)->value('cost_minor')),
         ));
+    }
+
+    private static function cost(mixed $value): ?int
+    {
+        return is_int($value) ? $value : null;
     }
 
     private function cash(string $storeId, string $deviceId, string $currency, Money $amount, string $type, string $sourceId, CarbonInterface $at): void
