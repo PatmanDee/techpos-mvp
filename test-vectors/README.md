@@ -2,7 +2,7 @@
 
 Shared cases for the money rules (ADR 0002). The PHP kernel
 (`apps/platform/app/Domain/Money`) and the TypeScript `@pos/core` must both pass every
-case in every file, except the server-only `subscription.json`, `margin.json`, `price-adjustments.json` and `stock-values.json`. When a money rule changes,
+case in every file, except the server-only `subscription.json`, `margin.json`, `price-adjustments.json`, `stock-values.json`, `purchase-costs.json` and `weighted-average-cost.json`. When a money rule changes,
 change the vector first.
 
 Conventions:
@@ -41,3 +41,5 @@ Conventions:
 | `price-adjustments.json` | A bulk price change by a percentage or amount, rounded to a step; never to zero or below (ADR 0021). PHP only: tills never bulk edit |
 | `stock-values.json` | Stock value: quantity times unit cost rounded half up once; a total rounded once; stock on hand counting only quantities above zero (INV-07, ADR 0027). PHP only: costs never reach the tills |
 | `subscription.json` | Monthly licence charge: plan price per shop plus add-ons (ADR 0016). PHP only: `@pos/core` does not bill |
+| `purchase-costs.json` | A goods-received line: quantity x cost in the supplier's currency rounded once, converted to the base currency rounded once, and the cost per base unit rounded once. PHP only (SUP-03, ADR 0028) |
+| `weighted-average-cost.json` | The cost after a receipt (from the line's base total, rounded once; the received cost when nothing is on hand or no cost is known) and after its reversal (the cost stays when nothing would be left or the rest would be worth less than nothing). PHP only (SUP-04, INV-07, ADR 0028) |

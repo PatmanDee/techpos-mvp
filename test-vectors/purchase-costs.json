@@ -1,0 +1,106 @@
+[
+  {
+    "name": "2 cases of 24 at USD 10.00 a case: 41.67 cents a unit, rounded half up",
+    "base": "USD",
+    "rates": {},
+    "quantity": "2",
+    "unit_cost": { "currency": "USD", "minor": 1000 },
+    "units": "48",
+    "expected": {
+      "total": { "currency": "USD", "minor": 2000 },
+      "total_in_base": { "currency": "USD", "minor": 2000 },
+      "unit_cost_in_base": { "currency": "USD", "minor": 42 }
+    }
+  },
+  {
+    "name": "A ZWG invoice at 26.75: ZWG 300.00 is USD 11.21495, rounded once to 11.21",
+    "base": "USD",
+    "rates": { "ZWG": "26.75" },
+    "quantity": "3",
+    "unit_cost": { "currency": "ZWG", "minor": 10000 },
+    "units": "3",
+    "expected": {
+      "total": { "currency": "ZWG", "minor": 30000 },
+      "total_in_base": { "currency": "USD", "minor": 1121 },
+      "unit_cost_in_base": { "currency": "USD", "minor": 374 }
+    }
+  },
+  {
+    "name": "1.255 kg at USD 2.00 a kg is 2.51, rounded half up once",
+    "base": "USD",
+    "rates": {},
+    "quantity": "1.255",
+    "unit_cost": { "currency": "USD", "minor": 200 },
+    "units": "1.255",
+    "expected": {
+      "total": { "currency": "USD", "minor": 251 },
+      "total_in_base": { "currency": "USD", "minor": 251 },
+      "unit_cost_in_base": { "currency": "USD", "minor": 200 }
+    }
+  },
+  {
+    "name": "Half a unit at USD 0.05 is 0.025: a tie rounds up",
+    "base": "USD",
+    "rates": {},
+    "quantity": "0.5",
+    "unit_cost": { "currency": "USD", "minor": 5 },
+    "units": "0.5",
+    "expected": {
+      "total": { "currency": "USD", "minor": 3 },
+      "total_in_base": { "currency": "USD", "minor": 3 },
+      "unit_cost_in_base": { "currency": "USD", "minor": 6 }
+    }
+  },
+  {
+    "name": "Free goods cost nothing",
+    "base": "USD",
+    "rates": {},
+    "quantity": "5",
+    "unit_cost": { "currency": "USD", "minor": 0 },
+    "units": "5",
+    "expected": {
+      "total": { "currency": "USD", "minor": 0 },
+      "total_in_base": { "currency": "USD", "minor": 0 },
+      "unit_cost_in_base": { "currency": "USD", "minor": 0 }
+    }
+  },
+  {
+    "name": "A rand invoice at 18.50: ZAR 250.00 is USD 13.5135, rounded once to 13.51",
+    "base": "USD",
+    "rates": { "ZAR": "18.5" },
+    "quantity": "10",
+    "unit_cost": { "currency": "ZAR", "minor": 2500 },
+    "units": "10",
+    "expected": {
+      "total": { "currency": "ZAR", "minor": 25000 },
+      "total_in_base": { "currency": "USD", "minor": 1351 },
+      "unit_cost_in_base": { "currency": "USD", "minor": 135 }
+    }
+  },
+  {
+    "name": "A conversion tie rounds up: ZWG 0.20 at 40 is USD 0.005",
+    "base": "USD",
+    "rates": { "ZWG": "40" },
+    "quantity": "1",
+    "unit_cost": { "currency": "ZWG", "minor": 20 },
+    "units": "1",
+    "expected": {
+      "total": { "currency": "ZWG", "minor": 20 },
+      "total_in_base": { "currency": "USD", "minor": 1 },
+      "unit_cost_in_base": { "currency": "USD", "minor": 1 }
+    }
+  },
+  {
+    "name": "A USD invoice into a ZWG base at 26.75: USD 1.99 a pack of 6",
+    "base": "ZWG",
+    "rates": { "USD": "0.037383" },
+    "quantity": "1",
+    "unit_cost": { "currency": "USD", "minor": 199 },
+    "units": "6",
+    "expected": {
+      "total": { "currency": "USD", "minor": 199 },
+      "total_in_base": { "currency": "ZWG", "minor": 5323 },
+      "unit_cost_in_base": { "currency": "ZWG", "minor": 887 }
+    }
+  }
+]

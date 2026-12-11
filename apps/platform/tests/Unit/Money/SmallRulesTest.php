@@ -1,7 +1,9 @@
 <?php
 
 use App\Domain\Money\ExchangeRates;
+use App\Domain\Money\MoneyRuleViolation;
 use App\Domain\Money\Pricing;
+use App\Domain\Money\PurchaseCost;
 use App\Domain\Money\QuickCash;
 use App\Domain\Money\ReceiptNumber;
 use App\Domain\Money\RoundingDirection;
@@ -14,31 +16,40 @@ use Brick\Money\Currency;
 */
 
 describe('weighted average cost', function () {
-    it('averages existing and received stock', function () {
-        // 10 @ 1.00 + 30 @ 1.40 = 52.00 / 40 = 1.30
-        expectMoney(WeightedAverageCost::afterReceipt('10', money('1.00', 'USD'), '30', money('1.40', 'USD')), '1.30', 'USD');
-    });
-
-    it('rounds the new unit cost half up', function () {
-        // 1 @ 1.00 + 2 @ 1.01 = 3.02 / 3 = 1.00667
-        expectMoney(WeightedAverageCost::afterReceipt('1', money('1.00', 'USD'), '2', money('1.01', 'USD')), '1.01', 'USD');
-    });
-
-    it('handles weighed stock with decimal quantities', function () {
-        // 2.5 @ 4.00 + 0.5 @ 5.00 = 12.50 / 3 = 4.1667
-        expectMoney(WeightedAverageCost::afterReceipt('2.5', money('4.00', 'USD'), '0.5', money('5.00', 'USD')), '4.17', 'USD');
-    });
-
-    it('uses the received cost when nothing (or less than nothing) is on hand', function (string $onHand) {
-        expectMoney(WeightedAverageCost::afterReceipt($onHand, money('9.99', 'USD'), '12', money('2.50', 'USD')), '2.50', 'USD');
-    })->with(['0', '-3']);
-
-    it('refuses a non-positive received quantity or mixed currencies', function (Closure $call) {
+    // The sums are in /test-vectors/weighted-average-cost.json; these are the refusals.
+    it('refuses what cannot be received or reversed', function (Closure $call) {
         $call();
     })->with([
-        fn () => WeightedAverageCost::afterReceipt('1', money('1.00', 'USD'), '0', money('1.00', 'USD')),
-        fn () => WeightedAverageCost::afterReceipt('1', money('1.00', 'USD'), '1', money('1.00', 'ZWG')),
-    ])->throws(InvalidArgumentException::class);
+        'nothing received' => fn () => WeightedAverageCost::afterReceipt('1', money('1.00', 'USD'), '0', money('1.00', 'USD')),
+        'less than nothing received' => fn () => WeightedAverageCost::afterReceipt('1', money('1.00', 'USD'), '-1', money('1.00', 'USD')),
+        'a value below zero' => fn () => WeightedAverageCost::afterReceipt('1', money('1.00', 'USD'), '1', money('-0.01', 'USD')),
+        'mixed currencies' => fn () => WeightedAverageCost::afterReceipt('1', money('1.00', 'USD'), '1', money('1.00', 'ZWG')),
+        'mixed currencies with nothing on hand' => fn () => WeightedAverageCost::afterReceipt('0', money('1.00', 'USD'), '1', money('1.00', 'ZWG')),
+        'a quantity that is not a number' => fn () => WeightedAverageCost::afterReceipt('one', null, '1', money('1.00', 'USD')),
+        'nothing reversed' => fn () => WeightedAverageCost::afterReversal('5', money('1.00', 'USD'), '0', money('1.00', 'USD')),
+        'a reversed value below zero' => fn () => WeightedAverageCost::afterReversal('5', money('1.00', 'USD'), '1', money('-0.01', 'USD')),
+        'a reversal in another currency' => fn () => WeightedAverageCost::afterReversal('5', money('1.00', 'USD'), '1', money('1.00', 'ZWG')),
+    ])->throws(MoneyRuleViolation::class);
+});
+
+describe('purchase costs', function () {
+    it('adds up a receipt\'s line totals, below zero for a reversal', function () {
+        expectMoney(PurchaseCost::total([money('51.00', 'USD'), money('2.40', 'USD')], 'USD'), '53.40', 'USD');
+        expectMoney(PurchaseCost::total([money('-51.00', 'USD')], 'USD'), '-51.00', 'USD');
+        expectMoney(PurchaseCost::total([], 'ZWG'), '0.00', 'ZWG');
+    });
+
+    // The sums are in /test-vectors/purchase-costs.json; these are the refusals.
+    it('refuses what a received line cannot be', function (Closure $call) {
+        $call();
+    })->with([
+        'nothing received' => fn () => PurchaseCost::lineTotal('0', money('1.00', 'USD')),
+        'a cost below zero' => fn () => PurchaseCost::lineTotal('1', money('-1.00', 'USD')),
+        'a quantity that is not a number' => fn () => PurchaseCost::lineTotal('two', money('1.00', 'USD')),
+        'a currency without a rate' => fn () => PurchaseCost::inBase(money('1.00', 'ZAR'), ExchangeRates::of('USD', ['ZWG' => '26.75'])),
+        'no units' => fn () => PurchaseCost::perUnit(money('1.00', 'USD'), '0'),
+        'a line in another currency' => fn () => PurchaseCost::total([money('1.00', 'USD'), money('1.00', 'ZWG')], 'USD'),
+    ])->throws(MoneyRuleViolation::class);
 });
 
 describe('derived prices', function () {

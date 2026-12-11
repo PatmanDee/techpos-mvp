@@ -1,0 +1,191 @@
+[
+  {
+    "name": "10 on hand at USD 1.00, 30 received for USD 42.00: 52.00 / 40 = 1.30",
+    "rule": "receipt",
+    "on_hand": "10",
+    "current_cost": { "currency": "USD", "minor": 100 },
+    "quantity": "30",
+    "value": { "currency": "USD", "minor": 4200 },
+    "expected": { "currency": "USD", "minor": 130 }
+  },
+  {
+    "name": "1 at USD 1.00, 2 received for USD 2.02: 3.02 / 3 = 1.00667, rounded half up once",
+    "rule": "receipt",
+    "on_hand": "1",
+    "current_cost": { "currency": "USD", "minor": 100 },
+    "quantity": "2",
+    "value": { "currency": "USD", "minor": 202 },
+    "expected": { "currency": "USD", "minor": 101 }
+  },
+  {
+    "name": "Weighed: 2.5 kg at USD 4.00, 0.5 kg received for USD 2.50: 12.50 / 3 = 4.1667",
+    "rule": "receipt",
+    "on_hand": "2.5",
+    "current_cost": { "currency": "USD", "minor": 400 },
+    "quantity": "0.5",
+    "value": { "currency": "USD", "minor": 250 },
+    "expected": { "currency": "USD", "minor": 417 }
+  },
+  {
+    "name": "Nothing on hand: the received cost becomes the cost",
+    "rule": "receipt",
+    "on_hand": "0",
+    "current_cost": { "currency": "USD", "minor": 999 },
+    "quantity": "12",
+    "value": { "currency": "USD", "minor": 3000 },
+    "expected": { "currency": "USD", "minor": 250 }
+  },
+  {
+    "name": "Below zero after offline overselling: the received cost becomes the cost",
+    "rule": "receipt",
+    "on_hand": "-3",
+    "current_cost": { "currency": "USD", "minor": 999 },
+    "quantity": "12",
+    "value": { "currency": "USD", "minor": 3000 },
+    "expected": { "currency": "USD", "minor": 250 }
+  },
+  {
+    "name": "A tiny amount on hand still counts: 0.001 at USD 1000.00 with 1 received for USD 0.00",
+    "rule": "receipt",
+    "on_hand": "0.001",
+    "current_cost": { "currency": "USD", "minor": 100000 },
+    "quantity": "1",
+    "value": { "currency": "USD", "minor": 0 },
+    "expected": { "currency": "USD", "minor": 100 }
+  },
+  {
+    "name": "No cost known yet: the received cost becomes the cost",
+    "rule": "receipt",
+    "on_hand": "5",
+    "current_cost": null,
+    "quantity": "4",
+    "value": { "currency": "USD", "minor": 1000 },
+    "expected": { "currency": "USD", "minor": 250 }
+  },
+  {
+    "name": "3 received for USD 10.00 into nothing: 3.3333 rounds down",
+    "rule": "receipt",
+    "on_hand": "0",
+    "current_cost": null,
+    "quantity": "3",
+    "value": { "currency": "USD", "minor": 1000 },
+    "expected": { "currency": "USD", "minor": 333 }
+  },
+  {
+    "name": "A tie rounds up: 1 at USD 0.01 and 1 received for USD 0.02 is 0.015",
+    "rule": "receipt",
+    "on_hand": "1",
+    "current_cost": { "currency": "USD", "minor": 1 },
+    "quantity": "1",
+    "value": { "currency": "USD", "minor": 2 },
+    "expected": { "currency": "USD", "minor": 2 }
+  },
+  {
+    "name": "Free goods lower the average: 10 at USD 2.00 and 10 received for nothing",
+    "rule": "receipt",
+    "on_hand": "10",
+    "current_cost": { "currency": "USD", "minor": 200 },
+    "quantity": "10",
+    "value": { "currency": "USD", "minor": 0 },
+    "expected": { "currency": "USD", "minor": 100 }
+  },
+  {
+    "name": "A ZWG base: 4 at ZWG 26.75 and 6 received for ZWG 165.00 is 272.00 / 10",
+    "rule": "receipt",
+    "on_hand": "4",
+    "current_cost": { "currency": "ZWG", "minor": 2675 },
+    "quantity": "6",
+    "value": { "currency": "ZWG", "minor": 16500 },
+    "expected": { "currency": "ZWG", "minor": 2720 }
+  },
+  {
+    "name": "0.333 kg received for USD 1.00 into nothing: 3.003 a kg",
+    "rule": "receipt",
+    "on_hand": "0",
+    "current_cost": { "currency": "USD", "minor": 500 },
+    "quantity": "0.333",
+    "value": { "currency": "USD", "minor": 100 },
+    "expected": { "currency": "USD", "minor": 300 }
+  },
+  {
+    "name": "Large stock barely moves: 100000 at USD 123.45 and 1 received free",
+    "rule": "receipt",
+    "on_hand": "100000",
+    "current_cost": { "currency": "USD", "minor": 12345 },
+    "quantity": "1",
+    "value": { "currency": "USD", "minor": 0 },
+    "expected": { "currency": "USD", "minor": 12345 }
+  },
+  {
+    "name": "Reversing a receipt undoes its share: 40 at USD 1.30 less 30 for USD 42.00 is 10.00 / 10",
+    "rule": "reversal",
+    "on_hand": "40",
+    "current_cost": { "currency": "USD", "minor": 130 },
+    "quantity": "30",
+    "value": { "currency": "USD", "minor": 4200 },
+    "expected": { "currency": "USD", "minor": 100 }
+  },
+  {
+    "name": "Reversing everything on hand keeps the cost",
+    "rule": "reversal",
+    "on_hand": "30",
+    "current_cost": { "currency": "USD", "minor": 140 },
+    "quantity": "30",
+    "value": { "currency": "USD", "minor": 4200 },
+    "expected": { "currency": "USD", "minor": 140 }
+  },
+  {
+    "name": "Reversing more than is on hand keeps the cost",
+    "rule": "reversal",
+    "on_hand": "10",
+    "current_cost": { "currency": "USD", "minor": 140 },
+    "quantity": "30",
+    "value": { "currency": "USD", "minor": 4200 },
+    "expected": { "currency": "USD", "minor": 140 }
+  },
+  {
+    "name": "A reversal that would leave stock worth less than nothing keeps the cost",
+    "rule": "reversal",
+    "on_hand": "10",
+    "current_cost": { "currency": "USD", "minor": 100 },
+    "quantity": "5",
+    "value": { "currency": "USD", "minor": 1500 },
+    "expected": { "currency": "USD", "minor": 100 }
+  },
+  {
+    "name": "A reversal that leaves stock worth exactly nothing makes the cost zero",
+    "rule": "reversal",
+    "on_hand": "10",
+    "current_cost": { "currency": "USD", "minor": 100 },
+    "quantity": "5",
+    "value": { "currency": "USD", "minor": 1000 },
+    "expected": { "currency": "USD", "minor": 0 }
+  },
+  {
+    "name": "A reversal with no cost known leaves it unknown",
+    "rule": "reversal",
+    "on_hand": "10",
+    "current_cost": null,
+    "quantity": "5",
+    "value": { "currency": "USD", "minor": 1000 },
+    "expected": null
+  },
+  {
+    "name": "A reversal rounds half up: 3 at USD 1.01 less 1 for USD 1.00 is 2.03 / 2",
+    "rule": "reversal",
+    "on_hand": "3",
+    "current_cost": { "currency": "USD", "minor": 101 },
+    "quantity": "1",
+    "value": { "currency": "USD", "minor": 100 },
+    "expected": { "currency": "USD", "minor": 102 }
+  },
+  {
+    "name": "Weighed reversal: 3 kg at USD 4.17 less 0.5 kg for USD 2.50 is 10.01 / 2.5",
+    "rule": "reversal",
+    "on_hand": "3",
+    "current_cost": { "currency": "USD", "minor": 417 },
+    "quantity": "0.5",
+    "value": { "currency": "USD", "minor": 250 },
+    "expected": { "currency": "USD", "minor": 400 }
+  }
+]

@@ -15,6 +15,7 @@ use App\Domain\Money\PriceAdjustment;
 use App\Domain\Money\PriceStep;
 use App\Domain\Money\Pricing;
 use App\Domain\Money\PricingMode;
+use App\Domain\Money\PurchaseCost;
 use App\Domain\Money\QuickCash;
 use App\Domain\Money\Refund\Refund;
 use App\Domain\Money\Refund\RefundableLine;
@@ -28,6 +29,7 @@ use App\Domain\Money\Settlement\TenderKind;
 use App\Domain\Money\StockValue;
 use App\Domain\Money\SubscriptionCharge;
 use App\Domain\Money\Tax;
+use App\Domain\Money\WeightedAverageCost;
 use Brick\Money\Money;
 
 /*
@@ -507,3 +509,29 @@ it('values stock at its unit cost', function (array $case) {
 
     expect((string) $value)->toBe((string) vectorMoney($case['expected']));
 })->with(vectors('stock-values.json'));
+
+// SUP-03, ADR 0028: a goods-received line's total in its own currency, in
+// the base currency, and per base unit. Server only: costs never reach the
+// tills.
+it('works out what a received line cost', function (array $case) {
+    $rates = ExchangeRates::of($case['base'], $case['rates']);
+    $total = PurchaseCost::lineTotal($case['quantity'], vectorMoney($case['unit_cost']));
+    $inBase = PurchaseCost::inBase($total, $rates);
+
+    expect((string) $total)->toBe((string) vectorMoney($case['expected']['total']))
+        ->and((string) $inBase)->toBe((string) vectorMoney($case['expected']['total_in_base']))
+        ->and((string) PurchaseCost::perUnit($inBase, $case['units']))->toBe((string) vectorMoney($case['expected']['unit_cost_in_base']));
+})->with(vectors('purchase-costs.json'));
+
+// SUP-04, INV-07, ADR 0028: the cost after a receipt or its reversal.
+// Server only.
+it('works out the weighted average cost', function (array $case) {
+    $current = $case['current_cost'] === null ? null : vectorMoney($case['current_cost']);
+
+    $cost = match ($case['rule']) {
+        'receipt' => WeightedAverageCost::afterReceipt($case['on_hand'], $current, $case['quantity'], vectorMoney($case['value'])),
+        'reversal' => WeightedAverageCost::afterReversal($case['on_hand'], $current, $case['quantity'], vectorMoney($case['value'])),
+    };
+
+    expect($cost === null ? null : (string) $cost)->toBe($case['expected'] === null ? null : (string) vectorMoney($case['expected']));
+})->with(vectors('weighted-average-cost.json'));
