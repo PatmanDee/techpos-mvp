@@ -410,8 +410,25 @@ goods received with weighted average cost; WhatsApp supplier order.
     - Values show only to people who may see costs.
   - Pest: `StockLedgerTest`, `StockAdjustmentsTest`, `StockLevelsPageTest`, `StockSettingsTest`,
     `StockValueTest`.
-- Slice 2b (next): adjustments on the till, with a manager's PIN for people without
-  `stock.adjust`, through sync upload; the `negative_stock` setting (POS-09); levels on the till.
+- **Slice 2b: stock on the till: built, tests passing, emulator check pending**
+  ([ADR 0027](adr/0027-stock-levels-and-adjustments.md) part 8, [ADR 0025](adr/0025-till-app-design.md) slice 9).
+  - Levels on the till (INV-01): `stock_levels` syncs for the till's own shop, with no cost. The
+    till shows the synced level less its own waiting sales, refunds, voids and adjustments,
+    labelled "as of last sync".
+  - Selling below zero (POS-09): a business setting, `negative_stock` (allow, warn, block,
+    default warn), on Business details. The till warns or blocks before Complete sale; block has
+    no override (a manager adds stock first). The server never refuses the sale: in block mode it
+    flags it `stock_below_zero`.
+  - Stock tab (INV-03), behind the `TillStock` Pennant flag and the Inventory module: search or
+    scan, filter by status, and add or remove one item with a reason. People without
+    `stock.adjust` need a manager's PIN (offline).
+  - Upload: `stock_adjustments` and `stock_adjustment_lines` go through sync upload, idempotent by
+    the till's UUIDv7, through `AdjustStock::fromTill` and the ledger, carrying `device_id` and
+    `approved_by_membership_id`. Problems are flagged in the new append-only
+    `stock_adjustment_flags`, never refused; the back office shows "Needs attention".
+  - Tidy-up from 2a: "Choose a shop" and "Choose a reason" placeholders on Adjust stock.
+  - Pest: `TillStockAdjustmentsUploadTest`, `NegativeStockTest`, `SyncStreamsTest`. Vitest:
+    `stock.test.ts`, `rights.test.ts`, `upload-items.test.ts`.
 - Later slices: exchanges, open tickets, stock takes, suppliers, goods received with weighted
   average cost, WhatsApp supplier order.
 

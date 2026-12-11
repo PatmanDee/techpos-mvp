@@ -1,8 +1,9 @@
 # 0025. Till app design: mobile first, the Sneat look, screens and offline catalogue
 
-- Status: Accepted. Slices 1 to 8 (the catalogue streams, Unlock and Sell; Pay and Done; the line
+- Status: Accepted. Slices 1 to 9 (the catalogue streams, Unlock and Sell; Pay and Done; the line
   sheet and discounts; method tiles and tender references; categories, keypads and the logo; the
-  centred logo; scanning, thumbnails and receipts; refunds and voids) are built and tests pass. Slice 7 was checked
+  centred logo; scanning, thumbnails and receipts; refunds and voids; stock) are built and tests
+  pass. Slice 7 was checked
   at emulator tablet width; the real tablet is still pending. Slices 5 and 7 need one new native
   build.
 - Date: 2026-12-09
@@ -84,7 +85,8 @@ holds the person's own apps:
 Expo Router replaces the spike's state switching (ADR 0013 shortcut).
 
 - **Phone:** bottom tabs **Sell · Sales · More**. Customers, Stock and Cash-up join as their
-  stages land (5 and 6), behind Pennant flags until done.
+  stages land (5 and 6), behind Pennant flags until done. Stock joined in slice 9, between Sales
+  and More, behind `TillStock` and the Inventory module.
 - **Tablet:** the same items in a left rail.
 - **Header:** the shop and till name, the signed-in cashier's initials (tap to lock or switch
   cashier), and the **sync status pill**.
@@ -667,8 +669,36 @@ Still to check on the emulator and tablet: light and dark, font scale 1.3, 360 �
 not done while building the slice, because the emulator's staff PINs are the owner's.
 
 
-## Next on the till: stock (Stage 5, slice 2b)
+## Slice 9 as built (2026-12-11): stock
 
-Adjusting stock on the till, with a manager's PIN for people without `stock.adjust`, and showing
-stock levels for the till's own shop. The server side and back office came first, in slice 2a
-(ADR 0027 part 8 describes the till part).
+The rules are in [ADR 0027](0027-stock-levels-and-adjustments.md) part 8 (Stage 5, slice 2b).
+These are the till's decisions, within the decision above:
+
+- **The Stock tab** (`/stock`): a search box (name, SKU, or a barcode through `variant_barcodes`,
+  so a keyboard-wedge scanner works), status chips (all, below zero, out, running low) and an
+  "As of last sync" line that counts this till's changes still to upload. Each row
+  shows the item, its level in its unit and a status pill: below zero red, out grey, running low
+  amber. Tapping a row opens the item panel: beside the list at ≥ 840 dp, a sheet below that.
+  The panel shows the level, "low at", the last adjustments here, and **Add** and **Remove**.
+  The tab redirects to Sell if the flag is turned off.
+- **Adjust sheet.** Reason chips for the direction, a quantity field in the item's unit (whole
+  units unless the unit allows fractions), "now" and "after", and a note (required for "other").
+  Without `stock.adjust`, saving asks for a manager's PIN (`ApprovalStep`). One item per
+  adjustment.
+- **Selling below zero.** The cart shows "{n} in stock" in amber under short lines. **Charge**
+  opens a sheet listing the short items: in warn mode with "Sell anyway"; in block mode with only
+  "Back to the cart". Nothing is checked before the till's first sync.
+- **Sync.** Adjustment flags from the server show under Sync status like sale flags, with their
+  own wording (`stockFlag.*`).
+- **Pure and tested** (vitest): `src/stock/levels.ts` (`tillLevels`, `pendingChange`,
+  `stockStatus`, quantities as bigint thousandths), `shortages.ts` (`shortages`, `stockCheck`),
+  `adjust.ts` (`reasonsFor`, `adjustmentProblem`, `signedQuantity`) and `list.ts` (`stockRows`).
+  In `src/till/rights.ts`: `needsAdjustApproval`, `mayApproveAdjustment`.
+- **Writer** (`src/stock/save.ts`): `saveAdjustment` writes the adjustment and its line in one
+  transaction, with the till's UUIDv7 ids.
+- **State.** `StockProvider` (inside `TillProvider`, around `CartProvider`) reads levels, the
+  till's waiting rows, the setting and the flags, for the cart and the tab.
+- **No new native module.** Camera scanning on the Stock tab is not built yet.
+
+Still to check on the emulator and tablet: light and dark, font scale 1.3, 360 × 640 dp, and the
+tab with the flag on.

@@ -1,7 +1,7 @@
 # 0027. Stock levels and adjustments
 
-- Status: Accepted. Part 2a (server and back office) built and tests pass (Stage 5, slice 2a).
-  Part 2b (the till) is to come.
+- Status: Accepted. Part 2a (server and back office) and part 2b (the till) are built and tests
+  pass (Stage 5, slices 2a and 2b). The till part is still to be checked on the emulator.
 - Date: 2026-12-11
 - Refines: [ADR 0026](0026-refunds-voids-and-ledgers.md) (the stock ledger), [ADR 0004](0004-identifiers-and-append-only-records.md)
   (a correction is a reversing row), [ADR 0006](0006-sync-and-conflicts.md) (movements add up, never reject),
@@ -124,7 +124,7 @@ Adjustments**.
 
 ### 7. Offline, late sync, two devices
 
-- **Offline:** back-office adjustments are online. Tills read levels and adjust offline in 2b.
+- **Offline:** back-office adjustments are online. Tills read levels and adjust offline (part 8).
 - **Late sync:** levels are sums, so a sale arriving days late lands in the right total; history
   is ordered by when it happened. A "set to" in the back office counts only what the server has
   then; a late sale moves the level afterwards, as it would on paper.
@@ -132,12 +132,47 @@ Adjustments**.
   lost. Two tills selling the last 3 units both sync, the level shows −3 and the bell reports it
   (spec acceptance "offline stock integrity").
 
-### 8. Part 2b (the till), to come
+### 8. Part 2b (the till), built 2026-12-11
 
-Levels on the till (own shop, synced level less this till's waiting uploads, "as of last sync");
-the negative-stock warning or block before Complete sale (POS-09, a business setting); a Stock tab
-behind a Pennant flag to look up and adjust (add or remove only), with a manager's PIN for people
-without `stock.adjust`; adjustments upload through sync and are flagged, never refused.
+- **Levels on the till.** PowerSync streams `stock_levels`, `stock_adjustments` and
+  `stock_adjustment_lines` for the till's own shop only (lines through an `IN` subquery on their
+  adjustment). `unit_cost_minor` never leaves the server. `product_variants` now carries
+  `track_stock` and `low_stock_at`. The till shows the synced level less its own waiting rows
+  (sales, restocked refunds and voids not yet received, adjustments not yet created on the
+  server), labelled "as of last sync". PowerSync applies a download only once it covers this
+  till's uploads, so nothing is counted twice.
+- **Selling below zero (POS-09).** `businesses.negative_stock` is `allow`, `warn` (default) or
+  `block`, set by the owner on Business details (audited as `business.negative_stock`) and synced.
+  The till checks the cart against its levels before Complete sale: warn shows the short items and
+  lets the cashier go on; block stops the sale with no override, and a manager adds stock on the
+  Stock tab first. Before the till's first sync, no check is made. The server never refuses a
+  completed sale: in block mode, a sale that leaves an item below zero in its shop is flagged
+  `stock_below_zero`, with the items and levels.
+- **Stock tab.** Behind the `TillStock` Pennant flag (off by default) and the Inventory module;
+  `GET /api/v1/device` sends `features.till_stock` and `modules.inventory`. Search, barcode
+  lookup and status filters; each item shows its level, "low at" and recent adjustments. Add or
+  remove only (no "set to"); one item per adjustment. Add offers opening, correction and other;
+  remove offers damaged, expired, theft, own use, correction and other; "other" needs a note.
+  People without `stock.adjust` need a manager's PIN from someone with `stock.adjust` and
+  `approvals.give`, checked offline like refunds.
+- **Upload.** The adjustment and its line upload through sync (priority 0), idempotent by the
+  till's UUIDv7, and go through `AdjustStock::fromTill` and `StockLedger`, with `device_id`,
+  `membership_id`, `approved_by_membership_id` and the till's time as `occurred_at`. A line
+  without its adjustment is refused (`unknown_adjustment`); a quantity that is not a decimal
+  string is refused by validation. Everything else is accepted and flagged in
+  `stock_adjustment_flags` (append-only, row-level security), one row per reason:
+  `archived_item` (still moves), `unknown_item` and `not_tracked` (no movement),
+  `invalid_quantity` (zero, which does not move, or a fraction for a whole-number unit, which does),
+  `reason_mismatch`, `note_missing`, `shop_archived`, `unknown_person` and `approval_missing`.
+  The till shows the flags under Sync; the back office marks the adjustment "Needs attention"
+  and lists the reasons on it.
+- **Offline:** the tab, levels, PIN approval and saving all work offline; the adjustment waits in
+  the upload queue and counts in the till's level at once.
+- **Late sync:** movements are sums dated by the till's time, so an adjustment days late lands in
+  the right total and the right place in history; the person and approver are checked as they
+  are on the server when it arrives (a removed person is flagged, not refused).
+- **Two tills:** both adjustments move the level; nothing is lost and neither is refused. Each
+  till sees the other's once both have synced.
 
 ## Consequences
 
@@ -145,3 +180,6 @@ without `stock.adjust`; adjustments upload through sync and are flagged, never r
 - `stock_levels` can always be rebuilt from the ledger, so it is never the source of truth.
 - Damaged or quarantine stock as its own place (RET-05), reserved stock (INV-04) and a value limit
   for adjustments are not built yet.
+- Block mode cannot stop two offline tills selling the same last units; the server flags the sale
+  instead. Camera scanning on the Stock tab is not built yet (search and keyboard-wedge scanners
+  work).

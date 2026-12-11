@@ -135,6 +135,10 @@ so nobody re-opens them by accident.
   adjustments list, one adjustment, and Adjust stock (find items, add, remove or set the count, review, then save).
   Status badges: below zero (red), out (grey), running low (amber). Stock group in the sidebar, with a badge for items
   below zero or running low. Covered by Pest.
+- [x] Stock, slice 2b (ADR 0027 part 8, 2026-12-11): Business details has a "Selling below zero" card (allow, warn,
+  block, with a hint for the chosen one); the adjustments list marks till adjustments with problems "Needs attention"
+  (amber badge); one adjustment lists its flags in an amber alert; Adjust stock's shop and reason selects show "Choose a
+  shop" and "Choose a reason". Covered by Pest; not yet seen in the browser.
 - [ ] Check the stock pages in the browser, light and dark, desktop and 375px, with real rows.
 
 ## 6. Forms
