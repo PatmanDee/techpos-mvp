@@ -10,7 +10,9 @@ use Brick\Money\Money;
  * variant; a null SKU gets the next automatic one. Prices are keyed by
  * price level id, then currency; a missing price means none. The unit, the
  * open-price flag and the packs come with Stage 3b (ADR 0020); the packs
- * listed are the ones the variant keeps, any other is archived.
+ * listed are the ones the variant keeps, any other is archived. Stock
+ * settings (ADR 0027) are null when the sender does not set them (a CSV
+ * import), which keeps the variant's own.
  */
 final readonly class VariantData
 {
@@ -31,5 +33,6 @@ final readonly class VariantData
         public bool $openPrice = false,
         public array $packs = [],
         public array $shopPrices = [],
+        public ?VariantStock $stock = null,
     ) {}
 }

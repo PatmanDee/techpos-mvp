@@ -10,6 +10,7 @@ import {
     Plus,
     Tag,
     Trash2,
+    Warehouse,
 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
@@ -72,6 +73,7 @@ import { useTrans } from '@/hooks/use-trans';
 import { formatMoment } from '@/lib/format';
 import categoryRoutes from '@/routes/business/categories';
 import productRoutes, { index } from '@/routes/business/products';
+import stockRoutes from '@/routes/business/stock';
 
 type Variant = {
     id?: string;
@@ -83,6 +85,9 @@ type Variant = {
     shop_prices: ShopPrices;
     unit: string;
     open_price: boolean;
+    /** INV-05, ADR 0027: whether the item keeps stock, and when it is low. */
+    track_stock: boolean;
+    low_stock_at: string;
     packs: Pack[];
 };
 
@@ -99,6 +104,10 @@ type SavedVariant = {
     margin: Margin | null;
     unit: string;
     open_price: boolean;
+    track_stock: boolean;
+    low_stock_at: string | null;
+    /** Stock has moved, so the unit cannot change (ADR 0027). */
+    has_stock_movements: boolean;
     packs: (Omit<Pack, 'id'> & { id: string } & SavedPackInfo)[];
 };
 
@@ -128,6 +137,8 @@ type Props = {
     vatRegistered: boolean;
     taxCategories: { value: string; label: string }[];
     canSeeCosts: boolean;
+    /** May see stock levels (ADR 0027). */
+    keepsStock: boolean;
     history: {
         kind: 'price' | 'cost';
         variant: string | null;
@@ -153,6 +164,8 @@ const emptyVariant = (): Variant => ({
     shop_prices: {},
     unit: 'each',
     open_price: false,
+    track_stock: true,
+    low_stock_at: '',
     packs: [],
 });
 
@@ -178,6 +191,7 @@ export default function ProductForm({
     vatRegistered,
     taxCategories,
     canSeeCosts,
+    keepsStock,
     history,
 }: Props) {
     const { t } = useTrans();
@@ -201,6 +215,8 @@ export default function ProductForm({
                   shop_prices: variant.shop_prices,
                   unit: variant.unit,
                   open_price: variant.open_price,
+                  track_stock: variant.track_stock,
+                  low_stock_at: variant.low_stock_at ?? '',
                   packs: variant.packs.map((pack) => ({
                       id: pack.id,
                       name: pack.name,
@@ -217,6 +233,11 @@ export default function ProductForm({
     const errors = form.errors as Record<string, string | undefined>;
     const margins = new Map(
         product?.variants.map((variant) => [variant.id, variant.margin]) ?? [],
+    );
+    const unitLocked = new Set(
+        product?.variants
+            .filter((variant) => variant.has_stock_movements)
+            .map((variant) => variant.id) ?? [],
     );
     const derivedPrices = new Map(
         product?.variants.map((variant) => [variant.id, variant.derived]) ?? [],
@@ -537,6 +558,13 @@ export default function ProductForm({
                                                     </Label>
                                                     <Select
                                                         value={variant.unit}
+                                                        disabled={
+                                                            variant.id !==
+                                                                undefined &&
+                                                            unitLocked.has(
+                                                                variant.id,
+                                                            )
+                                                        }
                                                         onValueChange={(
                                                             value,
                                                         ) =>
@@ -571,14 +599,22 @@ export default function ProductForm({
                                                         </SelectContent>
                                                     </Select>
                                                     <p className="text-xs text-muted-foreground">
-                                                        {t(
-                                                            'backoffice.products.unit_hint',
-                                                            {
-                                                                unit: unitLabel(
-                                                                    variant.unit,
-                                                                ),
-                                                            },
-                                                        )}
+                                                        {variant.id !==
+                                                            undefined &&
+                                                        unitLocked.has(
+                                                            variant.id,
+                                                        )
+                                                            ? t(
+                                                                  'backoffice.products.unit_locked',
+                                                              )
+                                                            : t(
+                                                                  'backoffice.products.unit_hint',
+                                                                  {
+                                                                      unit: unitLabel(
+                                                                          variant.unit,
+                                                                      ),
+                                                                  },
+                                                              )}
                                                     </p>
                                                     <InputError
                                                         message={
@@ -619,6 +655,102 @@ export default function ProductForm({
                                                         </p>
                                                     </div>
                                                 </div>
+                                            </div>
+
+                                            <div className="flex flex-wrap items-start gap-6">
+                                                <div className="flex items-start gap-3">
+                                                    <Checkbox
+                                                        id={`variant-${i}-track-stock`}
+                                                        checked={
+                                                            variant.track_stock
+                                                        }
+                                                        onCheckedChange={(
+                                                            checked,
+                                                        ) =>
+                                                            setVariant(i, {
+                                                                track_stock:
+                                                                    checked ===
+                                                                    true,
+                                                            })
+                                                        }
+                                                        data-test={`variant-${i}-track-stock`}
+                                                    />
+                                                    <div className="grid gap-1">
+                                                        <Label
+                                                            htmlFor={`variant-${i}-track-stock`}
+                                                        >
+                                                            {t(
+                                                                'backoffice.products.track_stock',
+                                                            )}
+                                                        </Label>
+                                                        <p className="max-w-64 text-xs text-muted-foreground">
+                                                            {t(
+                                                                'backoffice.products.track_stock_hint',
+                                                            )}
+                                                        </p>
+                                                        {keepsStock &&
+                                                            variant.id && (
+                                                                <Link
+                                                                    href={stockRoutes.show(
+                                                                        variant.id,
+                                                                    )}
+                                                                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                                                                >
+                                                                    <Warehouse className="size-3.5" />
+                                                                    {t(
+                                                                        'backoffice.products.view_stock',
+                                                                    )}
+                                                                </Link>
+                                                            )}
+                                                    </div>
+                                                </div>
+                                                {variant.track_stock && (
+                                                    <div className="grid gap-2 sm:w-48">
+                                                        <Label
+                                                            htmlFor={`variant-${i}-low-stock-at`}
+                                                        >
+                                                            {t(
+                                                                'backoffice.products.low_stock_at',
+                                                            )}
+                                                        </Label>
+                                                        <Input
+                                                            id={`variant-${i}-low-stock-at`}
+                                                            inputMode={
+                                                                variant.unit ===
+                                                                'each'
+                                                                    ? 'numeric'
+                                                                    : 'decimal'
+                                                            }
+                                                            value={
+                                                                variant.low_stock_at
+                                                            }
+                                                            onChange={(e) =>
+                                                                setVariant(i, {
+                                                                    low_stock_at:
+                                                                        e.target
+                                                                            .value,
+                                                                })
+                                                            }
+                                                        />
+                                                        <p className="text-xs text-muted-foreground">
+                                                            {t(
+                                                                'backoffice.products.low_stock_at_hint',
+                                                                {
+                                                                    unit: unitLabel(
+                                                                        variant.unit,
+                                                                    ),
+                                                                },
+                                                            )}
+                                                        </p>
+                                                        <InputError
+                                                            message={
+                                                                errors[
+                                                                    `variants.${i}.low_stock_at`
+                                                                ]
+                                                            }
+                                                        />
+                                                    </div>
+                                                )}
                                             </div>
 
                                             <Barcodes

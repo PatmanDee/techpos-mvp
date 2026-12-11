@@ -13,6 +13,7 @@ use App\Domain\Catalogue\Models\VariantBarcode;
 use App\Domain\Catalogue\Models\VariantPack;
 use App\Domain\Catalogue\Models\VariantPrice;
 use App\Domain\Catalogue\Shared\Actions\SuggestBarcodes;
+use App\Domain\Stock\Models\StockMovement;
 use App\Domain\Tax\TaxCategory;
 use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\Models\Store;
@@ -204,6 +205,12 @@ final readonly class SaveProduct
             throw ValidationException::withMessages(["variants.{$index}.sku" => __('Another product already uses this SKU.')]);
         }
 
+        // ADR 0020, ADR 0027: stock is kept in the unit, so once it has moved
+        // the unit stays, or the stock would mean something else.
+        if ($current !== null && $current->unit !== $data->unit && StockMovement::query()->where('variant_id', $current->id)->exists()) {
+            throw ValidationException::withMessages(["variants.{$index}.unit" => __('This item has stock in :unit, so its unit stays :unit.', ['unit' => $current->unit->label()])]);
+        }
+
         $variant = $current ?? new ProductVariant(['product_id' => $product->id]);
         $variant->fill([
             'name' => $data->name,
@@ -212,6 +219,10 @@ final readonly class SaveProduct
             'open_price' => $data->openPrice,
             'position' => $index,
         ]);
+
+        if ($data->stock !== null) {
+            $variant->fill(['track_stock' => $data->stock->track, 'low_stock_at' => $data->stock->lowStockAt]);
+        }
 
         $oldCost = $current?->cost_minor;
         $newCost = $mayChangeCosts ? $data->cost?->getMinorAmount()->toInt() : $oldCost;
@@ -222,7 +233,7 @@ final readonly class SaveProduct
 
         if ($current === null) {
             $counts['variants_added']++;
-        } elseif ($variant->isDirty(['name', 'sku', 'unit', 'open_price', 'position'])) {
+        } elseif ($variant->isDirty(['name', 'sku', 'unit', 'open_price', 'position', 'track_stock', 'low_stock_at'])) {
             $counts['variants_changed']++;
         }
 

@@ -19,6 +19,9 @@ use App\Domain\Catalogue\Unit;
 use App\Domain\Currency\CurrentRates;
 use App\Domain\Money\Margin;
 use App\Domain\Money\Pricing;
+use App\Domain\Stock\Models\StockLevel;
+use App\Domain\Stock\Models\StockMovement;
+use App\Domain\Stock\Quantity;
 use App\Domain\Tax\TaxCategory;
 use App\Domain\Tax\TaxRates;
 use App\Domain\Tenancy\Models\Business;
@@ -242,6 +245,10 @@ class ProductController extends Controller
         $product?->load(['variants.prices', 'variants.shopPrices', 'variants.barcodes', 'variants.packs.prices', 'variants.packs.shopPrices', 'variants.packs.barcodes', 'images']);
         $levels = PriceLevel::query()->whereNull('archived_at')->orderBy('position')->get();
         $derived = new DerivedPrices($business, app(CurrentRates::class));
+        // ADR 0027: variants whose stock has moved keep their unit.
+        $moved = $product === null
+            ? collect()
+            : StockMovement::query()->whereIn('variant_id', $product->variants->pluck('id'))->distinct()->pluck('variant_id');
 
         return Inertia::render('business/products/form', [
             'product' => $product === null ? null : [
@@ -272,6 +279,9 @@ class ProductController extends Controller
                     'margin' => $seesCosts ? $this->margin($product, $variant, $business) : null,
                     'unit' => $variant->unit->value,
                     'open_price' => $variant->open_price,
+                    'track_stock' => $variant->track_stock,
+                    'low_stock_at' => $variant->low_stock_at === null ? null : Quantity::show($variant->low_stock_at),
+                    'has_stock_movements' => $moved->contains($variant->id),
                     'packs' => array_values($variant->packs->map(fn (VariantPack $pack): array => [
                         'id' => $pack->id,
                         'name' => $pack->name,
@@ -301,6 +311,7 @@ class ProductController extends Controller
             'units' => array_map(fn (Unit $unit): array => ['value' => $unit->value, 'label' => $unit->label(), 'fractions' => $unit->allowsFractions()], Unit::cases()),
             'tileColours' => Tile::COLOURS,
             'history' => $product === null ? [] : $this->history($product, $seesCosts),
+            'keepsStock' => Gate::allows('viewAny', StockLevel::class),
         ]);
     }
 

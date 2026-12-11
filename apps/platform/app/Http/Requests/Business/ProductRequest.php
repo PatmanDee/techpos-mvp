@@ -6,6 +6,7 @@ use App\Domain\Catalogue\Barcode;
 use App\Domain\Catalogue\Data\PackData;
 use App\Domain\Catalogue\Data\ProductData;
 use App\Domain\Catalogue\Data\VariantData;
+use App\Domain\Catalogue\Data\VariantStock;
 use App\Domain\Catalogue\Models\Category;
 use App\Domain\Catalogue\Models\PriceLevel;
 use App\Domain\Catalogue\Models\Product;
@@ -81,6 +82,8 @@ class ProductRequest extends FormRequest
             'variants.*.shop_prices' => ['nullable', 'array'],
             'variants.*.unit' => ['nullable', Rule::enum(Unit::class)],
             'variants.*.open_price' => ['boolean'],
+            'variants.*.track_stock' => ['boolean'],
+            'variants.*.low_stock_at' => ['nullable', 'string', 'regex:/^\d{1,9}(\.\d{1,3})?$/'],
             'variants.*.packs' => ['nullable', 'array', 'max:10'],
             'variants.*.packs.*.id' => ['nullable', 'uuid'],
             'variants.*.packs.*.name' => ['required', 'string', 'max:32'],
@@ -108,6 +111,7 @@ class ProductRequest extends FormRequest
             'variants.*.cost.regex' => __('Enter the cost as an amount, for example 1.50.'),
             'variants.*.barcodes.*.distinct' => __('This barcode is listed twice.'),
             'variants.*.unit.enum' => __('Choose one of the units.'),
+            'variants.*.low_stock_at.regex' => __('Enter how many units count as low: zero or more, with up to 3 decimals.'),
             'variants.*.packs.max' => __('A variant has up to 10 packs.'),
             'variants.*.packs.*.name.required' => __('Give the pack a name, for example Case or Pack of 6.'),
             'variants.*.packs.*.factor.required' => self::factorMessage(),
@@ -167,6 +171,12 @@ class ProductRequest extends FormRequest
                 openPrice: filter_var($variant['open_price'] ?? false, FILTER_VALIDATE_BOOLEAN),
                 packs: $packs,
                 shopPrices: self::shopPricesOf($variant['shop_prices'] ?? null),
+                stock: array_key_exists('track_stock', $variant) || array_key_exists('low_stock_at', $variant)
+                    ? new VariantStock(
+                        track: filter_var($variant['track_stock'] ?? true, FILTER_VALIDATE_BOOLEAN),
+                        lowStockAt: self::text($variant['low_stock_at'] ?? null),
+                    )
+                    : null,
             );
         }
 
@@ -245,6 +255,11 @@ class ProductRequest extends FormRequest
 
             $unit = self::unitOf($variant);
             $names = [];
+            $lowStockAt = self::text($variant['low_stock_at'] ?? null);
+
+            if ($lowStockAt !== null && ! $unit->allowsFractions() && preg_match('/^\d+$/D', $lowStockAt) !== 1) {
+                $validator->errors()->add("variants.{$index}.low_stock_at", __('Items sold each are counted in whole numbers.'));
+            }
 
             foreach ($packs as $packIndex => $pack) {
                 $field = "variants.{$index}.packs.{$packIndex}";
