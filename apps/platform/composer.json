@@ -67,7 +67,7 @@
         ],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
-            "@audit",
+            "@deps:audit",
             "pnpm run check",
             "pnpm run types:check",
             "@test"
@@ -100,7 +100,7 @@
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
         ],
-        "audit": [
+        "deps:audit": [
             "@composer audit",
             "pnpm audit --prod --audit-level=high"
         ],

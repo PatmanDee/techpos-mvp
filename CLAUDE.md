@@ -19,8 +19,10 @@ When the spec and an ADR disagree, the ADR wins.
 
 - `php artisan test` (Pest, against PostgreSQL `techpos_test`)
 - `composer test` (Pint check, Larastan, tests)
-- `composer ci:check` (everything CI runs, including `composer audit` and `pnpm audit`)
-- `composer mutate` (Pest mutation testing on `app/Domain/Money`, covered-only score >= 95; needs PCOV or Xdebug)
+- `composer ci:check` (everything CI runs, including `composer deps:audit`: `composer audit` and `pnpm audit`)
+- `composer mutate` (Pest mutation testing on `app/Domain/Money`, covered-only score >= 95; needs PCOV or Xdebug;
+  not part of `composer test`, so run it before pushing a money change. Mark only true equivalent
+  mutants with `// @pest-mutate-ignore: <Mutator>` and say why)
 - New code is analysed at Larastan level max via `phpstan-strict.neon`: add each new area's
   path there. `phpstan.neon` (level 7) only covers starter-kit code until Stage 2 replaces it.
 - API errors use `App\Support\Http\ProblemDetails`; never build error JSON by hand.

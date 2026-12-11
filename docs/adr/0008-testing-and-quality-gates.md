@@ -32,3 +32,23 @@ failed on every push. Mutation testing now uses Pest's own plugin:
   constants), which no coverage driver reports as executed, so counting them would measure the
   driver, not the tests. Every other uncovered line found in the switch got a test.
 - Infection, its extension installer and `infection.json5` are removed.
+
+## Amendment, 2026-12-11: surviving mutants, and the audit script
+
+The first CI run of the new gate scored 92.2 %. Of the 43 surviving mutants:
+
+- Most were real gaps and now have tests or test vectors. Examples: a `Currency` object passed
+  where tests only passed ISO codes; two cash tenders in one currency; receipt sequence 1;
+  quick cash for USD 2.01; a derived price whose step rounds up.
+- Code that no mutant could change was removed: a redundant `ksort`, a sign flip that cannot
+  change a share, a `sort` of notes that are already listed in order, and a `(string)` cast.
+- Seven are equivalent mutants: the code behaves the same with or without the change. Each is
+  marked on its line with `// @pest-mutate-ignore: <Mutator>` (the colon is required) and a
+  comment saying why. Use this only when no test could tell the two versions apart. Never use
+  it to make a real gap pass.
+
+`composer mutate` does not run in `composer test`, and it needs PCOV or Xdebug. Run it before
+pushing a change to `app/Domain/Money`.
+
+The Composer script `audit` clashed with Composer's built-in `audit` command, so Composer
+skipped it, and `pnpm audit` never ran in `ci:check`. It is now `composer deps:audit`.
