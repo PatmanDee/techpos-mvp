@@ -4,7 +4,7 @@ import type {
     PowerSyncCredentials,
 } from '@powersync/react-native';
 import { api } from '../api';
-import { recordMetric } from '../db/database';
+import { recordMetric, setSetting } from '../db/database';
 import { flaggedSales, toUploadItems } from './upload-items';
 import type { Session } from '../session';
 import type { PowerSyncDatabase } from '@powersync/react-native';
@@ -24,6 +24,11 @@ type UploadAnswer = {
 
 type TokenAnswer = { token: string; expires_at: string; endpoint: string };
 
+type DeviceAnswer = { features?: { refund_to_wallet?: unknown } };
+
+/** The device setting that turns refunds to a customer wallet on (ADR 0026). */
+export const REFUND_TO_WALLET = 'feature.refund_to_wallet';
+
 export class TechposConnector implements PowerSyncBackendConnector {
     constructor(
         private readonly session: Session,
@@ -37,11 +42,36 @@ export class TechposConnector implements PowerSyncBackendConnector {
             { method: 'POST', token: this.session.token },
         );
 
+        void this.refreshFeatures();
+
         return {
             endpoint: answer.endpoint,
             token: answer.token,
             expiresAt: new Date(answer.expires_at),
         };
+    }
+
+    /**
+     * Pennant flags the till follows (GET /api/v1/device), stored on the
+     * phone so they hold offline. Off until the server says otherwise; a
+     * failed call keeps what was stored.
+     */
+    private async refreshFeatures(): Promise<void> {
+        try {
+            const answer = await api<DeviceAnswer>(
+                this.session.apiUrl,
+                '/api/v1/device',
+                { token: this.session.token },
+            );
+
+            await setSetting(
+                this.db,
+                REFUND_TO_WALLET,
+                answer.features?.refund_to_wallet === true ? '1' : '0',
+            );
+        } catch {
+            // Offline or refused: keep the stored value.
+        }
     }
 
     async uploadData(database: CommonPowerSyncDatabase): Promise<void> {

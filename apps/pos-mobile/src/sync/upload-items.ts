@@ -19,17 +19,21 @@ export type QueuedWrite = Pick<
     'op' | 'table' | 'id' | 'opData' | 'clientId'
 >;
 
+/** The rows a transaction is about: a sale, a refund (RET-02) or a void (RET-06). */
+const HEADS = new Set(['sales', 'refunds', 'sale_voids']);
+
 /**
- * Every item of one transaction carries the sale's own device time, so the
- * server records when the sale happened, not when it arrived (ADR 0006).
+ * Every item of one transaction carries its sale's, refund's or void's own
+ * device time, so the server records when it happened, not when it
+ * arrived (ADR 0006).
  */
 export function toUploadItems(crud: readonly QueuedWrite[]): UploadItem[] {
-    const saleTime = crud.find(
+    const headTime = crud.find(
         (entry) =>
-            entry.table === 'sales' &&
+            HEADS.has(entry.table) &&
             typeof entry.opData?.device_created_at === 'string',
     )?.opData?.device_created_at as string | undefined;
-    const deviceTs = saleTime ?? new Date().toISOString();
+    const deviceTs = headTime ?? new Date().toISOString();
 
     return crud.map((entry) => ({
         op: entry.op,
@@ -59,6 +63,13 @@ function serverTypes(
         };
     }
 
+    if (table === 'refund_lines' && 'restock' in data) {
+        return {
+            ...data,
+            restock: data.restock === 1 || data.restock === true,
+        };
+    }
+
     if (table === 'sales' && 'prices_include_tax' in data) {
         return {
             ...data,
@@ -74,7 +85,9 @@ function serverTypes(
 /**
  * The sales behind the server's flags (ADR 0012: `flagged` lists every
  * { id, reason }, for a sale or one of its lines, tenders or change parts).
- * Flags without an id (a refused batch) belong to the transaction's sale.
+ * A refund's or void's flags, and its rows', belong to the original sale,
+ * whose receipt shows them (ADR 0026). Flags without an id (a refused
+ * batch) belong to the transaction's sale.
  */
 export function flaggedSales(
     crud: readonly QueuedWrite[],
@@ -89,6 +102,19 @@ export function flaggedSales(
             firstSale ??= entry.id;
         } else if (typeof entry.opData?.sale_id === 'string') {
             saleOf.set(entry.id, entry.opData.sale_id);
+
+            if (HEADS.has(entry.table)) {
+                firstSale ??= entry.opData.sale_id;
+            }
+        }
+    }
+
+    // A refund's lines and payouts name the refund, not the sale.
+    for (const entry of crud) {
+        const refundId = entry.opData?.refund_id;
+
+        if (typeof refundId === 'string' && saleOf.has(refundId)) {
+            saleOf.set(entry.id, saleOf.get(refundId) as string);
         }
     }
 

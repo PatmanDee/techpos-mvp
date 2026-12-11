@@ -154,3 +154,74 @@ describe('flaggedSales', () => {
         expect(flaggedSales([], [{ id: null, reason: 'invalid' }])).toEqual([]);
     });
 });
+
+/*
+| RET-02, RET-06 (ADR 0026): a refund or a void uploads as its own batch;
+| the server's flags belong on the original sale's receipt.
+*/
+describe('refunds and voids', () => {
+    const entry = (
+        table: string,
+        id: string,
+        opData: Record<string, unknown>,
+    ): QueuedWrite => ({
+        op: 'PUT' as QueuedWrite['op'],
+        table,
+        id,
+        opData,
+        clientId: 1,
+    });
+    const refund = [
+        entry('refunds', 'r1', {
+            sale_id: 's1',
+            device_created_at: '2026-12-10T09:00:00.000Z',
+        }),
+        entry('refund_lines', 'rl1', { refund_id: 'r1', restock: 1 }),
+        entry('refund_lines', 'rl2', { refund_id: 'r1', restock: 0 }),
+        entry('refund_payouts', 'rp1', { refund_id: 'r1' }),
+    ];
+
+    it('gives every row of a refund or void its own device time', () => {
+        expect(toUploadItems(refund).map((i) => i.device_ts)).toEqual(
+            Array(4).fill('2026-12-10T09:00:00.000Z'),
+        );
+        expect(
+            toUploadItems([
+                entry('sale_voids', 'v1', {
+                    sale_id: 's1',
+                    device_created_at: '2026-12-10T09:05:00.000Z',
+                }),
+            ])[0]?.device_ts,
+        ).toBe('2026-12-10T09:05:00.000Z');
+    });
+
+    it('sends whether a refunded item goes back to stock as true or false', () => {
+        expect(
+            toUploadItems(refund)
+                .slice(1, 3)
+                .map((i) => i.data.restock),
+        ).toEqual([true, false]);
+    });
+
+    it('puts flags on a refund, its rows or a void on the original sale', () => {
+        expect(
+            flaggedSales(refund, [
+                { id: 'r1', reason: 'over_refunded' },
+                { id: 'rl2', reason: 'totals_mismatch' },
+                { id: 'rp1', reason: 'conversion_mismatch' },
+                { id: null, reason: 'original_missing' },
+            ]),
+        ).toEqual([
+            { saleId: 's1', reason: 'over_refunded' },
+            { saleId: 's1', reason: 'totals_mismatch' },
+            { saleId: 's1', reason: 'conversion_mismatch' },
+            { saleId: 's1', reason: 'original_missing' },
+        ]);
+        expect(
+            flaggedSales(
+                [entry('sale_voids', 'v1', { sale_id: 's2' })],
+                [{ id: 'v1', reason: 'void_outside_window' }],
+            ),
+        ).toEqual([{ saleId: 's2', reason: 'void_outside_window' }]);
+    });
+});

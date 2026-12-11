@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useApp } from '../app-state';
 import { useRows } from '../db/hooks';
@@ -7,6 +8,8 @@ import {
     buildReceipt,
     type ReceiptChangeRow,
     type ReceiptLineRow,
+    type ReceiptRefundRow,
+    type ReceiptVoidRow,
     type ReceiptSaleRow,
     type ReceiptStatus,
     type ReceiptTenderRow,
@@ -14,21 +17,25 @@ import {
 import { radius, spacing, useTheme } from '../theme';
 import { Button, Card, Text } from '../ui';
 import { when } from '../when';
+import { voidBlock } from '../refund/refund';
 import { MethodIcon } from './MethodIcon';
+import { VoidSheet } from './VoidSheet';
 
 /**
  * RCP-05 (ADR 0025 slice 7): one sale's receipt, read from this phone's
  * database, in the Sneat invoice look: a card for who and when, a card for
  * the items and totals, a card for the payment. Works offline; nothing is
  * worked out again. Reprint (RCP-01) and resend (RCP-02) wait for their
- * stages.
+ * stages. Refunds and a void show against the sale, from any till (RET-02,
+ * RET-06, ADR 0026); Refund and Void start them.
  */
 export function ReceiptView({ saleId }: { saleId: string }) {
-    const { db } = useApp();
+    const { db, session } = useApp();
     const { c, tint } = useTheme();
-    const [sale] = useRows<ReceiptSaleRow>(
+    const [voiding, setVoiding] = useState(false);
+    const [sale] = useRows<ReceiptSaleRow & { device_id: string }>(
         db,
-        `SELECT s.id, s.receipt_number, s.currency, s.base_currency, s.prices_include_tax, s.subtotal_minor,
+        `SELECT s.id, s.device_id, s.receipt_number, s.currency, s.base_currency, s.prices_include_tax, s.subtotal_minor,
                 s.discount_minor, s.cart_discount_minor, s.tax_minor, s.total_minor, s.rounding_minor,
                 s.device_created_at, s.server_received_at,
                 coalesce(b.trading_name, b.name) AS business_name, st.name AS store_name,
@@ -65,6 +72,49 @@ export function ReceiptView({ saleId }: { saleId: string }) {
         'SELECT reason FROM sync_flags WHERE sale_id = ? ORDER BY created_at',
         [saleId],
     );
+    const refundRows = useRows<Omit<ReceiptRefundRow, 'lines' | 'payouts'>>(
+        db,
+        `SELECT r.id, r.receipt_number, r.total_minor, r.rounding_minor, r.device_created_at,
+                m.display_name AS cashier_name
+         FROM refunds r LEFT JOIN memberships m ON m.id = r.cashier_membership_id
+         WHERE r.sale_id = ? ORDER BY r.device_created_at, r.id`,
+        [saleId],
+    );
+    const refundLines = useRows<
+        ReceiptRefundRow['lines'][number] & { refund_id: string }
+    >(
+        db,
+        `SELECT l.refund_id, l.name, l.quantity, l.total_minor, l.restock
+         FROM refund_lines l JOIN refunds r ON r.id = l.refund_id
+         WHERE r.sale_id = ? ORDER BY l.refund_id, l.position`,
+        [saleId],
+    );
+    const refundPayouts = useRows<
+        ReceiptRefundRow['payouts'][number] & { refund_id: string }
+    >(
+        db,
+        `SELECT p.refund_id, p.kind, p.method, pm.name AS method_name, p.currency, p.amount_minor
+         FROM refund_payouts p JOIN refunds r ON r.id = p.refund_id
+         LEFT JOIN payment_methods pm ON pm.id = p.payment_method_id
+         WHERE r.sale_id = ? ORDER BY p.refund_id, p.position`,
+        [saleId],
+    );
+    const [voided] = useRows<ReceiptVoidRow>(
+        db,
+        `SELECT v.device_created_at, m.display_name AS approver_name, v.reason
+         FROM sale_voids v LEFT JOIN memberships m ON m.id = v.approved_by_membership_id
+         WHERE v.sale_id = ? ORDER BY v.device_created_at, v.id LIMIT 1`,
+        [saleId],
+    );
+    const refunds = useMemo(
+        (): ReceiptRefundRow[] =>
+            refundRows.map((refund) => ({
+                ...refund,
+                lines: refundLines.filter((l) => l.refund_id === refund.id),
+                payouts: refundPayouts.filter((p) => p.refund_id === refund.id),
+            })),
+        [refundRows, refundLines, refundPayouts],
+    );
 
     const receipt = useMemo(
         () =>
@@ -76,8 +126,10 @@ export function ReceiptView({ saleId }: { saleId: string }) {
                       tenders,
                       change,
                       flags: flagRows.map((f) => f.reason),
+                      refunds,
+                      voided: voided ?? null,
                   }),
-        [sale, lines, tenders, change, flagRows],
+        [sale, lines, tenders, change, flagRows, refunds, voided],
     );
 
     if (sale === undefined || receipt === null) {
@@ -89,6 +141,12 @@ export function ReceiptView({ saleId }: { saleId: string }) {
     }
 
     const tag = statusTag(receipt.status, c, tint);
+    const blocked = voidBlock(sale, {
+        deviceId: session?.device.id ?? '',
+        now: new Date(),
+        voided: receipt.voided !== null,
+        refunded: receipt.refunds.length > 0,
+    });
 
     return (
         <ScrollView contentContainerStyle={styles.screen}>
@@ -124,6 +182,36 @@ export function ReceiptView({ saleId }: { saleId: string }) {
                     </Text>
                 )}
             </Card>
+
+            {receipt.voided !== null && (
+                <Card
+                    style={[
+                        styles.gap,
+                        {
+                            backgroundColor: tint.destructive.background,
+                            borderLeftWidth: 4,
+                            borderLeftColor: c.destructive,
+                        },
+                    ]}
+                >
+                    <Text variant="label" color={tint.destructive.foreground}>
+                        {receipt.voided.approver === null
+                            ? t('receipt.voidedNoName', {
+                                  when: when(receipt.voided.at),
+                              })
+                            : t('receipt.voidedBy', {
+                                  when: when(receipt.voided.at),
+                                  name: receipt.voided.approver,
+                              })}
+                    </Text>
+                    <Text>{t('receipt.voidedNote')}</Text>
+                    {receipt.voided.reason !== null && (
+                        <Text variant="muted" style={styles.note}>
+                            {receipt.voided.reason}
+                        </Text>
+                    )}
+                </Card>
+            )}
 
             {receipt.status !== 'uploaded' && (
                 <Card
@@ -251,6 +339,106 @@ export function ReceiptView({ saleId }: { saleId: string }) {
                 </View>
             </Card>
 
+            {receipt.refunds.length > 0 && (
+                <Card style={styles.gap}>
+                    <View style={styles.amountRow}>
+                        <Text
+                            variant="small"
+                            style={[styles.caps, styles.flex]}
+                        >
+                            {t('receipt.refunds')}
+                        </Text>
+                        <Text variant="label">
+                            {`${t('receipt.refundedTotal')} ${receipt.refunded ?? ''}`}
+                        </Text>
+                    </View>
+                    {receipt.refunds.map((refund) => (
+                        <View
+                            key={refund.id}
+                            style={[styles.line, { borderColor: c.border }]}
+                        >
+                            <View style={styles.amountRow}>
+                                <Text variant="label" style={styles.flex}>
+                                    {t('receipt.refundTitle', {
+                                        receipt: refund.receiptNumber,
+                                    })}
+                                </Text>
+                                <Text variant="label">{refund.total}</Text>
+                            </View>
+                            <Text variant="muted">
+                                {refund.cashier === null
+                                    ? when(refund.at)
+                                    : t('receipt.refundBy', {
+                                          when: when(refund.at),
+                                          name: refund.cashier,
+                                      })}
+                            </Text>
+                            {refund.lines.map((line, i) => (
+                                <View key={i} style={styles.refundLine}>
+                                    <View style={styles.amountRow}>
+                                        <Text style={styles.flex}>
+                                            {line.name}
+                                        </Text>
+                                        <Text>{line.amount}</Text>
+                                    </View>
+                                    {line.detail !== null && (
+                                        <Text variant="muted">
+                                            {line.detail}
+                                        </Text>
+                                    )}
+                                    {line.damaged && (
+                                        <Text
+                                            variant="small"
+                                            color={tint.warning.foreground}
+                                        >
+                                            {t('receipt.damaged')}
+                                        </Text>
+                                    )}
+                                </View>
+                            ))}
+                            {refund.payouts.map((payout, i) => (
+                                <Text key={i} variant="muted">
+                                    {payout}
+                                </Text>
+                            ))}
+                            {refund.rounding !== null && (
+                                <Text variant="muted">
+                                    {`${t('receipt.rounding')} ${refund.rounding}`}
+                                </Text>
+                            )}
+                        </View>
+                    ))}
+                </Card>
+            )}
+
+            {receipt.voided === null && (
+                <View style={styles.buttons}>
+                    <Button
+                        kind="outline"
+                        label={t('receipt.refund')}
+                        onPress={() =>
+                            router.push({
+                                pathname: '/refund/[id]',
+                                params: { id: saleId },
+                            })
+                        }
+                        style={styles.flex}
+                    />
+                    <Button
+                        kind="outline"
+                        label={t('receipt.void')}
+                        disabled={blocked !== null}
+                        onPress={() => setVoiding(true)}
+                        style={styles.flex}
+                    />
+                </View>
+            )}
+            {receipt.voided === null && blocked !== null && (
+                <Text variant="muted" style={styles.centre}>
+                    {t(`void.blocked.${blocked}`)}
+                </Text>
+            )}
+
             <View style={styles.buttons}>
                 <Button
                     kind="outline"
@@ -270,6 +458,13 @@ export function ReceiptView({ saleId }: { saleId: string }) {
             <Text variant="muted" style={styles.centre}>
                 {t('receipt.later')}
             </Text>
+            {voiding && (
+                <VoidSheet
+                    saleId={saleId}
+                    receiptNumber={sale.receipt_number}
+                    onClose={() => setVoiding(false)}
+                />
+            )}
         </ScrollView>
     );
 }
@@ -329,6 +524,7 @@ const styles = StyleSheet.create({
         gap: spacing.sm,
     },
     note: { fontStyle: 'italic' },
+    refundLine: { gap: 2, paddingVertical: spacing.xs },
     totals: { gap: spacing.xs, paddingTop: spacing.sm },
     tender: {
         flexDirection: 'row',

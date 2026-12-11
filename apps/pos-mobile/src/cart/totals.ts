@@ -36,6 +36,8 @@ export type SaleLine = {
     /** The till price before an override (POS-10). */
     listPrice?: Money;
     approvedBy?: string;
+    /** The pack sold (a crate of 24), so stock moves by its factor (ADR 0026). */
+    packId?: string;
 };
 
 /** What the till knows about selling in this business and shop. */
@@ -66,6 +68,7 @@ export function saleLinesOf(lines: readonly CartLine[]): SaleLine[] {
         ...(line.approvedBy === undefined
             ? {}
             : { approvedBy: line.approvedBy }),
+        ...(line.packId === null ? {} : { packId: line.packId }),
     }));
 }
 

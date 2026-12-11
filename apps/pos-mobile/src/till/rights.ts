@@ -1,4 +1,9 @@
-import { discountWithinLimit, type Money } from '@pos/core';
+import {
+    discountWithinLimit,
+    money,
+    refundWithinLimit,
+    type Money,
+} from '@pos/core';
 
 /**
  * What a person may do at the till (POS-05, POS-10, POS-12, EMP-05, ADR
@@ -11,6 +16,11 @@ export type Rights = {
     permissions: ReadonlySet<string>;
     /** Decimal string, e.g. "5". */
     maxDiscountPercent: string;
+    /**
+     * EMP-05: the most this person may refund, in base-currency minor
+     * units; null for no limit. A missing or broken value allows nothing.
+     */
+    refundLimitMinor: number | null;
 };
 
 /** What a change at the till asks for; leave out what does not apply. */
@@ -29,7 +39,65 @@ export function rightsOf(row: RoleRow | undefined): Rights {
     return {
         permissions: new Set(parseList(row?.permissions ?? null)),
         maxDiscountPercent: parseMax(row?.limits ?? null),
+        refundLimitMinor: parseRefundLimit(row?.limits ?? null),
     };
+}
+
+/**
+ * RET-06, EMP-05: whether a refund needs a manager's PIN. The cashier may
+ * refund alone with the refund permission and a limit that covers the
+ * refund at the sale's stored rate. Mirrors App\Domain\Sales\CheckRefund.
+ */
+export function needsRefundApproval(
+    rights: Rights,
+    refund: Money,
+    rate: string,
+    base: string,
+): boolean {
+    return !(
+        rights.permissions.has('sales.refund') &&
+        withinRefundLimit(rights, refund, rate, base)
+    );
+}
+
+/** Whether a person may approve the refund: they give approvals, within their own limit. */
+export function mayApproveRefund(
+    rights: Rights,
+    refund: Money,
+    rate: string,
+    base: string,
+): boolean {
+    return (
+        rights.permissions.has('approvals.give') &&
+        withinRefundLimit(rights, refund, rate, base)
+    );
+}
+
+/** RET-06: a void always needs a PIN from someone who may void and give approvals. */
+export function mayApproveVoid(rights: Rights): boolean {
+    return (
+        rights.permissions.has('sales.void') &&
+        rights.permissions.has('approvals.give')
+    );
+}
+
+function withinRefundLimit(
+    rights: Rights,
+    refund: Money,
+    rate: string,
+    base: string,
+): boolean {
+    try {
+        return refundWithinLimit(
+            refund,
+            rate,
+            rights.refundLimitMinor === null
+                ? null
+                : money(base, rights.refundLimitMinor),
+        );
+    } catch {
+        return false;
+    }
 }
 
 /** Whether the cashier needs a manager's PIN for this change. */
@@ -130,6 +198,38 @@ function parseList(json: string | null): string[] {
     } catch {
         return [];
     }
+}
+
+function limitsOf(json: string | null): Record<string, unknown> {
+    try {
+        const value: unknown = JSON.parse(json ?? '{}');
+
+        return typeof value === 'object' && value !== null
+            ? (value as Record<string, unknown>)
+            : {};
+    } catch {
+        return {};
+    }
+}
+
+function parseRefundLimit(json: string | null): number | null {
+    const limits = limitsOf(json);
+
+    if (!('refund_limit_minor' in limits)) {
+        return 0;
+    }
+
+    const limit = limits.refund_limit_minor;
+
+    if (limit === null) {
+        return null;
+    }
+
+    return typeof limit === 'number' &&
+        Number.isSafeInteger(limit) &&
+        limit >= 0
+        ? limit
+        : 0;
 }
 
 function parseMax(json: string | null): string {

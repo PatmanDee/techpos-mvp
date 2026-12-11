@@ -268,6 +268,66 @@ export const en = {
     'receipt.later': 'Reprinting and sending come in a later update.',
     'receipt.missing': 'This sale is not on this phone.',
     'receipt.back': 'Back to sales',
+    'receipt.refundedQuantity': '{quantity} × refunded',
+    'receipt.payout': '{method} {amount}',
+    'receipt.refund': 'Refund',
+    'receipt.void': 'Void',
+    'receipt.refunds': 'Refunds',
+    'receipt.refundTitle': 'Refund {receipt}',
+    'receipt.refundBy': '{when} by {name}',
+    'receipt.refundedTotal': 'Refunded',
+    'receipt.damaged': 'Damaged, not back in stock',
+    'receipt.voided': 'Voided',
+    'receipt.voidedBy': 'Voided {when}, approved by {name}',
+    'receipt.voidedNoName': 'Voided {when}',
+    'receipt.voidedNote':
+        'This sale was reversed. Its items went back to stock and its cash came out of the drawer.',
+
+    'refund.title': 'Refund from {receipt}',
+    'refund.wallet': 'Customer wallet',
+    'refund.pick': 'Items to refund',
+    'refund.left': '{left} of {sold} left to refund',
+    'refund.none': 'Everything on this sale has been refunded.',
+    'refund.less': 'One less',
+    'refund.more': 'One more',
+    'refund.damaged': 'Damaged',
+    'refund.damagedHint': 'Damaged items do not go back to stock.',
+    'refund.adjustments':
+        'Card fees and method discounts come back in proportion.',
+    'refund.total': 'To refund',
+    'refund.next': 'Pay back {amount}',
+    'refund.payBack': 'Pay back',
+    'refund.owed': 'Still to pay back',
+    'refund.done': 'Paid back',
+    'refund.cash': 'Cash',
+    'refund.give': 'Give {amount}',
+    'refund.rate': 'At the sale rate: 1 {base} = {rate} {currency}',
+    'refund.todayRate': "At today's rate: 1 {base} = {rate} {currency}",
+    'refund.reason': 'Reason (optional)',
+    'refund.complete': 'Complete refund',
+    'refund.saved': 'Refund {receipt} saved',
+    'refund.remove': 'Remove',
+    'refund.approval': 'Refund of {amount}',
+    'refund.problem': 'That refund could not be worked out: {reason}',
+    'refund.rates': 'The exchange rates stored on this sale cannot be read.',
+    'refund.blocked.voided': 'This sale was voided, so it cannot be refunded.',
+
+    'void.title': 'Void {receipt}',
+    'void.explain':
+        'A void reverses the whole sale. Give back what the customer paid:',
+    'void.cash': 'Cash {amount}',
+    'void.takeBack': 'Take back {amount} change',
+    'void.electronic': '{method} {amount}: reverse it with the provider',
+    'void.reason': 'Reason (optional)',
+    'void.confirm': 'Void sale',
+    'void.approval': 'Void of {receipt}',
+    'void.saved': 'Sale voided',
+    'void.blocked.voided': 'This sale is already voided.',
+    'void.blocked.refunded':
+        'Part of this sale was refunded. Refund the rest instead.',
+    'void.blocked.other_device': 'Only the till that made a sale can void it.',
+    'void.blocked.other_day':
+        'A sale can only be voided on the day it was made. Refund it instead.',
 
     'flag.no_lines': 'The sale arrived without any items.',
     'flag.totals_mismatch':
@@ -276,7 +336,8 @@ export const en = {
         'A payment in another currency does not match its exchange rate.',
     'flag.rates_inconsistent':
         'The sale used two different exchange rates for one currency.',
-    'flag.unbalanced': 'The payments and change do not add up to the total.',
+    'flag.unbalanced':
+        'The payments, change or refund payouts do not add up to the total.',
     'flag.currency_not_enabled':
         'The sale used a currency the business has turned off.',
     'flag.unknown_cashier':
@@ -286,9 +347,26 @@ export const en = {
     'flag.licence_suspended':
         "The sale was made while the business's plan was suspended.",
     'flag.approval_missing':
-        'A discount, price change or price level had no manager approval.',
+        'A discount, price change, price level, refund or void had no manager approval.',
     'flag.reference_missing':
         'An electronic payment has no transaction reference.',
+    'flag.original_missing':
+        'A refund or void reached the server before this sale did.',
+    'flag.original_arrived':
+        'This sale has now reached the server and its refund or void was checked again.',
+    'flag.not_the_sale_terms':
+        "A refund used a different currency or exchange rate from the sale's.",
+    'flag.over_refunded':
+        'More was refunded than was sold, counting refunds from every till.',
+    'flag.wallet_not_enabled':
+        'A refund was paid to a customer wallet, which is not turned on yet.',
+    'flag.already_voided': 'This sale was voided twice.',
+    'flag.refund_of_voided_sale':
+        'A refund was made against a sale that was already voided.',
+    'flag.void_after_refund':
+        'This sale was voided after part of it was refunded.',
+    'flag.void_outside_window':
+        'This sale was voided on another till or on another day.',
     'flag.other': 'The server noted a problem ({reason}).',
 
     'more.title': 'More',

@@ -246,6 +246,9 @@ const sale_lines = new Table(
         /** POS-10: the till price before an override. */
         list_price_minor: column.integer,
         approved_by_membership_id: column.text,
+        /** The pack sold and its units per pack, for stock (ADR 0026). */
+        pack_id: column.text,
+        pack_factor: column.text,
         server_received_at: column.text,
     },
     { indexes: { by_sale: ['sale_id'] } },
@@ -281,6 +284,86 @@ const sale_change_parts = new Table(
         amount_minor: column.integer,
         rate: column.text,
         in_sale_currency_minor: column.integer,
+        server_received_at: column.text,
+    },
+    { indexes: { by_sale: ['sale_id'] } },
+);
+
+/**
+ * RET-02, RET-03 (ADR 0026): refunds against a sale, from any till of the
+ * business. A refund names its sale without a foreign key: it may reach
+ * the server first.
+ */
+const refunds = new Table(
+    {
+        business_id: column.text,
+        store_id: column.text,
+        device_id: column.text,
+        sale_id: column.text,
+        cashier_membership_id: column.text,
+        approved_by_membership_id: column.text,
+        receipt_number: column.text,
+        currency: column.text,
+        base_currency: column.text,
+        rate: column.text,
+        total_minor: column.integer,
+        tax_minor: column.integer,
+        rounding_minor: column.integer,
+        reason: column.text,
+        device_created_at: column.text,
+        server_received_at: column.text,
+    },
+    { indexes: { by_sale: ['sale_id'] } },
+);
+
+const refund_lines = new Table(
+    {
+        business_id: column.text,
+        refund_id: column.text,
+        position: column.integer,
+        sale_line_id: column.text,
+        item_id: column.text,
+        pack_id: column.text,
+        pack_factor: column.text,
+        name: column.text,
+        quantity: column.text,
+        total_minor: column.integer,
+        tax_minor: column.integer,
+        /** 1: back to stock; 0: marked damaged. */
+        restock: column.integer,
+    },
+    { indexes: { by_refund: ['refund_id'], by_sale_line: ['sale_line_id'] } },
+);
+
+const refund_payouts = new Table(
+    {
+        business_id: column.text,
+        refund_id: column.text,
+        position: column.integer,
+        /** cash, wallet or electronic. */
+        kind: column.text,
+        method: column.text,
+        payment_method_id: column.text,
+        reference: column.text,
+        currency: column.text,
+        amount_minor: column.integer,
+        rate: column.text,
+        in_sale_currency_minor: column.integer,
+    },
+    { indexes: { by_refund: ['refund_id'] } },
+);
+
+/** RET-06 (ADR 0026): a void reverses a whole sale; the sale is never changed. */
+const sale_voids = new Table(
+    {
+        business_id: column.text,
+        store_id: column.text,
+        device_id: column.text,
+        sale_id: column.text,
+        cashier_membership_id: column.text,
+        approved_by_membership_id: column.text,
+        reason: column.text,
+        device_created_at: column.text,
         server_received_at: column.text,
     },
     { indexes: { by_sale: ['sale_id'] } },
@@ -339,6 +422,10 @@ export const AppSchema = new Schema({
     sale_lines,
     sale_tenders,
     sale_change_parts,
+    refunds,
+    refund_lines,
+    refund_payouts,
+    sale_voids,
     sync_flags,
     device_settings,
     spike_metrics,

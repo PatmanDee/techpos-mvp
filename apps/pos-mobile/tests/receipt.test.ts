@@ -285,6 +285,140 @@ describe('buildReceipt', () => {
     });
 });
 
+/*
+| RET-02, RET-06 (ADR 0026): refunds and a void show against the original
+| sale, with their stored amounts; nothing is worked out again.
+*/
+describe('buildReceipt with refunds and a void', () => {
+    const refund = {
+        id: 'r1',
+        receipt_number: 'T1-000043',
+        total_minor: 273,
+        rounding_minor: 3,
+        device_created_at: '2026-12-10T13:00:00.000Z',
+        cashier_name: 'Tendai',
+        lines: [
+            { name: 'Bread', quantity: '1.000', total_minor: 132, restock: 1 },
+            { name: 'Milk 2L', quantity: '1', total_minor: 141, restock: 0 },
+        ],
+        payouts: [
+            {
+                kind: 'cash',
+                method: 'cash',
+                method_name: null,
+                currency: 'USD',
+                amount_minor: 200,
+            },
+            {
+                kind: 'electronic',
+                method: 'custom',
+                method_name: 'Zipit',
+                currency: 'USD',
+                amount_minor: 70,
+            },
+            {
+                kind: 'wallet',
+                method: null,
+                method_name: null,
+                currency: 'ZWG',
+                amount_minor: 300,
+            },
+        ],
+    };
+
+    it('lists each refund with its lines, what went back to stock and how it was paid', () => {
+        const r = buildReceipt(rows({ refunds: [refund] }));
+
+        expect(r.refunds).toEqual([
+            {
+                id: 'r1',
+                receiptNumber: 'T1-000043',
+                at: '2026-12-10T13:00:00.000Z',
+                cashier: 'Tendai',
+                total: 'USD 2.73',
+                lines: [
+                    {
+                        name: 'Bread',
+                        detail: '1 × refunded',
+                        amount: 'USD 1.32',
+                        damaged: false,
+                    },
+                    {
+                        name: 'Milk 2L',
+                        detail: '1 × refunded',
+                        amount: 'USD 1.41',
+                        damaged: true,
+                    },
+                ],
+                payouts: [
+                    'Cash USD 2.00',
+                    'Zipit USD 0.70',
+                    'Customer wallet ZWG 3.00',
+                ],
+                rounding: 'USD 0.03',
+            },
+        ]);
+        expect(r.refunded).toBe('USD 2.73');
+        expect(r.voided).toBeNull();
+    });
+
+    it('shows a method line that came back with the goods by its name only', () => {
+        const r = buildReceipt(
+            rows({
+                refunds: [
+                    {
+                        ...refund,
+                        rounding_minor: 0,
+                        lines: [
+                            {
+                                name: 'Card fee',
+                                quantity: '0',
+                                total_minor: 10,
+                                restock: 0,
+                            },
+                        ],
+                    },
+                ],
+            }),
+        );
+
+        expect(r.refunds[0]?.lines[0]).toEqual({
+            name: 'Card fee',
+            detail: null,
+            amount: 'USD 0.10',
+            damaged: false,
+        });
+        expect(r.refunds[0]?.rounding).toBeNull();
+    });
+
+    it('adds up every refund, and has none without refunds', () => {
+        expect(
+            buildReceipt(rows({ refunds: [refund, { ...refund, id: 'r2' }] }))
+                .refunded,
+        ).toBe('USD 5.46');
+        expect(buildReceipt(rows()).refunds).toEqual([]);
+        expect(buildReceipt(rows()).refunded).toBeNull();
+    });
+
+    it('says the sale was voided, when and by whose approval', () => {
+        const r = buildReceipt(
+            rows({
+                voided: {
+                    device_created_at: '2026-12-10T12:10:00.000Z',
+                    approver_name: 'Rudo',
+                    reason: 'Wrong items rung up',
+                },
+            }),
+        );
+
+        expect(r.voided).toEqual({
+            at: '2026-12-10T12:10:00.000Z',
+            approver: 'Rudo',
+            reason: 'Wrong items rung up',
+        });
+    });
+});
+
 describe('flagText', () => {
     it('gives every reason the server sends in plain words', () => {
         for (const reason of [
@@ -299,6 +433,15 @@ describe('flagText', () => {
             'licence_suspended',
             'approval_missing',
             'reference_missing',
+            'original_missing',
+            'original_arrived',
+            'not_the_sale_terms',
+            'over_refunded',
+            'wallet_not_enabled',
+            'already_voided',
+            'refund_of_voided_sale',
+            'void_after_refund',
+            'void_outside_window',
         ]) {
             expect(flagText(reason)).not.toContain('_');
         }

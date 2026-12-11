@@ -59,6 +59,15 @@ describe('saleLinesOf', () => {
     });
 });
 
+describe('saleLinesOf packs', () => {
+    it('carries the pack sold, so a refund or void returns the right units (ADR 0026)', () => {
+        expect(saleLinesOf([line({ packId: 'p-crate' })])[0]?.packId).toBe(
+            'p-crate',
+        );
+        expect(saleLinesOf([line({})])[0]).not.toHaveProperty('packId');
+    });
+});
+
 describe('cartTotals', () => {
     it('gives the cart discount to the items, never to a surcharge line', () => {
         const totals = cartTotals(

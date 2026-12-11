@@ -61,13 +61,46 @@ export type ReceiptChangeRow = {
     in_sale_currency_minor: number;
 };
 
+/** RET-02: a refund stored against the sale, on this phone or synced from another. */
+export type ReceiptRefundRow = {
+    id: string;
+    receipt_number: string;
+    total_minor: number;
+    rounding_minor: number;
+    device_created_at: string;
+    cashier_name: string | null;
+    lines: readonly {
+        name: string;
+        quantity: string;
+        total_minor: number;
+        /** 1: back to stock; 0: marked damaged (or a method line). */
+        restock: number;
+    }[];
+    payouts: readonly {
+        kind: string;
+        method: string | null;
+        method_name: string | null;
+        currency: string;
+        amount_minor: number;
+    }[];
+};
+
+/** RET-06: the sale's void, if it has one. */
+export type ReceiptVoidRow = {
+    device_created_at: string;
+    approver_name: string | null;
+    reason: string | null;
+};
+
 export type ReceiptRows = {
     sale: ReceiptSaleRow;
     lines: readonly ReceiptLineRow[];
     tenders: readonly ReceiptTenderRow[];
     change: readonly ReceiptChangeRow[];
-    /** Flag reasons the server sent for this sale (sync_flags). */
+    /** Flag reasons the server sent for this sale, its refunds or its void (sync_flags). */
     flags: readonly string[];
+    refunds?: readonly ReceiptRefundRow[];
+    voided?: ReceiptVoidRow | null;
 };
 
 export type ReceiptLine = {
@@ -95,6 +128,27 @@ export type ReceiptTender = {
 
 export type ReceiptStatus = 'uploading' | 'uploaded' | 'attention';
 
+export type ReceiptRefund = {
+    id: string;
+    receiptNumber: string;
+    /** The device time, for when() in the view. */
+    at: string;
+    cashier: string | null;
+    total: string;
+    lines: {
+        name: string;
+        /** "1 × refunded"; null for a method line that came back with the goods. */
+        detail: string | null;
+        amount: string;
+        /** Marked damaged: it did not go back to stock. */
+        damaged: boolean;
+    }[];
+    /** "Cash USD 2.00", one per payout. */
+    payouts: string[];
+    /** What the shop kept below its smallest coin; null for none. */
+    rounding: string | null;
+};
+
 export type Receipt = {
     lines: ReceiptLine[];
     totals: ReceiptTotal[];
@@ -102,6 +156,14 @@ export type Receipt = {
     change: string[];
     status: ReceiptStatus;
     flags: string[];
+    refunds: ReceiptRefund[];
+    /** Every refund added up; null when there is none. */
+    refunded: string | null;
+    voided: {
+        at: string;
+        approver: string | null;
+        reason: string | null;
+    } | null;
 };
 
 export function buildReceipt(rows: ReceiptRows): Receipt {
@@ -168,8 +230,33 @@ export function buildReceipt(rows: ReceiptRows): Receipt {
     }
 
     const flags = [...new Set(rows.flags)];
+    const refunds = (rows.refunds ?? []).map((refund) =>
+        refundOf(refund, sale.currency),
+    );
+    const voided = rows.voided ?? null;
 
     return {
+        refunds,
+        refunded:
+            refunds.length === 0
+                ? null
+                : format(
+                      sum(
+                          sale.currency,
+                          (rows.refunds ?? []).map((r) => of(r.total_minor)),
+                      ),
+                  ),
+        voided:
+            voided === null
+                ? null
+                : {
+                      at: voided.device_created_at,
+                      approver: voided.approver_name,
+                      reason:
+                          voided.reason === null || voided.reason.trim() === ''
+                              ? null
+                              : voided.reason,
+                  },
         lines,
         totals,
         tenders: rows.tenders.map((tender) => {
@@ -208,6 +295,48 @@ export function buildReceipt(rows: ReceiptRows): Receipt {
                   ? 'uploading'
                   : 'uploaded',
         flags: flags.map(flagText),
+    };
+}
+
+function refundOf(refund: ReceiptRefundRow, currency: string): ReceiptRefund {
+    const of = (minor: number): Money => money(currency, minor);
+
+    return {
+        id: refund.id,
+        receiptNumber: refund.receipt_number,
+        at: refund.device_created_at,
+        cashier: refund.cashier_name,
+        total: format(of(refund.total_minor)),
+        lines: refund.lines.map((line) => {
+            const method = /^0(\.0*)?$/.test(line.quantity);
+
+            return {
+                name: line.name,
+                detail: method
+                    ? null
+                    : t('receipt.refundedQuantity', {
+                          quantity: plainRate(line.quantity),
+                      }),
+                amount: format(of(line.total_minor)),
+                damaged: !method && line.restock !== 1,
+            };
+        }),
+        payouts: refund.payouts.map((payout) =>
+            t('receipt.payout', {
+                method:
+                    payout.kind === 'wallet'
+                        ? t('refund.wallet')
+                        : methodName(
+                              payout.method === 'custom' ? null : payout.method,
+                              payout.method_name,
+                          ),
+                amount: format(money(payout.currency, payout.amount_minor)),
+            }),
+        ),
+        rounding:
+            refund.rounding_minor === 0
+                ? null
+                : format(of(refund.rounding_minor)),
     };
 }
 
@@ -266,9 +395,21 @@ const FLAGS: Record<string, MessageKey> = {
     licence_suspended: 'flag.licence_suspended',
     approval_missing: 'flag.approval_missing',
     reference_missing: 'flag.reference_missing',
+    original_missing: 'flag.original_missing',
+    original_arrived: 'flag.original_arrived',
+    not_the_sale_terms: 'flag.not_the_sale_terms',
+    over_refunded: 'flag.over_refunded',
+    wallet_not_enabled: 'flag.wallet_not_enabled',
+    already_voided: 'flag.already_voided',
+    refund_of_voided_sale: 'flag.refund_of_voided_sale',
+    void_after_refund: 'flag.void_after_refund',
+    void_outside_window: 'flag.void_outside_window',
 };
 
-/** A flag reason (App\Domain\Sales\SaleFlagReason) in plain words. */
+/**
+ * A flag reason (App\Domain\Sales\SaleFlagReason or ReversalFlagReason)
+ * in plain words.
+ */
 export function flagText(reason: string): string {
     const key = FLAGS[reason];
 

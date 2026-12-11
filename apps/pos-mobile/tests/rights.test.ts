@@ -2,6 +2,9 @@ import { money } from '@pos/core';
 import { describe, expect, it } from 'vite-plus/test';
 import {
     approvers,
+    mayApproveRefund,
+    mayApproveVoid,
+    needsRefundApproval,
     mayApprove,
     needsApproval,
     rightsOf,
@@ -130,5 +133,74 @@ describe('approvers', () => {
         ];
 
         expect(approvers(members, roles).map((a) => a.id)).toEqual(['m2']);
+    });
+});
+
+/*
+| RET-06, EMP-05: refund limits are in the base currency; the refund is
+| converted at the sale's stored rate (refundWithinLimit in @pos/core).
+| Mirrors App\Domain\Sales\CheckRefund.
+*/
+describe('refunds and voids', () => {
+    const refunder = rightsOf({
+        permissions: '["sales.refund"]',
+        limits: '{"max_discount_percent":"0","refund_limit_minor":1000}',
+    });
+    const zwg = (minor: number) => money('ZWG', minor);
+
+    it('reads the refund limit: a whole number, null for no limit, else none at all', () => {
+        expect(refunder.refundLimitMinor).toBe(1000);
+        expect(manager.refundLimitMinor).toBeNull();
+        expect(cashier.refundLimitMinor).toBe(0);
+        expect(
+            rightsOf({ permissions: '[]', limits: '{}' }).refundLimitMinor,
+        ).toBe(0);
+        expect(
+            rightsOf({
+                permissions: '[]',
+                limits: '{"refund_limit_minor":"5"}',
+            }).refundLimitMinor,
+        ).toBe(0);
+        expect(
+            rightsOf({ permissions: '[]', limits: '{"refund_limit_minor":-1}' })
+                .refundLimitMinor,
+        ).toBe(0);
+    });
+
+    it('lets a cashier with the permission refund up to the limit at the stored rate', () => {
+        expect(needsRefundApproval(refunder, usd(1000), '1', 'USD')).toBe(
+            false,
+        );
+        expect(needsRefundApproval(refunder, usd(1001), '1', 'USD')).toBe(true);
+        expect(needsRefundApproval(refunder, zwg(40000), '40', 'USD')).toBe(
+            false,
+        );
+        expect(needsRefundApproval(refunder, zwg(40001), '40', 'USD')).toBe(
+            true,
+        );
+        expect(needsRefundApproval(cashier, usd(1), '1', 'USD')).toBe(true);
+    });
+
+    it('lets an approver within their own limit approve a refund', () => {
+        expect(mayApproveRefund(manager, usd(999999), '1', 'USD')).toBe(true);
+        expect(mayApproveRefund(refunder, usd(10), '1', 'USD')).toBe(false);
+        const capped = rightsOf({
+            permissions: '["approvals.give"]',
+            limits: '{"refund_limit_minor":500}',
+        });
+        expect(mayApproveRefund(capped, usd(500), '1', 'USD')).toBe(true);
+        expect(mayApproveRefund(capped, usd(501), '1', 'USD')).toBe(false);
+    });
+
+    it('needs both void and approval rights to approve a void', () => {
+        expect(mayApproveVoid(manager)).toBe(false);
+        expect(
+            mayApproveVoid(
+                rightsOf({
+                    permissions: '["sales.void","approvals.give"]',
+                    limits: null,
+                }),
+            ),
+        ).toBe(true);
     });
 });

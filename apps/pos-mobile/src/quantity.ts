@@ -5,7 +5,7 @@
  */
 const QUANTITY = /^(\d+)(?:\.(\d{1,3}))?$/;
 
-function thousandths(quantity: string): bigint {
+export function thousandths(quantity: string): bigint {
     const match = QUANTITY.exec(quantity);
 
     if (match === null) {
@@ -18,7 +18,7 @@ function thousandths(quantity: string): bigint {
     );
 }
 
-function textOf(value: bigint): string {
+export function textOf(value: bigint): string {
     const whole = value / 1000n;
     const fraction = (value % 1000n)
         .toString()

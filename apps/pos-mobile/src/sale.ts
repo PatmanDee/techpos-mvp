@@ -53,7 +53,7 @@ export function newSettlement(total: Money, terms: SaleTerms): Settlement {
  * sequence that only goes up. After a reinstall it continues from the
  * highest number this device has synced.
  */
-async function nextReceiptNumber(
+export async function nextReceiptNumber(
     db: PowerSyncDatabase,
     session: Session,
 ): Promise<string> {
@@ -169,12 +169,21 @@ export async function saveSale(
                 throw new Error('A line has no totals.');
             }
 
+            // ADR 0026: the pack's units, stored so stock moves by them.
+            const pack =
+                line.packId === undefined
+                    ? null
+                    : await tx.getOptional<{ factor: string | null }>(
+                          'SELECT factor FROM variant_packs WHERE id = ?',
+                          [line.packId],
+                      );
+
             await tx.execute(
                 `INSERT INTO sale_lines (id, business_id, sale_id, position, item_id, name, unit_price_minor,
                     quantity, tax_category, tax_rate, discount_minor, cart_discount_minor, amount_minor,
                     tax_minor, total_minor, price_includes_tax, kind, note, list_price_minor,
-                    approved_by_membership_id)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    approved_by_membership_id, pack_id, pack_factor)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [
                     uuidv7(),
                     businessId,
@@ -200,6 +209,8 @@ export async function saveSale(
                     line.note ?? null,
                     line.listPrice?.minor ?? null,
                     line.approvedBy ?? null,
+                    line.packId ?? null,
+                    pack?.factor ?? null,
                 ],
             );
         }
