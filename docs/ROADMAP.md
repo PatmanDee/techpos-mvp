@@ -429,8 +429,28 @@ goods received with weighted average cost; WhatsApp supplier order.
   - Tidy-up from 2a: "Choose a shop" and "Choose a reason" placeholders on Adjust stock.
   - Pest: `TillStockAdjustmentsUploadTest`, `NegativeStockTest`, `SyncStreamsTest`. Vitest:
     `stock.test.ts`, `rights.test.ts`, `upload-items.test.ts`.
-- Later slices: exchanges, open tickets, stock takes, suppliers, goods received with weighted
-  average cost, WhatsApp supplier order.
+- **Slice 3: suppliers and goods received with weighted average cost: built, tests passing**
+  ([ADR 0028](adr/0028-suppliers-goods-received-and-weighted-average-cost.md)).
+  - Money (SUP-04, INV-07): `WeightedAverageCost::afterReceipt` and `afterReversal`, and
+    `PurchaseCost` (line total, total in base, cost per base unit, sum). New server-only vectors:
+    `weighted-average-cost.json`, `purchase-costs.json`. Mutation score 99.21%.
+  - Suppliers (SUP-01): name, contact, WhatsApp (E.164), terms, currency, VAT number; archive and
+    restore; audited, under a new Suppliers area in Activity.
+  - What a supplier sells (SUP-02): `supplier_items` learns the supplier's code and the pack last
+    bought from each receipt.
+  - Goods received (SUP-03): `goods_receipts` and `goods_receipt_lines`, append-only, numbered
+    GRV-000001 per business, idempotent by the form's UUIDv7. One shop, optional supplier, invoice
+    number and date, a currency with an editable rate prefilled from the shop. Lines in single
+    units or bought packs, converted to base units. Review first, then save. Each line writes a
+    `received` movement with its base unit cost and updates the variant's cost (business-wide
+    average across shops) with a `PriceChange`.
+  - Reversals: chosen lines come out in full through a new numbered receipt
+    (`receipt_reversed` movements); the cost comes back out of the average. Never edited.
+  - Sales, refunds and voids now record the variant's cost on their movements (ADR 0027 part 2).
+  - Back office: Receive stock (with "Add a supplier"), Goods received list and detail with Reverse
+    lines, Suppliers list and form; item history shows goods received and links to the receipt.
+  - Pest: `GoodsReceivedTest`, `SuppliersTest`, the cost tests in `RefundsAndVoidsUploadTest`.
+- Later slices: exchanges, open tickets, stock takes, WhatsApp supplier order (SUP-09).
 
 ## Stage 6: Customers, credit, wallet, cash-up, expenses
 

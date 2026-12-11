@@ -50,6 +50,8 @@ time of the last movement. It is not a ledger, so it is updated, but only by one
   voids, the person for adjustments), for "filter by person" (INV-08). Null on slice 1 rows.
 - `unit_cost_minor`: the unit cost in the base currency at the time, set by adjustments now and by
   goods received later. Null for sales, refunds and voids until weighted average cost arrives.
+  Since Stage 5 slice 3 ([ADR 0028](0028-suppliers-goods-received-and-weighted-average-cost.md))
+  goods received set it, and sales, refunds and voids record the variant's cost when they arrive.
 - `adjustment` as a source type. The movement's `reason` is the adjustment's reason code.
 
 ### 3. Adjustments (INV-03)
@@ -101,7 +103,8 @@ never go to tills):
 - `total(lines)`: the exact sum of every line, rounded once (an adjustment's value).
 - `onHand(lines)`: the same, counting only quantities above zero (the stock value figure).
 
-Until goods received brings weighted average cost, the unit cost is the variant's stored cost.
+The unit cost is the variant's stored cost, which goods received now keep at weighted average cost
+(ADR 0028).
 A variant without a cost is "cost unknown", never zero, and the figure says how many items it
 covers. Values are shown only with `costs.view`.
 

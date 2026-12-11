@@ -40,7 +40,8 @@ had also grown to one long Settings group of nine pages.
    Dashboard
    — MANAGE
    Products ▸        All products · Add a product · Import from CSV · Categories · Price levels
-   Stock ▸           Stock levels · Adjust stock · Adjustments (Inventory module; ADR 0027)
+   Stock ▸           Stock levels · Adjust stock · Adjustments · Receive stock · Goods received ·
+                     Suppliers (Inventory module; ADR 0027, ADR 0028)
    Staff ▸           Employees · Roles
    Shops and tills ▸ Shops · Devices
    Activity          who did what, and when (owners, and roles with "View activity")

@@ -139,6 +139,12 @@ so nobody re-opens them by accident.
   block, with a hint for the chosen one); the adjustments list marks till adjustments with problems "Needs attention"
   (amber badge); one adjustment lists its flags in an amber alert; Adjust stock's shop and reason selects show "Choose a
   shop" and "Choose a reason". Covered by Pest; not yet seen in the browser.
+- [x] Suppliers and goods received (ADR 0028, 2026-12-12): Suppliers list (active and archived tabs, search, sort,
+  row menu with Edit, Receive stock, Archive or Restore) and form (Supplier, Contact, Paying them cards); Goods
+  received list (shop and supplier filters, "Reverses" badge); one receipt (details, lines with cost before → after,
+  "Reversed" badges, Reverse lines dialog with a checkbox per line); Receive stock (shop, supplier with an "Add a
+  supplier" dialog, invoice, currency and rate, item search with packs, review, then save). Three new links in the
+  Stock group. Covered by Pest; seen in the browser only empty (no items track stock in the dev business).
 - [ ] Check the stock pages in the browser, light and dark, desktop and 375px, with real rows.
 
 ## 6. Forms

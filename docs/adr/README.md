@@ -32,5 +32,6 @@ never rewrite an accepted one, supersede it with a new record instead.
 | [0025](0025-till-app-design.md) | Till app design: mobile first, the Sneat look, screens and offline catalogue (proposed) |
 | [0026](0026-refunds-voids-and-ledgers.md) | Refunds, voids and the first stock and cash ledgers (Stage 5, slice 1) |
 | [0027](0027-stock-levels-and-adjustments.md) | Stock levels and adjustments (Stage 5, slice 2) |
+| [0028](0028-suppliers-goods-received-and-weighted-average-cost.md) | Suppliers, goods received and weighted average cost (Stage 5, slice 3) |
 
 Template: Title, Status, Date, Spec references, Context (optional), Decision, Consequences.
