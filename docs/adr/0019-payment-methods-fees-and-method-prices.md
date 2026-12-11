@@ -18,7 +18,7 @@ stored which methods a business takes, what it charges per method, or what it pa
 adds that fee rates are "set per business and per method, with platform defaults updated centrally"
 (IMTT: 2% on USD and 1.5% on ZiG since 1 January 2026). The product owner decided on 2026-12-07:
 
-1. **A fee rule records only what the business pays.** Techpos keeps the IMTT rate per currency,
+1. **A fee rule records only what the business pays.** ZimOrbit keeps the IMTT rate per currency,
    dated, as it keeps VAT (ADR 0017); each business says per method and currency whether it bears
    IMTT, and adds the provider's own fee. Passing a cost on to the customer is a surcharge (CUR-09).
 2. **Method prices are kept per method and sale currency**: a surcharge or discount, a percentage
@@ -85,7 +85,7 @@ of zero or more. Existing businesses got the built-in methods, and their Owner r
   own (`PaymentFee::breakdown`), and their total. Cash, account and store credit carry none. Stage 5
   stores the parts and the total on each electronic tender (`sale_tenders.fee_minor` holds the
   total today).
-- **IMTT** is kept by Techpos: operators schedule a new rate per currency from tomorrow or later on
+- **IMTT** is kept by ZimOrbit: operators schedule a new rate per currency from tomorrow or later on
   the console's IMTT rates page, audited as `imtt_rate.scheduled` in the operators' log. A rate of
   0 is allowed, should IMTT be abolished.
 

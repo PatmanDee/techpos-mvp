@@ -13,7 +13,7 @@
 ## Context
 
 Stage 2 built the data and the access gates. This session made the back office usable in a browser:
-Techpos navigation, a dashboard, and settings pages for the Stage 2 data. Three questions were
+ZimOrbit navigation, a dashboard, and settings pages for the Stage 2 data. Three questions were
 settled by the product owner on 2026-11-27: how React strings are translated, whether a shop code
 may change, and when shop exchange rates get a page.
 

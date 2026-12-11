@@ -90,20 +90,20 @@ built: [ADR 0016](adr/0016-plans-modules-and-licences.md).
 | Client health: last sale synced, devices active, last back-office sign-in, staff count, plan, days left | Console phase 2 (basic) and Stage 10 (reports) |
 | Professional invoices, numbered, with a PDF, issued at set-up and at each renewal | Console phase 3, together with recording payments |
 | Automatic reminder a week before the licence ends (and on the day, and when grace starts) | Stage 8 (messaging), sent by WhatsApp, SMS or email; until then the console list above shows who to call |
-| Clients renew or pay themselves, including by EcoCash, straight into Techpos's account | Stage 7 (Paynow/EcoCash adapters): needs a Paynow merchant account for Techpos |
+| Clients renew or pay themselves, including by EcoCash, straight into ZimOrbit's account | Stage 7 (Paynow/EcoCash adapters): needs a Paynow merchant account for ZimOrbit |
 | A blog, resources and help articles published from the console | After launch, on the public website (`apps/website`); spec 19.2 already asks for guides and a knowledge base |
 
-Open question: the product name. "Techpos" is a working name; see the naming note below.
+Open question: the product name. "ZimOrbit" is a working name; see the naming note below.
 
 ## 2026-11-27: Product name
 
-**Status: open.** "TechPOS" is already used by other point-of-sale products abroad (for example a
+**Status: open.** "ZimOrbit" is already used by other point-of-sale products abroad (for example a
 cannabis POS in Canada and a listing on Techjockey), so it is weak as a trademark and hard to find
 in search. The current mobile icon is Expo's template placeholder, not a logo. Before launch:
 choose a name, check the Zimbabwe trade mark register (ZIPO), the `.co.zw` and `.com` domains,
-and the Play Store, then change the app name, the Android package (`zw.co.techpos.pos`) and the
-`@Techpos#` first-password prefix together. "Tengesa" is already taken. Decision deferred to
-launch; keep "Techpos" as the working name until then.
+and the Play Store, then change the app name, the Android package (`zw.co.zimorbit.pos`) and the
+`@ZimOrbit#` first-password prefix together. "Tengesa" is already taken. Decision deferred to
+launch; keep "ZimOrbit" as the working name until then.
 
 ## 2026-11-27: Operator console, demo-led onboarding, plans and invoices
 
@@ -111,19 +111,19 @@ launch; keep "Techpos" as the working name until then.
 [ADR 0015](adr/0015-operator-console.md). Phase 2 (plans, modules, licences, grace and suspension)
 is built: [ADR 0016](adr/0016-plans-modules-and-licences.md). Invoices and payments follow.
 
-Techpos staff need their own console to run the platform:
+ZimOrbit staff need their own console to run the platform:
 
 - **Clients are added by us, not by sign-up.** Most shops book a demo first. In the console we
   create the business, its first shop and its owner, and hand over the sign-in details. Public
   self sign-up (ONB-01) is switched off for now, not deleted, so it can return with the Free plan.
-- **First password.** The owner gets an automatic first password, `@Techpos#` + 4 random
+- **First password.** The owner gets an automatic first password, `@ZimOrbit#` + 4 random
   digits, and must change it at first sign-in.
 - **Manage tenants.** List all businesses with plan, status, last activity, shops and devices;
   activate, suspend and reactivate; see who the owner is.
 - **Plans and modules.** Granular packages so pricing fits the client: for example stock and
   inventory only, POS (sales) only, or the full system, plus add-ons (fiscal, messaging bundles).
   The back office and the tills show only what the package includes. Note: a VAT-registered
-  business that sells through Techpos must fiscalise (spec 13), so its POS package includes
+  business that sells through ZimOrbit must fiscalise (spec 13), so its POS package includes
   fiscal.
 - **Payments and suspension.** Record payments, and suspend a business that has not paid.
   Because tills work offline, suspension is staged (trial, payment due, grace period, suspended)
@@ -139,7 +139,7 @@ businesses without weakening the per-business data isolation (ADR 0003).
 
 ### Decided on 2026-11-27
 
-1. First password: `@Techpos#` + 4 random digits (not the phone's last 4, which are public).
+1. First password: `@ZimOrbit#` + 4 random digits (not the phone's last 4, which are public).
 2. Operators: a flag on the existing accounts, set only from the command line.
 3. Packages: modules plus named plans that bundle them.
 

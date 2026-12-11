@@ -76,7 +76,7 @@ one-time code, mandatory owner 2FA (authenticator app), choosing the current bus
 the onboarding form with TIN and VAT validation.
 
 **Back office usable end to end** (ADR 0014). Every sign-up, sign-in, 2FA, password reset and
-business-switch flow was walked in a real browser on 2026-11-27. Techpos navigation with the
+business-switch flow was walked in a real browser on 2026-11-27. ZimOrbit navigation with the
 business switcher; a dashboard with the business summary and a setup checklist; settings pages,
 each behind a policy and audited: business details (ONB-02), shops and counters (ONB-04, shop
 codes locked once a device uses them), currencies (CUR-01), employees with PINs, role changes and
@@ -84,8 +84,8 @@ deactivation (ONB-07, EMP-01, EMP-03; replaces `pos:set-pin`), custom roles with
 EMP-05) and devices with remote deactivation (DEV-02). React strings go through
 `lang/en/backoffice.php`.
 
-**Operator console, phase 1** ([ADR 0015](adr/0015-operator-console.md)): Techpos staff add
-clients after a demo at `/admin` (business, first shop, owner with an `@Techpos#` first password
+**Operator console, phase 1** ([ADR 0015](adr/0015-operator-console.md)): ZimOrbit staff add
+clients after a demo at `/admin` (business, first shop, owner with an `@ZimOrbit#` first password
 that must be changed), public sign-up switched off, an operators' audit log, and staff without a
 phone for till-only tablets.
 
@@ -165,7 +165,7 @@ Employees page.
 Built in slices, back office first; nothing goes to the tills until the phone spike passes.
 
 - **3a Products: built and passing** ([ADR 0017](adr/0017-catalogue-products-prices-and-vat-rates.md)).
-  National VAT rates kept by Techpos (scheduled from the console), categories, Retail, Wholesale and
+  National VAT rates kept by ZimOrbit (scheduled from the console), categories, Retail, Wholesale and
   custom price levels, products with variants, SKUs and barcodes (GS1 check digits), prices per
   level and currency, cost price per variant, margin and below-cost warning, price history.
 - **3b Units, packs, open prices, tiles and images: built and passing** ([ADR 0020](adr/0020-units-packs-open-prices-tiles-and-images.md)).
@@ -189,7 +189,7 @@ Built in slices, back office first; nothing goes to the tills until the phone sp
   off with their currencies and reference; custom methods added, renamed and archived; only cash gives
   change. A surcharge or discount per method and sale currency (CUR-09) and fee rules per method and
   tender currency (PAY-12), both dated like exchange rates and never edited. Fee rules record only
-  what the business pays: the provider's fee, and IMTT at the national rate Techpos keeps (console
+  what the business pays: the provider's fee, and IMTT at the national rate ZimOrbit keeps (console
   IMTT rates page) when the business bears it, each rounded on its own. The `payments.manage`
   permission (owners), the Selling module, the setup checklist step (ONB-09). New shared vectors
   `payment-fees.json` and `method-prices.json` pass in PHP and `@pos/core`. Wiring into sales and
@@ -313,7 +313,7 @@ The till app is built in this stage too, by [ADR 0025](adr/0025-till-app-design.
     `needs_reference` is on; Complete sale waits for it. Stored in `sale_tenders.reference`
     (expand only); a missing one flags `reference_missing` on arrival (`CheckReferences`), never
     refuses the sale.
-- **Slice 5: every category on Sell, the keypads and the Techpos logo: built, tests passing,
+- **Slice 5: every category on Sell, the keypads and the ZimOrbit logo: built, tests passing,
   checked on the emulator at 360 × 640 dp and font scale 1.3 (Unlock); a native build, the
   tablet and dark mode pending.**
   - Category chips (POS-03): every synced category gets a chip, in the back office's order (by
@@ -325,7 +325,7 @@ The till app is built in this stage too, by [ADR 0025](adr/0025-till-app-design.
     pressed state, the point or 00, 0 and a lucide Delete key; a right-aligned amount display with
     the code muted, a caret and a soft underline; a short haptic tap (`expo-haptics`). `typeKey`
     and the other typing rules are unchanged; "00" is two presses of "0".
-  - The Techpos logo on Unlock and in More → About, light and dark copies at 1x, 2x and 3x; the
+  - The ZimOrbit logo on Unlock and in More → About, light and dark copies at 1x, 2x and 3x; the
     app icon, adaptive icon, themed icon and splash (`expo-splash-screen`) made from the logo mark.
   - Needs a new EAS development build: `expo-haptics` and `expo-splash-screen`, and the icons.
 - **Slice 6: the logo centred on Unlock, the boot screen and the splash: built, checked on the

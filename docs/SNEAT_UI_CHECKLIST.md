@@ -1,7 +1,7 @@
 # Sneat UI checklist
 
 Every item from the review of the Sneat Pro demo (`app.dess-deryl.in`, reviewed 2026-12-08) and the free Sneat
-template, with what Techpos does about it. Decisions are in [ADR 0024](adr/0024-back-office-design-navigation-and-lists.md).
+template, with what ZimOrbit does about it. Decisions are in [ADR 0024](adr/0024-back-office-design-navigation-and-lists.md).
 
 Tick an item when it is merged and checked in the browser, in light and dark. Keep "Skip" items here with the reason,
 so nobody re-opens them by accident.
@@ -14,7 +14,7 @@ so nobody re-opens them by accident.
 - [x] Sneat colours, radius, shadows and Public Sans, light and dark (`app.css`)
 - [x] White cards on a soft grey page; buttons, inputs, selects, badges, menus restyled
 - [x] Sign-in pages: one card with the logo and quiet background shapes
-- [x] TechPOS logo (wordmark expanded, hexagon mark collapsed), favicons, web manifest
+- [x] ZimOrbit logo (wordmark expanded, planet mark collapsed), favicons, web manifest
 - [x] Avatars: tinted initials (no stock photos of people)
 - [x] Modals: centred title, padding, corner close button
 - [x] Error pages 403, 404, 500, 503 with the Sneat illustration; 419 goes back with a message

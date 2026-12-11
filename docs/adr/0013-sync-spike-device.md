@@ -90,7 +90,7 @@ offline state instead.
 split-currency sale and idempotent upload all work, and the PIN check is well under target, so
 the 60,000 iterations stay. Two checks are carried forward and do not block Stage 4: the sale
 on a second device, and PIN time and memory on a 2 GB phone (`adb shell dumpsys meminfo
-zw.co.techpos.pos`).
+zw.co.zimorbit.pos`).
 
 ## Consequences
 

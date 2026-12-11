@@ -14,7 +14,7 @@
 
 Stage 3 is split into slices; the product owner chose products first (2026-11-27). This slice also
 starts the profit idea in [IDEAS.md](../IDEAS.md): a cost price per variant, the margin and a
-below-cost warning. The product owner decided that VAT rates are national and kept by Techpos.
+below-cost warning. The product owner decided that VAT rates are national and kept by ZimOrbit.
 Nothing here is synced to devices until the phone spike (Stage 2.5) passes.
 
 ## Decision
@@ -78,7 +78,7 @@ cross-tenant test that expects failure. Existing businesses got Retail and Whole
 
 ### VAT
 
-- **National rates kept by Techpos** (product owner, 2026-11-27): one `tax_rates` table for every
+- **National rates kept by ZimOrbit** (product owner, 2026-11-27): one `tax_rates` table for every
   business, readable without a business. Operators see the rates and schedule a change in the
   console (VAT rates page); a new rate starts tomorrow or later, so no sale already made changes. A
   rate row is never edited. Changes are in `platform_audit_log` (`tax_rate.scheduled`).

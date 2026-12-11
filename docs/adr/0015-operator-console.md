@@ -11,7 +11,7 @@
 
 ## Context
 
-Most shops book a demo before they buy. The product owner wants Techpos staff to add clients
+Most shops book a demo before they buy. The product owner wants ZimOrbit staff to add clients
 themselves and run the platform from one console: clients, packages, payments and invoices. Tills
 are usually Wi-Fi tablets without a SIM, so cashiers have no phone number to give. Decided with the
 product owner on 2026-11-27 (see [IDEAS.md](../IDEAS.md)).
@@ -20,7 +20,7 @@ product owner on 2026-11-27 (see [IDEAS.md](../IDEAS.md)).
 
 ### Operators
 
-- A Techpos operator is an ordinary account with `users.is_platform_operator`, like Django's
+- A ZimOrbit operator is an ordinary account with `users.is_platform_operator`, like Django's
   `is_superuser`. It is set only by `php artisan pos:platform-operator <phone>` (`--revoke` to
   remove), never through a web page, so a stolen back-office session cannot make an operator.
 - The console lives at `/admin`. Anyone who is not an operator gets "not found". Operators must have
@@ -51,7 +51,7 @@ product owner on 2026-11-27 (see [IDEAS.md](../IDEAS.md)).
 
 ### First passwords
 
-- The owner gets a first password in the fixed format `@Techpos#` + **4 random digits** (product
+- The owner gets a first password in the fixed format `@ZimOrbit#` + **4 random digits** (product
   owner's choice, 2026-11-27). The digits are not taken from the phone number: the phone is the
   login and is public, and whoever signs in first sets up 2FA and owns the account.
 - The password is shown to the operator once, right after it is issued, to give to the client.
@@ -71,7 +71,7 @@ product owner on 2026-11-27 (see [IDEAS.md](../IDEAS.md)).
 
 - Plans and modules: core always on; Selling (POS), Inventory, and add-ons (Fiscal, messaging);
   plans are named bundles that can be priced, built as per-business switches. A VAT-registered
-  business that sells through Techpos must fiscalise, so its POS package includes fiscal.
+  business that sells through ZimOrbit must fiscalise, so its POS package includes fiscal.
 - Staged suspension for non-payment (trial, payment due, grace, suspended); sales made before it
   are never rejected and data is never deleted.
 - Recording payments, numbered invoices with PDFs, then Paynow (Stage 7).

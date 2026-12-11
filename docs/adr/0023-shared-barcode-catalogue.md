@@ -119,10 +119,10 @@ tray, not the product.
 - A business that opted out still gets the prefill.
 - **Draft clause for legal review** (not final text):
 
-  > *Shared barcode catalogue.* When you save a product with a manufacturer's barcode, Techpos may use that barcode,
+  > *Shared barcode catalogue.* When you save a product with a manufacturer's barcode, ZimOrbit may use that barcode,
   > the product name and the category name you gave it to build a catalogue of product names that helps other
   > businesses add the same product. We never share your prices, stock, sales, customers or your business's name or
-  > details with other businesses. Techpos staff can see which businesses suggested a barcode, to check the catalogue.
+  > details with other businesses. ZimOrbit staff can see which businesses suggested a barcode, to check the catalogue.
   > The owner can turn this off at any time in Business details; your suggestions are then removed. Names already
   > published, which no longer identify any business, remain in the catalogue.
 

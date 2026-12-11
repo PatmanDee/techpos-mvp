@@ -12,7 +12,7 @@
 
 ## Context
 
-Phase 1 of the console lets Techpos staff add clients. To run clients from it, operators need plans,
+Phase 1 of the console lets ZimOrbit staff add clients. To run clients from it, operators need plans,
 modules and a licence per client with dates, grace and suspension. The product owner settled the
 shape on 2026-11-27 (see [IDEAS.md](../IDEAS.md)) and answered four questions in this session: prices
 are per shop per month, add-ons carry their own price, the Fiscal rule is enforced in both the console
@@ -24,7 +24,7 @@ and the back office, and the seed plans below.
 
 | Table | Kind | Why |
 | --- | --- | --- |
-| `modules` | Global | What Techpos sells; add-on prices. No business owns it. |
+| `modules` | Global | What ZimOrbit sells; add-on prices. No business owns it. |
 | `plans` | Global | Named bundles with limits and a price; only operators change them. |
 | `business_licences` | Tenant: `business_id`, `BelongsToBusiness`, forced row-level security, append-only | A business's own licence history. |
 
@@ -118,7 +118,7 @@ is Core, so the visible effect is the roles page; Stage 3 onwards uses the same 
 - The console refuses any licence change that leaves a VAT-registered business with Selling and
   without Fiscal (`add_ons` error).
 - In the back office, turning VAT registration on is refused for a business that sells without
-  Fiscal: "Ask Techpos to add Fiscal to your plan first."
+  Fiscal: "Ask ZimOrbit to add Fiscal to your plan first."
 - Onboarding a VAT-registered business gives a trial that includes Fiscal, because a trial covers
   what the business needs and the owner cannot add it themselves. Operators adding a client do not
   enter VAT details, so the rule applies when the owner turns VAT on.

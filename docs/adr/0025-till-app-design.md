@@ -431,7 +431,7 @@ PAY-05 to PAY-08, PAY-10), within the decision above:
 ## Slice 5 as built (2026-12-10)
 
 These decisions were made while fixing the missing category chips, redesigning the keypads and
-adding the Techpos logo, within the decision above:
+adding the ZimOrbit logo, within the decision above:
 
 - **Why categories went missing.** Two things together. The dev database lacked the slice 3 and 4
   migrations, so every sale upload failed on `sale_lines.kind` from 12:13 that day, and the till
@@ -474,17 +474,18 @@ adding the Techpos logo, within the decision above:
   logo sits above the business name, with the sync pill beside the logo; on a phone shorter than
   720 dp it hides while the PIN pad is open, so the pad, the message and "Someone else" fit on a
   360 × 640 dp phone at 1.3×. Checked on the emulator at that size.
-- **The Techpos logo.** `techposlogo-transparent.png` (381 × 184) is cropped to its 355 × 138
-  content and resized to 112 dp (Unlock) and 64 dp (More → About) at 1x, 2x and 3x in
-  `assets/brand/`, so no copy is enlarged. The dark copies turn the dark blue lettering and bar
-  (`#175EA8`, too dark on `#232333`) light blue (`#B0C8F0`) and keep the hexagons; `TechposLogo`
-  picks the copy for the theme.
-- **App icon, adaptive icon and splash.** They were Expo's defaults. Now: `icon.png` is the
-  hexagon mark (the back office's 512 px favicon) on white; the adaptive icon is the mark inside
-  the safe zone on a white layer, with a white themed (monochrome) layer for Android 13; the
-  splash is the mark on the page colour (`#f5f5f9`, dark `#232333`) through the
-  `expo-splash-screen` config plugin. The mark is enlarged from 512 px, so it is slightly soft at
-  1024 px; a vector or 1024 px source of the mark would sharpen the icon.
+- **The ZimOrbit logo.** Built from the transparent masters in the back office's `public/logo/`
+  (`zimorbit-pos-light.png` for light themes, `zimorbit-pos-dark.png` for dark), which the
+  designer supplies for each theme, so no colours are changed in code. In `assets/brand/` at 1x,
+  2x and 3x: the horizontal wordmark at 200 dp (Unlock) and 128 dp (More → About), and the
+  launch artwork (the planet centred above the wordmark) at 160 dp. `ZimOrbitLogo` picks the
+  copy for the theme.
+- **App icon, adaptive icon and splash.** `icon.png` is the planet mark on white; the adaptive
+  icon is the mark inside the safe zone on a white layer, with a themed (monochrome) layer for
+  Android 13 whose planet core and front orbit dots are cut out; the splash is the launch
+  artwork on the page colour (`#f5f5f9`, dark `#232333`) through the `expo-splash-screen` config
+  plugin. The mark is about 490 px wide in the master, so the 1024 px icon is enlarged about
+  1.5×; a vector or 1024 px source of the mark would sharpen it.
 - **A new native build.** `expo-haptics` and `expo-splash-screen` are native modules, and the
   icon and splash are baked into the build, so slice 5 needs a new EAS development build. Until
   then the category, keypad and logo changes work through Metro (restart it with `--clear` for
@@ -512,9 +513,9 @@ splash screens match it.
   440 px wide, so the whole stacked logo stays inside the circle Android 12+ shows of a 288 dp
   splash icon (radius one third of the side). `app.json` sets `imageWidth: 288` and a dark
   image and background (`#232333`).
-- **`BrandImage`** (`src/components/TechposLogo.tsx`) takes a variant (`launch`, `large`,
+- **`BrandImage`** (`src/components/ZimOrbitLogo.tsx`) takes a variant (`launch`, `large`,
   `small`) and a scheme, so the boot screen can use it before the theme provider exists;
-  `TechposLogo` wraps it with the till's theme. Assets: `assets/brand/launch*.png`, light and
+  `ZimOrbitLogo` wraps it with the till's theme. Assets: `assets/brand/launch*.png`, light and
   dark, 1x, 2x and 3x.
 - **Native build.** The splash images are baked into the build, so they show after the next EAS
   development build (the one slice 5 already needs). The Unlock and boot-screen changes work
@@ -548,7 +549,7 @@ and the Sales receipt view (RCP-05), within the decision above:
   locked out. With a hardware keyboard or scanner connected, Gboard may show its small floating
   toolbar instead of the keyboard; that is Android's, not the till's.
 - **The camera scanner** (`CameraScanner`, `expo-camera`) opens from the scan button in the search
-  box. It asks for the camera the first time, with one line saying why ("Techpos uses the camera
+  box. It asks for the camera the first time, with one line saying why ("ZimOrbit uses the camera
   only to scan barcodes. No photos are taken or saved.", the owner's choice). The same text is the
   iOS permission string in `app.json`, the one string outside `src/i18n` because the build
   needs it. If the camera has been refused for good, it offers Android Settings. The scanner stays open

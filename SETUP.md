@@ -1,4 +1,4 @@
-# Setting up Techpos on a Windows PC
+# Setting up ZimOrbit on a Windows PC
 
 This guide sets up the server (Laravel API and back office), PowerSync and the Android till app
 (`apps/pos-mobile`) on one Windows PC, then shows how to start them each day. Run commands in
@@ -204,7 +204,7 @@ pnpm start
 device, first start `php artisan serve --host=0.0.0.0 --port=8000` in its own terminal, then
 `composer dev`: its own server then moves to port 8001, which nothing uses.
 
-The back office is at `http://techpos-mvp.test` through Herd. Open the Techpos app on the
+The back office is at `http://techpos-mvp.test` through Herd. Open the ZimOrbit app on the
 emulator or device; if its launcher does not find Metro, enter `http://10.0.2.2:8081` on the
 emulator, or `http://<PC Wi-Fi IP>:8081` on a device.
 
