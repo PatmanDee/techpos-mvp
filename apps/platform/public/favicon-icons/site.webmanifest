@@ -1,6 +1,6 @@
 {
-    "name": "TechPOS",
-    "short_name": "TechPOS",
+    "name": "ZimOrbit Point of Sale",
+    "short_name": "ZimOrbit",
     "icons": [
         {
             "src": "/favicon-icons/android-chrome-192x192.png",
@@ -11,6 +11,12 @@
             "src": "/favicon-icons/android-chrome-512x512.png",
             "sizes": "512x512",
             "type": "image/png"
+        },
+        {
+            "src": "/favicon-icons/maskable-512x512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
         }
     ],
     "theme_color": "#696cff",

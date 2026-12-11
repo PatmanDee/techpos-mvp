@@ -1,17 +1,25 @@
-import type { ImgHTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 
-/** The TechPOS hexagon mark, for small spaces (collapsed sidebar). */
-export default function AppLogoIcon({
-    className,
-    ...props
-}: ImgHTMLAttributes<HTMLImageElement>) {
+/**
+ * The ZimOrbit planet mark, for small spaces (collapsed sidebar), with a cut
+ * for each theme on a transparent background (public/logo). The caller's
+ * classes size the box; the mark keeps its shape inside it.
+ */
+export default function AppLogoIcon({ className }: { className?: string }) {
+    const img = 'size-full object-contain';
+
     return (
-        <img
-            src="/favicon-icons/android-chrome-192x192.png"
-            alt=""
-            className={cn('object-contain', className)}
-            {...props}
-        />
+        <span className={cn('block', className)}>
+            <img
+                src="/logo/zimorbit-mark-light-192.webp"
+                alt=""
+                className={cn(img, 'dark:hidden')}
+            />
+            <img
+                src="/logo/zimorbit-mark-dark-192.webp"
+                alt=""
+                className={cn(img, 'hidden dark:block')}
+            />
+        </span>
     );
 }
