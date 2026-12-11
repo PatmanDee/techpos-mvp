@@ -33,18 +33,22 @@ import { cn } from '@/lib/utils';
 import productRoutes from '@/routes/business/products';
 import { index as stockIndex } from '@/routes/business/stock';
 import adjustmentRoutes from '@/routes/business/stock/adjustments';
+import receiptRoutes from '@/routes/business/stock/receipts';
 import type { StockStatus } from './index';
 
 type Movement = {
     id: string;
     at: string;
-    type: 'sale' | 'refund' | 'void' | 'adjustment';
+    type: 'sale' | 'refund' | 'void' | 'adjustment' | 'goods_receipt';
     reason: string | null;
     shop: string | null;
     by: string | null;
     change: string;
     receipt: string | null;
     adjustment_id: string | null;
+    /** The delivery, and its number (GRV-000012), for goods received. */
+    goods_receipt_id: string | null;
+    goods_receipt: string | null;
     note: string | null;
 };
 
@@ -123,6 +127,16 @@ export default function StockItem({
 
     const what = (movement: Movement): string => {
         const type = t(`backoffice.stock.item.types.${movement.type}`);
+
+        if (movement.type === 'goods_receipt') {
+            const reason = t(
+                `backoffice.stock.item.receipt_reasons.${movement.reason ?? 'received'}`,
+            );
+
+            return movement.goods_receipt
+                ? `${reason}: ${movement.goods_receipt}`
+                : reason;
+        }
 
         if (movement.type === 'adjustment' && movement.reason) {
             return `${type}: ${t(`backoffice.stock.reasons.${movement.reason}`)}`;
@@ -441,6 +455,16 @@ export default function StockItem({
                                                     movement.adjustment_id,
                                                 )}
                                                 className="font-medium text-foreground hover:text-primary"
+                                            >
+                                                {what(movement)}
+                                            </Link>
+                                        ) : movement.goods_receipt_id ? (
+                                            <Link
+                                                href={receiptRoutes.show(
+                                                    movement.goods_receipt_id,
+                                                )}
+                                                className="font-medium text-foreground hover:text-primary"
+                                                data-test="movement-receipt"
                                             >
                                                 {what(movement)}
                                             </Link>

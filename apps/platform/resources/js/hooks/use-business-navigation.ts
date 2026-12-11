@@ -2,7 +2,10 @@ import { usePage } from '@inertiajs/react';
 import {
     ArrowLeftRight,
     ClipboardList,
+    PackagePlus,
     PackageSearch,
+    ReceiptText,
+    Truck,
     SlidersHorizontal,
     History,
     BadgeCheck,
@@ -45,6 +48,11 @@ import {
     create as adjustStock,
     index as adjustments,
 } from '@/routes/business/stock/adjustments';
+import {
+    create as receiveStock,
+    index as goodsReceived,
+} from '@/routes/business/stock/receipts';
+import { index as suppliers } from '@/routes/business/suppliers';
 import type { NavItem } from '@/types';
 import { navBadge } from '@/lib/nav-badge';
 
@@ -206,6 +214,27 @@ export function useBusinessNavigation(): BusinessNavigation {
                 href: adjustments(),
                 icon: ClipboardList,
                 permission: STOCK_VIEWERS,
+                modules: ['inventory'],
+            },
+            {
+                title: t('backoffice.nav.receive_stock'),
+                href: receiveStock(),
+                icon: PackagePlus,
+                permission: ['stock.receive'],
+                modules: ['inventory'],
+            },
+            {
+                title: t('backoffice.nav.goods_received'),
+                href: goodsReceived(),
+                icon: ReceiptText,
+                permission: STOCK_VIEWERS,
+                modules: ['inventory'],
+            },
+            {
+                title: t('backoffice.nav.suppliers'),
+                href: suppliers(),
+                icon: Truck,
+                permission: ['stock.receive', 'catalogue.manage'],
                 modules: ['inventory'],
             },
         ]),
