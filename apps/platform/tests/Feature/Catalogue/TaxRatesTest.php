@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /*
-| TAX-02, TAX-03, TAX-06, ADR 0017: VAT rates are national. Techpos keeps one
+| TAX-02, TAX-03, TAX-06, ADR 0017: VAT rates are national. ZimOrbit keeps one
 | dated table for every business (standard 15.5% from 1 January 2026,
 | zero-rated and exempt at 0); operators schedule a change ahead of the day
 | it takes effect. A rate is never edited: a change is a new dated row.

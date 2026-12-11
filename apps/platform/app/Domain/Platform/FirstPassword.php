@@ -6,7 +6,7 @@ use App\Models\User;
 
 /**
  * The password an operator gives a new client (ADR 0015): the fixed prefix
- * and 4 random digits, e.g. @Techpos#5821. Random, not taken from the phone
+ * and 4 random digits, e.g. @ZimOrbit#5821. Random, not taken from the phone
  * number, which is public. It must be replaced at first sign-in and expires
  * after a few days.
  */

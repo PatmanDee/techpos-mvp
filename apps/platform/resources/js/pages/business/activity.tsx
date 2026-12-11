@@ -44,7 +44,7 @@ import { activity } from '@/routes/business';
 type Entry = {
     id: string;
     at: string;
-    /** Null when Techpos itself did it (sign-up, a scheduled job). */
+    /** Null when ZimOrbit itself did it (sign-up, a scheduled job). */
     actor: string | null;
     /** The till it came from, if any. */
     via: string | null;

@@ -9,7 +9,7 @@ import { update } from '@/routes/password/choose';
 
 /**
  * ADR 0015: the first thing a new client sees after signing in with the
- * password Techpos gave them.
+ * password ZimOrbit gave them.
  */
 export default function ChoosePassword() {
     const { t } = useTrans();

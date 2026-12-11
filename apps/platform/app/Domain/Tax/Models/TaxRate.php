@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A national VAT rate from a given day (TAX-03, ADR 0017). Global: Techpos
+ * A national VAT rate from a given day (TAX-03, ADR 0017). Global: ZimOrbit
  * keeps one table for every business. Append-only: a change is a new row
  * with a later effective date.
  *

@@ -1,13 +1,13 @@
 <?php
 
 /*
-| Strings for the Techpos operator console (ADR 0015, ADR 0016), read by
+| Strings for the ZimOrbit operator console (ADR 0015, ADR 0016), read by
 | React with t('admin.<key>').
 */
 
 return [
     'nav' => [
-        'console' => 'Techpos console',
+        'console' => 'ZimOrbit console',
         'clients' => 'Clients',
         'plans' => 'Plans',
         'tax_rates' => 'VAT rates',
@@ -38,7 +38,7 @@ return [
 
     'clients' => [
         'title' => 'Clients',
-        'description' => 'The businesses that use Techpos, their licence and how much they use it.',
+        'description' => 'The businesses that use ZimOrbit, their licence and how much they use it.',
         'licence_hint' => 'A licence is what a client pays for: a plan, any add-ons and an end date. After the end date come a few grace days, then their back office turns read-only.',
         'summary' => [
             'all' => 'Clients',
@@ -48,7 +48,7 @@ return [
         ],
         'add' => 'Add a client',
         'none_title' => 'No clients yet',
-        'none' => 'A client is a business that uses Techpos. Add one after a demo to set up its first shop, owner and licence.',
+        'none' => 'A client is a business that uses ZimOrbit. Add one after a demo to set up its first shop, owner and licence.',
         'none_filtered_title' => 'No clients match',
         'none_filtered' => 'No client fits this filter just now.',
         'show_all' => 'Show all clients',
@@ -96,7 +96,7 @@ return [
         'shop_code' => 'Short code',
         'licence' => 'Licence',
         'licence_hint' => 'What the client pays for. It starts as a 30-day trial. Prices are in US dollars.',
-        'licence_terms' => 'A plan is a set of modules (parts of Techpos, such as Selling) with limits. Grace days are extra days after the end date before the back office turns read-only.',
+        'licence_terms' => 'A plan is a set of modules (parts of ZimOrbit, such as Selling) with limits. Grace days are extra days after the end date before the back office turns read-only.',
         'shop_code_hint' => 'A few letters or numbers, such as HRE1. Every receipt number from this shop starts with it.',
         'submit' => 'Add client',
     ],
@@ -128,7 +128,7 @@ return [
         'copied' => 'Copied',
         'issue_first_password' => 'Issue a new first password',
         'licence' => 'Licence',
-        'licence_hint' => 'Modules are the parts of Techpos this client may use. Grace is the few days after the end date before the back office turns read-only.',
+        'licence_hint' => 'Modules are the parts of ZimOrbit this client may use. Grace is the few days after the end date before the back office turns read-only.',
         'plan' => 'Plan',
         'modules' => 'Modules',
         'starts_on' => 'Started',
@@ -177,7 +177,7 @@ return [
     'plans' => [
         'title' => 'Plans',
         'description' => 'What clients pay for. A plan is a price per shop a month, in US dollars, with a set of modules and limits.',
-        'hint' => 'A module is a part of Techpos, such as Selling or Inventory. A change to modules or limits applies at once to every client on the plan. A client keeps the price on their licence until it is renewed or changed.',
+        'hint' => 'A module is a part of ZimOrbit, such as Selling or Inventory. A change to modules or limits applies at once to every client on the plan. A client keeps the price on their licence until it is renewed or changed.',
         'summary' => [
             'plans' => 'Plans',
             'clients' => 'Clients on a plan',
@@ -192,7 +192,7 @@ return [
         'price' => 'Price (USD per shop a month)',
         'add_on_price' => 'Price (USD)',
         'modules' => 'Modules',
-        'core_always' => 'A module is a part of Techpos. Core (settings, shops, staff and devices) is always included.',
+        'core_always' => 'A module is a part of ZimOrbit. Core (settings, shops, staff and devices) is always included.',
         'max_shops' => 'Most shops',
         'max_devices' => 'Most active devices',
         'max_staff' => 'Most active people',
@@ -279,7 +279,7 @@ return [
             'rejected' => 'Rejected',
         ],
         'source' => [
-            'operator' => 'Added by Techpos',
+            'operator' => 'Added by ZimOrbit',
             'agreement' => 'Businesses agreed',
         ],
         'fields' => [
@@ -320,7 +320,7 @@ return [
             'names' => 'Names given: :names',
             'no_suggestions_title' => 'No suggestions',
             'no_suggestions' => 'No business has saved this barcode yet.',
-            'privacy' => 'Only Techpos staff see which businesses suggested a barcode.',
+            'privacy' => 'Only ZimOrbit staff see which businesses suggested a barcode.',
         ],
     ],
 ];

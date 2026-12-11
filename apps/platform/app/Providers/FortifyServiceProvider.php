@@ -67,7 +67,7 @@ class FortifyServiceProvider extends ServiceProvider
         // ADR 0015: a first password from an operator is only good for a few days.
         if ($user->hasExpiredFirstPassword()) {
             throw ValidationException::withMessages([
-                'phone' => __('Your first password has expired. Ask Techpos for a new one.'),
+                'phone' => __('Your first password has expired. Ask ZimOrbit for a new one.'),
             ]);
         }
 

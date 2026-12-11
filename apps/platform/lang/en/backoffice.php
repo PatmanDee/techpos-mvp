@@ -8,12 +8,12 @@
 
 return [
     'login' => [
-        'book_demo' => 'New to Techpos? Book a demo and we will set up your account.',
+        'book_demo' => 'New to ZimOrbit? Book a demo and we will set up your account.',
     ],
 
     'choose_password' => [
         'title' => 'Choose your password',
-        'description' => 'You signed in with the password Techpos gave you. Choose your own to continue.',
+        'description' => 'You signed in with the password ZimOrbit gave you. Choose your own to continue.',
         'new' => 'New password',
         'confirm' => 'Confirm new password',
         'save' => 'Save and continue',
@@ -139,7 +139,7 @@ return [
         'welcome' => [
             'title' => 'Welcome, :name! 🎉',
             'setting_up' => '{1} :business is one step away from selling.|[2,*] :business is :count steps away from selling.',
-            'ready' => ':business is ready to sell. Open the Techpos app on your till phone to make a sale.',
+            'ready' => ':business is ready to sell. Open the ZimOrbit app on your till phone to make a sale.',
             'continue' => 'Continue setup',
             'view_shops' => 'View shops',
         ],
@@ -176,7 +176,7 @@ return [
                 'details' => 'It is printed on every receipt.',
                 'rates' => 'How much of each other currency you take for 1 :base. Tills need it to take that currency.',
                 'payments' => 'Turn on the ways you take money, such as cash, card or EcoCash.',
-                'device' => 'A till is a phone or tablet with the Techpos app. Install it and sign in with your phone number and password.',
+                'device' => 'A till is a phone or tablet with the ZimOrbit app. Install it and sign in with your phone number and password.',
                 'two_factor' => 'Turn on two-step sign-in: after your password you also type a code from your phone.',
             ],
             'actions' => [
@@ -214,7 +214,7 @@ return [
         'vat_number' => 'VAT number (:digits digits)',
         'base_currency' => 'The main currency is :currency. It cannot change, because every sale is recorded in it.',
         'sharing_title' => 'Shared barcode catalogue',
-        'sharing_description' => 'When you save a product with a manufacturer\'s barcode, Techpos learns its name, so other shops can fill it in by scanning. Only the barcode, the product name and the category name are shared, never your prices, stock or your business\'s name. Your own shop codes are never shared.',
+        'sharing_description' => 'When you save a product with a manufacturer\'s barcode, ZimOrbit learns its name, so other shops can fill it in by scanning. Only the barcode, the product name and the category name are shared, never your prices, stock or your business\'s name. Your own shop codes are never shared.',
         'sharing' => 'Share our products\' barcodes and names',
         'sharing_off_hint' => 'Turning this off removes what this business has suggested. You can still use names others have shared.',
         'sharing_save' => 'Save',
@@ -445,7 +445,7 @@ return [
         'discount_hint' => 'The largest discount they may give on a sale. 0 means none.',
         'refund_hint' => 'The largest refund they may give without asking someone else. Leave empty for no limit.',
         'edit_title' => 'Edit :name',
-        'form_hint' => 'Tick what people with this role may do. Paying for Techpos stays with owners.',
+        'form_hint' => 'Tick what people with this role may do. Paying for ZimOrbit stays with owners.',
         'name' => 'Role name',
         'start_from' => 'Start from:',
         'max_discount_label' => 'Maximum discount (%)',
@@ -469,7 +469,7 @@ return [
         'none' => 'No tills yet',
         'none_hint' => 'Any Android phone or tablet can be a till. To add one:',
         'how' => [
-            'install' => 'Install the Techpos app on the phone or tablet.',
+            'install' => 'Install the ZimOrbit app on the phone or tablet.',
             'sign_in' => 'Open it and sign in with your phone number and password.',
             'place' => 'Choose the shop and counter it sells at. It then shows here.',
         ],
@@ -543,7 +543,7 @@ return [
         'variant_name_placeholder' => 'For example Red or 1 litre',
         'sku' => 'SKU',
         'sku_placeholder' => 'Automatic',
-        'sku_hint' => 'SKU: your own short code for this item, for example CEM-50. Leave it empty and Techpos makes one.',
+        'sku_hint' => 'SKU: your own short code for this item, for example CEM-50. Leave it empty and ZimOrbit makes one.',
         'barcodes' => 'Barcodes',
         'barcode_placeholder' => 'Scan or type',
         'add_barcode' => 'Add barcode',
@@ -789,17 +789,17 @@ return [
             'suspended' => 'Suspended',
         ],
         'banner' => [
-            'grace_title' => 'Your Techpos licence has ended',
-            'grace' => '{0} It ended on :date and today is the last day of grace. Contact Techpos to renew, or the back office becomes read-only and tills stop syncing tomorrow.|{1} It ended on :date. 1 day of grace is left: contact Techpos to renew.|[2,*] It ended on :date. :count days of grace are left: contact Techpos to renew.',
-            'suspended_title' => 'Your Techpos licence is suspended',
-            'suspended' => 'The back office is read-only and tills have stopped syncing. Nothing is deleted, and sales made on the tills are kept. Contact Techpos to renew.',
+            'grace_title' => 'Your ZimOrbit licence has ended',
+            'grace' => '{0} It ended on :date and today is the last day of grace. Contact ZimOrbit to renew, or the back office becomes read-only and tills stop syncing tomorrow.|{1} It ended on :date. 1 day of grace is left: contact ZimOrbit to renew.|[2,*] It ended on :date. :count days of grace are left: contact ZimOrbit to renew.',
+            'suspended_title' => 'Your ZimOrbit licence is suspended',
+            'suspended' => 'The back office is read-only and tills have stopped syncing. Nothing is deleted, and sales made on the tills are kept. Contact ZimOrbit to renew.',
             'see_plan' => 'See your plan',
         ],
     ],
 
     'plan' => [
         'title' => 'Plan',
-        'description' => 'Your Techpos plan and licence. Contact Techpos to change them.',
+        'description' => 'Your ZimOrbit plan and licence. Contact ZimOrbit to change them.',
         'price' => 'USD :price per shop a month',
         'modules' => 'Modules',
         'included' => 'Included',
@@ -879,7 +879,7 @@ return [
         'from' => 'From',
         'to' => 'To',
         'clear' => 'Clear filters',
-        'system' => 'Techpos',
+        'system' => 'ZimOrbit',
         'on_till' => 'on :till',
         'unknown_item' => '(removed)',
         'areas' => [
@@ -936,8 +936,8 @@ return [
             'payment_method_price_set' => 'Set the :method price in :currency',
             'business_created' => 'Created the business :name',
             'business_pricing_mode_changed' => 'Changed how prices in other currencies are set',
-            'business_barcode_sharing_on' => 'Turned on sharing barcodes with the Techpos catalogue',
-            'business_barcode_sharing_off' => 'Turned off sharing barcodes with the Techpos catalogue',
+            'business_barcode_sharing_on' => 'Turned on sharing barcodes with the ZimOrbit catalogue',
+            'business_barcode_sharing_off' => 'Turned off sharing barcodes with the ZimOrbit catalogue',
             'sale_price_overridden' => 'Changed the price of :item from :from to :to on receipt :receipt',
             'sale_price_overridden_approved' => 'Changed the price of :item from :from to :to on receipt :receipt, approved by :approver',
             'sale_discount_approved' => 'Gave :discount off :item on receipt :receipt, approved by :approver',

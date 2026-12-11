@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The operator console (ADR 0015): Techpos staff, first passwords for
+ * The operator console (ADR 0015): ZimOrbit staff, first passwords for
  * clients added after a demo, the operators' own audit log, and a read-only
  * view of every business for operators. Expand only: new columns are
  * nullable or defaulted, and the phone becomes optional for staff who only
@@ -18,7 +18,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->boolean('is_platform_operator')->default(false)->comment('Techpos staff; set only from the command line');
+            $table->boolean('is_platform_operator')->default(false)->comment('ZimOrbit staff; set only from the command line');
             $table->boolean('must_change_password')->default(false)->comment('Signed in with a first password given by an operator');
             $table->timestampTz('first_password_expires_at')->nullable();
             $table->string('phone', 16)->nullable()->change();

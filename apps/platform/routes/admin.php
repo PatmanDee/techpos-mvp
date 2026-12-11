@@ -10,7 +10,7 @@ use App\Http\Controllers\Admin\TaxRateController;
 use Illuminate\Support\Facades\Route;
 
 /*
-| The Techpos operator console (ADR 0015, ADR 0016). Hidden (404) from
+| The ZimOrbit operator console (ADR 0015, ADR 0016). Hidden (404) from
 | anyone who is not an operator; operators need 2FA.
 */
 

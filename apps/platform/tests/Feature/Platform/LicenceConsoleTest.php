@@ -212,7 +212,7 @@ describe('a client\'s licence', function () {
                 ->has('history', 2)
                 ->where('history.0.version', 2)
                 ->where('history.0.change', 'add_ons_changed')
-                ->where('history.0.by', 'Techpos Ops'));
+                ->where('history.0.by', 'ZimOrbit Ops'));
     });
 
     it('is for operators only', function () {

@@ -16,7 +16,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * TAX-03, TAX-06, ADR 0017: the national VAT rates, kept by Techpos for
+ * TAX-03, TAX-06, ADR 0017: the national VAT rates, kept by ZimOrbit for
  * every business. A change is scheduled from a future day.
  */
 class TaxRateController extends Controller

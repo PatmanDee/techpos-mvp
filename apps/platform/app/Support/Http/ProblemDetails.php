@@ -19,7 +19,7 @@ final class ProblemDetails
 {
     public const string CONTENT_TYPE = 'application/problem+json';
 
-    public const string TYPE_BASE = 'https://techpos.co.zw/problems/';
+    public const string TYPE_BASE = 'https://zimorbit.co.zw/problems/';
 
     /**
      * @param  array<string, mixed>  $extra  Extension members, added at the top level.

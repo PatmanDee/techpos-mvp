@@ -32,7 +32,7 @@ class EnsureLicenceAllowsChanges
         if ($this->entitlements->state($membership->business_id)->isSuspended()) {
             Inertia::flash('toast', [
                 'type' => 'error',
-                'message' => __('Your Techpos licence is suspended, so nothing can be changed. Contact Techpos to renew.'),
+                'message' => __('Your ZimOrbit licence is suspended, so nothing can be changed. Contact ZimOrbit to renew.'),
             ]);
 
             return back();

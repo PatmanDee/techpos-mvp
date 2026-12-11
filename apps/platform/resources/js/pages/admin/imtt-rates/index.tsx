@@ -35,7 +35,7 @@ type Rates = {
 };
 
 /**
- * PAY-12, spec 6.5, ADR 0019: the national IMTT rates Techpos keeps for
+ * PAY-12, spec 6.5, ADR 0019: the national IMTT rates ZimOrbit keeps for
  * every business, and scheduling a change from a future day.
  */
 export default function ImttRates({

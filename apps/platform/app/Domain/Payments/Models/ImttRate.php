@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The national IMTT rate on electronic transactions in a currency, from a
- * given Harare day (PAY-12, spec 6.5, ADR 0019). Global: Techpos keeps one
+ * given Harare day (PAY-12, spec 6.5, ADR 0019). Global: ZimOrbit keeps one
  * table for every business. Append-only: a change is a new row with a
  * later day.
  *

@@ -16,7 +16,7 @@ use InvalidArgumentException;
  * is not among them: every stored sale and rate refers to it (ADR 0014).
  * Audits the fields that changed, and nothing when none did. A business
  * that sells may turn VAT registration on only once its licence includes
- * Fiscal (spec 13, ADR 0016); only Techpos can add it.
+ * Fiscal (spec 13, ADR 0016); only ZimOrbit can add it.
  */
 final readonly class UpdateBusinessDetails
 {
@@ -34,7 +34,7 @@ final readonly class UpdateBusinessDetails
         if ($details->vatRegistered && ! $business->vat_registered
             && ! FiscalRule::isMet(true, $this->entitlements->modules($business->id))) {
             throw ValidationException::withMessages([
-                'vat_registered' => __('A VAT-registered business that sells must fiscalise. Ask Techpos to add Fiscal to your plan first.'),
+                'vat_registered' => __('A VAT-registered business that sells must fiscalise. Ask ZimOrbit to add Fiscal to your plan first.'),
             ]);
         }
 

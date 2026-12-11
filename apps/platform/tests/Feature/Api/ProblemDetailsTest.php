@@ -44,7 +44,7 @@ it('returns validation errors as a 422 problem document with field errors', func
         ->assertUnprocessable()
         ->assertHeader('Content-Type', 'application/problem+json')
         ->assertJson([
-            'type' => 'https://techpos.co.zw/problems/validation',
+            'type' => 'https://zimorbit.co.zw/problems/validation',
             'title' => 'The given data was invalid.',
             'status' => 422,
             'errors' => ['phone' => ['The phone field is required.']],

@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use LogicException;
 
 /**
- * What Techpos operators did (ADR 0015): add a client, issue a first
+ * What ZimOrbit operators did (ADR 0015): add a client, issue a first
  * password, grant the operator flag. Append-only, like the business audit
  * log (ADR 0004); a database trigger enforces it.
  *

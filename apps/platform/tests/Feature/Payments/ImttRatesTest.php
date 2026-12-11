@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /*
-| PAY-12, spec 6.5, ADR 0019: IMTT is national, so Techpos keeps one dated
+| PAY-12, spec 6.5, ADR 0019: IMTT is national, so ZimOrbit keeps one dated
 | rate per currency for every business (2% on USD and 1.5% on ZiG since
 | 1 January 2026), as it does VAT (ADR 0017). Operators schedule a change
 | from a day that has not started. A business decides per method and

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * A module as Techpos sells it (ADR 0016). Global. Add-ons carry a USD
+ * A module as ZimOrbit sells it (ADR 0016). Global. Add-ons carry a USD
  * price per month, per device (Fiscal) or per business (Messaging); the
  * other modules come with a plan and have no price of their own.
  *

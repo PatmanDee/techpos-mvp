@@ -117,9 +117,9 @@ final readonly class Entitlements
         $max = $this->usage($businessId)[$limit->value]['max'] ?? 0;
 
         throw ValidationException::withMessages(['limit' => match ($limit) {
-            Limit::Shops => trans_choice('{1} Your plan allows 1 shop. Ask Techpos about a bigger plan.|[2,*] Your plan allows :count shops. Ask Techpos about a bigger plan.', $max),
-            Limit::Devices => trans_choice('{0} Your plan allows no devices. Ask Techpos about a bigger plan.|{1} Your plan allows 1 device. Ask Techpos about a bigger plan.|[2,*] Your plan allows :count devices. Ask Techpos about a bigger plan.', $max),
-            Limit::Staff => trans_choice('{1} Your plan allows 1 person. Ask Techpos about a bigger plan.|[2,*] Your plan allows :count people. Ask Techpos about a bigger plan.', $max),
+            Limit::Shops => trans_choice('{1} Your plan allows 1 shop. Ask ZimOrbit about a bigger plan.|[2,*] Your plan allows :count shops. Ask ZimOrbit about a bigger plan.', $max),
+            Limit::Devices => trans_choice('{0} Your plan allows no devices. Ask ZimOrbit about a bigger plan.|{1} Your plan allows 1 device. Ask ZimOrbit about a bigger plan.|[2,*] Your plan allows :count devices. Ask ZimOrbit about a bigger plan.', $max),
+            Limit::Staff => trans_choice('{1} Your plan allows 1 person. Ask ZimOrbit about a bigger plan.|[2,*] Your plan allows :count people. Ask ZimOrbit about a bigger plan.', $max),
         }]);
     }
 

@@ -109,7 +109,7 @@ return [
     ],
 
     'first_password' => [
-        'prefix' => '@Techpos#',
+        'prefix' => '@ZimOrbit#',
         'valid_days' => (int) env('POS_FIRST_PASSWORD_DAYS', 7),
     ],
 

@@ -13,7 +13,7 @@ use Inertia\Response;
 
 /**
  * ADR 0016: the owner's read-only view of the business's plan, modules,
- * limits used, licence dates and status. Only Techpos changes them.
+ * limits used, licence dates and status. Only ZimOrbit changes them.
  */
 class PlanController extends Controller
 {

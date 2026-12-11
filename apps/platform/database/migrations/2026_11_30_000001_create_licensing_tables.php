@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 /**
  * Plans, modules and licences (ADR 0016).
  *
- * - `modules` and `plans` are global: they describe what Techpos sells and
+ * - `modules` and `plans` are global: they describe what ZimOrbit sells and
  *   belong to no business. Prices are USD minor units (ADR 0002).
  * - `business_licences` is a tenant table with forced row-level security,
  *   and append-only: every change is a new version.

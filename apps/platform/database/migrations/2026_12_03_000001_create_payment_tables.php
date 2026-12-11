@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 /**
  * Stage 3d (ADR 0019): payment methods, prices per method and fee rules.
  *
- * - `imtt_rates` is global and append-only: Techpos keeps the national IMTT
+ * - `imtt_rates` is global and append-only: ZimOrbit keeps the national IMTT
  *   rate per currency, as it keeps VAT (ADR 0017).
  * - `payment_methods` is a tenant table: the built-in methods (a `key`) and
  *   the business's own (a `name`), changed in place and audited.

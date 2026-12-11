@@ -36,7 +36,7 @@ type Category = {
 };
 
 /**
- * TAX-03, TAX-06, ADR 0017: the national VAT rates Techpos keeps for every
+ * TAX-03, TAX-06, ADR 0017: the national VAT rates ZimOrbit keeps for every
  * business, and scheduling a change from a future day.
  */
 export default function TaxRates({ categories }: { categories: Category[] }) {

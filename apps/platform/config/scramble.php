@@ -56,7 +56,7 @@ return [
         /*
          * Description rendered on the home page of the API documentation (`/docs/api`).
          */
-        'description' => 'Techpos POS API. Errors are RFC 9457 problem documents; clients send X-App-Platform and X-App-Version.',
+        'description' => 'ZimOrbit POS API. Errors are RFC 9457 problem documents; clients send X-App-Platform and X-App-Version.',
     ],
 
     'ui' => [

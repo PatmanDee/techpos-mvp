@@ -33,7 +33,7 @@ type Props = {
 };
 
 /**
- * ADR 0016: the business's plan and licence, read-only. Only Techpos
+ * ADR 0016: the business's plan and licence, read-only. Only ZimOrbit
  * changes them, from the operator console.
  */
 export default function Plan({ plan, modules, usage, licence }: Props) {

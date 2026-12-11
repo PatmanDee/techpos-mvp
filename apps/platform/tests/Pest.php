@@ -187,12 +187,12 @@ function expectMoney(Money $actual, string $amount, string $currency): void
 }
 
 /**
- * A Techpos operator with 2FA (ADR 0015). The flag is set but not saved:
+ * A ZimOrbit operator with 2FA (ADR 0015). The flag is set but not saved:
  * call save() on it.
  */
 function operator(): User
 {
-    return User::factory()->withTwoFactor()->create(['name' => 'Techpos Ops'])
+    return User::factory()->withTwoFactor()->create(['name' => 'ZimOrbit Ops'])
         ->forceFill(['is_platform_operator' => true]);
 }
 

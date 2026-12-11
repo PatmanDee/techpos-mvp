@@ -6,7 +6,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 /*
 | ADR 0016: the owner sees the business's plan, modules, limits used,
-| licence dates and status, read-only. Only Techpos changes them.
+| licence dates and status, read-only. Only ZimOrbit changes them.
 */
 
 beforeEach(function () {

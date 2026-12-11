@@ -97,5 +97,5 @@ it('refuses a token once the business is suspended, and issues one in grace', fu
     $this->withToken($this->token)->postJson('/api/v1/sync/token')
         ->assertForbidden()
         ->assertHeader('Content-Type', 'application/problem+json')
-        ->assertJsonPath('type', 'https://techpos.co.zw/problems/licence-suspended');
+        ->assertJsonPath('type', 'https://zimorbit.co.zw/problems/licence-suspended');
 });

@@ -268,7 +268,7 @@ it('registers no device while the business is suspended', function () {
 
     $this->postJson('/api/v1/devices/register', registration())
         ->assertForbidden()
-        ->assertJsonPath('type', 'https://techpos.co.zw/problems/licence-suspended');
+        ->assertJsonPath('type', 'https://zimorbit.co.zw/problems/licence-suspended');
 
     expect(inBusiness($this->business, fn () => Device::query()->count()))->toBe(0);
 });

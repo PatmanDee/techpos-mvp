@@ -26,7 +26,7 @@ it('asks an app below the minimum to upgrade', function (string $version) {
         ->assertStatus(426)
         ->assertHeader('Content-Type', 'application/problem+json')
         ->assertJson([
-            'type' => 'https://techpos.co.zw/problems/upgrade-required',
+            'type' => 'https://zimorbit.co.zw/problems/upgrade-required',
             'status' => 426,
             'minimum_version' => '1.4.0',
             'platform' => 'android',

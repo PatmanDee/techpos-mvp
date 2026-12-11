@@ -28,7 +28,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
- * @property bool $is_platform_operator Techpos staff (ADR 0015); never fillable
+ * @property bool $is_platform_operator ZimOrbit staff (ADR 0015); never fillable
  * @property bool $must_change_password
  * @property Carbon|null $first_password_expires_at
  * @property Carbon|null $created_at

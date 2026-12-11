@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /*
-| ADR 0015: the operator console at /admin. Techpos staff are accounts with
+| ADR 0015: the operator console at /admin. ZimOrbit staff are accounts with
 | the platform-operator flag (set only from the command line) and must use
 | 2FA. They see every client, add clients after a demo (business, first
 | shop, owner) and hand the owner a first password that must be changed.
@@ -123,17 +123,17 @@ it('adds a client: business, first shop and owner with a first password', functi
     $entry = PlatformAuditEntry::query()->where('action', 'client.created')->sole();
     expect($entry->operator_user_id)->toBe($this->operator->id)
         ->and($entry->business_id)->toBe($business->id)
-        ->and(json_encode($entry->toArray()))->not->toContain('@Techpos#');
+        ->and(json_encode($entry->toArray()))->not->toContain('@ZimOrbit#');
 });
 
-it('shows the first password once, in the @Techpos# format', function () {
+it('shows the first password once, in the @ZimOrbit# format', function () {
     $response = $this->actingAs($this->operator)->post(route('admin.clients.store'), newClient());
 
     $this->get($response->headers->get('Location'))
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/clients/show')
             ->where('firstPassword.phone', '+263772555111')
-            ->where('firstPassword.password', fn (string $password) => preg_match('/^@Techpos#\d{4}$/D', $password) === 1));
+            ->where('firstPassword.password', fn (string $password) => preg_match('/^@ZimOrbit#\d{4}$/D', $password) === 1));
 
     $this->get($response->headers->get('Location'))
         ->assertInertia(fn (Assert $page) => $page->where('firstPassword', null));

@@ -16,7 +16,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * PAY-12, spec 6.5, ADR 0019: the national IMTT rates, kept by Techpos for
+ * PAY-12, spec 6.5, ADR 0019: the national IMTT rates, kept by ZimOrbit for
  * every business. A change is scheduled from a future day.
  */
 class ImttRateController extends Controller

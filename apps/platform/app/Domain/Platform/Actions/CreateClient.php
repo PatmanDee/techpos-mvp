@@ -34,7 +34,7 @@ final readonly class CreateClient
     {
         if (User::query()->where('phone', $ownerPhone)->exists()) {
             throw ValidationException::withMessages([
-                'owner_phone' => __('This number already has a Techpos account.'),
+                'owner_phone' => __('This number already has a ZimOrbit account.'),
             ]);
         }
 

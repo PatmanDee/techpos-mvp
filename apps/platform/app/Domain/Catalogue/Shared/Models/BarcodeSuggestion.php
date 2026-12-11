@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
  * A business's suggestion for the shared catalogue (MIG-01, ADR 0023): a
  * GS1 barcode it saved, with the name and category it gave it. One per
  * business and barcode, the latest save winning. A tenant row: only the
- * business and Techpos operators see it.
+ * business and ZimOrbit operators see it.
  *
  * @property string $id
  * @property string $business_id

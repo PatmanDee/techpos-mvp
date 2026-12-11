@@ -18,7 +18,7 @@ class PlatformOperatorCommand extends Command
         {phone : The account\'s phone number}
         {--revoke : Remove the flag instead}';
 
-    protected $description = 'Make an account a Techpos operator (or stop it being one)';
+    protected $description = 'Make an account a ZimOrbit operator (or stop it being one)';
 
     public function handle(PlatformAudit $audit): int
     {
@@ -39,8 +39,8 @@ class PlatformOperatorCommand extends Command
         $audit->record(null, $operator ? 'operator.granted' : 'operator.revoked', subject: $user);
 
         $this->info($operator
-            ? "{$user->name} is now a Techpos operator. They need 2FA to open /admin."
-            : "{$user->name} is no longer a Techpos operator.");
+            ? "{$user->name} is now a ZimOrbit operator. They need 2FA to open /admin."
+            : "{$user->name} is no longer a ZimOrbit operator.");
 
         return self::SUCCESS;
     }
