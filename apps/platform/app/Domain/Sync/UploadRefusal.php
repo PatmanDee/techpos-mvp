@@ -26,4 +26,10 @@ enum UploadRefusal: string
 
     /** A refund line or payout for a refund this business does not have. */
     case UnknownRefund = 'unknown_refund';
+
+    /**
+     * A stock adjustment line without its adjustment in the same upload: a
+     * till writes both in one transaction (ADR 0027 part 8).
+     */
+    case UnknownAdjustment = 'unknown_adjustment';
 }

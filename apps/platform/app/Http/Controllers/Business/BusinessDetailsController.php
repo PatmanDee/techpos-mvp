@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Business;
 
 use App\Domain\Catalogue\Shared\Actions\SetBarcodeSharing;
+use App\Domain\Stock\Actions\SetNegativeStock;
+use App\Domain\Stock\NegativeStock;
 use App\Domain\Tenancy\Actions\UpdateBusinessDetails;
 use App\Domain\Tenancy\BusinessType;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetTenantContext;
 use App\Http\Requests\Business\BarcodeSharingRequest;
+use App\Http\Requests\Business\NegativeStockRequest;
 use App\Http\Requests\Business\UpdateBusinessDetailsRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,7 +41,9 @@ class BusinessDetailsController extends Controller
                 'vat_number' => $business->vat_number,
                 'base_currency' => $business->base_currency,
                 'shares_barcodes' => $business->shares_barcodes,
+                'negative_stock' => $business->negative_stock->value,
             ],
+            'negativeStockOptions' => array_map(fn (NegativeStock $choice): string => $choice->value, NegativeStock::cases()),
             'businessTypes' => array_map(
                 fn (BusinessType $type): array => ['value' => $type->value, 'label' => $type->label()],
                 BusinessType::cases(),
@@ -53,6 +58,18 @@ class BusinessDetailsController extends Controller
         $update->handle(SetTenantContext::requireMembership($request)->business, $request->toData());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Business details saved.')]);
+
+        return to_route('business.details.edit');
+    }
+
+    /**
+     * POS-09: allow, warn about or block sales below zero on the till.
+     */
+    public function negativeStock(NegativeStockRequest $request, SetNegativeStock $set): RedirectResponse
+    {
+        $set->handle(SetTenantContext::requireMembership($request)->business, $request->choice());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Negative stock setting saved.')]);
 
         return to_route('business.details.edit');
     }

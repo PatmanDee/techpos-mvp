@@ -56,6 +56,7 @@ parameters:
         - database/migrations/2026_12_15_000001_add_reference_to_sale_tenders.php
         - database/migrations/2026_12_16_000001_create_refunds_voids_and_movements.php
         - database/migrations/2026_12_17_000001_create_stock_levels_and_adjustments.php
+        - database/migrations/2026_12_18_000001_add_till_stock.php
         - app/Features/
         - config/pos.php
         - routes/admin.php

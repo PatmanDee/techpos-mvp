@@ -4,6 +4,7 @@ namespace App\Domain\Tenancy\Models;
 
 use App\Domain\Money\PricingMode;
 use App\Domain\Money\RoundingDirection;
+use App\Domain\Stock\NegativeStock;
 use App\Domain\Tenancy\BusinessType;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -29,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property RoundingDirection $change_rounding
  * @property string $plan
  * @property bool $shares_barcodes Suggest GS1 barcodes to the shared catalogue (ADR 0023)
+ * @property NegativeStock $negative_stock POS-09: allow, warn or block a sale below zero (ADR 0027)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $archived_at
@@ -54,6 +56,7 @@ class Business extends Model
             'shares_barcodes' => 'boolean',
             'change_rounding' => RoundingDirection::class,
             'pricing_mode' => PricingMode::class,
+            'negative_stock' => NegativeStock::class,
             'archived_at' => 'datetime',
         ];
     }

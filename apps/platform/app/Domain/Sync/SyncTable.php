@@ -13,6 +13,9 @@ use App\Domain\Sales\Models\SaleLine;
 use App\Domain\Sales\Models\SaleTender;
 use App\Domain\Sales\Models\SaleVoid;
 use App\Domain\Sales\SaleLineKind;
+use App\Domain\Stock\AdjustmentReason;
+use App\Domain\Stock\Models\StockAdjustment;
+use App\Domain\Stock\Models\StockAdjustmentLine;
 use Brick\Money\Currency;
 use Brick\Money\Exception\UnknownCurrencyException;
 use Closure;
@@ -37,6 +40,8 @@ enum SyncTable: string
     case RefundLines = 'refund_lines';
     case RefundPayouts = 'refund_payouts';
     case SaleVoids = 'sale_voids';
+    case StockAdjustments = 'stock_adjustments';
+    case StockAdjustmentLines = 'stock_adjustment_lines';
 
     /**
      * Append-only tables accept PUT only (ADR 0006). Every table synced so
@@ -54,7 +59,7 @@ enum SyncTable: string
     public function priority(): int
     {
         return match ($this) {
-            self::Sales, self::Refunds, self::SaleVoids => 0,
+            self::Sales, self::Refunds, self::SaleVoids, self::StockAdjustments => 0,
             default => 1,
         };
     }
@@ -82,6 +87,8 @@ enum SyncTable: string
             self::RefundLines => RefundLine::class,
             self::RefundPayouts => RefundPayout::class,
             self::SaleVoids => SaleVoid::class,
+            self::StockAdjustments => StockAdjustment::class,
+            self::StockAdjustmentLines => StockAdjustmentLine::class,
         };
     }
 
@@ -93,6 +100,16 @@ enum SyncTable: string
     public function belongsToSale(): bool
     {
         return in_array($this, [self::SaleLines, self::SaleTenders, self::SaleChangeParts], true);
+    }
+
+    /**
+     * A till's stock adjustment or one of its lines (ADR 0027 part 8): not
+     * inserted as sent, but written through AdjustStock and the stock
+     * ledger, adjustment and lines together.
+     */
+    public function isStockAdjustment(): bool
+    {
+        return $this === self::StockAdjustments || $this === self::StockAdjustmentLines;
     }
 
     public function belongsToRefund(): bool
@@ -219,6 +236,19 @@ enum SyncTable: string
                 'cashier_membership_id' => ['present', 'nullable', 'uuid'],
                 'approved_by_membership_id' => ['present', 'nullable', 'uuid'],
                 'reason' => $reason,
+            ],
+            // Add or remove only: a till never sends a count (ADR 0027).
+            self::StockAdjustments => [
+                'reason' => ['required', Rule::enum(AdjustmentReason::class)],
+                'note' => ['sometimes', 'nullable', 'string', 'max:500'],
+                'membership_id' => ['present', 'nullable', 'uuid'],
+                'approved_by_membership_id' => $membership,
+            ],
+            self::StockAdjustmentLines => [
+                'adjustment_id' => ['required', 'uuid'],
+                'position' => $position,
+                'variant_id' => ['required', 'uuid'],
+                'quantity' => ['required', 'string', 'regex:/^-?\d{1,11}(\.\d{1,3})?$/D'],
             ],
         };
     }

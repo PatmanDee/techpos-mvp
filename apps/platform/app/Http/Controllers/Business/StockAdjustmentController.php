@@ -9,6 +9,7 @@ use App\Domain\Stock\Actions\AdjustStock;
 use App\Domain\Stock\AdjustmentMode;
 use App\Domain\Stock\AdjustmentReason;
 use App\Domain\Stock\Models\StockAdjustment;
+use App\Domain\Stock\Models\StockAdjustmentFlag;
 use App\Domain\Stock\Models\StockAdjustmentLine;
 use App\Domain\Stock\Models\StockLevel;
 use App\Domain\Stock\Quantity;
@@ -67,6 +68,8 @@ class StockAdjustmentController extends Controller
         $people = StockPeople::names($adjustments->pluck('membership_id'));
         $shops = Store::query()->pluck('name', 'id');
         $devices = Device::query()->whereIn('id', $adjustments->pluck('device_id')->filter()->unique()->values())->pluck('name', 'id');
+        $flagged = StockAdjustmentFlag::query()->whereIn('adjustment_id', $adjustments->pluck('id'))->get()
+            ->mapWithKeys(fn (StockAdjustmentFlag $flag): array => [$flag->adjustment_id => true]);
 
         return Inertia::render('business/stock/adjustments/index', [
             'adjustments' => array_values($adjustments->map(fn (StockAdjustment $adjustment): array => [
@@ -79,6 +82,8 @@ class StockAdjustmentController extends Controller
                 'by' => $adjustment->membership_id === null ? null : ($people[$adjustment->membership_id] ?? null),
                 'via' => $adjustment->device_id === null ? null : self::text($devices->get($adjustment->device_id)),
                 'value' => $seesCosts ? $this->value($adjustment->lines, $business->base_currency) : null,
+                // ADR 0027 part 8: a till's adjustment the server flagged.
+                'flagged' => $flagged->has($adjustment->id),
             ])->all()),
             'pagination' => Pagination::props($page),
             'filters' => ['store_id' => $storeId, 'reason' => $reason?->value],
@@ -171,6 +176,9 @@ class StockAdjustmentController extends Controller
                 })->all()),
                 'value' => $seesCosts ? $this->value($adjustment->lines, $business->base_currency) : null,
                 'uncosted' => $adjustment->lines->whereNull('unit_cost_minor')->count(),
+                'flags' => array_values(StockAdjustmentFlag::query()->where('adjustment_id', $adjustment->id)->orderBy('reason')->get()
+                    ->map(fn (StockAdjustmentFlag $flag): array => ['reason' => $flag->reason->value, 'label' => $flag->reason->label()])
+                    ->all()),
             ],
             'canSeeCosts' => $seesCosts,
             'baseCurrency' => $business->base_currency,

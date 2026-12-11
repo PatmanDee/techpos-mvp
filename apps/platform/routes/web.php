@@ -57,6 +57,7 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::get('details', [BusinessDetailsController::class, 'edit'])->name('details.edit');
         Route::put('details', [BusinessDetailsController::class, 'update'])->name('details.update');
         Route::put('details/barcode-sharing', [BusinessDetailsController::class, 'barcodeSharing'])->name('details.barcode-sharing');
+        Route::put('details/negative-stock', [BusinessDetailsController::class, 'negativeStock'])->name('details.negative-stock');
 
         Route::get('shops', [ShopController::class, 'index'])->name('shops.index');
         Route::post('shops', [ShopController::class, 'store'])->name('shops.store');

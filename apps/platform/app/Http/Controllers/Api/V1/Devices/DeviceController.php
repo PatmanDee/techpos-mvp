@@ -12,8 +12,11 @@ use App\Domain\Identity\OneTimeCodes\OneTimeCodePurpose;
 use App\Domain\Identity\OneTimeCodes\TooManyCodeRequests;
 use App\Domain\Identity\Permission;
 use App\Domain\Identity\PhoneNumber;
+use App\Domain\Licensing\Entitlements;
+use App\Domain\Licensing\Module;
 use App\Domain\Tenancy\Models\Business;
 use App\Features\RefundToWallet;
+use App\Features\TillStock;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Devices\RegisterDeviceRequest;
 use App\Http\Resources\Api\V1\DeviceResource;
@@ -99,12 +102,13 @@ class DeviceController extends Controller
     /**
      * The calling device and its business.
      */
-    public function show(Request $request): JsonResponse
+    public function show(Request $request, Entitlements $entitlements): JsonResponse
     {
         /** @var Device $device */
         $device = $request->user();
         /** @var Business $business */
         $business = Business::query()->findOrFail($device->business_id);
+        $inventory = $entitlements->has($business->id, Module::Inventory);
 
         return response()->json([
             'device' => new DeviceResource($device->load('store')),
@@ -112,7 +116,11 @@ class DeviceController extends Controller
             // Pennant flags the till needs offline; it keeps the last answer (ADR 0026).
             'features' => [
                 'refund_to_wallet' => Feature::for($business)->active(RefundToWallet::class),
+                // ADR 0027 part 8: the Stock tab, with the Inventory module.
+                'till_stock' => $inventory && Feature::for($business)->active(TillStock::class),
             ],
+            // Stock levels and the negative-stock check (POS-09) need the Inventory module.
+            'modules' => ['inventory' => $inventory],
         ]);
     }
 

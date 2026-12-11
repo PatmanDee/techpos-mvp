@@ -47,4 +47,11 @@ enum SaleFlagReason: string
      * transfer reference) although its method needs one (PAY-10).
      */
     case ReferenceMissing = 'reference_missing';
+
+    /**
+     * POS-09, ADR 0027: the owner blocks sales below zero, and this sale
+     * took an item below zero (another till sold it first, or the till's
+     * levels were out of date). The sale stands.
+     */
+    case StockBelowZero = 'stock_below_zero';
 }

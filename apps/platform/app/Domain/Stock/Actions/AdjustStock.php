@@ -4,13 +4,19 @@ namespace App\Domain\Stock\Actions;
 
 use App\Domain\Audit\Audit;
 use App\Domain\Catalogue\Models\ProductVariant;
+use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Models\Membership;
+use App\Domain\Identity\Permission;
 use App\Domain\Money\StockValue;
+use App\Domain\Stock\AdjustmentFlagReason;
 use App\Domain\Stock\AdjustmentMode;
 use App\Domain\Stock\AdjustmentPreview;
 use App\Domain\Stock\Data\AdjustmentData;
 use App\Domain\Stock\Data\AdjustmentLineData;
+use App\Domain\Stock\Data\TillAdjustmentData;
+use App\Domain\Stock\Data\TillAdjustmentLineData;
 use App\Domain\Stock\Models\StockAdjustment;
+use App\Domain\Stock\Models\StockAdjustmentFlag;
 use App\Domain\Stock\Models\StockAdjustmentLine;
 use App\Domain\Stock\Models\StockLevel;
 use App\Domain\Stock\Quantity;
@@ -30,6 +36,11 @@ use Illuminate\Validation\ValidationException;
  * same moment is not cancelled out. Lines record the unit cost at the time.
  * One transaction and one audit entry; the same id saves nothing twice.
  * Works in the current business.
+ *
+ * A till's adjustment (fromTill, ADR 0027 part 8) only adds or removes. It
+ * is never refused for what it says: what the back office would refuse is
+ * stored and flagged for the owner, and stock moves wherever the item can
+ * hold stock, because the goods really moved.
  */
 final readonly class AdjustStock
 {
@@ -150,6 +161,147 @@ final readonly class AdjustStock
 
             return $adjustment;
         });
+    }
+
+    /**
+     * Writes a till's adjustment as the till made it, with its device, its
+     * approver and its time, and flags what does not match. Returns the
+     * flag reasons. The same id saves nothing twice.
+     *
+     * @return list<string>
+     */
+    public function fromTill(TillAdjustmentData $data): array
+    {
+        return DB::transaction(function () use ($data): array {
+            if (StockAdjustment::query()->whereKey($data->id)->exists()) {
+                return [];
+            }
+
+            /** @var array<string, list<string>> $flags Reason => the lines it is about */
+            $flags = [];
+            $flag = function (AdjustmentFlagReason $reason, ?string $lineId = null) use (&$flags): void {
+                $flags[$reason->value] ??= [];
+
+                if ($lineId !== null) {
+                    $flags[$reason->value][] = $lineId;
+                }
+            };
+
+            $store = Store::query()->find($data->storeId);
+
+            if ($store === null || $store->archived_at !== null) {
+                $flag(AdjustmentFlagReason::ShopArchived);
+            }
+
+            $person = $data->membershipId === null ? null : Membership::query()->with('role')->find($data->membershipId);
+            $approver = $data->approvedById === null ? null : Membership::query()->with('role')->find($data->approvedById);
+
+            if ($data->membershipId !== null && $person === null) {
+                $flag(AdjustmentFlagReason::UnknownPerson);
+            }
+
+            if (! self::mayAdjust($person, $approver)) {
+                $flag(AdjustmentFlagReason::ApprovalMissing);
+            }
+
+            if ($data->reason->needsNote() && trim($data->note ?? '') === '') {
+                $flag(AdjustmentFlagReason::NoteMissing);
+            }
+
+            $adjustment = new StockAdjustment([
+                'store_id' => $data->storeId,
+                'device_id' => $data->deviceId,
+                'membership_id' => $person?->id,
+                'approved_by_membership_id' => $approver?->id,
+                'reason' => $data->reason,
+                'note' => $data->note,
+                'occurred_at' => $data->occurredAt,
+            ]);
+            $adjustment->id = $data->id;
+            $adjustment->save();
+
+            $variants = ProductVariant::query()->with('product')
+                ->whereIn('id', array_map(fn (TillAdjustmentLineData $line): string => $line->variantId, $data->lines))
+                ->get()->keyBy('id');
+
+            foreach ($data->lines as $line) {
+                $variant = $variants->get($line->variantId);
+                $change = BigDecimal::of($line->quantity);
+                $moves = ! $change->isZero();
+
+                if ($variant === null) {
+                    $flag(AdjustmentFlagReason::UnknownItem, $line->id);
+                    $moves = false;
+                } elseif (! $variant->track_stock) {
+                    $flag(AdjustmentFlagReason::NotTracked, $line->id);
+                    $moves = false;
+                } elseif ($variant->archived_at !== null || $variant->product->archived_at !== null) {
+                    $flag(AdjustmentFlagReason::ArchivedItem, $line->id);
+                }
+
+                if ($change->isZero() || ($variant !== null && ! $variant->unit->accepts((string) $change->abs()))) {
+                    $flag(AdjustmentFlagReason::InvalidQuantity, $line->id);
+                }
+
+                if (! $change->isZero() && ! $data->reason->allows($change->isPositive() ? AdjustmentMode::Add : AdjustmentMode::Remove)) {
+                    $flag(AdjustmentFlagReason::ReasonMismatch, $line->id);
+                }
+
+                $saved = new StockAdjustmentLine([
+                    'adjustment_id' => $adjustment->id,
+                    'position' => $line->position,
+                    'variant_id' => $line->variantId,
+                    'quantity' => (string) $change,
+                    'counted_quantity' => null,
+                    'unit_cost_minor' => $variant?->cost_minor,
+                ]);
+                $saved->id = $line->id;
+                $saved->save();
+
+                if ($moves) {
+                    $this->ledger->move(new StockMove(
+                        storeId: $data->storeId,
+                        variantId: $line->variantId,
+                        quantity: $change,
+                        reason: $data->reason->value,
+                        sourceType: 'adjustment',
+                        sourceId: $adjustment->id,
+                        sourceLineId: $saved->id,
+                        occurredAt: $data->occurredAt,
+                        membershipId: $person?->id,
+                        unitCostMinor: $variant->cost_minor,
+                    ));
+                }
+            }
+
+            $this->audit->record('stock.adjusted', $adjustment, after: [
+                'shop' => $store?->name,
+                'reason' => $data->reason->value,
+                'lines' => count($data->lines),
+                'till' => self::text(Device::query()->whereKey($data->deviceId)->value('name')),
+                'approver' => $approver?->display_name,
+            ]);
+
+            foreach ($flags as $reason => $lines) {
+                StockAdjustmentFlag::query()->create([
+                    'adjustment_id' => $adjustment->id,
+                    'reason' => $reason,
+                    'details' => ['lines' => $lines],
+                ]);
+            }
+
+            return array_keys($flags);
+        });
+    }
+
+    /**
+     * EMP-05: the person may adjust stock, or someone who may adjust stock
+     * and give approvals approved it.
+     */
+    private static function mayAdjust(?Membership $person, ?Membership $approver): bool
+    {
+        return ($person !== null && $person->can(Permission::AdjustStock))
+            || ($approver !== null && $approver->can(Permission::AdjustStock) && $approver->can(Permission::ApproveOverrides));
     }
 
     /**

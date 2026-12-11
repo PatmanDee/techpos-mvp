@@ -8,11 +8,16 @@ use App\Domain\Licensing\Entitlements;
 use App\Domain\Licensing\LicenceState;
 use App\Domain\Sales\Actions\AuditSaleApprovals;
 use App\Domain\Sales\Actions\IngestReversals;
+use App\Domain\Sales\CheckNegativeStock;
 use App\Domain\Sales\CheckSale;
 use App\Domain\Sales\Models\Refund;
 use App\Domain\Sales\Models\Sale;
 use App\Domain\Sales\Models\SaleFlag;
 use App\Domain\Sales\SaleFlagReason;
+use App\Domain\Stock\Actions\AdjustStock;
+use App\Domain\Stock\AdjustmentReason;
+use App\Domain\Stock\Data\TillAdjustmentData;
+use App\Domain\Stock\Data\TillAdjustmentLineData;
 use App\Domain\Sync\Data\UploadResult;
 use App\Domain\Sync\Models\SyncUploadItem;
 use App\Domain\Sync\SyncTable;
@@ -42,6 +47,10 @@ use Throwable;
  *   it; they are checked, flagged and audited like sales, and the server
  *   writes the stock and cash movements of sales, refunds and voids
  *   (ADR 0026).
+ * - A till's stock adjustment arrives with its lines and is written through
+ *   AdjustStock and the stock ledger, flagged but never refused for what it
+ *   says (ADR 0027 part 8). In block mode a sale that took stock below zero
+ *   is flagged (POS-09).
  */
 final readonly class ProcessUpload
 {
@@ -50,6 +59,8 @@ final readonly class ProcessUpload
         private AuditSaleApprovals $auditApprovals,
         private Entitlements $entitlements,
         private IngestReversals $reversals,
+        private AdjustStock $adjustStock,
+        private CheckNegativeStock $negativeStock,
     ) {}
 
     /**
@@ -108,7 +119,26 @@ final readonly class ProcessUpload
             /** @var array<int, array{table: SyncTable, flags: list<string>}> $newReversals Refunds and voids stored now */
             $newReversals = [];
 
+            /** @var array<int, array{id: string, data: array<string, mixed>, at: CarbonImmutable}> $adjustments Till stock adjustments, by item index */
+            $adjustments = [];
+            /** @var array<int, array{id: string, data: array<string, mixed>}> $adjustmentLines */
+            $adjustmentLines = [];
+
             foreach ($this->inApplyOrder($toApply) as $index => $item) {
+                if ($item['table']->isStockAdjustment()) {
+                    $checked = $this->checkAdjustmentRow($item);
+
+                    if ($checked instanceof UploadRefusal) {
+                        $results[$index] = $this->refused($device, $toRecord[$index]['envelope'], $checked);
+                    } elseif ($item['table'] === SyncTable::StockAdjustments) {
+                        $adjustments[$index] = ['id' => $item['id'], 'data' => $checked, 'at' => $item['at']];
+                    } else {
+                        $adjustmentLines[$index] = ['id' => $item['id'], 'data' => $checked];
+                    }
+
+                    continue;
+                }
+
                 $outcome = $this->apply($device, $item);
 
                 if ($outcome instanceof UploadRefusal) {
@@ -126,6 +156,12 @@ final readonly class ProcessUpload
                 }
             }
 
+            foreach ($this->adjust($device, $adjustments, $adjustmentLines) as $index => $outcome) {
+                $results[$index] = $outcome instanceof UploadRefusal
+                    ? $this->refused($device, $toRecord[$index]['envelope'], $outcome)
+                    : $outcome;
+            }
+
             $reversalIds = array_values(array_filter(array_map(fn (int $i): ?string => $results[$i]['row_id'] ?? null, array_keys($newReversals))));
 
             // Only now are each new sale's lines, tenders and change in place.
@@ -135,7 +171,10 @@ final readonly class ProcessUpload
                 if ($result !== null && $result['row_id'] !== null) {
                     $result['flags'] = $this->flagSale($result['row_id'], $writerFlags, $licence);
                     $results[$index] = $result;
-                    $this->reversals->afterSale(Sale::query()->findOrFail($result['row_id']), $reversalIds);
+                    $sale = Sale::query()->findOrFail($result['row_id']);
+                    $this->reversals->afterSale($sale, $reversalIds);
+                    $result['flags'] = [...$result['flags'], ...$this->flagNegativeStock($sale)];
+                    $results[$index] = $result;
                 }
             }
 
@@ -325,6 +364,112 @@ final readonly class ProcessUpload
         }
 
         return $flags;
+    }
+
+    /**
+     * A till's adjustment or line, validated, never inserted as sent.
+     *
+     * @param  array{table: SyncTable, id: string, data: array<string, mixed>, at: CarbonImmutable}  $item
+     * @return array<string, mixed>|UploadRefusal
+     */
+    private function checkAdjustmentRow(array $item): array|UploadRefusal
+    {
+        $validator = Validator::make($item['data'], $item['table']->rules());
+
+        if ($validator->fails()) {
+            Log::info('sync.invalid_row', ['table' => $item['table']->value, 'id' => $item['id'], 'errors' => $validator->errors()->toArray()]);
+
+            return UploadRefusal::Invalid;
+        }
+
+        $model = $item['table']->model();
+
+        if ($model::query()->whereKey($item['id'])->exists()) {
+            return UploadRefusal::DuplicateId;
+        }
+
+        /** @var array<string, mixed> */
+        return $validator->validated();
+    }
+
+    /**
+     * Writes each adjustment with its lines from this upload through
+     * AdjustStock (ADR 0027 part 8). A line whose adjustment is not here is
+     * refused: the till writes both in one transaction.
+     *
+     * @param  array<int, array{id: string, data: array<string, mixed>, at: CarbonImmutable}>  $adjustments
+     * @param  array<int, array{id: string, data: array<string, mixed>}>  $lines
+     * @return array<int, array{row_id: string|null, status: string, reason: string|null, flags: list<string>}|UploadRefusal>
+     */
+    private function adjust(Device $device, array $adjustments, array $lines): array
+    {
+        $outcomes = [];
+
+        foreach ($adjustments as $index => $adjustment) {
+            $mine = array_filter($lines, fn (array $line): bool => $line['data']['adjustment_id'] === $adjustment['id']);
+            $data = $adjustment['data'];
+
+            $flags = $this->adjustStock->fromTill(new TillAdjustmentData(
+                id: $adjustment['id'],
+                storeId: $device->store_id,
+                deviceId: $device->id,
+                membershipId: self::uuidOrNull($data['membership_id'] ?? null),
+                approvedById: self::uuidOrNull($data['approved_by_membership_id'] ?? null),
+                reason: AdjustmentReason::from(self::string($data['reason'])),
+                note: is_string($data['note'] ?? null) ? $data['note'] : null,
+                occurredAt: $adjustment['at'],
+                lines: array_values(array_map(fn (array $line): TillAdjustmentLineData => new TillAdjustmentLineData(
+                    id: $line['id'],
+                    position: is_int($line['data']['position']) ? $line['data']['position'] : 0,
+                    variantId: self::string($line['data']['variant_id']),
+                    quantity: self::string($line['data']['quantity']),
+                ), $mine)),
+            ));
+
+            if ($flags !== []) {
+                Log::notice('sync.adjustment_flagged', ['adjustment_id' => $adjustment['id'], 'reasons' => $flags]);
+            }
+
+            $outcomes[$index] = ['row_id' => $adjustment['id'], 'status' => SyncUploadItem::APPLIED, 'reason' => null, 'flags' => $flags];
+
+            foreach ($mine as $lineIndex => $line) {
+                $outcomes[$lineIndex] = ['row_id' => $line['id'], 'status' => SyncUploadItem::APPLIED, 'reason' => null, 'flags' => []];
+                unset($lines[$lineIndex]);
+            }
+        }
+
+        foreach (array_keys($lines) as $lineIndex) {
+            $outcomes[$lineIndex] = UploadRefusal::UnknownAdjustment;
+        }
+
+        return $outcomes;
+    }
+
+    /**
+     * POS-09: in block mode, a sale that took stock below zero is flagged,
+     * after its movements are written.
+     *
+     * @return list<string>
+     */
+    private function flagNegativeStock(Sale $sale): array
+    {
+        $problems = $this->negativeStock->handle($sale);
+
+        foreach ($problems as $reason => $details) {
+            SaleFlag::query()->create(['sale_id' => $sale->id, 'reason' => $reason, 'details' => $details]);
+        }
+
+        return array_keys($problems);
+    }
+
+    private static function uuidOrNull(mixed $value): ?string
+    {
+        return is_string($value) && Str::isUuid($value) ? $value : null;
+    }
+
+    private static function string(mixed $value): string
+    {
+        return is_string($value) ? $value : '';
     }
 
     /**

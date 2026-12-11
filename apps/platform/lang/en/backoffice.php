@@ -223,6 +223,20 @@ return [
         'sharing' => 'Share our products\' barcodes and names',
         'sharing_off_hint' => 'Turning this off removes what this business has suggested. You can still use names others have shared.',
         'sharing_save' => 'Save',
+        'negative_stock_title' => 'Selling below zero',
+        'negative_stock_description' => 'What the till does when a sale would take an item below zero, going by the stock it last synced.',
+        'negative_stock' => 'When a sale would take an item below zero',
+        'negative_stock_choices' => [
+            'allow' => 'Allow it',
+            'warn' => 'Warn the cashier',
+            'block' => 'Block the sale',
+        ],
+        'negative_stock_hints' => [
+            'allow' => 'The sale goes through without a word. The bell still tells you about items below zero.',
+            'warn' => 'The cashier sees which items are short and can sell anyway.',
+            'block' => 'The cashier cannot charge until the items are removed, or a manager adds the stock on the till.',
+        ],
+        'negative_stock_save' => 'Save',
     ],
 
     'shops' => [
@@ -988,6 +1002,7 @@ return [
             ],
             'items_count' => '{1} 1 item|[2,*] :count items',
             'on_till' => 'on :till',
+            'needs_attention' => 'Needs attention',
             'none' => 'No adjustments yet',
             'none_hint' => 'Load your opening stock, or write off what was damaged, expired or stolen.',
             'none_found' => 'No adjustments match these filters.',
@@ -1010,6 +1025,8 @@ return [
             'uncosted' => '{1} 1 item has no cost, so it is not in the value.|[2,*] :count items have no cost, so they are not in the value.',
             'back' => 'All adjustments',
             'removed_item' => 'An item no longer in your products',
+            'flags_title' => 'Needs attention',
+            'flags_hint' => 'This came from a till and did not match what ZimOrbit holds. It is kept as the till made it. If it is wrong, correct it with another adjustment.',
         ],
         'create' => [
             'title' => 'Adjust stock',
@@ -1017,7 +1034,9 @@ return [
             'hint' => 'Damaged, expired, theft and own use take stock out. Opening stock and corrections can also set the count: ZimOrbit works out the difference from what it holds now, sales included.',
             'what_happened' => 'What happened',
             'shop' => 'Shop',
+            'choose_shop' => 'Choose a shop',
             'reason' => 'Reason',
+            'choose_reason' => 'Choose a reason',
             'reason_hints' => [
                 'opening' => 'The stock you start with. Set each item to what is on the shelf.',
                 'damaged' => 'Broken, spoilt or unsellable.',
@@ -1136,6 +1155,7 @@ return [
             'business_pricing_mode_changed' => 'Changed how prices in other currencies are set',
             'business_barcode_sharing_on' => 'Turned on sharing barcodes with the ZimOrbit catalogue',
             'business_barcode_sharing_off' => 'Turned off sharing barcodes with the ZimOrbit catalogue',
+            'business_negative_stock' => 'Set selling below zero to: :choice',
             'sale_price_overridden' => 'Changed the price of :item from :from to :to on receipt :receipt',
             'sale_price_overridden_approved' => 'Changed the price of :item from :from to :to on receipt :receipt, approved by :approver',
             'sale_discount_approved' => 'Gave :discount off :item on receipt :receipt, approved by :approver',

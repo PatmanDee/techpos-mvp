@@ -227,6 +227,11 @@ final class ActivityFeed
                 'reason' => Str::lower(AdjustmentReason::tryFrom($text('reason'))?->label() ?? $text('reason')),
             ]],
             'business.pricing_mode_changed' => [$entry->action, []],
+            'business.negative_stock' => [$entry->action, [
+                'choice' => Str::lower(trans()->has('backoffice.details.negative_stock_choices.'.$text('to'))
+                    ? self::text(__('backoffice.details.negative_stock_choices.'.$text('to')))
+                    : $text('to')),
+            ]],
             'business.barcode_sharing' => [($after['shares_barcodes'] ?? false) === true ? 'business.barcode_sharing_on' : 'business.barcode_sharing_off', []],
             default => [null, []],
         };
