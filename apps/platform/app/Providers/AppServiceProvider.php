@@ -20,6 +20,7 @@ use App\Domain\Payments\Models\PaymentMethod;
 use App\Domain\Purchasing\Models\GoodsReceipt;
 use App\Domain\Purchasing\Models\Supplier;
 use App\Domain\Stock\Models\StockAdjustment;
+use App\Domain\Stock\Models\StockCount;
 use App\Domain\Stock\Models\StockLevel;
 use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\Models\BusinessCurrency;
@@ -127,6 +128,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(StockLevel::class, StockPolicy::class);
         Gate::policy(StockAdjustment::class, StockPolicy::class);
         Gate::policy(GoodsReceipt::class, StockPolicy::class);
+        Gate::policy(StockCount::class, StockPolicy::class);
         Gate::policy(Supplier::class, SupplierPolicy::class);
     }
 

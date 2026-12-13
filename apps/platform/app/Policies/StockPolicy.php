@@ -16,6 +16,11 @@ use App\Models\User;
  * Goods received (ADR 0028): receiving needs "Receive stock"; reversing a
  * receipt's lines takes stock out and moves costs, so it needs "Adjust
  * stock" as well.
+ *
+ * Stock counts (ADR 0029): setting up, starting, counting and finishing
+ * need "Count stock"; seeing differences in review, asking for recounts,
+ * reopening, posting and cancelling a started count need "Adjust stock"
+ * (CNT-08: a manager's approval posts the corrections).
  */
 class StockPolicy extends BackOfficePolicy
 {
@@ -55,6 +60,16 @@ class StockPolicy extends BackOfficePolicy
     public function reverse(User $user): bool
     {
         return $this->receive($user) && $this->allows($user, Permission::AdjustStock);
+    }
+
+    public function count(User $user): bool
+    {
+        return $this->keepsStock($user) && $this->allows($user, Permission::CountStock);
+    }
+
+    public function approveCount(User $user): bool
+    {
+        return $this->adjust($user);
     }
 
     public static function seesCosts(User $user): bool

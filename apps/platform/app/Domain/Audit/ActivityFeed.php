@@ -235,6 +235,19 @@ final class ActivityFeed
                 $entry->action.($text('lines') === '1' ? '_one' : ''),
                 ['count' => $text('lines'), 'reverses' => $text('reverses'), 'shop' => $text('shop'), 'number' => $text('number')],
             ],
+            // ADR 0029: stock counts.
+            'stock.count_created', 'stock.count_updated', 'stock.count_finished', 'stock.count_reopened', 'stock.count_cancelled' => [
+                $entry->action,
+                ['number' => $text('number'), 'shop' => $text('shop')],
+            ],
+            'stock.count_started', 'stock.count_recount' => [
+                $entry->action.($text('items') === '1' ? '_one' : ''),
+                ['number' => $text('number'), 'shop' => $text('shop'), 'count' => $text('items')],
+            ],
+            'stock.counted' => [
+                $entry->action.($text('items') === '1' ? '_one' : ''),
+                ['number' => $text('number'), 'shop' => $text('shop'), 'count' => $text('items'), 'changed' => $text('changed')],
+            ],
             'supplier.created', 'supplier.archived', 'supplier.restored' => [$entry->action, ['name' => $text('name')]],
             'supplier.updated' => [$text('name', $before) === $text('name') ? $entry->action : 'supplier.renamed', ['from' => $text('name', $before), 'name' => $text('name')]],
             'business.pricing_mode_changed' => [$entry->action, []],

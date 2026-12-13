@@ -12,6 +12,7 @@ use App\Domain\Sales\Models\Sale;
 use App\Domain\Sales\Models\SaleVoid;
 use App\Domain\Stock\AdjustmentReason;
 use App\Domain\Stock\Models\StockAdjustment;
+use App\Domain\Stock\Models\StockCount;
 use App\Domain\Stock\Models\StockLevel;
 use App\Domain\Stock\Models\StockMovement;
 use App\Domain\Stock\Quantity;
@@ -49,7 +50,7 @@ class StockLevelController extends Controller
     public const int MOVEMENTS_PER_PAGE = 25;
 
     /** The movement types the history filters by. */
-    private const array TYPES = ['sale', 'refund', 'void', 'adjustment', 'goods_receipt'];
+    private const array TYPES = ['sale', 'refund', 'void', 'adjustment', 'goods_receipt', 'stock_count'];
 
     public function index(Request $request): Response
     {
@@ -219,10 +220,11 @@ class StockLevelController extends Controller
         $voidedSales = Sale::query()->whereIn('id', $voids->values()->all())->pluck('receipt_number', 'id');
         $adjustments = StockAdjustment::query()->whereIn('id', $ids('adjustment'))->get(['id', 'note'])->keyBy('id');
         $receipts = GoodsReceipt::query()->whereIn('id', $ids('goods_receipt'))->get()->keyBy('id');
+        $counts = StockCount::query()->whereIn('id', $ids('stock_count'))->get()->keyBy('id');
         $people = StockPeople::names($movements->pluck('membership_id'));
         $shopNames = array_column($shops, 'name', 'id');
 
-        return array_values($movements->map(function (StockMovement $movement) use ($sales, $refunds, $voids, $voidedSales, $adjustments, $receipts, $people, $shopNames): array {
+        return array_values($movements->map(function (StockMovement $movement) use ($sales, $refunds, $voids, $voidedSales, $adjustments, $receipts, $counts, $people, $shopNames): array {
             $reference = match ($movement->source_type) {
                 'sale' => self::text($sales->get($movement->source_id)),
                 'refund' => self::text($refunds->get($movement->source_id)),
@@ -236,7 +238,7 @@ class StockLevelController extends Controller
                 'type' => $movement->source_type,
                 'reason' => match ($movement->source_type) {
                     'adjustment' => AdjustmentReason::tryFrom($movement->reason)?->value,
-                    'goods_receipt' => $movement->reason,
+                    'goods_receipt', 'stock_count' => $movement->reason,
                     default => null,
                 },
                 'shop' => $shopNames[$movement->store_id] ?? null,
@@ -248,6 +250,9 @@ class StockLevelController extends Controller
                 // ADR 0028: goods received, and their reversals.
                 'goods_receipt_id' => $movement->source_type === 'goods_receipt' ? $movement->source_id : null,
                 'goods_receipt' => $movement->source_type === 'goods_receipt' ? $receipts->get($movement->source_id)?->label() : null,
+                // ADR 0029: count corrections, with the count.
+                'stock_count_id' => $movement->source_type === 'stock_count' ? $movement->source_id : null,
+                'stock_count' => $movement->source_type === 'stock_count' ? $counts->get($movement->source_id)?->label() : null,
             ];
         })->all());
     }

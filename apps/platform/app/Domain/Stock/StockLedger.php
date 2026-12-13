@@ -8,6 +8,7 @@ use App\Domain\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -85,6 +86,48 @@ final readonly class StockLedger
             ->sole();
 
         return BigDecimal::of($level->quantity);
+    }
+
+    /**
+     * CNT-05, ADR 0029: each variant's level in the shop as of a moment, the
+     * sum of its movements that happened at or before it, whenever they
+     * arrived. A sale made offline before an item was counted counts once
+     * it syncs, however late. Variants without movements are 0.
+     *
+     * @param  array<string, CarbonInterface>  $moments  Variant id => the moment
+     * @return array<string, BigDecimal>
+     */
+    public function levelsAsOf(string $storeId, array $moments): array
+    {
+        $levels = [];
+
+        foreach (array_chunk($moments, 500, true) as $chunk) {
+            $values = [];
+            $bindings = [];
+
+            foreach ($chunk as $variantId => $moment) {
+                $values[] = '(?::uuid, ?::timestamptz)';
+                $bindings[] = $variantId;
+                $bindings[] = CarbonImmutable::instance($moment)->utc()->format('Y-m-d H:i:s.uP');
+                $levels[$variantId] = BigDecimal::zero();
+            }
+
+            $rows = DB::select(
+                'select m.variant_id, sum(m.quantity) as quantity
+                 from (values '.implode(', ', $values).') as asked (variant_id, at)
+                 join stock_movements m on m.variant_id = asked.variant_id and m.store_id = ?::uuid and m.occurred_at <= asked.at
+                 group by m.variant_id',
+                [...$bindings, $storeId],
+            );
+
+            foreach ($rows as $row) {
+                if (is_object($row) && is_string($row->variant_id ?? null) && is_numeric($row->quantity ?? null)) {
+                    $levels[$row->variant_id] = BigDecimal::of((string) $row->quantity);
+                }
+            }
+        }
+
+        return $levels;
     }
 
     /**

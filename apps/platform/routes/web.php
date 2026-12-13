@@ -26,6 +26,7 @@ use App\Http\Controllers\Business\RoleController;
 use App\Http\Controllers\Business\SearchController;
 use App\Http\Controllers\Business\ShopController;
 use App\Http\Controllers\Business\StockAdjustmentController;
+use App\Http\Controllers\Business\StockCountController;
 use App\Http\Controllers\Business\StockLevelController;
 use App\Http\Controllers\Business\SupplierController;
 use App\Http\Controllers\DashboardController;
@@ -177,6 +178,23 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::post('stock/receipts', [GoodsReceiptController::class, 'store'])->name('stock.receipts.store');
         Route::get('stock/receipts/{receipt}', [GoodsReceiptController::class, 'show'])->name('stock.receipts.show');
         Route::post('stock/receipts/{receipt}/reverse', [GoodsReceiptController::class, 'reverse'])->name('stock.receipts.reverse');
+
+        // Stock counts (CNT-01 to CNT-08, ADR 0029).
+        Route::get('stock/counts', [StockCountController::class, 'index'])->name('stock.counts.index');
+        Route::get('stock/counts/create', [StockCountController::class, 'create'])->name('stock.counts.create');
+        Route::get('stock/counts/lookup', [StockCountController::class, 'lookup'])->middleware('throttle:240,1')->name('stock.counts.lookup');
+        Route::post('stock/counts', [StockCountController::class, 'store'])->name('stock.counts.store');
+        Route::get('stock/counts/{count}', [StockCountController::class, 'show'])->name('stock.counts.show');
+        Route::get('stock/counts/{count}/edit', [StockCountController::class, 'edit'])->name('stock.counts.edit');
+        Route::put('stock/counts/{count}', [StockCountController::class, 'update'])->name('stock.counts.update');
+        Route::post('stock/counts/{count}/start', [StockCountController::class, 'start'])->name('stock.counts.start');
+        Route::post('stock/counts/{count}/entries', [StockCountController::class, 'entries'])->middleware('throttle:600,1')->name('stock.counts.entries');
+        Route::post('stock/counts/{count}/finish', [StockCountController::class, 'finish'])->name('stock.counts.finish');
+        Route::post('stock/counts/{count}/reopen', [StockCountController::class, 'reopen'])->name('stock.counts.reopen');
+        Route::post('stock/counts/{count}/recount', [StockCountController::class, 'recount'])->name('stock.counts.recount');
+        Route::post('stock/counts/{count}/cancel', [StockCountController::class, 'cancel'])->name('stock.counts.cancel');
+        Route::post('stock/counts/{count}/post', [StockCountController::class, 'post'])->name('stock.counts.post');
+
         Route::get('suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
         Route::get('suppliers/create', [SupplierController::class, 'create'])->name('suppliers.create');
         Route::post('suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
