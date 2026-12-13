@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import {
     ArrowLeftRight,
+    ClipboardCheck,
     ClipboardList,
     PackagePlus,
     PackageSearch,
@@ -48,6 +49,7 @@ import {
     create as adjustStock,
     index as adjustments,
 } from '@/routes/business/stock/adjustments';
+import { index as stockCounts } from '@/routes/business/stock/counts';
 import {
     create as receiveStock,
     index as goodsReceived,
@@ -213,6 +215,13 @@ export function useBusinessNavigation(): BusinessNavigation {
                 title: t('backoffice.nav.adjustments'),
                 href: adjustments(),
                 icon: ClipboardList,
+                permission: STOCK_VIEWERS,
+                modules: ['inventory'],
+            },
+            {
+                title: t('backoffice.nav.stock_counts'),
+                href: stockCounts(),
+                icon: ClipboardCheck,
                 permission: STOCK_VIEWERS,
                 modules: ['inventory'],
             },
