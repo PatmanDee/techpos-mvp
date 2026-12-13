@@ -145,6 +145,13 @@ so nobody re-opens them by accident.
   "Reversed" badges, Reverse lines dialog with a checkbox per line); Receive stock (shop, supplier with an "Add a
   supplier" dialog, invoice, currency and rate, item search with packs, review, then save). Three new links in the
   Stock group. Covered by Pest; seen in the browser only empty (no items track stock in the dev business).
+- [x] Stock counts (ADR 0029, 2026-12-13): Stock counts list (shop and status filters, status badges, "Blind" badge,
+  counted of total), New count / Change (full, partial and cycle as option cards with a line each, category and
+  supplier tick lists, item search, blind and recount options with hints), and one count: draft (Start, Change,
+  Cancel), counting (scan or find, quantity, "Your count" with a pencil dialog, progress, Finish counting, live
+  refresh), review (unsynced-tills alert, found / missing / shrinkage figures, expected, difference and value columns,
+  "Over the limit" rows, recount tick boxes, Post, Count more, Cancel) and posted. A new Stock counts link in the Stock
+  group. Covered by Pest; seen in the browser only empty (no items track stock in the dev business).
 - [ ] Check the stock pages in the browser, light and dark, desktop and 375px, with real rows.
 
 ## 6. Forms

@@ -450,7 +450,27 @@ goods received with weighted average cost; WhatsApp supplier order.
   - Back office: Receive stock (with "Add a supplier"), Goods received list and detail with Reverse
     lines, Suppliers list and form; item history shows goods received and links to the receipt.
   - Pest: `GoodsReceivedTest`, `SuppliersTest`, the cost tests in `RefundsAndVoidsUploadTest`.
-- Later slices: exchanges, open tickets, stock takes, WhatsApp supplier order (SUP-09).
+- **Slice 4a: stock takes in the back office: built, tests passing, browser check with real items pending**
+  ([ADR 0029](adr/0029-stock-takes.md)).
+  - Counts (CNT-01): full, partial (categories, suppliers, chosen items) or cycle (the N items longest without a count),
+    numbered CNT-000001 per business, idempotent by the form's UUIDv7. Draft, counting, review, posted, cancelled. No
+    item may be in two open counts in one shop.
+  - Counting (CNT-02, CNT-03): append-only `stock_count_entries` that add up across people; a scan adds 1, a typed amount
+    adds that, "Your count" is changed by saving the difference. Keyboard-wedge scanners add an exact barcode or SKU at
+    once; the page refreshes every 10 seconds. Items found outside the scope are added.
+  - Expected as of counting (CNT-05): `StockLedger::levelsAsOf` sums the movements up to each item's last entry, so
+    sales go on and late syncs land on the right side. Review names tills not synced since.
+  - Blind counts (CNT-04): no expected quantities or differences while counting; in review only for `stock.adjust`.
+  - Variances (CNT-06): per item at weighted average cost, and found, missing and net shrinkage.
+    `StockValue::variances` with new server-only vectors `stock-variances.json`.
+  - Recounts (CNT-07): quantity and value thresholds mark items "Over the limit"; chosen items start their next round.
+  - Posting (CNT-08, `stock.adjust`): append-only `stock_count_lines` and `count_correction` movements dated when each item
+    was counted; items not counted are left as they are. Audited under Stock in Activity; item history shows the count.
+  - Back office: Stock counts list, New count / Change, and one count (counting, review, posted) in the Stock group.
+  - Pest: `StockCountsTest`, the variance vectors in `TestVectorsTest`.
+- **Slice 4b: counting on the till (planned):** stream counts and their items to the till's shop, upload entries through
+  sync with flags for late, cancelled or old-round entries, camera scanning; behind a Pennant flag.
+- Later slices: exchanges, open tickets, WhatsApp supplier order (SUP-09).
 
 ## Stage 6: Customers, credit, wallet, cash-up, expenses
 

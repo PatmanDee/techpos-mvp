@@ -33,5 +33,6 @@ never rewrite an accepted one, supersede it with a new record instead.
 | [0026](0026-refunds-voids-and-ledgers.md) | Refunds, voids and the first stock and cash ledgers (Stage 5, slice 1) |
 | [0027](0027-stock-levels-and-adjustments.md) | Stock levels and adjustments (Stage 5, slice 2) |
 | [0028](0028-suppliers-goods-received-and-weighted-average-cost.md) | Suppliers, goods received and weighted average cost (Stage 5, slice 3) |
+| [0029](0029-stock-takes.md) | Stock takes: counts by several people, expected as of counting, variances and posting (Stage 5, slice 4) |
 
 Template: Title, Status, Date, Spec references, Context (optional), Decision, Consequences.
