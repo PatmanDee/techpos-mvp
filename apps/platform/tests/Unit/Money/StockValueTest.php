@@ -21,3 +21,7 @@ it('refuses a line in another currency when valuing stock on hand', function () 
 it('refuses a quantity that is not a number', function () {
     StockValue::of('two', Money::ofMinor(100, 'USD'));
 })->throws(MoneyRuleViolation::class);
+
+it('refuses a line in another currency when totalling a count\'s differences', function () {
+    StockValue::variances([['1', Money::ofMinor(100, 'USD')], ['-1', Money::ofMinor(100, 'ZWG')]], 'USD');
+})->throws(MoneyRuleViolation::class);

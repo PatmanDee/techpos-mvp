@@ -510,6 +510,18 @@ it('values stock at its unit cost', function (array $case) {
     expect((string) $value)->toBe((string) vectorMoney($case['expected']));
 })->with(vectors('stock-values.json'));
 
+// CNT-06, ADR 0029: a stock count's differences at unit cost, split into
+// gains, losses and the net (shrinkage when below zero), each the exact sum
+// rounded once. Server only: costs never reach the tills.
+it('totals a stock count\'s differences', function (array $case) {
+    $lines = array_map(fn (array $line): array => [$line['quantity'], vectorMoney($line['unit_cost'])], $case['lines']);
+    $totals = StockValue::variances($lines, $case['currency']);
+
+    expect((string) $totals->gains)->toBe((string) vectorMoney($case['expected']['gains']))
+        ->and((string) $totals->losses)->toBe((string) vectorMoney($case['expected']['losses']))
+        ->and((string) $totals->net)->toBe((string) vectorMoney($case['expected']['net']));
+})->with(vectors('stock-variances.json'));
+
 // SUP-03, ADR 0028: a goods-received line's total in its own currency, in
 // the base currency, and per base unit. Server only: costs never reach the
 // tills.

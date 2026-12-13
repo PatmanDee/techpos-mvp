@@ -43,6 +43,36 @@ final class StockValue
     }
 
     /**
+     * A count's differences (CNT-06, ADR 0029): each line is a signed
+     * difference in base units at its unit cost. Gains, losses and the net
+     * are each the exact sum of their lines, rounded once.
+     *
+     * @param  iterable<array{0: string|BigDecimal, 1: Money}>  $lines
+     */
+    public static function variances(iterable $lines, string $currency): StockVariances
+    {
+        $gains = BigRational::zero();
+        $losses = BigRational::zero();
+
+        foreach ($lines as [$quantity, $unitCost]) {
+            self::checkCurrency($unitCost, $currency);
+            $value = self::exact($quantity, $unitCost);
+
+            if ($value->isPositive()) {
+                $gains = $gains->plus($value);
+            } else {
+                $losses = $losses->plus($value);
+            }
+        }
+
+        return new StockVariances(
+            Rounding::toMinor($gains, $currency),
+            Rounding::toMinor($losses, $currency),
+            Rounding::toMinor($gains->plus($losses), $currency),
+        );
+    }
+
+    /**
      * @param  iterable<array{0: string|BigDecimal, 1: Money}>  $lines
      */
     private static function sum(iterable $lines, string $currency, bool $heldOnly): Money
@@ -50,9 +80,7 @@ final class StockValue
         $sum = BigRational::zero();
 
         foreach ($lines as [$quantity, $unitCost]) {
-            if ($unitCost->getCurrency()->getCurrencyCode() !== $currency) {
-                throw new MoneyRuleViolation('Stock is valued in the currency its costs are kept in.');
-            }
+            self::checkCurrency($unitCost, $currency);
 
             $value = self::exact($quantity, $unitCost);
 
@@ -62,6 +90,13 @@ final class StockValue
         }
 
         return Rounding::toMinor($sum, $currency);
+    }
+
+    private static function checkCurrency(Money $unitCost, string $currency): void
+    {
+        if ($unitCost->getCurrency()->getCurrencyCode() !== $currency) {
+            throw new MoneyRuleViolation('Stock is valued in the currency its costs are kept in.');
+        }
     }
 
     private static function exact(string|BigDecimal $quantity, Money $unitCost): BigRational

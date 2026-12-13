@@ -1,0 +1,65 @@
+[
+  {
+    "name": "A count with one gain and one loss: each summed exactly and rounded once",
+    "currency": "USD",
+    "lines": [
+      { "quantity": "2", "unit_cost": { "currency": "USD", "minor": 150 } },
+      { "quantity": "-3", "unit_cost": { "currency": "USD", "minor": 200 } }
+    ],
+    "expected": {
+      "gains": { "currency": "USD", "minor": 300 },
+      "losses": { "currency": "USD", "minor": -600 },
+      "net": { "currency": "USD", "minor": -300 }
+    }
+  },
+  {
+    "name": "Fractions add up before rounding: 0.333 x 1.25 three times is 1.24875, so 1.25, not 3 x 0.42",
+    "currency": "USD",
+    "lines": [
+      { "quantity": "-0.333", "unit_cost": { "currency": "USD", "minor": 125 } },
+      { "quantity": "-0.333", "unit_cost": { "currency": "USD", "minor": 125 } },
+      { "quantity": "-0.333", "unit_cost": { "currency": "USD", "minor": 125 } }
+    ],
+    "expected": {
+      "gains": { "currency": "USD", "minor": 0 },
+      "losses": { "currency": "USD", "minor": -125 },
+      "net": { "currency": "USD", "minor": -125 }
+    }
+  },
+  {
+    "name": "Net is the exact sum rounded once, not gains plus losses: 0.025 - 0.015 is 0.01",
+    "currency": "USD",
+    "lines": [
+      { "quantity": "0.5", "unit_cost": { "currency": "USD", "minor": 5 } },
+      { "quantity": "-0.5", "unit_cost": { "currency": "USD", "minor": 3 } }
+    ],
+    "expected": {
+      "gains": { "currency": "USD", "minor": 3 },
+      "losses": { "currency": "USD", "minor": -2 },
+      "net": { "currency": "USD", "minor": 1 }
+    }
+  },
+  {
+    "name": "Items counted right count in neither gains nor losses",
+    "currency": "ZWG",
+    "lines": [
+      { "quantity": "0", "unit_cost": { "currency": "ZWG", "minor": 4000 } },
+      { "quantity": "1", "unit_cost": { "currency": "ZWG", "minor": 4000 } }
+    ],
+    "expected": {
+      "gains": { "currency": "ZWG", "minor": 4000 },
+      "losses": { "currency": "ZWG", "minor": 0 },
+      "net": { "currency": "ZWG", "minor": 4000 }
+    }
+  },
+  {
+    "name": "No lines is zero everywhere",
+    "currency": "USD",
+    "lines": [],
+    "expected": {
+      "gains": { "currency": "USD", "minor": 0 },
+      "losses": { "currency": "USD", "minor": 0 },
+      "net": { "currency": "USD", "minor": 0 }
+    }
+  }
+]
