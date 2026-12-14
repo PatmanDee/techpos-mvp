@@ -61,6 +61,11 @@ export function SaveTicketSheet({
                 name,
                 snapshot: cart.snapshot(),
                 total,
+                // TKT-02: tickets added to the cart close as merged into this one.
+                merged: cart.merged.map((m) => ({
+                    id: m.id,
+                    basedOn: m.basedOn,
+                })),
             });
             const trimmed = name.trim();
 

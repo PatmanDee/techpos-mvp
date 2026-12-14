@@ -1,5 +1,5 @@
 import { format } from '@pos/core';
-import { Trash2, X } from 'lucide-react-native';
+import { Copy, ListPlus, Trash2, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
     FlatList,
@@ -10,19 +10,29 @@ import {
     View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useApp } from '../app-state';
 import { useCart } from '../cart/CartProvider';
 import { plural, t } from '../i18n';
 import { shortages } from '../stock/shortages';
 import { useStock } from '../stock/StockProvider';
 import { radius, spacing, useTheme } from '../theme';
+import { saveTicket } from '../tickets/save';
 import {
     filterTickets,
     isOld,
+    linesLost,
     ticketTitle,
+    titleOf,
+    warningText,
     type TicketFilter,
     type TicketState,
+    type TicketStatus,
 } from '../tickets/tickets';
-import type { LoadResult, TicketNotice } from '../tickets/useLoadTicket';
+import type {
+    AddResult,
+    LoadResult,
+    TicketNotice,
+} from '../tickets/useLoadTicket';
 import type { Tickets } from '../tickets/useTickets';
 import { Button, Chip, ErrorText, IconButton, Text } from '../ui';
 import { when } from '../when';
@@ -34,7 +44,7 @@ type Step =
     | { kind: 'list' }
     | { kind: 'replace'; ticket: TicketState }
     | { kind: 'save'; ticket: TicketState }
-    | { kind: 'openOn'; ticket: TicketState }
+    | { kind: 'openOn'; ticket: TicketState; action: 'open' | 'add' }
     | { kind: 'delete'; ticket: TicketState };
 
 /**
@@ -42,20 +52,35 @@ type Step =
  * status, cashier and date. Tapping an open ticket puts it in the cart; a
  * cart that already has items is saved as a ticket or cleared first, and a
  * ticket another till has open asks before it opens here too.
+ *
+ * TKT-02 (ADR 0030 part 6b), with merging on: Add puts another open
+ * ticket's lines into the cart, to be merged when it is saved or paid. A
+ * merged ticket whose lines are on no open ticket (another till changed it
+ * after the merge, or it went into a ticket already closed) offers Copy to
+ * a new ticket.
  */
 export function TicketsSheet({
     visible,
     tickets,
     load,
+    add,
     onClose,
     onOpened,
+    onAdded,
+    onCopied,
 }: {
     visible: boolean;
     tickets: Tickets;
     load: (state: TicketState) => LoadResult;
+    /** TKT-02: absent while merging is off. */
+    add?: (state: TicketState) => AddResult;
     onClose: () => void;
     onOpened: (notice: TicketNotice) => void;
+    onAdded: (notice: TicketNotice) => void;
+    /** The new ticket's title, for "Copied its lines to Ticket 12". */
+    onCopied: (title: string) => void;
 }) {
+    const { db, session, cashier } = useApp();
     const { c, tint } = useTheme();
     const insets = useSafeAreaInsets();
     const cart = useCart();
@@ -111,14 +136,94 @@ export function TicketsSheet({
         onOpened(result.notice);
     };
 
-    /** Asks about another till, then loads. */
-    const openChecked = (ticket: TicketState): void => {
+    /** TKT-02: the ticket's lines into the cart, to be merged into its ticket. */
+    const finishAdd = (ticket: TicketState): void => {
+        if (add === undefined) {
+            return;
+        }
+
+        const result = add(ticket);
+        const title = ticketTitle(ticket);
+
+        setStep({ kind: 'list' });
+
+        if ('problem' in result) {
+            setProblem(
+                result.problem === 'currency'
+                    ? t('tickets.currency', { currency: result.currency })
+                    : result.problem === 'level'
+                      ? t('tickets.addLevel', { ticket: title })
+                      : result.problem === 'discount'
+                        ? t('tickets.addDiscount', { ticket: title })
+                        : t('tickets.broken'),
+            );
+
+            return;
+        }
+
+        setProblem(null);
+        onAdded(result.notice);
+    };
+
+    /** Asks about another till, then loads or adds. */
+    const openChecked = (
+        ticket: TicketState,
+        action: 'open' | 'add' = 'open',
+    ): void => {
         if (ticket.openOn !== null) {
-            setStep({ kind: 'openOn', ticket });
+            setStep({ kind: 'openOn', ticket, action });
+        } else if (action === 'add') {
+            finishAdd(ticket);
         } else {
             finish(ticket);
         }
     };
+
+    /** TKT-02: lines on no open ticket, saved again as a new one. */
+    const copy = async (ticket: TicketState): Promise<void> => {
+        if (
+            session === null ||
+            cashier === null ||
+            ticket.snapshot === null ||
+            ticket.total === null ||
+            ticket.snapshot.lines.length === 0
+        ) {
+            setProblem(t('tickets.broken'));
+
+            return;
+        }
+
+        try {
+            const saved = await saveTicket(db, session, cashier.membershipId, {
+                ticket: null,
+                name: ticket.name,
+                snapshot: ticket.snapshot,
+                total: ticket.total,
+            });
+
+            setProblem(null);
+            onCopied(ticketTitle({ name: ticket.name, number: saved.number }));
+        } catch (e) {
+            setProblem(
+                t('common.error', {
+                    message: e instanceof Error ? e.message : String(e),
+                }),
+            );
+        }
+    };
+
+    /** TKT-02: another open ticket the cart could take in. */
+    const mayAdd = (ticket: TicketState): boolean =>
+        add !== undefined &&
+        ticket.status === 'open' &&
+        cart.lines.length > 0 &&
+        cart.ticket?.id !== ticket.id &&
+        !cart.merged.some((m) => m.id === ticket.id);
+
+    const statuses: TicketStatus[] =
+        tickets.merge || tickets.states.some((s) => s.status === 'merged')
+            ? ['open', 'paid', 'deleted', 'merged']
+            : ['open', 'paid', 'deleted'];
 
     const pick = (ticket: TicketState): void => {
         setProblem(null);
@@ -188,7 +293,7 @@ export function TicketsSheet({
                     style={styles.chipRow}
                     contentContainerStyle={styles.chips}
                 >
-                    {(['open', 'paid', 'deleted'] as const).map((status) => (
+                    {statuses.map((status) => (
                         <Chip
                             key={status}
                             label={t(`tickets.status.${status}`)}
@@ -298,6 +403,22 @@ export function TicketsSheet({
                                                 'tickets.lines',
                                                 item.lineCount,
                                             ),
+                                            item.mergedInto === null
+                                                ? null
+                                                : t('tickets.mergedInto', {
+                                                      ticket: titleOf(
+                                                          tickets.states,
+                                                          item.mergedInto,
+                                                      ),
+                                                  }),
+                                            item.splitFrom === null
+                                                ? null
+                                                : t('tickets.splitFrom', {
+                                                      ticket: titleOf(
+                                                          tickets.states,
+                                                          item.splitFrom,
+                                                      ),
+                                                  }),
                                             open
                                                 ? savedBy === ''
                                                     ? t('tickets.savedWhen', {
@@ -361,7 +482,44 @@ export function TicketsSheet({
                                                 )}
                                         </View>
                                     )}
+                                    {item.warnings.length > 0 && (
+                                        <View style={styles.badges}>
+                                            {item.warnings.map((warning) =>
+                                                pill(
+                                                    warningText(
+                                                        warning,
+                                                        tickets.states,
+                                                    ),
+                                                    tint.warning.background,
+                                                    tint.warning.foreground,
+                                                ),
+                                            )}
+                                        </View>
+                                    )}
                                 </Pressable>
+                                {mayAdd(item) && (
+                                    <IconButton
+                                        label={t('tickets.add', {
+                                            ticket: title,
+                                        })}
+                                        onPress={() => {
+                                            setProblem(null);
+                                            openChecked(item, 'add');
+                                        }}
+                                    >
+                                        <ListPlus color={c.primary} size={20} />
+                                    </IconButton>
+                                )}
+                                {!open && linesLost(item) && (
+                                    <IconButton
+                                        label={t('tickets.copyLabel', {
+                                            ticket: title,
+                                        })}
+                                        onPress={() => void copy(item)}
+                                    >
+                                        <Copy color={c.primary} size={20} />
+                                    </IconButton>
+                                )}
                                 {open && (
                                     <IconButton
                                         label={t('tickets.delete', {
@@ -402,6 +560,15 @@ export function TicketsSheet({
                                     })
                                 }
                             />
+                            {mayAdd(step.ticket) && (
+                                <Button
+                                    kind="outline"
+                                    label={t('tickets.replaceAdd')}
+                                    onPress={() =>
+                                        openChecked(step.ticket, 'add')
+                                    }
+                                />
+                            )}
                             <Button
                                 kind="outline"
                                 label={t('tickets.replaceClear')}
@@ -441,7 +608,11 @@ export function TicketsSheet({
                     footer={
                         <Button
                             label={t('tickets.openAnyway')}
-                            onPress={() => finish(step.ticket)}
+                            onPress={() =>
+                                step.action === 'add'
+                                    ? finishAdd(step.ticket)
+                                    : finish(step.ticket)
+                            }
                             style={styles.flex}
                         />
                     }

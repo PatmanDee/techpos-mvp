@@ -553,13 +553,15 @@ export const en = {
         'The server does not have this count. Nothing was saved.',
 
     'ticketFlag.ticket_closed':
-        'Another till had already paid or deleted it. This change was kept but not used.',
+        'Another till had already paid, deleted or merged it. This change was kept but not used.',
     'ticketFlag.ticket_two_tills':
         'It was changed on two tills at once. Check its lines.',
     'ticketFlag.ticket_approval_missing':
         "It was deleted without a manager's approval.",
     'ticketFlag.unknown_ticket':
         'The server does not have this ticket. Nothing was saved.',
+    'ticketFlag.ticket_merge_stale':
+        'It was merged from an out-of-date copy. Lines another till added since may be missing from the ticket it went into.',
 
     'tickets.title': 'Open tickets',
     'tickets.button': 'Open tickets',
@@ -577,6 +579,7 @@ export const en = {
     'tickets.status.open': 'Open',
     'tickets.status.paid': 'Paid',
     'tickets.status.deleted': 'Deleted',
+    'tickets.status.merged': 'Merged',
     'tickets.days.today': 'Today',
     'tickets.days.week': 'Last 7 days',
     'tickets.days.all': 'All',
@@ -616,6 +619,46 @@ export const en = {
     'tickets.twoTillsNotice':
         'This ticket was changed on two tills at once. Check the lines.',
     'tickets.useOther': 'Use the version from {till}',
+
+    // TKT-02, ADR 0030 part 6b: merging and splitting.
+    'tickets.anotherTicket': 'another ticket',
+    'tickets.inCartWith': 'From {ticket}, with {others}',
+    'tickets.mergedInto': 'Merged into {ticket}',
+    'tickets.splitFrom': 'Split from {ticket}',
+    'tickets.warn.changedAfterMerge': 'Changed on {till} after the merge',
+    'tickets.warn.mergedIntoClosed':
+        'Merged into {ticket}, which was already closed',
+    'tickets.warn.sourceClosed':
+        '{ticket} was already closed elsewhere: its lines may be charged twice',
+    'tickets.warn.splitFromClosed':
+        '{ticket} was already closed: these lines may already be paid',
+    'tickets.copy': 'Copy to a new ticket',
+    'tickets.copyLabel': 'Copy {ticket} to a new ticket',
+    'tickets.copied': 'Copied its lines to {ticket}.',
+    'tickets.add': 'Add {ticket} to the cart',
+    'tickets.replaceAdd': 'Add it to this cart',
+    'tickets.added':
+        'Added {ticket}. Save the ticket or charge to finish the merge.',
+    'tickets.addLevel':
+        '{ticket} is at another price level. Change one of them to match first.',
+    'tickets.addDiscount':
+        '{ticket} has a different cart discount. Take the cart discounts off first.',
+    'tickets.split': 'Split',
+    'tickets.splitTitle': 'Split into a new ticket',
+    'tickets.splitExplain':
+        'Choose what moves to the new ticket. The rest stays in the cart.',
+    'tickets.splitLess': 'Move one less {name}',
+    'tickets.splitMore': 'Move one more {name}',
+    'tickets.splitWhole': 'Move all of {name}',
+    'tickets.splitWholeOnly': 'Moves whole',
+    'tickets.splitMoving': 'Moving {moved} of {quantity}',
+    'tickets.splitName': 'Name for the new ticket (optional)',
+    'tickets.splitTotals': 'New ticket {moved} · Left in the cart {keep}',
+    'tickets.splitDiscountStays':
+        'The cart discount is an amount, so it stays with the items left in the cart.',
+    'tickets.splitNothing': 'Choose at least one item to move.',
+    'tickets.splitEverything': 'Leave at least one item in the cart.',
+    'tickets.splitDone': 'Saved {ticket} with the items that moved.',
 
     'more.title': 'More',
     'more.sync': 'Sync',

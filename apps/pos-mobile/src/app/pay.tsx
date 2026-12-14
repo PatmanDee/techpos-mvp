@@ -407,6 +407,11 @@ export default function Pay() {
             priceLevelApprovedBy: cart.levelApprovedBy,
             // ADR 0030: paying the cart closes the ticket it came from.
             ticketId: cart.ticket?.id ?? null,
+            // TKT-02: tickets added to it close as merged in the same transaction.
+            mergedTickets: cart.merged.map((m) => ({
+                id: m.id,
+                basedOn: m.basedOn,
+            })),
         };
 
         try {

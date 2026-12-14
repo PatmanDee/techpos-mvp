@@ -456,4 +456,58 @@ describe('open tickets (ADR 0030)', () => {
             { saleId: 'sale-1', reason: 'ticket_closed' },
         ]);
     });
+
+    it("keeps a merge paid in a sale's transaction on its own ticket, not the sale (TKT-02)", () => {
+        const crud = [
+            {
+                op: 'PUT' as QueuedWrite['op'],
+                table: 'sales',
+                id: 'sale-1',
+                opData: { receipt_number: 'HRE1-POS1-000001' },
+                clientId: 1,
+            },
+            version(
+                'v-merged',
+                {
+                    kind: 'merged',
+                    related_ticket_id: 't4',
+                    cart: null,
+                    occurred_at: '2026-12-14T09:00:00.000Z',
+                },
+                2,
+            ),
+            version('v-paid', { kind: 'paid', sale_id: 'sale-1' }, 3),
+        ];
+        const flagged = [{ id: 'v-merged', reason: 'ticket_merge_stale' }];
+
+        expect(flaggedTicketVersions(crud, flagged)).toEqual([
+            { versionId: 'v-merged', reason: 'ticket_merge_stale' },
+        ]);
+        expect(flaggedSales(crud, flagged)).toEqual([]);
+
+        const [, item] = toUploadItems(crud);
+
+        expect(item?.data).toMatchObject({
+            kind: 'merged',
+            related_ticket_id: 't4',
+            cart: null,
+        });
+        expect(item?.device_ts).toBe('2026-12-14T09:00:00.000Z');
+    });
+
+    it('sends a split version its cart as JSON', () => {
+        const [item] = toUploadItems([
+            version(
+                'v-split',
+                {
+                    kind: 'split',
+                    related_ticket_id: 't4',
+                    cart: JSON.stringify(cart),
+                },
+                1,
+            ),
+        ]);
+
+        expect(item?.data.cart).toEqual(cart);
+    });
 });

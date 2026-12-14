@@ -434,6 +434,8 @@ const TICKET_FLAGS: Record<string, MessageKey> = {
     ticket_two_tills: 'ticketFlag.ticket_two_tills',
     ticket_approval_missing: 'ticketFlag.ticket_approval_missing',
     unknown_ticket: 'ticketFlag.unknown_ticket',
+    // TKT-02, ADR 0030 part 6b.
+    ticket_merge_stale: 'ticketFlag.ticket_merge_stale',
 };
 
 /**

@@ -501,7 +501,7 @@ const open_tickets = new Table(
         number: column.integer,
         created_by_membership_id: column.text,
         device_created_at: column.text,
-        /** open | paid | deleted, from the server. */
+        /** open | paid | deleted | merged, from the server. */
         status: column.text,
         closed_at: column.text,
     },
@@ -512,16 +512,18 @@ const open_ticket_versions = new Table(
     {
         business_id: column.text,
         ticket_id: column.text,
-        /** save | open | paid | deleted */
+        /** save | open | paid | deleted | merged | split (TKT-02, ADR 0030 part 6b) */
         kind: column.text,
         based_on_id: column.text,
+        /** merged: the ticket it went into; split: the ticket it came from. */
+        related_ticket_id: column.text,
         device_id: column.text,
         device_name: column.text,
         membership_id: column.text,
         approved_by_membership_id: column.text,
         name: column.text,
         currency: column.text,
-        /** A save's cart as JSON: money in whole minor units. */
+        /** A save's or split's cart as JSON: money in whole minor units. */
         cart: column.text,
         total_minor: column.integer,
         sale_id: column.text,

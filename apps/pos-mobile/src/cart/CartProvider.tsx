@@ -49,10 +49,27 @@ type CartValue = {
     level: string;
     levelApprovedBy: string | null;
     ticket: CartTicket | null;
+    /**
+     * TKT-02, ADR 0030 part 6b: other tickets added to the cart's ticket;
+     * saving or paying it closes them as merged into it.
+     */
+    merged: CartTicket[];
     /** The cart as an open ticket keeps it (TKT-01). */
     snapshot: () => TicketSnapshot;
     /** Replaces the cart with a ticket's saved cart (TKT-02). */
     load: (snapshot: TicketSnapshot, ticket: CartTicket) => void;
+    /**
+     * TKT-02: the cart with another ticket's lines merged in (mergeTickets).
+     * A cart with no ticket becomes that ticket; otherwise it is merged into
+     * the cart's ticket when the cart is saved or paid.
+     */
+    addTicket: (merged: TicketSnapshot, ticket: CartTicket) => void;
+    /**
+     * TKT-02: what is left after a split. The cart's ticket, if it has one,
+     * is now at `basedOn`, the save of what is left, and any tickets added
+     * to it were merged by that save.
+     */
+    afterSplit: (keep: TicketSnapshot, basedOn: string | null) => void;
     add: (line: Omit<CartLine, 'quantity'> & { quantity?: string }) => void;
     append: (line: CartLine) => void;
     update: (index: number, line: CartLine) => void;
@@ -77,6 +94,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const [level, setLevelKey] = useState('retail');
     const [levelApprovedBy, setLevelApprovedBy] = useState<string | null>(null);
     const [ticket, setTicket] = useState<CartTicket | null>(null);
+    const [merged, setMerged] = useState<CartTicket[]>([]);
 
     const value = useMemo((): CartValue => {
         let totals: CartTotals | null = null;
@@ -102,6 +120,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             level,
             levelApprovedBy,
             ticket,
+            merged,
             snapshot: () => ({
                 lines,
                 cartDiscount,
@@ -114,6 +133,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 setLevelKey(saved.level);
                 setLevelApprovedBy(saved.levelApprovedBy);
                 setTicket(from);
+                setMerged([]);
+            },
+            addTicket: (saved, from) => {
+                setLines(saved.lines);
+                setCartDiscount(saved.cartDiscount);
+
+                if (ticket === null) {
+                    setLevelKey(saved.level);
+                    setLevelApprovedBy(saved.levelApprovedBy);
+                    setTicket(from);
+                } else {
+                    setMerged((current) => [...current, from]);
+                }
+            },
+            afterSplit: (keep, basedOn) => {
+                setLines(keep.lines);
+                setCartDiscount(keep.cartDiscount);
+                setTicket((current) =>
+                    current === null ? null : { ...current, basedOn },
+                );
+                setMerged([]);
             },
             add: (line) => setLines((current) => addLine(current, line)),
             append: (line) => setLines((current) => appendLine(current, line)),
@@ -137,9 +177,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 setLevelKey('retail');
                 setLevelApprovedBy(null);
                 setTicket(null);
+                setMerged([]);
             },
         };
-    }, [lines, terms, cartDiscount, level, levelApprovedBy, ticket]);
+    }, [lines, terms, cartDiscount, level, levelApprovedBy, ticket, merged]);
 
     return (
         <CartContext.Provider value={value}>{children}</CartContext.Provider>

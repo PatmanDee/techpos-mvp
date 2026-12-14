@@ -41,6 +41,7 @@ type DeviceAnswer = {
         till_stock_count?: unknown;
         till_exchange?: unknown;
         till_open_tickets?: unknown;
+        till_ticket_merge?: unknown;
     };
     modules?: { inventory?: unknown };
 };
@@ -59,6 +60,9 @@ export const TILL_EXCHANGE = 'feature.till_exchange';
 
 /** Open tickets on the till, behind the Pennant flag TillOpenTickets (ADR 0030). */
 export const TILL_OPEN_TICKETS = 'feature.till_open_tickets';
+
+/** Merging and splitting tickets, behind the Pennant flag TillTicketMerge (ADR 0030 part 6b). */
+export const TILL_TICKET_MERGE = 'feature.till_ticket_merge';
 
 /** Entries sent in one request at most. */
 const ENTRY_BATCH = 100;
@@ -125,6 +129,11 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
                 this.db,
                 TILL_OPEN_TICKETS,
                 answer.features?.till_open_tickets === true ? '1' : '0',
+            );
+            await setSetting(
+                this.db,
+                TILL_TICKET_MERGE,
+                answer.features?.till_ticket_merge === true ? '1' : '0',
             );
             await setSetting(
                 this.db,

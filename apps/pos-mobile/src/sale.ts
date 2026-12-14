@@ -12,7 +12,11 @@ import { cartTotals, type SaleLine, type SaleTerms } from './cart/totals';
 import { getSetting, setSetting } from './db/database';
 import { uuidv7 } from './ids';
 import type { Session } from './session';
-import { insertPaidVersion } from './tickets/save';
+import {
+    insertMergedVersions,
+    insertPaidVersion,
+    type MergedSource,
+} from './tickets/save';
 
 export { parseAmount } from './amount';
 export { cartTotals, type SaleLine, type SaleTerms } from './cart/totals';
@@ -45,6 +49,11 @@ export type SaleExtras = {
     priceLevelApprovedBy?: string | null;
     /** ADR 0030: the open ticket this sale pays; closed in the same transaction. */
     ticketId?: string | null;
+    /**
+     * TKT-02, ADR 0030 part 6b: tickets added to the cart, closed as merged
+     * into ticketId in the same transaction, before it is paid.
+     */
+    mergedTickets?: readonly MergedSource[];
 };
 
 export function newSettlement(total: Money, terms: SaleTerms): Settlement {
@@ -168,6 +177,14 @@ export async function saveSale(
         const ticketId = extras.ticketId ?? null;
 
         if (ticketId !== null) {
+            await insertMergedVersions(
+                tx,
+                session,
+                cashierMembershipId,
+                ticketId,
+                extras.mergedTickets ?? [],
+                at,
+            );
             await insertPaidVersion(
                 tx,
                 session,

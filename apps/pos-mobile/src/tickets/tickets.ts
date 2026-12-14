@@ -29,20 +29,29 @@ export type TicketRow = {
     device_created_at: string;
 };
 
-export type VersionKind = 'save' | 'open' | 'paid' | 'deleted';
+/** merged and split: TKT-02, ADR 0030 part 6b. */
+export type VersionKind =
+    | 'save'
+    | 'open'
+    | 'paid'
+    | 'deleted'
+    | 'merged'
+    | 'split';
 
 export type VersionRow = {
     id: string;
     ticket_id: string;
     kind: VersionKind;
     based_on_id: string | null;
+    /** merged: the ticket it went into; split: the ticket it came from. */
+    related_ticket_id: string | null;
     device_id: string | null;
     device_name: string | null;
     membership_id: string | null;
     approved_by_membership_id: string | null;
     name: string | null;
     currency: string | null;
-    /** A save's TicketSnapshot as JSON text. */
+    /** A save's or split's TicketSnapshot as JSON text. */
     cart: string | null;
     total_minor: number | null;
     sale_id: string | null;
@@ -51,13 +60,32 @@ export type VersionRow = {
     occurred_at: string;
 };
 
-export type TicketStatus = 'open' | 'paid' | 'deleted';
+export type TicketStatus = 'open' | 'paid' | 'deleted' | 'merged';
+
+/**
+ * TKT-02, ADR 0030 part 6b: what went wrong when tills merged or split
+ * tickets offline, worked out from the versions.
+ *
+ * - changedAfterMerge: on a merged ticket, another till saved it after the
+ *   version that was merged; its newest lines are on no open ticket.
+ * - mergedIntoClosed: on a merged ticket, the ticket it went into was
+ *   already paid, deleted or merged; its lines are on no open ticket.
+ * - sourceClosed: on a ticket, a ticket merged into it had already been
+ *   paid, deleted or merged elsewhere; those lines may be charged twice.
+ * - splitFromClosed: on a split ticket, the ticket it came from had
+ *   already been paid, deleted or merged; its lines may be charged twice.
+ */
+export type TicketWarning =
+    | { kind: 'changedAfterMerge'; till: string }
+    | { kind: 'mergedIntoClosed'; ticketId: string }
+    | { kind: 'sourceClosed'; ticketId: string }
+    | { kind: 'splitFromClosed'; ticketId: string };
 
 export type TicketState = {
     id: string;
     number: number;
     status: TicketStatus;
-    /** The newest save by device time: what every till shows. */
+    /** The newest save (or the split that started it) by device time: what every till shows. */
     current: VersionRow | null;
     snapshot: TicketSnapshot | null;
     name: string | null;
@@ -74,6 +102,11 @@ export type TicketState = {
     openOn: { till: string; at: string } | null;
     /** Two tills saved from the same version: the one not shown. */
     other: VersionRow | null;
+    /** TKT-02: the ticket its lines went into, once merged. */
+    mergedInto: string | null;
+    /** TKT-02: the ticket it was split from. */
+    splitFrom: string | null;
+    warnings: TicketWarning[];
 };
 
 /** How long "Open on Till 2" holds after that till opened it. */
@@ -165,12 +198,14 @@ export function ticketState(
     now: Date,
 ): TicketState {
     const mine = versions.filter((v) => v.ticket_id === ticket.id).sort(byTime);
-    const saves = mine.filter((v) => v.kind === 'save');
+    const saves = mine.filter((v) => v.kind === 'save' || v.kind === 'split');
     const current = saves.at(-1) ?? null;
-    const closing = mine.find((v) => v.kind === 'paid' || v.kind === 'deleted');
+    const closing = closingOf(ticket.id, versions);
     const snapshot = parseSnapshot(current?.cart ?? null);
     const lastTouch = mine
-        .filter((v) => v.kind === 'save' || v.kind === 'open')
+        .filter(
+            (v) => v.kind === 'save' || v.kind === 'split' || v.kind === 'open',
+        )
         .at(-1);
     const openOn =
         lastTouch !== undefined &&
@@ -191,6 +226,8 @@ export function ticketState(
                   )
                   .at(-1) ?? null);
 
+    const split = mine.find((v) => v.kind === 'split');
+
     return {
         id: ticket.id,
         number: ticket.number,
@@ -199,7 +236,9 @@ export function ticketState(
                 ? 'open'
                 : closing.kind === 'paid'
                   ? 'paid'
-                  : 'deleted',
+                  : closing.kind === 'merged'
+                    ? 'merged'
+                    : 'deleted',
         current,
         snapshot,
         name: current?.name ?? null,
@@ -219,7 +258,103 @@ export function ticketState(
         saleId: closing?.sale_id ?? null,
         openOn,
         other,
+        mergedInto:
+            closing?.kind === 'merged' ? closing.related_ticket_id : null,
+        splitFrom: split?.related_ticket_id ?? null,
+        warnings: warningsOf(ticket.id, current, closing, split, versions),
     };
+}
+
+/** The first version by device time that paid, deleted or merged a ticket. */
+function closingOf(
+    ticketId: string,
+    versions: readonly VersionRow[],
+): VersionRow | undefined {
+    return versions
+        .filter(
+            (v) =>
+                v.ticket_id === ticketId &&
+                (v.kind === 'paid' ||
+                    v.kind === 'deleted' ||
+                    v.kind === 'merged'),
+        )
+        .sort(byTime)[0];
+}
+
+/** Whether a ticket was closed by another version before `version`, by device time. */
+function closedBefore(
+    ticketId: string | null,
+    version: VersionRow,
+    versions: readonly VersionRow[],
+): boolean {
+    if (ticketId === null) {
+        return false;
+    }
+
+    const closing = closingOf(ticketId, versions);
+
+    // Strictly earlier: a sale that pays a ticket writes the merges it
+    // holds at the same moment, and those must not count.
+    return (
+        closing !== undefined &&
+        closing.id !== version.id &&
+        Date.parse(closing.occurred_at) < Date.parse(version.occurred_at)
+    );
+}
+
+function warningsOf(
+    ticketId: string,
+    current: VersionRow | null,
+    closing: VersionRow | undefined,
+    split: VersionRow | undefined,
+    versions: readonly VersionRow[],
+): TicketWarning[] {
+    const warnings: TicketWarning[] = [];
+
+    if (closing?.kind === 'merged') {
+        if (current !== null && current.id !== closing.based_on_id) {
+            warnings.push({
+                kind: 'changedAfterMerge',
+                till: current.device_name ?? '',
+            });
+        }
+
+        if (closedBefore(closing.related_ticket_id, closing, versions)) {
+            warnings.push({
+                kind: 'mergedIntoClosed',
+                ticketId: closing.related_ticket_id ?? '',
+            });
+        }
+    }
+
+    for (const merged of versions) {
+        if (
+            merged.kind === 'merged' &&
+            merged.related_ticket_id === ticketId &&
+            closingOf(merged.ticket_id, versions)?.id !== merged.id
+        ) {
+            warnings.push({ kind: 'sourceClosed', ticketId: merged.ticket_id });
+        }
+    }
+
+    if (
+        split !== undefined &&
+        closedBefore(split.related_ticket_id, split, versions)
+    ) {
+        warnings.push({
+            kind: 'splitFromClosed',
+            ticketId: split.related_ticket_id ?? '',
+        });
+    }
+
+    return warnings;
+}
+
+/** Warnings whose lines are on no open ticket, so the till offers to copy them. */
+export function linesLost(state: Pick<TicketState, 'warnings'>): boolean {
+    return state.warnings.some(
+        (w) => w.kind === 'changedAfterMerge' || w.kind === 'mergedIntoClosed',
+    );
 }
 
 /** "Table 4", or "Ticket 7" when it has no name (TKT-01). */
@@ -349,4 +484,39 @@ export function deleteNeedsApproval(
         now.getTime() - Date.parse(state.createdAt) <=
             OWN_DELETE_MINUTES * 60_000
     );
+}
+
+/** TKT-02: another ticket's title from the till's list, or "another ticket" once it has left the till. */
+export function titleOf(
+    states: readonly TicketState[],
+    id: string | null,
+): string {
+    const state = states.find((s) => s.id === id);
+
+    return state === undefined
+        ? t('tickets.anotherTicket')
+        : ticketTitle(state);
+}
+
+/** TKT-02: a warning on a merged or split ticket, in plain words. */
+export function warningText(
+    warning: TicketWarning,
+    states: readonly TicketState[],
+): string {
+    switch (warning.kind) {
+        case 'changedAfterMerge':
+            return t('tickets.warn.changedAfterMerge', { till: warning.till });
+        case 'mergedIntoClosed':
+            return t('tickets.warn.mergedIntoClosed', {
+                ticket: titleOf(states, warning.ticketId),
+            });
+        case 'sourceClosed':
+            return t('tickets.warn.sourceClosed', {
+                ticket: titleOf(states, warning.ticketId),
+            });
+        case 'splitFromClosed':
+            return t('tickets.warn.splitFromClosed', {
+                ticket: titleOf(states, warning.ticketId),
+            });
+    }
 }

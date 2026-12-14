@@ -70,6 +70,7 @@ function version(
         ticket_id: 't1',
         kind,
         based_on_id: null,
+        related_ticket_id: null,
         device_id: THIS_TILL,
         device_name: 'Till 1',
         membership_id: 'rudo',

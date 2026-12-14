@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useApp, useSession } from '../app-state';
 import { useRows } from '../db/hooks';
-import { TILL_OPEN_TICKETS } from '../sync/connector';
+import { TILL_OPEN_TICKETS, TILL_TICKET_MERGE } from '../sync/connector';
 import {
     ticketState,
     type TicketRow,
@@ -12,6 +12,11 @@ import {
 export type Tickets = {
     /** The TillOpenTickets flag (features.till_open_tickets, ADR 0030). */
     on: boolean;
+    /**
+     * Merging and splitting (TKT-02): the TillTicketMerge flag
+     * (features.till_ticket_merge, ADR 0030 part 6b), with TillOpenTickets.
+     */
+    merge: boolean;
     /** This shop's tickets the till holds: open, and closed in the last week. */
     states: TicketState[];
     /** How many are open, for the Sell button. */
@@ -25,10 +30,10 @@ export function useTickets(): Tickets {
     const { db } = useApp();
     const session = useSession();
     const storeId = session.device.store_id;
-    const flag = useRows<{ value: string | null }>(
+    const flag = useRows<{ id: string; value: string | null }>(
         db,
-        'SELECT value FROM device_settings WHERE id = ?',
-        [TILL_OPEN_TICKETS],
+        'SELECT id, value FROM device_settings WHERE id IN (?, ?)',
+        [TILL_OPEN_TICKETS, TILL_TICKET_MERGE],
     );
     const tickets = useRows<TicketRow>(
         db,
@@ -38,7 +43,7 @@ export function useTickets(): Tickets {
     );
     const versions = useRows<VersionRow>(
         db,
-        `SELECT id, ticket_id, kind, based_on_id, device_id, device_name, membership_id,
+        `SELECT id, ticket_id, kind, based_on_id, related_ticket_id, device_id, device_name, membership_id,
             approved_by_membership_id, name, currency, cart, total_minor, sale_id, reason, flag, occurred_at
          FROM open_ticket_versions
          WHERE ticket_id IN (SELECT id FROM open_tickets WHERE store_id = ?)`,
@@ -55,8 +60,15 @@ export function useTickets(): Tickets {
             ticketState(ticket, versions, session.device.id, now),
         );
 
+        const on = flag.some(
+            (f) => f.id === TILL_OPEN_TICKETS && f.value === '1',
+        );
+
         return {
-            on: flag[0]?.value === '1',
+            on,
+            merge:
+                on &&
+                flag.some((f) => f.id === TILL_TICKET_MERGE && f.value === '1'),
             states,
             open: states.filter((s) => s.status === 'open').length,
             names: new Map(

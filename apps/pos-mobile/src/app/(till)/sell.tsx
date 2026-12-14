@@ -41,10 +41,15 @@ import {
 import { CartBar, CartList } from '../../components/CartList';
 import { ExchangeBanner } from '../../components/ExchangeBanner';
 import { SaveTicketSheet } from '../../components/SaveTicketSheet';
+import { SplitTicketSheet } from '../../components/SplitTicketSheet';
 import { TicketBanner } from '../../components/TicketBanner';
 import { TicketsSheet } from '../../components/TicketsSheet';
 import { useExchange } from '../../exchange/ExchangeProvider';
-import { useLoadTicket, type TicketNotice } from '../../tickets/useLoadTicket';
+import {
+    useAddTicket,
+    useLoadTicket,
+    type TicketNotice,
+} from '../../tickets/useLoadTicket';
 import { useTickets } from '../../tickets/useTickets';
 import { ShortageSheet } from '../../components/ShortageSheet';
 import { stockCheck } from '../../stock/shortages';
@@ -142,6 +147,8 @@ export default function Sell() {
     const { exchange } = useExchange();
     const [ticketsOpen, setTicketsOpen] = useState(false);
     const [saveTicketOpen, setSaveTicketOpen] = useState(false);
+    // TKT-02, ADR 0030 part 6b: splitting, behind TillTicketMerge.
+    const [splitOpen, setSplitOpen] = useState(false);
     const [ticketNotice, setTicketNotice] = useState<{
         text: string;
         ticket: TicketNotice | null;
@@ -235,7 +242,9 @@ export default function Sell() {
         [catalogue.variants, catalogue.byId, taxFor],
     );
     const loadTicket = useLoadTicket(priceAtLevel, taxOfLine);
+    const addTicket = useAddTicket(priceAtLevel, taxOfLine);
     const mayTicket = tickets.on && exchange === null;
+    const mayMerge = mayTicket && tickets.merge;
 
     const changeLevel = (level: string): void => {
         if (needsApproval(rights, { priceLevel: level !== 'retail' })) {
@@ -599,7 +608,8 @@ export default function Sell() {
         scanChoice === null &&
         !shortOpen &&
         !ticketsOpen &&
-        !saveTicketOpen;
+        !saveTicketOpen &&
+        !splitOpen;
 
     const pay = (): void => {
         setShortOpen(false);
@@ -858,6 +868,9 @@ export default function Sell() {
                         {...(mayTicket
                             ? { onSaveTicket: () => setSaveTicketOpen(true) }
                             : {})}
+                        {...(mayMerge
+                            ? { onSplit: () => setSplitOpen(true) }
+                            : {})}
                     />
                 </View>
             )}
@@ -895,6 +908,14 @@ export default function Sell() {
                                   onSaveTicket: () => {
                                       setCartOpen(false);
                                       setSaveTicketOpen(true);
+                                  },
+                              }
+                            : {})}
+                        {...(mayMerge
+                            ? {
+                                  onSplit: () => {
+                                      setCartOpen(false);
+                                      setSplitOpen(true);
                                   },
                               }
                             : {})}
@@ -1024,12 +1045,41 @@ export default function Sell() {
                     visible={ticketsOpen}
                     tickets={tickets}
                     load={(state) => loadTicket(state)}
+                    {...(mayMerge ? { add: addTicket } : {})}
                     onClose={() => setTicketsOpen(false)}
                     onOpened={(opened) => {
                         setTicketsOpen(false);
                         setTicketNotice({
                             text: t('tickets.opened', { ticket: opened.title }),
                             ticket: opened,
+                        });
+                    }}
+                    onAdded={(added) => {
+                        setTicketsOpen(false);
+                        setTicketNotice({
+                            text: t('tickets.added', { ticket: added.title }),
+                            ticket: added,
+                        });
+                    }}
+                    onCopied={(title) => {
+                        setTicketsOpen(false);
+                        setTicketNotice({
+                            text: t('tickets.copied', { ticket: title }),
+                            ticket: null,
+                        });
+                    }}
+                />
+            )}
+
+            {mayMerge && (
+                <SplitTicketSheet
+                    visible={splitOpen}
+                    onClose={() => setSplitOpen(false)}
+                    onSplit={(title) => {
+                        setSplitOpen(false);
+                        setTicketNotice({
+                            text: t('tickets.splitDone', { ticket: title }),
+                            ticket: null,
                         });
                     }}
                 />

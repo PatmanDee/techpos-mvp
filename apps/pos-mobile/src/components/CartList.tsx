@@ -23,7 +23,8 @@ import { Button, Chip, IconButton, Text } from '../ui';
  * cart discount, the total in the sale currency and in the other accepted
  * currencies underneath (CUR-06), and the one filled button, Charge. With
  * open tickets on (ADR 0030), Save ticket sits above it and the heading names
- * the ticket the cart came from.
+ * the ticket the cart came from, and any tickets added to it. With merging
+ * on (TKT-02, ADR 0030 part 6b), Split sits beside Save ticket.
  */
 export function CartList({
     onCharge,
@@ -31,6 +32,7 @@ export function CartList({
     onCartDiscount,
     onLevel,
     onSaveTicket,
+    onSplit,
 }: {
     onCharge: () => void;
     onOpenLine: (index: number) => void;
@@ -38,6 +40,8 @@ export function CartList({
     onLevel: (level: string) => void;
     /** TKT-01: absent while tickets are off or an exchange is open. */
     onSaveTicket?: () => void;
+    /** TKT-02: absent while merging is off or an exchange is open. */
+    onSplit?: () => void;
 }) {
     const { c } = useTheme();
     const cart = useCart();
@@ -71,9 +75,16 @@ export function CartList({
                     </Text>
                     {cart.ticket !== null && (
                         <Text variant="muted" numberOfLines={1}>
-                            {t('tickets.inCart', {
-                                ticket: ticketTitle(cart.ticket),
-                            })}
+                            {cart.merged.length === 0
+                                ? t('tickets.inCart', {
+                                      ticket: ticketTitle(cart.ticket),
+                                  })
+                                : t('tickets.inCartWith', {
+                                      ticket: ticketTitle(cart.ticket),
+                                      others: cart.merged
+                                          .map((m) => ticketTitle(m))
+                                          .join(', '),
+                                  })}
                         </Text>
                     )}
                 </View>
@@ -264,12 +275,23 @@ export function CartList({
                             </Text>
                         ))}
                 {onSaveTicket !== undefined && (
-                    <Button
-                        kind="outline"
-                        label={t('tickets.save')}
-                        onPress={onSaveTicket}
-                        disabled={total === null}
-                    />
+                    <View style={styles.ticketButtons}>
+                        {onSplit !== undefined && (
+                            <Button
+                                kind="outline"
+                                label={t('tickets.split')}
+                                onPress={onSplit}
+                                disabled={total === null}
+                            />
+                        )}
+                        <Button
+                            kind="outline"
+                            label={t('tickets.save')}
+                            onPress={onSaveTicket}
+                            disabled={total === null}
+                            style={styles.flex}
+                        />
+                    </View>
                 )}
                 <Button
                     label={t('cart.charge')}
@@ -334,6 +356,8 @@ function discountText(discount: Discount): string {
 }
 
 const styles = StyleSheet.create({
+    flex: { flex: 1 },
+    ticketButtons: { flexDirection: 'row', gap: spacing.sm },
     levelRow: { flexGrow: 0 },
     levels: { gap: spacing.sm, alignItems: 'center' },
     discountButton: { flex: 1, justifyContent: 'flex-start' },
