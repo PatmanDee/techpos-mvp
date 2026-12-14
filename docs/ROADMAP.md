@@ -602,6 +602,34 @@ Built in five slices, each on the one before:
   - Pest: `CustomersTest`, `CustomersUploadTest`, `SyncStreamsTest`, `OpenTicketsUploadTest`, `TestVectorsTest`.
     Vitest: `customers.test.ts`, `receipt.test.ts`, `tickets.test.ts`, `ticket-merge.test.ts`,
     `upload-items.test.ts`, and `@pos/core`'s `vectors.test.ts`.
+- **Slice 2: store credit wallet and business messages: built, tests passing, browser and emulator checks pending**
+  ([ADR 0032](adr/0032-store-credit-wallet-and-business-messages.md), [ADR 0025](adr/0025-till-app-design.md)
+  slice 15). Built as 2a (server and back office), 2b (till) and 2c (messages).
+  - Ledger (WAL-01): append-only `wallet_entries`, one balance per customer and currency in `wallet_balances`, never
+    converted; `wallet:rebuild-balances`. Only the server writes entries: from wallet change, wallet tenders, refunds
+    to the wallet and voids, posted to the customer who survived any merge. The money rule `Money\Wallet` /
+    `wallet.ts` (`balances`, `spendable`, `refundToWallet`) with `test-vectors/wallet.json`; `composer mutate` 99.26%.
+  - Change and paying (WAL-02): "Put the change on store credit" and the Store credit method on Pay, with a customer
+    attached, capped at what the till knows they may spend. No new consent, no cap on change.
+  - Refunds (WAL-03, RET-03): `RefundToWallet` on. What the wallet paid goes back to the wallet first; the till puts
+    it in and asks whose wallet when the sale had no customer (`refunds.customer_id`).
+  - Flags, never refusals: `wallet_without_customer`, `wallet_overdrawn` (two tills offline, no per-till limit),
+    `wallet_customer_erased`, `wallet_not_returned`. Erasing a customer is refused while any balance is not zero.
+  - Back office: the Store credit card on a customer's page (balances, latest entries, Adjust with a note, needs the
+    new `wallets.adjust`, Owner and Manager; audited `wallet.adjusted`); Customers ▸ Store credit (WAL-05), the
+    liability per currency as at any Harare day end, with CSV.
+  - Messages (NOT-01, NOT-05, WAL-04): `Messaging\Contracts\SendsBusinessMessages` with `WaLinkMessageSender` bound
+    (wa.me links, nothing sent by ZimOrbit) and `FakeBusinessMessageSender` in tests; append-only `business_messages`
+    log with no number or text. Send the balance from a customer's page; Send on WhatsApp on a till receipt;
+    Customers ▸ Messages counts them per month by kind and way. Only to customers who agreed to messages.
+  - Till: balances on the customer sheet and receipt "as of" the last sync. Behind the Pennant flag `TillWallet`
+    (`features.till_wallet`), off. The Store credit payment method is seeded disabled.
+  - Sync: stream `wallet_balances` (never entries); tills upload `refunds.customer_id` and insert-only
+    `business_messages`.
+  - WAL-06 (expiry, P2) not built: a new entry kind later, nothing else changes.
+  - Pest: `WalletUploadTest`, `WalletTest`, `BusinessMessagesTest`, `RefundsAndVoidsUploadTest`, `SyncStreamsTest`,
+    `TestVectorsTest`. Vitest: `wallet.test.ts`, `payments.test.ts`, `settle.test.ts`, `refund.test.ts`,
+    `receipt.test.ts`, `messages.test.ts`, and `@pos/core`'s `vectors.test.ts`.
 
 Added to slice 4 after reading Loyverse's shift pages (2026-12-14). Loyverse counts cash only, in one currency, with
 no denominations, no variance threshold or approval and no reasons on pay in and out; SHF-01 to SHF-10 already go
@@ -620,7 +648,8 @@ unverified tenders, reconciliation by provider confirmation or CSV statement.
 
 ## Stage 8: Messaging and owner control
 
-Message log and usage, alert rules, daily WhatsApp summary, Reverb live dashboard.
+Alert rules, daily WhatsApp summary, Reverb live dashboard, and a WhatsApp Business provider (with SMS fallback,
+NOT-02) behind `SendsBusinessMessages`. The message log and usage page landed in Stage 6, slice 2.
 
 ## Stage 9: Fiscal module (parallel track)
 

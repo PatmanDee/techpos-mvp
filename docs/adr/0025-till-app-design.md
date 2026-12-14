@@ -906,3 +906,43 @@ Still to check on the emulator and tablet, with the flag on: light and dark, fon
 name and by number; quick-add with and without messages, and a number another customer has; attaching a customer with
 a group level and charging; removing them as a cashier and as a manager; a ticket saved with a customer and reopened;
 merging tickets for two customers; the receipt; two tills adding the same number offline.
+
+## Slice 15 as built (2026-12-14): store credit and receipts on WhatsApp
+
+The rules are in [ADR 0032](0032-store-credit-wallet-and-business-messages.md) (Stage 6, slice 2; WAL-01 to WAL-04,
+NOT-01, NOT-05). These are the till's decisions, within the decision above:
+
+- **Behind a flag.** Everything below except refunds to the wallet shows only while `TillWallet` (synced as
+  `feature.till_wallet`) is on. Refunds to the wallet follow `RefundToWallet`, now on.
+- **The balance.** `useWallet(customer, survivor)`: the synced `wallet_balances` plus this till's own wallet rows still
+  waiting to upload (`WALLET_PENDING`: wallet change and tenders of its sales, wallet payouts of its refunds, the
+  reverse for its voids), per currency, never converted (`tillWallet`, through `walletBalances` and `walletSpendable`
+  in `@pos/core`). Zero balances are left out. "as of" is the last sync, or "not synced yet".
+- **Pay.** With a customer attached, the Store credit method tile appears (when the owner has enabled it) as kind
+  `wallet`, no reference. Under the tiles: "Store credit to spend: USD 5.00 · as of 10:42". The quick amount and a
+  typed amount are capped at what may be spent ("Store credit has only USD 5.00 to spend."). The change card offers
+  **Put the change on store credit**: `settle(…, restToWallet)` gives all the change still owed as one `wallet` change
+  part instead of a cash suggestion; an X goes back to cash. Split change hides while it is on.
+- **Refunds.** On the way to paying back, the part the wallet paid (`walletBack`: `refundToWallet` in `@pos/core`, less
+  earlier refunds) is put in first as a wallet payout; the cashier may remove it. A wallet payout on a sale with no
+  customer asks "Whose store credit?" with a name or number search; Complete waits for one, and `refunds.customer_id`
+  carries them.
+- **Customer sheet and receipt.** "Store credit: USD 5.00 · ZWG 10.50 · as of 10:42", or "No store credit", on the
+  sheet; "Store credit: …" under the customer on the receipt (`walletText`).
+- **Send on WhatsApp.** On a receipt with a customer who agreed to messages and has a number, the old "Send again"
+  becomes **Send on WhatsApp**: the receipt's lines, total and store credit (`receiptMessage`) open in the shop's own
+  WhatsApp (`waLink`, `Linking.openURL`), then an insert-only `business_messages` row is written with no number or
+  text. It uploads with its own time, batched with count entries at the front of the queue. If WhatsApp cannot be
+  opened, nothing is logged.
+- **Flags.** `wallet_without_customer`, `wallet_overdrawn`, `wallet_customer_erased` and `wallet_not_returned` have
+  plain words under More → Sync.
+- **Pure and tested** (vitest, `tests/wallet.test.ts`, `payments.test.ts`, `settle.test.ts`, `refund.test.ts`,
+  `receipt.test.ts`, `messages.test.ts`): `tillWallet`, `spendableIn`, `walletText`, `walletPendingParams`,
+  `tillMethods` with a wallet, `settle` with change to the wallet, `walletBack`, the receipt's wallet line,
+  `receiptMessage`, `waLink`, `mayMessage`, and the message row's upload time.
+- **No new native module.** `Linking` is React Native's own; everything runs through Metro, so no new EAS build.
+
+Still to check on the emulator and tablet, with the flag on and the Store credit method enabled: light and dark, font
+scale 1.3, 360 × 640 dp; change to the wallet; paying part with store credit and the cap; two tills spending the same
+credit offline (the second flagged); a refund of a wallet-paid sale; a refund to the wallet of a sale with no
+customer; the balance on the sheet and the receipt; Send on WhatsApp with and without WhatsApp installed.

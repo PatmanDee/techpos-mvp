@@ -172,7 +172,16 @@ so nobody re-opens them by accident.
   pages with refunded and voided badges, consent history, and Edit, Archive or Restore, Change consent, Download data
   and Erase (a danger dialog with the password and the name typed, owner only). Groups as a list with a name and level
   dialog, archive and restore. Covered by Pest; not yet seen in the browser.
+- [x] Store credit and messages (WAL-01, WAL-04, WAL-05, NOT-05, ADR 0032, 2026-12-14): on a customer's page a
+  Store credit card above Consent (balances per currency in large tabular figures, an Overdrawn badge and hint, the
+  latest entries with a signed amount, **Adjust** opening a dialog with currency select, amount, an Add credit / Take
+  credit away toggle and a required note, and **Send on WhatsApp** opening a dialog with Open WhatsApp). Customers ▸
+  Store credit: an as-at date picker, Download CSV, a card per currency (owed, overdrawn in red, customers), and the
+  customers with their balances in pages. Customers ▸ Messages: this month's count card and a table by month, kind
+  and way. Covered by Pest; not yet seen in the browser.
 - [ ] Check the customer pages in the browser, light and dark, desktop and 375px, with real rows.
+- [ ] Check the store credit card, the Store credit and Messages pages in the browser, light and dark, desktop and
+  375px, with real rows.
 - [ ] Check the stock pages in the browser, light and dark, desktop and 375px, with real rows.
 
 ## 6. Forms
