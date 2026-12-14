@@ -226,3 +226,11 @@ streams:
   customer_groups:
     auto_subscribe: true
     query: SELECT id, business_id, name, price_level_id, archived_at FROM customer_groups WHERE business_id = auth.parameter('business_id')
+
+  # Stage 6 slice 2 (ADR 0032): each customer's store credit per currency,
+  # as the server last summed it. Never the entries: who paid what stays on
+  # the server. The till shows the balance plus its own waiting wallet rows
+  # and spends no more than that (Money\Wallet::spendable).
+  wallet_balances:
+    auto_subscribe: true
+    query: SELECT id, business_id, customer_id, currency, balance_minor, last_entry_at FROM wallet_balances WHERE business_id = auth.parameter('business_id')

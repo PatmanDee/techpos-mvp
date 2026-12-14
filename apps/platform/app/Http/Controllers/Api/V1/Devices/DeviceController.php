@@ -22,6 +22,7 @@ use App\Features\TillOpenTickets;
 use App\Features\TillStock;
 use App\Features\TillStockCount;
 use App\Features\TillTicketMerge;
+use App\Features\TillWallet;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Devices\RegisterDeviceRequest;
 use App\Http\Resources\Api\V1\DeviceResource;
@@ -133,6 +134,8 @@ class DeviceController extends Controller
                 'till_ticket_merge' => Feature::for($business)->active(TillTicketMerge::class),
                 // ADR 0031: finding, adding and attaching customers on the till (CUS-01 to CUS-04).
                 'till_customers' => Feature::for($business)->active(TillCustomers::class),
+                // ADR 0032, ADR 0025 slice 15: store credit on the till (WAL-01 to WAL-04).
+                'till_wallet' => Feature::for($business)->active(TillWallet::class),
             ],
             // Stock levels and the negative-stock check (POS-09) need the Inventory module.
             'modules' => ['inventory' => $inventory],

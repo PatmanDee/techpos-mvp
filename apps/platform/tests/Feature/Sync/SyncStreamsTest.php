@@ -18,6 +18,8 @@ use App\Domain\Stock\Data\CountEntryData;
 use App\Domain\Tenancy\Models\Store;
 use App\Domain\Tickets\Models\OpenTicket;
 use App\Domain\Tickets\Models\OpenTicketVersion;
+use App\Domain\Wallet\Actions\AdjustWallet;
+use Brick\Money\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\Yaml\Yaml;
@@ -421,4 +423,26 @@ it('sends a till what it needs to find and attach a customer, never their email,
         ->and($customers[$archived->id]['archived_at'])->not->toBeNull()
         ->and($customers->keys())->not->toContain($erased->id)
         ->and(collect($groups)->pluck('name')->all())->toBe(['Builders']);
+});
+
+it('sends a till each customer\'s store credit per currency, and nothing about how it was made (ADR 0032)', function () {
+    $business = createBusiness('Mbare Hardware', 'MBR1');
+
+    [$store, $rudo] = inBusiness($business, function () {
+        $rudo = app(ManageCustomers::class)->create(new CustomerData('Rudo Chikwanha', '+263771234567'), true, null);
+        app(AdjustWallet::class)->handle($rudo, Money::ofMinor(500, 'USD'), 'Opening balance', null, (string) Str::uuid7());
+        app(AdjustWallet::class)->handle($rudo, Money::ofMinor(1200, 'ZWG'), 'Opening balance', null, (string) Str::uuid7());
+
+        return [Store::query()->sole(), $rudo];
+    });
+
+    $balances = inBusiness($business, fn () => collect(syncStreams())
+        ->filter(fn (array $s): bool => streamTable($s['query']) === 'wallet_balances')
+        ->flatMap(fn (array $s): array => runStream($s['query'], $business->id, $store->id))
+        ->sortBy('currency')->values()->all());
+
+    expect(array_map(fn (array $b): array => [$b['customer_id'], $b['currency'], $b['balance_minor']], $balances))
+        ->toBe([[$rudo->id, 'USD', 500], [$rudo->id, 'ZWG', 1200]])
+        ->and($balances[0])->toHaveKey('last_entry_at')
+        ->and(collect(syncStreams())->pluck('query')->implode(' '))->not->toContain('wallet_entries');
 });
