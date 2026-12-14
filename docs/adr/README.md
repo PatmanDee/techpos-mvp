@@ -34,5 +34,6 @@ never rewrite an accepted one, supersede it with a new record instead.
 | [0027](0027-stock-levels-and-adjustments.md) | Stock levels and adjustments (Stage 5, slice 2) |
 | [0028](0028-suppliers-goods-received-and-weighted-average-cost.md) | Suppliers, goods received and weighted average cost (Stage 5, slice 3) |
 | [0029](0029-stock-takes.md) | Stock takes: counts by several people, expected as of counting, variances and posting (Stage 5, slice 4) |
+| [0030](0030-open-tickets.md) | Open tickets: a shared version log, repricing on reopen, deleting and two tills (Stage 5, slice 6) |
 
 Template: Title, Status, Date, Spec references, Context (optional), Decision, Consequences.

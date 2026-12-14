@@ -507,7 +507,25 @@ goods received with weighted average cost; WhatsApp supplier order.
     the Pay back card, behind the `TillExchange` Pennant flag (`features.till_exchange` on `GET /api/v1/device`).
   - Pest: `ExchangesUploadTest`, `ExchangeRulesTest`, `TestVectorsTest`, `ActivityTest`. Vitest: `exchange.test.ts`,
     `receipt.test.ts`, `upload-items.test.ts`; `@pos/core` `vectors.test.ts` and `rules.test.ts`.
-- Later slices: open tickets, WhatsApp supplier order (SUP-09).
+- **Slice 6a: open tickets: built, tests passing, emulator and tablet check pending**
+  ([ADR 0030](adr/0030-open-tickets.md), [ADR 0025](adr/0025-till-app-design.md) slice 12).
+  - Save an unpaid cart as a ticket with an optional name and a per-till number (TKT-01); list and filter by status,
+    day and cashier (TKT-03); reopen, edit and save again; delete (TKT-02 without merge and split).
+  - Server: `open_tickets` and append-only `open_ticket_versions` (row-level security, expand-only migration), uploaded
+    PUT-only through sync, applied by `RecordTicket`. Never refused except `unknown_ticket`; flagged `ticket_closed`,
+    `ticket_two_tills`, `ticket_approval_missing`, and a second sale of one ticket flagged `ticket_closed`. A paid
+    ticket is closed by a `paid` version naming the sale, written in the sale's local transaction; `sales` is
+    unchanged. `tickets:archive` (daily) drops closed tickets from the streams after 7 days.
+  - Deleting needs a reason and `sales.void` or a manager's PIN, except an empty ticket or the cashier's own within
+    10 minutes (EMP-05). Every delete is audited as `ticket.deleted` and shown under Sales in Activity.
+  - No stock is held (POS-09 runs at Charge; the list shows Short). Reopening reprices item lines (LPV-01) and lists
+    what changed; custom amounts, typed prices and overrides keep their price.
+  - Till: Tickets on Sell with a count, Save ticket above Charge, the list, the delete sheet and the ticket banner,
+    hidden during an exchange, behind the `TillOpenTickets` Pennant flag (`features.till_open_tickets` on
+    `GET /api/v1/device`).
+  - Pest: `OpenTicketsUploadTest`, `SyncStreamsTest`, `ActivityTest`. Vitest: `tickets.test.ts`,
+    `upload-items.test.ts`.
+- Later slices: 6b merge and split tickets (TKT-02), WhatsApp supplier order (SUP-09).
 
 ## Stage 6: Customers, credit, wallet, cash-up, expenses
 

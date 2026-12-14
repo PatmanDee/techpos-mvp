@@ -794,3 +794,37 @@ decisions, within the decision above:
 
 Still to check on the emulator and tablet, with `TillExchange` on: light and dark, font scale 1.3, 360 × 640 dp, a
 dearer, a cheaper and an even exchange, one over the refund limit, and an exchange made offline and synced later.
+
+## Slice 12 as built (2026-12-14): open tickets
+
+The rules are in [ADR 0030](0030-open-tickets.md) (Stage 5, slice 6a; TKT-01 to TKT-03). These are the till's
+decisions, within the decision above:
+
+- **Behind a flag.** Everything shows only while `TillOpenTickets` is on (synced as `feature.till_open_tickets`) and
+  no exchange is in progress.
+- **Saving.** **Save ticket** is an outline button above Charge in the cart. `SaveTicketSheet` asks for an optional
+  name ("Table 4"). A new ticket takes the next number from the till's `ticket_sequence`. `saveTicket`
+  (`src/tickets/save.ts`) writes the ticket and its first version, or the next version with `based_on_id`, in one
+  `writeTransaction`, then clears the cart. The cart's heading says "From Ticket 7 · Till 2" while a ticket is loaded.
+- **The list.** A **Tickets** button with the open count sits on Sell. `TicketsSheet` is a full-screen sheet with
+  chips for status, day (today, this week, all) and cashier (TKT-03), newest first. Each row shows the name and number,
+  lines, total, who saved it and when, and the badges **Old** (over 24 hours), **Short** (not enough stock now),
+  **Open on Till 2 since 14:02** and **Changed on two tills**.
+- **Opening.** Picking a ticket while the cart has lines asks to save the cart as a ticket or clear it first. A ticket
+  open on another till in the last 12 hours asks "Open anyway". `useLoadTicket` reprices it (`reopenTicket`), loads it
+  into the cart and writes an `open` version. `TicketBanner` lists price changes, and for two tills offers
+  "Use the version from Till 2".
+- **Deleting.** A delete icon on each open row opens `DeleteTicketSheet`: a confirmation when no approval is needed
+  (`deleteNeedsApproval`), otherwise a reason and, for a cashier without `sales.void`, the manager's PIN
+  (`ApprovalStep`).
+- **Paying.** `saveSale` writes a `paid` version naming the sale in the same `writeTransaction` as the sale.
+- **Sync.** The version flags (kind `ticket` in `sync_flags`) and a sale flagged `ticket_closed` have plain words
+  under More → Sync.
+- **Pure and tested** (vitest, `tests/tickets.test.ts`, `tests/upload-items.test.ts`): `src/tickets/tickets.ts`
+  (`parseSnapshot`, `ticketState`, `ticketTitle`, `filterTickets`, `isOld`, `reopenTicket`, `deleteNeedsApproval`).
+- **Local schema.** `open_tickets` and `open_ticket_versions` in `src/db/schema.ts`, filled by two new Sync Streams.
+- **No new native module.** The icons are lucide's `ClipboardList` and `Trash2`; everything runs through Metro.
+
+Still to check on the emulator and tablet, with `TillOpenTickets` on: light and dark, font scale 1.3, 360 × 640 dp,
+saving, reopening after a price change, deleting with and without approval, two tills changing one ticket, and a
+ticket paid offline and synced later.
