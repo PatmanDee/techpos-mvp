@@ -32,6 +32,7 @@ use App\Domain\Money\Settlement\TenderKind;
 use App\Domain\Money\StockValue;
 use App\Domain\Money\SubscriptionCharge;
 use App\Domain\Money\Tax;
+use App\Domain\Money\Wallet;
 use App\Domain\Money\WeightedAverageCost;
 use Brick\Money\Money;
 
@@ -586,3 +587,28 @@ it('works out what a customer spent', function (array $case) {
         ->and(array_map(fn ($money): string => (string) $money, $spend->perCurrency))
         ->toBe(array_map(fn (array $money): string => (string) vectorMoney($money), $case['expected']['per_currency']));
 })->with(vectors('customer-spend.json'));
+
+// WAL-01 to WAL-03, ADR 0032: the store credit wallet. Each currency's
+// balance is the sum of its entries, never converted; a till may spend its
+// synced balance plus its own entries not yet uploaded, never below zero;
+// a refund goes back to the wallet first, up to what the wallet paid.
+it('works out store credit', function (array $case) {
+    $money = fn (array $m): Money => vectorMoney($m);
+    $run = fn () => match ($case['rule']) {
+        'balances' => array_map(fn (Money $b): string => (string) $b, Wallet::balances(array_map($money, $case['entries']))),
+        'spendable' => (string) Wallet::spendable($money($case['synced']), array_map($money, $case['pending'])),
+        'refund_to_wallet' => (string) Wallet::refundToWallet($money($case['owed']), $money($case['wallet_paid']), $money($case['wallet_refunded'])),
+    };
+
+    if ($case['expected_error'] ?? false) {
+        expect($run)->toThrow(MoneyRuleViolation::class);
+
+        return;
+    }
+
+    $expected = $case['rule'] === 'balances'
+        ? array_map(fn (array $m): string => (string) vectorMoney($m), $case['expected'])
+        : (string) vectorMoney($case['expected']);
+
+    expect($run())->toBe($expected);
+})->with(vectors('wallet.json'));

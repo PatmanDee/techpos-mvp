@@ -88,3 +88,4 @@ export {
     type CustomerSpend,
     type SpendAmount,
 } from './customer-spend';
+export { refundToWallet, walletBalances, walletSpendable } from './wallet';

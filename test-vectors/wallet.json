@@ -1,0 +1,168 @@
+[
+  {
+    "name": "Balances: one currency, the sum of its entries",
+    "rule": "balances",
+    "entries": [
+      { "currency": "USD", "minor": 50 },
+      { "currency": "USD", "minor": 475 },
+      { "currency": "USD", "minor": -300 }
+    ],
+    "expected": [{ "currency": "USD", "minor": 225 }]
+  },
+  {
+    "name": "Balances: each currency on its own, by code, never converted",
+    "rule": "balances",
+    "entries": [
+      { "currency": "ZWG", "minor": 1200 },
+      { "currency": "USD", "minor": 50 },
+      { "currency": "ZWG", "minor": -200 }
+    ],
+    "expected": [
+      { "currency": "USD", "minor": 50 },
+      { "currency": "ZWG", "minor": 1000 }
+    ]
+  },
+  {
+    "name": "Balances: a currency spent to zero stays, at zero",
+    "rule": "balances",
+    "entries": [
+      { "currency": "USD", "minor": 50 },
+      { "currency": "USD", "minor": -50 }
+    ],
+    "expected": [{ "currency": "USD", "minor": 0 }]
+  },
+  {
+    "name": "Balances: two tills spent the same credit offline, so it is below zero",
+    "rule": "balances",
+    "entries": [
+      { "currency": "USD", "minor": 500 },
+      { "currency": "USD", "minor": -400 },
+      { "currency": "USD", "minor": -400 }
+    ],
+    "expected": [{ "currency": "USD", "minor": -300 }]
+  },
+  {
+    "name": "Balances: no entries, no balances",
+    "rule": "balances",
+    "entries": [],
+    "expected": []
+  },
+  {
+    "name": "Spendable: the synced balance when nothing waits to upload",
+    "rule": "spendable",
+    "synced": { "currency": "USD", "minor": 350 },
+    "pending": [],
+    "expected": { "currency": "USD", "minor": 350 }
+  },
+  {
+    "name": "Spendable: less what this till spent, plus what it credited, not yet uploaded",
+    "rule": "spendable",
+    "synced": { "currency": "USD", "minor": 350 },
+    "pending": [
+      { "currency": "USD", "minor": -200 },
+      { "currency": "USD", "minor": 25 }
+    ],
+    "expected": { "currency": "USD", "minor": 175 }
+  },
+  {
+    "name": "Spendable: never below zero, even when the balance is overdrawn",
+    "rule": "spendable",
+    "synced": { "currency": "USD", "minor": -300 },
+    "pending": [],
+    "expected": { "currency": "USD", "minor": 0 }
+  },
+  {
+    "name": "Spendable: exactly zero is zero",
+    "rule": "spendable",
+    "synced": { "currency": "USD", "minor": 200 },
+    "pending": [{ "currency": "USD", "minor": -200 }],
+    "expected": { "currency": "USD", "minor": 0 }
+  },
+  {
+    "name": "Spendable: one currency only",
+    "rule": "spendable",
+    "synced": { "currency": "USD", "minor": 350 },
+    "pending": [{ "currency": "ZWG", "minor": -200 }],
+    "expected_error": true
+  },
+  {
+    "name": "Back to the wallet: a sale paid all from the wallet, refunded in full",
+    "rule": "refund_to_wallet",
+    "owed": { "currency": "USD", "minor": 950 },
+    "wallet_paid": { "currency": "USD", "minor": 950 },
+    "wallet_refunded": { "currency": "USD", "minor": 0 },
+    "expected": { "currency": "USD", "minor": 950 }
+  },
+  {
+    "name": "Back to the wallet: only what the wallet paid; the rest may go any way",
+    "rule": "refund_to_wallet",
+    "owed": { "currency": "USD", "minor": 950 },
+    "wallet_paid": { "currency": "USD", "minor": 300 },
+    "wallet_refunded": { "currency": "USD", "minor": 0 },
+    "expected": { "currency": "USD", "minor": 300 }
+  },
+  {
+    "name": "Back to the wallet: the wallet goes first, so a part refund is all wallet",
+    "rule": "refund_to_wallet",
+    "owed": { "currency": "USD", "minor": 200 },
+    "wallet_paid": { "currency": "USD", "minor": 300 },
+    "wallet_refunded": { "currency": "USD", "minor": 0 },
+    "expected": { "currency": "USD", "minor": 200 }
+  },
+  {
+    "name": "Back to the wallet: less what earlier refunds already put back",
+    "rule": "refund_to_wallet",
+    "owed": { "currency": "USD", "minor": 475 },
+    "wallet_paid": { "currency": "USD", "minor": 300 },
+    "wallet_refunded": { "currency": "USD", "minor": 200 },
+    "expected": { "currency": "USD", "minor": 100 }
+  },
+  {
+    "name": "Back to the wallet: nothing once the wallet has had it all back",
+    "rule": "refund_to_wallet",
+    "owed": { "currency": "USD", "minor": 475 },
+    "wallet_paid": { "currency": "USD", "minor": 300 },
+    "wallet_refunded": { "currency": "USD", "minor": 300 },
+    "expected": { "currency": "USD", "minor": 0 }
+  },
+  {
+    "name": "Back to the wallet: never below zero when more went back than was paid",
+    "rule": "refund_to_wallet",
+    "owed": { "currency": "USD", "minor": 475 },
+    "wallet_paid": { "currency": "USD", "minor": 300 },
+    "wallet_refunded": { "currency": "USD", "minor": 400 },
+    "expected": { "currency": "USD", "minor": 0 }
+  },
+  {
+    "name": "Back to the wallet: nothing for a sale the wallet did not pay",
+    "rule": "refund_to_wallet",
+    "owed": { "currency": "USD", "minor": 475 },
+    "wallet_paid": { "currency": "USD", "minor": 0 },
+    "wallet_refunded": { "currency": "USD", "minor": 0 },
+    "expected": { "currency": "USD", "minor": 0 }
+  },
+  {
+    "name": "Back to the wallet: in the sale currency only",
+    "rule": "refund_to_wallet",
+    "owed": { "currency": "USD", "minor": 475 },
+    "wallet_paid": { "currency": "ZWG", "minor": 300 },
+    "wallet_refunded": { "currency": "USD", "minor": 0 },
+    "expected_error": true
+  },
+  {
+    "name": "Back to the wallet: what the wallet paid must be in the sale currency too",
+    "rule": "refund_to_wallet",
+    "owed": { "currency": "USD", "minor": 475 },
+    "wallet_paid": { "currency": "ZWG", "minor": 300 },
+    "wallet_refunded": { "currency": "ZWG", "minor": 0 },
+    "expected_error": true
+  },
+  {
+    "name": "Back to the wallet: what is owed cannot be below zero",
+    "rule": "refund_to_wallet",
+    "owed": { "currency": "USD", "minor": -1 },
+    "wallet_paid": { "currency": "USD", "minor": 300 },
+    "wallet_refunded": { "currency": "USD", "minor": 0 },
+    "expected_error": true
+  }
+]

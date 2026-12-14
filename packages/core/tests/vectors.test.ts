@@ -29,7 +29,10 @@ import {
     taxAddedTo,
     taxIncludedIn,
     tillPrice,
+    walletBalances,
     walletCredits,
+    walletSpendable,
+    refundToWallet,
     withShopPrices,
     type Discount,
     type FeeRule,
@@ -701,6 +704,44 @@ describe('customer-spend.json', () => {
             (c.expected.per_currency as JsonMoney[]).map((m) =>
                 money(m.currency, m.minor),
             ),
+        );
+    });
+});
+
+describe('wallet.json', () => {
+    const asMoney = (m: JsonMoney): Money => money(m.currency, m.minor);
+
+    it.each(vectors('wallet.json'))('$name', (c) => {
+        const run = (): Money | Money[] => {
+            switch (c.rule) {
+                case 'balances':
+                    return walletBalances(
+                        (c.entries as JsonMoney[]).map(asMoney),
+                    );
+                case 'spendable':
+                    return walletSpendable(
+                        asMoney(c.synced),
+                        (c.pending as JsonMoney[]).map(asMoney),
+                    );
+                default:
+                    return refundToWallet(
+                        asMoney(c.owed),
+                        asMoney(c.wallet_paid),
+                        asMoney(c.wallet_refunded),
+                    );
+            }
+        };
+
+        if (c.expected_error === true) {
+            expect(run).toThrow();
+
+            return;
+        }
+
+        expect(run()).toEqual(
+            c.rule === 'balances'
+                ? (c.expected as JsonMoney[]).map(asMoney)
+                : asMoney(c.expected),
         );
     });
 });
