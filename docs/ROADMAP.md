@@ -647,7 +647,7 @@ items they extend, behind the Inventory module):
 
 - **Incoming stock.** Stock levels and "Order from a supplier" show what is on order and not yet received (ordered
   minus received on each order's lines; orders and receipts are already linked, ADR 0028 part 10), so nobody
-  orders twice. Small; first.
+  orders twice. Small; first. Transfers in transit (LOC-02) count as incoming too once they exist.
 - **Expected date on a supplier order.** An optional "Expected on" when ordering, shown on the order and the list,
   late orders marked. It is the start of lead times for reorder suggestions (SUP-08).
 - **Order up to a level.** Next to "Low stock at", an optional "Order up to" per item and shop; the order
@@ -655,17 +655,26 @@ items they extend, behind the Inventory module):
   received.
 - **Landed cost.** Transport, duty and clearing on a goods receipt, in any currency at its stored rate, shared over
   the lines by value (or by quantity) into weighted average cost. Matters for shops that bring stock from South
-  Africa or Harare wholesalers. A new money rule with shared vectors and `composer mutate`. (Loyverse has
-  "additional costs" on purchase orders; not read in detail.)
+  Africa or Harare wholesalers. A cost can be negative (a supplier's discount or rebate). On a part delivery only
+  the costs chosen apply to what arrived. A new money rule with shared vectors and `composer mutate`. (Loyverse
+  shares additional costs by value only, does not say how it rounds, and shows no per-line breakdown; ours shows
+  each line's share on the receipt.)
 - **Lines from a spreadsheet.** Import lines into a goods receipt, a supplier order and a stock adjustment from CSV
   (SKU or barcode, quantity, cost), checked before saving, for wholesalers who send a spreadsheet. Uses the product
   import's matching.
+- **Stock value report.** Besides the value at cost we show today (ADR 0027 part 5): the value at selling prices,
+  the potential profit and margin, by shop and category, and the value at the end of any past day (the ledger
+  allows it; Loyverse offers only yesterday). Say plainly that items below zero and open-price items are left
+  out. CSV export.
 - **Documents as PDF and CSV.** Download a goods receipt, a supplier order, an adjustment and a count as PDF or CSV,
   and a supplier order PDF to send by WhatsApp or email (SUP-05).
 
 Already in the spec as phase 2 or 3, where Loyverse has them today: transfers between shops (LOC-02, ours adds
 discrepancy recording), purchase orders with partial receiving and closing (SUP-05), composite items and bundles
-(PRD-07), production (INV-10) and labels (PRD-13). Where we already go further: adjustments need a reason and are
+(PRD-07), production (INV-10) and labels (PRD-13). When labels come, print them from a goods receipt with the
+quantities received filled in, as Loyverse does from its documents. Loyverse buys by the box and sells by the piece
+through a composite item and a "disassembly" step; our packs (PRD-03) already do that at the till and on receipts
+with no extra step. Where we already go further: adjustments need a reason and are
 corrected by reversal; counts are blind if wanted, shared by several devices, offline on the till, take sales during
 the count into account, ask for recounts over a threshold and need a manager's approval; receipts convert supplier
 packs; costs are a tested money rule; suppliers have a currency and WhatsApp ordering; every change is audited.
