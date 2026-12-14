@@ -19,7 +19,7 @@ GRANT SELECT ON
     stock_counts, stock_count_items, stock_count_entries,
     open_tickets, open_ticket_versions,
     customers, customer_groups,
-    wallet_balances
+    wallet_balances, account_balances
 TO powersync_role;
 
 ALTER PUBLICATION powersync SET TABLE
@@ -33,4 +33,4 @@ ALTER PUBLICATION powersync SET TABLE
     stock_counts, stock_count_items, stock_count_entries,
     open_tickets, open_ticket_versions,
     customers, customer_groups,
-    wallet_balances;
+    wallet_balances, account_balances;

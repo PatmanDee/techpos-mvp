@@ -1,6 +1,9 @@
 <?php
 
 use App\Domain\Catalogue\Models\PriceLevel;
+use App\Domain\Credit\Actions\SetOpeningBalance;
+use App\Domain\Credit\Actions\UpdateCreditSettings;
+use App\Domain\Credit\CreditTerms;
 use App\Domain\Customers\Actions\ManageCustomers;
 use App\Domain\Customers\Data\CustomerData;
 use App\Domain\Customers\Models\Customer;
@@ -445,4 +448,28 @@ it('sends a till each customer\'s store credit per currency, and nothing about h
         ->toBe([[$rudo->id, 'USD', 500], [$rudo->id, 'ZWG', 1200]])
         ->and($balances[0])->toHaveKey('last_entry_at')
         ->and(collect(syncStreams())->pluck('query')->implode(' '))->not->toContain('wallet_entries');
+});
+
+it('sends a till each customer\'s account balance and credit terms, never the entries or payments (ADR 0033)', function () {
+    $business = createBusiness('Mbare Hardware', 'MBR1');
+
+    [$store, $rudo] = inBusiness($business, function () {
+        $rudo = app(ManageCustomers::class)->create(new CustomerData('Rudo Chikwanha', '+263771234567'), true, null);
+        app(UpdateCreditSettings::class)->handle($rudo, new CreditTerms(Money::ofMinor(5000, 'USD'), 30), null);
+        app(SetOpeningBalance::class)->handle($rudo->refresh(), '35.00', '2026-11-01', null);
+
+        return [Store::query()->sole(), $rudo];
+    });
+
+    $download = fn (string $table): array => inBusiness($business, fn () => collect(syncStreams())
+        ->filter(fn (array $s): bool => streamTable($s['query']) === $table)
+        ->flatMap(fn (array $s): array => runStream($s['query'], $business->id, $store->id))
+        ->values()->all());
+
+    $balances = $download('account_balances');
+    $customer = collect($download('customers'))->firstWhere('id', $rudo->id);
+
+    expect(array_map(fn (array $b): array => [$b['customer_id'], $b['currency'], $b['balance_minor']], $balances))->toBe([[$rudo->id, 'USD', 3500]])
+        ->and($customer)->toMatchArray(['credit_enabled' => true, 'credit_currency' => 'USD', 'credit_limit_minor' => 5000, 'credit_terms_days' => 30])
+        ->and(collect(syncStreams())->pluck('query')->implode(' '))->not->toContain('account_entries')->not->toContain('account_payments');
 });

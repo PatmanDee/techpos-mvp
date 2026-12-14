@@ -16,6 +16,7 @@ use App\Domain\Licensing\Entitlements;
 use App\Domain\Licensing\Module;
 use App\Domain\Tenancy\Models\Business;
 use App\Features\RefundToWallet;
+use App\Features\TillCredit;
 use App\Features\TillCustomers;
 use App\Features\TillExchange;
 use App\Features\TillOpenTickets;
@@ -136,6 +137,8 @@ class DeviceController extends Controller
                 'till_customers' => Feature::for($business)->active(TillCustomers::class),
                 // ADR 0032, ADR 0025 slice 15: store credit on the till (WAL-01 to WAL-04).
                 'till_wallet' => Feature::for($business)->active(TillWallet::class),
+                // ADR 0033, ADR 0025 slice 16: the credit book on the till (CRD-01 to CRD-03).
+                'till_credit' => Feature::for($business)->active(TillCredit::class),
             ],
             // Stock levels and the negative-stock check (POS-09) need the Inventory module.
             'modules' => ['inventory' => $inventory],

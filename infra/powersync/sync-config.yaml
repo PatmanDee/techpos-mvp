@@ -219,9 +219,10 @@ streams:
   # and never an erased customer (CUS-05). Archived and merged customers are
   # sent so older sales and tickets still show a name; the till does not
   # offer them in search. Tills only add customers and consents (PUT).
+  # Slice 3c (ADR 0033): the credit terms, so a till checks the limit offline.
   customers:
     auto_subscribe: true
-    query: SELECT id, business_id, name, phone, tin, vat_number, customer_group_id, price_level_id, consents_details, consents_messages, merged_into_id, archived_at FROM customers WHERE business_id = auth.parameter('business_id') AND erased_at IS NULL
+    query: SELECT id, business_id, name, phone, tin, vat_number, customer_group_id, price_level_id, consents_details, consents_messages, merged_into_id, archived_at, credit_enabled, credit_currency, credit_limit_minor, credit_terms_days FROM customers WHERE business_id = auth.parameter('business_id') AND erased_at IS NULL
 
   customer_groups:
     auto_subscribe: true
@@ -234,3 +235,12 @@ streams:
   wallet_balances:
     auto_subscribe: true
     query: SELECT id, business_id, customer_id, currency, balance_minor, last_entry_at FROM wallet_balances WHERE business_id = auth.parameter('business_id')
+
+  # Stage 6 slice 3c (ADR 0033, ADR 0025 slice 16): what each customer owes
+  # on account, in their account currency, as the server last summed it;
+  # with the credit columns on customers (above) the till checks the limit
+  # offline. Never the entries or payments: who paid what stays on the
+  # server. The till adds its own waiting account rows (CreditBook::available).
+  account_balances:
+    auto_subscribe: true
+    query: SELECT id, business_id, customer_id, currency, balance_minor, last_entry_at FROM account_balances WHERE business_id = auth.parameter('business_id')
