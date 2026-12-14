@@ -32,4 +32,11 @@ enum UploadRefusal: string
      * till writes both in one transaction (ADR 0027 part 8).
      */
     case UnknownAdjustment = 'unknown_adjustment';
+
+    /**
+     * A stock count entry for a count this business does not have: a till
+     * only counts in counts the server sent it, and an entry cannot be
+     * stored without its count (ADR 0029 part 4b).
+     */
+    case UnknownCount = 'unknown_count';
 }

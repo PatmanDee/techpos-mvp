@@ -7,11 +7,13 @@ use App\Domain\Catalogue\Models\Category;
 use App\Domain\Catalogue\Models\ProductVariant;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Purchasing\Models\Supplier;
+use App\Domain\Stock\CountEntryFlag;
 use App\Domain\Stock\CountKind;
 use App\Domain\Stock\CountRow;
 use App\Domain\Stock\CountStatus;
 use App\Domain\Stock\Data\CountData;
 use App\Domain\Stock\Data\CountEntryData;
+use App\Domain\Stock\Data\TillCountEntryData;
 use App\Domain\Stock\Models\StockCount;
 use App\Domain\Stock\Models\StockCountEntry;
 use App\Domain\Stock\Models\StockCountItem;
@@ -38,6 +40,8 @@ use Illuminate\Validation\ValidationException;
  * - record() adds what one person counted of one item (CNT-02, CNT-03).
  *   Entries add up within the item's round; a mistake is taken back with a
  *   negative entry. An item outside the scope is added to the count.
+ * - fromTill() does the same for an entry a till counted offline (ADR 0029
+ *   part 4b): never refused, but flagged when it cannot count.
  * - finish() sends the count to review; reopen() and recount() send it back
  *   to counting, recount() with the chosen items in their next round.
  * - post() writes each counted item's result and, where it differs from
@@ -175,6 +179,115 @@ final readonly class RunStockCount
 
             return $entry;
         });
+    }
+
+    /**
+     * An entry a till counted, perhaps offline and days ago (ADR 0029 part
+     * 4b, ADR 0006). It is stored as the till made it, dated by the till's
+     * clock, and adds up with everyone's in the item's round. What cannot
+     * count is stored with a flag and ignored by the count; nothing is
+     * refused except an entry for a count the business does not have, which
+     * returns null (there is nothing to store it against). An entry counted
+     * while the count was counting but arriving in review counts: the
+     * manager has not posted yet. The same id saves nothing twice.
+     */
+    public function fromTill(TillCountEntryData $data): ?StockCountEntry
+    {
+        return DB::transaction(function () use ($data): ?StockCountEntry {
+            $existing = StockCountEntry::query()->find($data->id);
+
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            $count = StockCount::query()->whereKey($data->countId)->lockForUpdate()->first();
+
+            if ($count === null) {
+                return null;
+            }
+
+            $person = $data->membershipId === null ? null : Membership::query()->find($data->membershipId);
+
+            $entry = new StockCountEntry([
+                'count_id' => $count->id,
+                'variant_id' => $data->variantId,
+                'round' => $data->round,
+                'quantity' => (string) BigDecimal::of($data->quantity),
+                'membership_id' => $person?->id,
+                'device_id' => $data->deviceId,
+                'flag' => $this->tillFlag($count, $data)?->value,
+                'occurred_at' => $data->occurredAt,
+            ]);
+            $entry->id = $data->id;
+            $entry->save();
+
+            return $entry;
+        });
+    }
+
+    /**
+     * Why a till's entry cannot count, or null when it counts. An item not on
+     * the count is added to it here, as record() does, when it may be.
+     */
+    private function tillFlag(StockCount $count, TillCountEntryData $data): ?CountEntryFlag
+    {
+        if ($count->store_id !== $data->storeId) {
+            return CountEntryFlag::OtherShop;
+        }
+
+        $byStatus = match ($count->status) {
+            CountStatus::Draft => CountEntryFlag::NotStarted,
+            CountStatus::Posted => CountEntryFlag::Late,
+            CountStatus::Cancelled => CountEntryFlag::Cancelled,
+            CountStatus::Counting, CountStatus::Review => null,
+        };
+
+        if ($byStatus !== null) {
+            return $byStatus;
+        }
+
+        $item = StockCountItem::query()->where('count_id', $count->id)->where('variant_id', $data->variantId)->first();
+
+        if ($item === null) {
+            $variant = ProductVariant::query()->with('product')->find($data->variantId);
+
+            if ($variant === null || $variant->archived_at !== null || $variant->product->archived_at !== null) {
+                return CountEntryFlag::UnknownItem;
+            }
+
+            if (! $variant->track_stock) {
+                return CountEntryFlag::NotTracked;
+            }
+
+            $this->lockShop($count->store_id);
+
+            if ($this->overlapping($count, [$variant->id]) !== null) {
+                return CountEntryFlag::OtherCount;
+            }
+
+            $item = StockCountItem::query()->create(['count_id' => $count->id, 'variant_id' => $variant->id, 'round' => 1, 'added_during_count' => true]);
+        } else {
+            $variant = ProductVariant::query()->findOrFail($item->variant_id);
+        }
+
+        if ($data->round < $item->round) {
+            return CountEntryFlag::OldRound;
+        }
+
+        if ($data->round > $item->round) {
+            return CountEntryFlag::UnknownRound;
+        }
+
+        $quantity = BigDecimal::of($data->quantity);
+
+        if (! $quantity->isZero() && ! $variant->unit->accepts((string) $quantity->abs())) {
+            return CountEntryFlag::InvalidQuantity;
+        }
+
+        $sum = StockCountEntry::query()->where('count_id', $count->id)->where('variant_id', $item->variant_id)
+            ->where('round', $item->round)->whereNull('flag')->sum('quantity');
+
+        return BigDecimal::of((string) $sum)->plus($quantity)->isNegative() ? CountEntryFlag::BelowZero : null;
     }
 
     public function finish(StockCount $count, Membership $by): StockCount
@@ -358,17 +471,27 @@ final readonly class RunStockCount
      */
     private function refuseOverlap(StockCount $count, array $ids): void
     {
-        $other = StockCount::query()
+        $other = $this->overlapping($count, $ids);
+
+        if ($other !== null) {
+            throw ValidationException::withMessages(['count' => __('backoffice.counts.errors.overlap', ['number' => $other->label()])]);
+        }
+    }
+
+    /**
+     * Another open count in the shop that holds any of these items.
+     *
+     * @param  list<string>  $ids
+     */
+    private function overlapping(StockCount $count, array $ids): ?StockCount
+    {
+        return StockCount::query()
             ->where('store_id', $count->store_id)
             ->whereKeyNot($count->id)
             ->whereIn('status', CountStatus::open())
             ->whereHas('items', fn (Builder $items) => $items->whereIn('variant_id', $ids))
             ->orderBy('number')
             ->first();
-
-        if ($other !== null) {
-            throw ValidationException::withMessages(['count' => __('backoffice.counts.errors.overlap', ['number' => $other->label()])]);
-        }
     }
 
     /**

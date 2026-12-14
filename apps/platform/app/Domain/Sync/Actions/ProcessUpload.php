@@ -15,9 +15,11 @@ use App\Domain\Sales\Models\Sale;
 use App\Domain\Sales\Models\SaleFlag;
 use App\Domain\Sales\SaleFlagReason;
 use App\Domain\Stock\Actions\AdjustStock;
+use App\Domain\Stock\Actions\RunStockCount;
 use App\Domain\Stock\AdjustmentReason;
 use App\Domain\Stock\Data\TillAdjustmentData;
 use App\Domain\Stock\Data\TillAdjustmentLineData;
+use App\Domain\Stock\Data\TillCountEntryData;
 use App\Domain\Sync\Data\UploadResult;
 use App\Domain\Sync\Models\SyncUploadItem;
 use App\Domain\Sync\SyncTable;
@@ -51,6 +53,9 @@ use Throwable;
  *   AdjustStock and the stock ledger, flagged but never refused for what it
  *   says (ADR 0027 part 8). In block mode a sale that took stock below zero
  *   is flagged (POS-09).
+ * - A till's stock count entry is written through RunStockCount::fromTill:
+ *   stored and flagged when it cannot count, refused only when the business
+ *   has no such count (ADR 0029 part 4b).
  */
 final readonly class ProcessUpload
 {
@@ -61,6 +66,7 @@ final readonly class ProcessUpload
         private IngestReversals $reversals,
         private AdjustStock $adjustStock,
         private CheckNegativeStock $negativeStock,
+        private RunStockCount $counts,
     ) {}
 
     /**
@@ -125,6 +131,15 @@ final readonly class ProcessUpload
             $adjustmentLines = [];
 
             foreach ($this->inApplyOrder($toApply) as $index => $item) {
+                if ($item['table']->isStockCountEntry()) {
+                    $outcome = $this->countEntry($device, $item);
+                    $results[$index] = $outcome instanceof UploadRefusal
+                        ? $this->refused($device, $toRecord[$index]['envelope'], $outcome)
+                        : $outcome;
+
+                    continue;
+                }
+
                 if ($item['table']->isStockAdjustment()) {
                     $checked = $this->checkAdjustmentRow($item);
 
@@ -443,6 +458,48 @@ final readonly class ProcessUpload
         }
 
         return $outcomes;
+    }
+
+    /**
+     * A till's count entry (ADR 0029 part 4b), validated, then written
+     * through RunStockCount::fromTill with the device's shop and the item's
+     * device time.
+     *
+     * @param  array{table: SyncTable, id: string, data: array<string, mixed>, at: CarbonImmutable}  $item
+     * @return array{row_id: string|null, status: string, reason: string|null, flags: list<string>}|UploadRefusal
+     */
+    private function countEntry(Device $device, array $item): array|UploadRefusal
+    {
+        $validator = Validator::make($item['data'], $item['table']->rules());
+
+        if ($validator->fails()) {
+            Log::info('sync.invalid_row', ['table' => $item['table']->value, 'id' => $item['id'], 'errors' => $validator->errors()->toArray()]);
+
+            return UploadRefusal::Invalid;
+        }
+
+        $data = $validator->validated();
+        $entry = $this->counts->fromTill(new TillCountEntryData(
+            id: $item['id'],
+            storeId: $device->store_id,
+            deviceId: $device->id,
+            countId: self::string($data['count_id']),
+            variantId: self::string($data['variant_id']),
+            round: is_int($data['round']) ? $data['round'] : 0,
+            quantity: self::string($data['quantity']),
+            membershipId: self::uuidOrNull($data['membership_id'] ?? null),
+            occurredAt: $item['at'],
+        ));
+
+        if ($entry === null) {
+            return UploadRefusal::UnknownCount;
+        }
+
+        if ($entry->flag !== null) {
+            Log::notice('sync.count_entry_flagged', ['entry_id' => $entry->id, 'reason' => $entry->flag]);
+        }
+
+        return ['row_id' => $entry->id, 'status' => SyncUploadItem::APPLIED, 'reason' => null, 'flags' => $entry->flag === null ? [] : [$entry->flag]];
     }
 
     /**

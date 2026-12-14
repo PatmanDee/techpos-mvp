@@ -247,6 +247,7 @@ class StockCountController extends Controller
             ],
             'totals' => $totals,
             'unsynced' => $unsynced,
+            'notCounted' => $this->notCounted($count),
             'showVariance' => $showVariance,
             'canCount' => Gate::allows('count', StockCount::class),
             'canReview' => $reviewer,
@@ -435,6 +436,27 @@ class StockCountController extends Controller
             'unit' => $variant?->unit->value,
             'fractions' => $variant?->unit->allowsFractions() ?? false,
         ];
+    }
+
+    /**
+     * Till entries stored with a flag, which the count ignores (ADR 0029
+     * part 4b): how many for each reason.
+     *
+     * @return list<array{reason: string, entries: int}>
+     */
+    private function notCounted(StockCount $count): array
+    {
+        $rows = StockCountEntry::query()->where('count_id', $count->id)->whereNotNull('flag')
+            ->groupBy('flag')->orderBy('flag')->selectRaw('flag, count(*) as entries')->toBase()->get();
+        $out = [];
+
+        foreach ($rows as $row) {
+            if (is_string($row->flag ?? null) && is_numeric($row->entries ?? null)) {
+                $out[] = ['reason' => $row->flag, 'entries' => (int) $row->entries];
+            }
+        }
+
+        return $out;
     }
 
     /**

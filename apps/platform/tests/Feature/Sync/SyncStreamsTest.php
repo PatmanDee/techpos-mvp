@@ -3,10 +3,14 @@
 use App\Domain\Catalogue\Models\PriceLevel;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Stock\Actions\AdjustStock;
+use App\Domain\Stock\Actions\RunStockCount;
 use App\Domain\Stock\AdjustmentMode;
 use App\Domain\Stock\AdjustmentReason;
+use App\Domain\Stock\CountKind;
 use App\Domain\Stock\Data\AdjustmentData;
 use App\Domain\Stock\Data\AdjustmentLineData;
+use App\Domain\Stock\Data\CountData;
+use App\Domain\Stock\Data\CountEntryData;
 use App\Domain\Tenancy\Models\Store;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -270,4 +274,57 @@ it('sends a till its own shop\'s stock levels and adjustments, never costs or an
         ->and($variants[0])->toMatchArray(['track_stock' => true, 'low_stock_at' => null])
         ->and($download('businesses')[0]['negative_stock'])->toBe('warn')
         ->and(collect($levels)->pluck('store_id')->all())->not->toContain($avondale->id);
+});
+
+it('sends a till its own shop\'s open counts, their items and entries, never expected quantities, thresholds or costs (ADR 0029 part 4b)', function () {
+    $business = createBusiness('Mbare Hardware', 'MBR1');
+    $owner = inBusiness($business, fn () => Membership::query()->sole());
+    $bread = stockItem($business, 'Bread', 'BRD', costMinor: 150);
+
+    [$mbare, $open, $posted] = inBusiness($business, function () use ($bread, $owner) {
+        $mbare = Store::query()->sole();
+        $avondale = Store::query()->create(['name' => 'Avondale', 'code' => 'AVD1']);
+        $counts = app(RunStockCount::class);
+        $count = fn (string $storeId) => $counts->start($counts->create(new CountData(
+            (string) Str::uuid7(), $storeId, CountKind::Partial, [], [], [$bread->id], 20, true, '2', 500, 'Shelves first',
+        ), $owner), $owner);
+
+        $posted = $count($mbare->id);
+        $counts->record($posted, new CountEntryData((string) Str::uuid7(), $bread->id, '4'), $owner);
+        $counts->finish($posted, $owner);
+        $counts->post($posted, $owner, 'USD');
+
+        $open = $count($mbare->id);
+        $counts->record($open, new CountEntryData((string) Str::uuid7(), $bread->id, '3'), $owner);
+        $theirs = $count($avondale->id);
+        $counts->record($theirs, new CountEntryData((string) Str::uuid7(), $bread->id, '9'), $owner);
+
+        return [$mbare, $open, $posted];
+    });
+
+    $download = fn (string $table): array => inBusiness($business, fn () => collect(syncStreams())
+        ->filter(fn (array $s): bool => streamTable($s['query']) === $table)
+        ->flatMap(fn (array $s): array => runStream($s['query'], $business->id, $mbare->id))
+        ->all());
+
+    $counts = $download('stock_counts');
+    $items = $download('stock_count_items');
+    $entries = $download('stock_count_entries');
+
+    expect($counts)->toHaveCount(1)
+        ->and($counts[0])->toMatchArray(['id' => $open->id, 'number' => 2, 'status' => 'counting', 'blind' => true])
+        ->and($counts[0])->not->toHaveKeys(['recount_over_quantity', 'recount_over_value_minor', 'scope'])
+        ->and($items)->toHaveCount(1)
+        ->and($items[0])->toMatchArray(['count_id' => $open->id, 'variant_id' => $bread->id, 'round' => 1])
+        ->and($entries)->toHaveCount(1)
+        ->and($entries[0])->toMatchArray(['count_id' => $open->id, 'quantity' => '3.000'])
+        ->and(collect([...$counts, ...$items, ...$entries])->pluck('count_id')->filter()->all())->not->toContain($posted->id);
+
+    foreach (['stock_counts', 'stock_count_items', 'stock_count_entries'] as $table) {
+        foreach (syncStreams() as $stream) {
+            if (streamTable($stream['query']) === $table) {
+                expect(streamColumns($stream['query']))->not->toContain('expected', 'variance', 'recount_over_quantity', 'recount_over_value_minor');
+            }
+        }
+    }
 });

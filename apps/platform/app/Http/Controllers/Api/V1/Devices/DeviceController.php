@@ -17,6 +17,7 @@ use App\Domain\Licensing\Module;
 use App\Domain\Tenancy\Models\Business;
 use App\Features\RefundToWallet;
 use App\Features\TillStock;
+use App\Features\TillStockCount;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Devices\RegisterDeviceRequest;
 use App\Http\Resources\Api\V1\DeviceResource;
@@ -118,6 +119,8 @@ class DeviceController extends Controller
                 'refund_to_wallet' => Feature::for($business)->active(RefundToWallet::class),
                 // ADR 0027 part 8: the Stock tab, with the Inventory module.
                 'till_stock' => $inventory && Feature::for($business)->active(TillStock::class),
+                // ADR 0029 part 4b: counting stock on the till, with the Inventory module.
+                'till_stock_count' => $inventory && Feature::for($business)->active(TillStockCount::class),
             ],
             // Stock levels and the negative-stock check (POS-09) need the Inventory module.
             'modules' => ['inventory' => $inventory],

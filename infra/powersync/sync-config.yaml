@@ -178,3 +178,22 @@ streams:
   stock_adjustment_lines:
     auto_subscribe: true
     query: SELECT id, business_id, adjustment_id, position, variant_id, quantity, counted_quantity, created_at FROM stock_adjustment_lines WHERE business_id = auth.parameter('business_id') AND adjustment_id IN (SELECT id FROM stock_adjustments WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id'))
+
+  # Stage 5 slice 4b (ADR 0029 part 4b, CNT-02 to CNT-05): the till's own
+  # shop's counts being counted or reviewed, their items and their entries.
+  # Never the expected quantities (they are worked out on the server and
+  # live only on stock_count_lines, which is not synced), the recount
+  # thresholds or costs, so blind counts stay blind. Entries come back so
+  # "your count" survives the till's own upload; a posted or cancelled
+  # count drops off the till.
+  stock_counts:
+    auto_subscribe: true
+    query: SELECT id, business_id, store_id, number, kind, blind, status, note, started_at, finished_at FROM stock_counts WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id') AND (status = 'counting' OR status = 'review')
+
+  stock_count_items:
+    auto_subscribe: true
+    query: SELECT id, business_id, count_id, variant_id, round, added_during_count, recount_requested_at FROM stock_count_items WHERE business_id = auth.parameter('business_id') AND count_id IN (SELECT id FROM stock_counts WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id') AND (status = 'counting' OR status = 'review'))
+
+  stock_count_entries:
+    auto_subscribe: true
+    query: SELECT id, business_id, count_id, variant_id, round, quantity, membership_id, device_id, flag, occurred_at, created_at FROM stock_count_entries WHERE business_id = auth.parameter('business_id') AND count_id IN (SELECT id FROM stock_counts WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id') AND (status = 'counting' OR status = 'review'))

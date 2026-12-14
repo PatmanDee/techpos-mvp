@@ -16,6 +16,7 @@ use App\Domain\Sales\SaleLineKind;
 use App\Domain\Stock\AdjustmentReason;
 use App\Domain\Stock\Models\StockAdjustment;
 use App\Domain\Stock\Models\StockAdjustmentLine;
+use App\Domain\Stock\Models\StockCountEntry;
 use Brick\Money\Currency;
 use Brick\Money\Exception\UnknownCurrencyException;
 use Closure;
@@ -42,6 +43,7 @@ enum SyncTable: string
     case SaleVoids = 'sale_voids';
     case StockAdjustments = 'stock_adjustments';
     case StockAdjustmentLines = 'stock_adjustment_lines';
+    case StockCountEntries = 'stock_count_entries';
 
     /**
      * Append-only tables accept PUT only (ADR 0006). Every table synced so
@@ -59,7 +61,7 @@ enum SyncTable: string
     public function priority(): int
     {
         return match ($this) {
-            self::Sales, self::Refunds, self::SaleVoids, self::StockAdjustments => 0,
+            self::Sales, self::Refunds, self::SaleVoids, self::StockAdjustments, self::StockCountEntries => 0,
             default => 1,
         };
     }
@@ -89,6 +91,7 @@ enum SyncTable: string
             self::SaleVoids => SaleVoid::class,
             self::StockAdjustments => StockAdjustment::class,
             self::StockAdjustmentLines => StockAdjustmentLine::class,
+            self::StockCountEntries => StockCountEntry::class,
         };
     }
 
@@ -110,6 +113,16 @@ enum SyncTable: string
     public function isStockAdjustment(): bool
     {
         return $this === self::StockAdjustments || $this === self::StockAdjustmentLines;
+    }
+
+    /**
+     * What a till counted of one item (ADR 0029 part 4b): not inserted as
+     * sent, but written through RunStockCount::fromTill, which flags what
+     * cannot count instead of refusing it.
+     */
+    public function isStockCountEntry(): bool
+    {
+        return $this === self::StockCountEntries;
     }
 
     public function belongsToRefund(): bool
@@ -249,6 +262,15 @@ enum SyncTable: string
                 'position' => $position,
                 'variant_id' => ['required', 'uuid'],
                 'quantity' => ['required', 'string', 'regex:/^-?\d{1,11}(\.\d{1,3})?$/D'],
+            ],
+            // A scan or a typed amount, signed: below zero takes back an
+            // earlier one (CNT-02). The time is the item's device_ts.
+            self::StockCountEntries => [
+                'count_id' => ['required', 'uuid'],
+                'variant_id' => ['required', 'uuid'],
+                'round' => ['required', self::integer(...), 'min:1', 'max:32767'],
+                'quantity' => ['required', 'string', 'regex:/^-?\d{1,11}(\.\d{1,3})?$/D'],
+                'membership_id' => ['present', 'nullable', 'uuid'],
             ],
         };
     }
