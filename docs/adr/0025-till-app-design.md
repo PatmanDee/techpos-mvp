@@ -866,3 +866,43 @@ Still to check on the emulator and tablet, with both flags on: light and dark, f
 ticket to the cart and saving, and charging; a merge refused for another price level or cart discount; splitting by
 quantity and whole lines, then charging the rest; two tills merging the same ticket, and a ticket changed on one till
 after another merged it (the warning and Copy).
+
+## Slice 14 as built (2026-12-14): customers
+
+The rules are in [ADR 0031](0031-customers-and-consent.md) (Stage 6, slice 1; CUS-01 to CUS-04, POS-07). These are the
+till's decisions, within the decision above:
+
+- **Behind a flag.** The Customer chip shows only while `TillCustomers` (synced as `feature.till_customers`) is on.
+- **The chip.** Above the price level chips in the cart: "Customer" (lucide `UserRound`) with none attached, or
+  "Rudo Chikwanha · Wholesale" (selected) with one. Tapping it opens `CustomerSheet`.
+- **Find.** One field, "Name or mobile number". Digits (with spaces, + or brackets, at least 3) search the phone, typed
+  the local 07… way or the international way; anything else searches the name, every word in any order. Archived and
+  merged customers are not offered. Each result shows the phone and the level they buy at; tapping attaches.
+- **Attach.** `cart.setCustomer` switches the cart to the customer's level (`customerLevel`: own, group's, else
+  Retail) with no approval and reprices the lines, as a level change does. **Remove customer** goes back to Retail
+  unless the cashier may change levels, when the level stays.
+- **Quick-add.** "Add a customer" fills the name or the number from what was typed. Name, mobile number, optional TIN
+  and VAT number, and two switches, each with the words to read out: **Keep their details** (needed to save) and
+  **Send them messages** (off). `quickAdd` checks it as the server will; a number the till already knows says whose it
+  is and offers **Use Rudo C** (or, for an archived customer, to restore them in the back office). `saveCustomer`
+  writes the customer and both consents in one local transaction, then attaches them at Retail.
+- **Attached.** Opening the sheet with a customer shows their name and level, phone, what they spent (`localSpend`,
+  through `customerSpend` in `@pos/core`, from the sales this till holds), the number of sales and the last five, with
+  **Remove customer** and **Change customer**.
+- **The sale and the receipt.** `sales.customer_id` only. The receipt shows the name, the phone with all but the last
+  four digits hidden (`maskPhone`), and "TIN … · VAT …" when they have them; a merged customer shows as the one they
+  were merged into. The flag `customer_missing` has plain words under More → Sync.
+- **Tickets.** The saved cart keeps `customerId`; opening a ticket brings the customer back. Adding a ticket for
+  another customer is refused ("Table 5 is for another customer…"); a ticket with no customer takes the other's.
+- **Sync.** Local `customers` (with `device_created_at` and `created_by_membership_id`, which only the till fills),
+  `customer_groups`, insert-only `customer_consents`, and `sales.customer_id`. Consents are sent as true or false and
+  carry the customer's device time.
+- **Pure and tested** (vitest, `tests/customers.test.ts`, `receipt.test.ts`, `tickets.test.ts`,
+  `ticket-merge.test.ts`, `upload-items.test.ts`): `parsePhone` (mirrors `PhoneNumber`), `maskPhone`,
+  `searchCustomers`, `rootOf`, `customerIds`, `customerLevel`, `localSpend`, `quickAdd`, `mayMerge`.
+- **No new native module.** `Switch` is React Native's own; everything runs through Metro.
+
+Still to check on the emulator and tablet, with the flag on: light and dark, font scale 1.3, 360 × 640 dp; finding by
+name and by number; quick-add with and without messages, and a number another customer has; attaching a customer with
+a group level and charging; removing them as a cashier and as a manager; a ticket saved with a customer and reopened;
+merging tickets for two customers; the receipt; two tills adding the same number offline.

@@ -567,6 +567,54 @@ goods received with weighted average cost; WhatsApp supplier order.
 Customers and consent, credit book ledger, store credit wallet, shifts with per-currency floats,
 cash drops and blind counts (including ZAR), expenses, simple profit.
 
+Built in five slices, each on the one before:
+
+1. Customers and consent (CUS-01 to CUS-05).
+2. Store credit wallet (WAL-01 to WAL-05). Turns on `RefundToWallet`. The business-message contract and message log
+   (NOT-01, NOT-05) land here; until then messages are `wa.me` links. Erasing a customer is refused while the wallet
+   is not zero.
+3. Credit book (CRD-01 to CRD-04, CRD-06, CRD-07). Erasing is refused while credit is owed.
+4. Shifts and cash-up (SHF-01 to SHF-10), with ZAR and blind counts. The void window moves from the day to the shift.
+5. Expenses and simple profit (EXP-01, EXP-03, SHF-03).
+
+- **Slice 1: customers and consent: built, tests passing, browser and emulator checks pending**
+  ([ADR 0031](adr/0031-customers-and-consent.md), [ADR 0025](adr/0025-till-app-design.md) slice 14).
+  - Record (CUS-01): name and mobile number required (E.164, mobile only), optional email, address, TIN, VAT number
+    (ONB-02 digits; VAT needs a TIN), notes, group and own price level. One number, one customer, archived included.
+    Archive and restore; never deleted.
+  - Consent (CUS-02): `details` and `messages`, each change a row in the append-only `customer_consents` log with who,
+    where, when and the wording version; the customer row caches the one in force.
+  - History and spend (CUS-03): `sales.customer_id`, set once. Spend in the base currency at each sale's stored rate,
+    refunds off, voids out, plus per currency: the new money rule `Money\CustomerSpend` / `customerSpend`, with
+    `test-vectors/customer-spend.json`; `composer mutate` 99.25%.
+  - Groups and levels (CUS-04, POS-12): groups with an optional level; a customer buys at their own level, else their
+    group's, else Retail. Attaching switches the cart with no approval; the server accepts the customer's level.
+  - Export and erase (CUS-05): a JSON download, audited; erase is owner only (`customers.erase`), with the password and
+    the name typed, clears the personal fields and keeps the row. Audit entries hold no personal data.
+  - Back office: Customers ▸ All customers · Add a customer · Groups; a customer's page with spend, purchases,
+    consent history and the actions. `customers.manage`. Activity has a Customers area.
+  - Till: a Customer chip and sheet (search, quick-add with the consent words, spend and last five purchases), the
+    level switch, the receipt (name, masked phone, TIN and VAT), tickets keep the customer and refuse merging two.
+    Behind the Pennant flag `TillCustomers` (`features.till_customers`).
+  - Sync: streams `customers` (no email, address or notes; erased rows not sent) and `customer_groups`. Tills only add
+    customers and consents. Same number on two tills: the first keeps it, the later is merged into it and flagged
+    `duplicate_phone`. A sale whose customer is missing is kept and flagged `customer_missing`.
+  - Pest: `CustomersTest`, `CustomersUploadTest`, `SyncStreamsTest`, `OpenTicketsUploadTest`, `TestVectorsTest`.
+    Vitest: `customers.test.ts`, `receipt.test.ts`, `tickets.test.ts`, `ticket-merge.test.ts`,
+    `upload-items.test.ts`, and `@pos/core`'s `vectors.test.ts`.
+
+Notes from Loyverse for slice 4 and Stage 10 (what it does, and where we go further):
+
+- **Shifts.** Loyverse opens a shift with a cash amount; Pay in and Pay out have no reason; closing shows expected cash
+  (cash sales, refunds, pay in and out), actual cash and the difference. A "View shift report" right gives a partial
+  blind count, and Reports → Shifts lists each till's open and close times, expected, actual and difference, with
+  exports. Gaps to beat: cash only, one currency, no count by denomination, no variance threshold, approval or reason,
+  no reasons on pay in and out.
+- **Sales summary.** Gross sales, refunds, discounts, net sales (gross − discounts − refunds) and gross profit (net −
+  cost of goods), by period, shop and employee, with charts from hour to year; a 31-day limit and exports only on paid
+  plans. Gaps to beat: how cost of goods is worked out is not said (ours is weighted average cost, ADR 0028), no tax
+  breakdown, no margin, one currency.
+
 ## Stage 7: Payments
 
 Paynow and EcoCash adapters (fakes until credentials exist), signed and idempotent webhooks,

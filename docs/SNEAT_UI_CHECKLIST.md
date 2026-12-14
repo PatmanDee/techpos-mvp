@@ -164,6 +164,15 @@ so nobody re-opens them by accident.
   deliveries received, Receive this order). Receive stock started from an order shows an info alert with "Receive
   without the order" and locks the shop and supplier; a receipt links its order. A new Supplier orders link in the
   Stock group. Covered by Pest; not yet seen in the browser.
+- [x] Customers (CUS-01 to CUS-05, ADR 0031, 2026-12-14): a Customers group in the sidebar after Stock (All
+  customers, Add a customer, Groups). The list like the products list: search by name or phone, group and active or
+  archived filters, sortable columns (name, phone, group or level, spend in the base currency, last purchase, a
+  messages badge), "⋮" row menu. The form in cards with an icon in every field; when adding, the two consent
+  checkboxes with the words to read out. One customer's page: details, spend (base and per currency), purchases in
+  pages with refunded and voided badges, consent history, and Edit, Archive or Restore, Change consent, Download data
+  and Erase (a danger dialog with the password and the name typed, owner only). Groups as a list with a name and level
+  dialog, archive and restore. Covered by Pest; not yet seen in the browser.
+- [ ] Check the customer pages in the browser, light and dark, desktop and 375px, with real rows.
 - [ ] Check the stock pages in the browser, light and dark, desktop and 375px, with real rows.
 
 ## 6. Forms
