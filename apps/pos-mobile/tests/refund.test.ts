@@ -9,6 +9,7 @@ import {
     refundRates,
     voidBlock,
     voidPayback,
+    walletBack,
     type RefundSaleLine,
 } from '../src/refund/refund';
 
@@ -276,5 +277,42 @@ describe('voidPayback', () => {
                 { method: 'ecocash', method_name: null, amount: usd(200) },
             ],
         });
+    });
+});
+
+describe('walletBack', () => {
+    const usd = (minor: number) => money('USD', minor);
+    const tenders = [
+        { kind: 'wallet', in_sale_currency_minor: 300 },
+        { kind: 'cash', in_sale_currency_minor: 700 },
+    ];
+
+    it('puts the part paid from the wallet back first (WAL-03)', () => {
+        expect(walletBack(usd(500), tenders, [])).toEqual(usd(300));
+        expect(walletBack(usd(200), tenders, [])).toEqual(usd(200));
+    });
+
+    it('takes off what earlier refunds already put back', () => {
+        const prior = [
+            { kind: 'wallet', in_sale_currency_minor: 200 },
+            { kind: 'cash', in_sale_currency_minor: 900 },
+        ];
+
+        expect(walletBack(usd(500), tenders, prior)).toEqual(usd(100));
+        expect(
+            walletBack(usd(500), tenders, [
+                { kind: 'wallet', in_sale_currency_minor: 300 },
+            ]),
+        ).toEqual(usd(0));
+    });
+
+    it('is nothing for a sale the wallet did not pay', () => {
+        expect(
+            walletBack(
+                usd(500),
+                [{ kind: 'cash', in_sale_currency_minor: 1000 }],
+                [],
+            ),
+        ).toEqual(usd(0));
     });
 });

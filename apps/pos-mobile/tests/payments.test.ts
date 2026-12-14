@@ -75,6 +75,22 @@ describe('tillMethods', () => {
         expect(methods[0]).toMatchObject({ kind: 'electronic', key: null });
     });
 
+    it('offers store credit as a wallet tender, with no reference, when a customer with a wallet is attached (ADR 0032)', () => {
+        const rows = [
+            method({ id: 'a', key: 'account' }),
+            method({ id: 's', key: 'store_credit' }),
+        ];
+
+        expect(tillMethods(rows, ['USD'], { wallet: true })).toEqual([
+            expect.objectContaining({
+                id: 's',
+                kind: 'wallet',
+                needsReference: false,
+            }),
+        ]);
+        expect(tillMethods(rows, ['USD'], { wallet: false })).toEqual([]);
+    });
+
     it('keeps only currencies the till takes, and drops a method left with none', () => {
         const methods = tillMethods(
             [

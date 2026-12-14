@@ -191,3 +191,69 @@ describe('exactFor', () => {
         ).toEqual(money('USD', 1168));
     });
 });
+
+describe('change to the wallet (WAL-02, ADR 0032)', () => {
+    it('puts all the change on the wallet, exactly, in the sale currency', () => {
+        const state = settle(
+            due,
+            terms,
+            [tender(money('USD', 2000))],
+            [],
+            'USD',
+            true,
+        );
+
+        expect(state.change.toWallet).toEqual(money('USD', 770));
+        expect(state.change.suggested).toBeNull();
+        expect(state.completed?.change).toEqual([
+            expect.objectContaining({
+                kind: 'wallet',
+                amount: money('USD', 770),
+            }),
+        ]);
+    });
+
+    it('puts on the wallet only what is left after the cash given', () => {
+        const state = settle(
+            due,
+            terms,
+            [tender(money('USD', 2000))],
+            [money('USD', 500)],
+            'USD',
+            true,
+        );
+
+        expect(state.change.toWallet).toEqual(money('USD', 270));
+        expect(state.completed?.change.map((p) => p.kind)).toEqual([
+            'cash',
+            'wallet',
+        ]);
+    });
+
+    it('puts nothing on the wallet when there is no change', () => {
+        const state = settle(
+            due,
+            terms,
+            [tender(money('USD', 1230))],
+            [],
+            'USD',
+            true,
+        );
+
+        expect(state.change.toWallet).toBeNull();
+        expect(state.completed?.change).toEqual([]);
+    });
+
+    it('gives change in cash as before when the wallet is not chosen', () => {
+        const state = settle(
+            due,
+            terms,
+            [tender(money('USD', 2000))],
+            [],
+            'USD',
+        );
+
+        expect(state.change.toWallet).toBeNull();
+        expect(state.completed?.change.map((p) => p.kind)).toEqual(['cash']);
+    });
+});

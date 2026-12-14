@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useApp } from '../app-state';
 import { useRows } from '../db/hooks';
 import { exchangeBlock } from '../exchange/exchange';
 import { t } from '../i18n';
+import { mayMessage, receiptMessage, waLink } from '../messages/messages';
+import { logMessage } from '../messages/save';
 import {
     buildReceipt,
     type ReceiptChangeRow,
@@ -17,7 +19,7 @@ import {
     type ReceiptTenderRow,
 } from '../receipt/receipt';
 import { radius, spacing, useTheme } from '../theme';
-import { Button, Card, Text } from '../ui';
+import { Button, Card, ErrorText, Text } from '../ui';
 import { when } from '../when';
 import {
     refundable,
@@ -28,6 +30,8 @@ import {
 import { TILL_EXCHANGE } from '../sync/connector';
 import { useTill } from '../till/TillProvider';
 import { MethodIcon } from './MethodIcon';
+import { useWallet } from '../wallet/useWallet';
+import { walletText } from '../wallet/wallet';
 import { VoidSheet } from './VoidSheet';
 
 /**
@@ -39,7 +43,7 @@ import { VoidSheet } from './VoidSheet';
  * RET-06, ADR 0026); Refund and Void start them.
  */
 export function ReceiptView({ saleId }: { saleId: string }) {
-    const { db, session } = useApp();
+    const { db, session, cashier } = useApp();
     const { c, tint } = useTheme();
     const [voiding, setVoiding] = useState(false);
     const [sale] = useRows<ReceiptSaleRow & { device_id: string }>(
@@ -149,6 +153,27 @@ export function ReceiptView({ saleId }: { saleId: string }) {
          WHERE s.id = ?`,
         [saleId],
     );
+    // WAL-04: the customer's store credit now, kept by whoever they were merged into.
+    // NOT-01: their number and consent, also from whoever they were merged into.
+    const [owner] = useRows<{
+        id: string;
+        root_id: string;
+        phone: string | null;
+        consents_messages: number | null;
+    }>(
+        db,
+        `SELECT c.id, COALESCE(c.merged_into_id, c.id) AS root_id,
+                CASE WHEN r.id IS NULL THEN c.phone ELSE r.phone END AS phone,
+                CASE WHEN r.id IS NULL THEN c.consents_messages ELSE r.consents_messages END
+                    AS consents_messages
+         FROM sales s JOIN customers c ON c.id = s.customer_id
+         LEFT JOIN customers r ON r.id = c.merged_into_id
+         WHERE s.id = ?`,
+        [saleId],
+    );
+    const [sendError, setSendError] = useState<string | null>(null);
+    const wallet = useWallet(owner?.id ?? null, owner?.root_id ?? null);
+    const walletLine = wallet.on ? walletText(wallet.balances) : null;
     const refunds = useMemo(
         (): ReceiptRefundRow[] =>
             refundRows.map((refund) => ({
@@ -172,8 +197,19 @@ export function ReceiptView({ saleId }: { saleId: string }) {
                       refunds,
                       voided: voided ?? null,
                       customer: customer ?? null,
+                      wallet: walletLine,
                   }),
-        [sale, lines, tenders, change, flagRows, refunds, voided, customer],
+        [
+            sale,
+            lines,
+            tenders,
+            change,
+            flagRows,
+            refunds,
+            voided,
+            customer,
+            walletLine,
+        ],
     );
 
     if (sale === undefined || receipt === null) {
@@ -183,6 +219,41 @@ export function ReceiptView({ saleId }: { saleId: string }) {
             </View>
         );
     }
+
+    // NOT-01, WAL-04 (ADR 0032 part 9): behind TillWallet, to a customer
+    // who agreed to messages, opened in the shop's own WhatsApp.
+    const canSend = wallet.on && mayMessage(owner) && receipt.voided === null;
+    const sendReceipt = async (): Promise<void> => {
+        if (
+            !canSend ||
+            owner === undefined ||
+            owner.phone === null ||
+            session === null
+        ) {
+            return;
+        }
+
+        setSendError(null);
+        const text = receiptMessage(receipt, {
+            business: sale.business_name ?? '',
+            receiptNumber: sale.receipt_number,
+        });
+
+        try {
+            await Linking.openURL(waLink(owner.phone, text));
+        } catch {
+            setSendError(t('receipt.sendFailed'));
+
+            return;
+        }
+
+        await logMessage(db, session, {
+            customerId: owner.root_id,
+            kind: 'receipt',
+            saleId,
+            membershipId: cashier?.membershipId ?? null,
+        });
+    };
 
     const tag = statusTag(receipt.status, c, tint);
     const blocked = voidBlock(sale, {
@@ -246,6 +317,9 @@ export function ReceiptView({ saleId }: { saleId: string }) {
                             <Text variant="muted">
                                 {receipt.customer.taxIds}
                             </Text>
+                        )}
+                        {receipt.customer.wallet !== null && (
+                            <Text>{receipt.customer.wallet}</Text>
                         )}
                     </View>
                 )}
@@ -536,12 +610,15 @@ export function ReceiptView({ saleId }: { saleId: string }) {
                 />
                 <Button
                     kind="outline"
-                    label={t('receipt.resend')}
-                    disabled
-                    onPress={() => undefined}
+                    label={t(
+                        canSend ? 'receipt.sendWhatsApp' : 'receipt.resend',
+                    )}
+                    disabled={!canSend}
+                    onPress={() => void sendReceipt()}
                     style={styles.flex}
                 />
             </View>
+            <ErrorText message={sendError} />
             <Text variant="muted" style={styles.centre}>
                 {t('receipt.later')}
             </Text>

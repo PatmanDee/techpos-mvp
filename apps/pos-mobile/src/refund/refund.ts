@@ -6,6 +6,8 @@ import {
     Payout,
     plus,
     refundLines,
+    refundToWallet,
+    sum,
     toIncrement,
     zero,
     type CashDenominations,
@@ -234,6 +236,31 @@ export function payBack(
                   );
         },
     };
+}
+
+/** A sale tender or an earlier refund payout, in the sale's currency. */
+export type WalletPart = { kind: string; in_sale_currency_minor: number };
+
+/**
+ * WAL-03 (ADR 0032): how much of this refund goes back to the customer's
+ * wallet first: what the wallet paid for the sale, less what earlier
+ * refunds already put back, and never more than is owed (@pos/core
+ * refundToWallet, the server's Money\Wallet::refundToWallet).
+ */
+export function walletBack(
+    owed: Money,
+    tenders: readonly WalletPart[],
+    priorPayouts: readonly WalletPart[],
+): Money {
+    const walletSum = (parts: readonly WalletPart[]): Money =>
+        sum(
+            owed.currency,
+            parts
+                .filter((p) => p.kind === 'wallet')
+                .map((p) => money(owed.currency, p.in_sale_currency_minor)),
+        );
+
+    return refundToWallet(owed, walletSum(tenders), walletSum(priorPayouts));
 }
 
 /** Harare is UTC+2 all year (no daylight saving). */

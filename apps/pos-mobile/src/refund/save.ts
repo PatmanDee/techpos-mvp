@@ -50,6 +50,11 @@ export type RefundInput = {
     rounding: Money;
     approvedBy: string | null;
     reason: string | null;
+    /**
+     * WAL-03 (ADR 0032): whose wallet a wallet payout goes to when the sale
+     * had no customer; the server uses the sale's customer otherwise.
+     */
+    customerId?: string | null;
 };
 
 /** Checks a refund before it is written: payouts plus rounding make up the refund. */
@@ -115,8 +120,8 @@ export async function insertRefund(
     await tx.execute(
         `INSERT INTO refunds (id, business_id, store_id, device_id, sale_id, cashier_membership_id,
             approved_by_membership_id, receipt_number, currency, base_currency, rate, total_minor,
-            tax_minor, rounding_minor, reason, device_created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            tax_minor, rounding_minor, reason, customer_id, device_created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
             refundId,
             businessId,
@@ -133,6 +138,7 @@ export async function insertRefund(
             plan.tax.minor,
             input.rounding.minor,
             input.reason,
+            input.customerId ?? null,
             ids.at,
         ],
     );

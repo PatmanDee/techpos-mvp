@@ -8,6 +8,7 @@ import {
     customerLevel,
     localSpend,
     quickAdd,
+    rootOf,
     searchCustomers,
     type CustomerRow,
 } from '../customers/customers';
@@ -18,6 +19,8 @@ import { t, type MessageKey } from '../i18n';
 import { radius, spacing, useTheme } from '../theme';
 import { useTill } from '../till/TillProvider';
 import { Button, ErrorText, Field, Text } from '../ui';
+import { useWallet } from '../wallet/useWallet';
+import { walletText } from '../wallet/wallet';
 import { when } from '../when';
 import { Sheet } from './Sheet';
 
@@ -101,6 +104,13 @@ export function CustomerSheet({
         // Only when the sheet opens.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [visible]);
+
+    // WAL-01: their store credit as this till knows it.
+    const wallet = useWallet(
+        attached === undefined ? null : attached.id,
+        attached === undefined ? null : rootOf(attached, customers.rows).id,
+    );
+    const walletLine = walletText(wallet.balances);
 
     const ids = useMemo(
         () =>
@@ -296,6 +306,19 @@ export function CustomerSheet({
                             {t('customers.spent', {
                                 amount: format(spend.inBase),
                             })}
+                        </Text>
+                    )}
+                    {wallet.on && (
+                        <Text>
+                            {walletLine === null
+                                ? t('customers.walletNone')
+                                : t('customers.wallet', {
+                                      amount: walletLine,
+                                      when:
+                                          wallet.asOf === null
+                                              ? t('wallet.notSynced')
+                                              : when(wallet.asOf),
+                                  })}
                         </Text>
                     )}
                     <Text variant="muted">

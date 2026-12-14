@@ -325,6 +325,8 @@ const refunds = new Table(
         tax_minor: column.integer,
         rounding_minor: column.integer,
         reason: column.text,
+        /** WAL-03, ADR 0032: whose wallet, when the sale had no customer. */
+        customer_id: column.text,
         device_created_at: column.text,
         server_received_at: column.text,
     },
@@ -579,6 +581,22 @@ const customer_groups = new Table({
 });
 
 /**
+ * Stage 6 slice 2 (ADR 0032, WAL-01): each customer's store credit per
+ * currency, as the server last summed it. Download only; the till adds its
+ * own waiting wallet rows (wallet/wallet.ts) and never writes here.
+ */
+const wallet_balances = new Table(
+    {
+        business_id: column.text,
+        customer_id: column.text,
+        currency: column.text,
+        balance_minor: column.integer,
+        last_entry_at: column.text,
+    },
+    { indexes: { by_customer: ['customer_id'] } },
+);
+
+/**
  * CUS-02: consent given or withdrawn at the till, with the wording read
  * out. Upload only: the server keeps the log, and the cached state comes
  * back on the customer row.
@@ -591,6 +609,25 @@ const customer_consents = new Table(
         granted: column.integer,
         wording: column.text,
         membership_id: column.text,
+    },
+    { insertOnly: true },
+);
+
+/**
+ * NOT-05 (ADR 0032 part 9): a message this till handed to WhatsApp, for the
+ * business's usage count. Upload only; no number and no text.
+ */
+const business_messages = new Table(
+    {
+        business_id: column.text,
+        customer_id: column.text,
+        /** receipt */
+        kind: column.text,
+        /** wa_link: opened in the shop's own WhatsApp. */
+        channel: column.text,
+        sale_id: column.text,
+        membership_id: column.text,
+        occurred_at: column.text,
     },
     { insertOnly: true },
 );
@@ -669,6 +706,8 @@ export const AppSchema = new Schema({
     customers,
     customer_groups,
     customer_consents,
+    business_messages,
+    wallet_balances,
     sync_flags,
     device_settings,
     spike_metrics,

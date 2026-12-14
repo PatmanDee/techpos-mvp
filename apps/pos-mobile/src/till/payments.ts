@@ -65,7 +65,11 @@ export type TillMethod = {
     needsReference: boolean;
 };
 
-/** Account and store credit name a customer, which comes with Stage 6. */
+/**
+ * Account and store credit name a customer. Store credit is offered when
+ * the cart has a customer and the TillWallet flag is on (ADR 0032); the
+ * account waits for the credit book (Stage 6 slice 3).
+ */
 const NEEDS_CUSTOMER = new Set(['account', 'store_credit']);
 
 /** Cash, EcoCash, Card and Bank transfer lead; the rest follow in the business's order. */
@@ -80,10 +84,14 @@ function rank(key: string | null): number {
 export function tillMethods(
     rows: readonly PaymentMethodRow[],
     accepted: readonly string[],
+    customer: { wallet: boolean } = { wallet: false },
 ): TillMethod[] {
     return rows
         .filter(
-            (row) => row.enabled === 1 && !NEEDS_CUSTOMER.has(row.key ?? ''),
+            (row) =>
+                row.enabled === 1 &&
+                (!NEEDS_CUSTOMER.has(row.key ?? '') ||
+                    (row.key === 'store_credit' && customer.wallet)),
         )
         .map((row) => ({
             row,
@@ -93,12 +101,15 @@ export function tillMethods(
                 name: row.name,
                 kind: (row.key === 'cash'
                     ? 'cash'
-                    : 'electronic') as TenderKind,
+                    : row.key === 'store_credit'
+                      ? 'wallet'
+                      : 'electronic') as TenderKind,
                 currencies: parseCodes(row.currencies).filter((code) =>
                     accepted.includes(code),
                 ),
-                // On by default for electronic methods (ADR 0019).
-                needsReference: row.needs_reference !== 0,
+                // On by default for electronic methods (ADR 0019); store credit has none.
+                needsReference:
+                    row.key !== 'store_credit' && row.needs_reference !== 0,
             },
         }))
         .filter(({ method }) => method.currencies.length > 0)

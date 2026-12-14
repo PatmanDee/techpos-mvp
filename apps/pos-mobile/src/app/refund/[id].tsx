@@ -7,10 +7,12 @@ import {
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, Minus, Plus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../../app-state';
 import { useCart } from '../../cart/CartProvider';
+import { maskPhone, rootOf, searchCustomers } from '../../customers/customers';
+import { useCustomers } from '../../customers/useCustomers';
 import { ApprovalStep } from '../../components/ApprovalStep';
 import {
     PayBackCard,
@@ -27,13 +29,16 @@ import {
     planRefund,
     refundable,
     refundRates,
+    walletBack,
     type PriorRefundLine,
+    type WalletPart,
     type RefundSaleLine,
 } from '../../refund/refund';
 import { saveRefund, type RefundSourceLine } from '../../refund/save';
 import { spacing, useTheme } from '../../theme';
 import { cleanReference } from '../../till/payments';
 import { mayApproveRefund, needsRefundApproval } from '../../till/rights';
+import { REFUND_TO_WALLET } from '../../sync/connector';
 import { useTill } from '../../till/TillProvider';
 import {
     Button,
@@ -65,6 +70,7 @@ type SaleRow = {
     currency: string;
     base_currency: string;
     rate: string;
+    customer_id: string | null;
 };
 
 type LineRow = RefundSaleLine & {
@@ -84,7 +90,7 @@ export default function RefundScreen() {
 
     const [sale] = useRows<SaleRow>(
         db,
-        'SELECT id, receipt_number, currency, base_currency, rate FROM sales WHERE id = ?',
+        'SELECT id, receipt_number, currency, base_currency, rate, customer_id FROM sales WHERE id = ?',
         [saleId],
     );
     const lines = useRows<LineRow>(
@@ -105,6 +111,27 @@ export default function RefundScreen() {
          UNION ALL SELECT currency, rate FROM sale_change_parts WHERE sale_id = ?`,
         [saleId, saleId],
     );
+    // WAL-03: what the wallet paid for the sale and earlier refunds put back.
+    const walletTenders = useRows<WalletPart>(
+        db,
+        'SELECT kind, in_sale_currency_minor FROM sale_tenders WHERE sale_id = ?',
+        [saleId],
+    );
+    const walletPrior = useRows<WalletPart>(
+        db,
+        `SELECT p.kind, p.in_sale_currency_minor FROM refund_payouts p
+         JOIN refunds r ON r.id = p.refund_id WHERE r.sale_id = ?`,
+        [saleId],
+    );
+    const walletSetting = useRows<{ value: string | null }>(
+        db,
+        'SELECT value FROM device_settings WHERE id = ?',
+        [REFUND_TO_WALLET],
+    );
+    const walletOn = walletSetting[0]?.value === '1';
+    const customers = useCustomers();
+    const [walletCustomer, setWalletCustomer] = useState<string | null>(null);
+    const [customerQuery, setCustomerQuery] = useState('');
     const voids = useRows<{ id: string }>(
         db,
         'SELECT id FROM sale_voids WHERE sale_id = ? LIMIT 1',
@@ -223,6 +250,14 @@ export default function RefundScreen() {
     }
 
     const missingReference = referencesMissing(given);
+    // WAL-03: a wallet payout needs a customer: the sale's, or one chosen here.
+    const needsWalletCustomer =
+        sale.customer_id === null && given.some((g) => g.kind === 'wallet');
+    const chosenCustomer =
+        walletCustomer === null
+            ? undefined
+            : customers.byId.get(walletCustomer);
+    const customerMatches = searchCustomers(customers.rows, customerQuery, 8);
 
     /** RET-04: hands the returned goods to Sell as a credit. */
     const startExchange = (approver: string | null): void => {
@@ -243,6 +278,33 @@ export default function RefundScreen() {
         router.replace('/sell');
     };
 
+    /**
+     * WAL-03 (ADR 0032): on the way to paying back, the part the wallet
+     * paid goes back to the wallet first. The cashier may still take it off;
+     * the server then flags the refund (wallet_not_returned).
+     */
+    const enterPay = (): void => {
+        if (plan !== null && walletOn && given.length === 0) {
+            const back = walletBack(plan.total, walletTenders, walletPrior);
+
+            if (back.minor > 0) {
+                setGiven([
+                    {
+                        kind: 'wallet',
+                        method: null,
+                        amount: back,
+                        paymentMethodId: null,
+                        reference: '',
+                        needsReference: false,
+                        label: t('refund.wallet'),
+                    },
+                ]);
+            }
+        }
+
+        setStage('pay');
+    };
+
     const toPay = (): void => {
         if (plan === null) {
             return;
@@ -260,7 +322,7 @@ export default function RefundScreen() {
         } else if (exchanging) {
             startExchange(null);
         } else {
-            setStage('pay');
+            enterPay();
         }
     };
 
@@ -269,7 +331,8 @@ export default function RefundScreen() {
             plan === null ||
             paying === null ||
             paying.rounding === null ||
-            missingReference
+            missingReference ||
+            (needsWalletCustomer && walletCustomer === null)
         ) {
             return;
         }
@@ -292,6 +355,7 @@ export default function RefundScreen() {
                 approvedBy,
                 reason:
                     reason.trim() === '' ? null : reason.trim().slice(0, 255),
+                customerId: needsWalletCustomer ? walletCustomer : null,
             });
             router.replace({
                 pathname: '/receipt/[id]',
@@ -337,7 +401,7 @@ export default function RefundScreen() {
                             if (exchanging) {
                                 startExchange(id);
                             } else {
-                                setStage('pay');
+                                enterPay();
                             }
                         }}
                         onCancel={() => setStage('pick')}
@@ -380,6 +444,55 @@ export default function RefundScreen() {
                         onChange={setGiven}
                     />
 
+                    {needsWalletCustomer && (
+                        <Card style={styles.gap}>
+                            <Text variant="label">
+                                {t('refund.walletCustomer')}
+                            </Text>
+                            {chosenCustomer === undefined ? (
+                                <>
+                                    <Field
+                                        label={t('customers.search')}
+                                        value={customerQuery}
+                                        onChangeText={setCustomerQuery}
+                                    />
+                                    {customerMatches.map((row) => (
+                                        <Pressable
+                                            key={row.id}
+                                            accessibilityRole="button"
+                                            onPress={() =>
+                                                setWalletCustomer(
+                                                    rootOf(row, customers.rows)
+                                                        .id,
+                                                )
+                                            }
+                                            style={[
+                                                styles.line,
+                                                { borderColor: c.border },
+                                            ]}
+                                        >
+                                            <Text>{row.name}</Text>
+                                            <Text variant="muted">
+                                                {maskPhone(row.phone)}
+                                            </Text>
+                                        </Pressable>
+                                    ))}
+                                </>
+                            ) : (
+                                <View style={styles.amountRow}>
+                                    <Text style={styles.flex}>
+                                        {chosenCustomer.name}
+                                    </Text>
+                                    <Button
+                                        kind="text"
+                                        label={t('refund.walletCustomerChange')}
+                                        onPress={() => setWalletCustomer(null)}
+                                    />
+                                </View>
+                            )}
+                        </Card>
+                    )}
+
                     <Field
                         label={t('refund.reason')}
                         value={reason}
@@ -393,7 +506,8 @@ export default function RefundScreen() {
                             saving ||
                             paying.rounding === null ||
                             paying.problem !== null ||
-                            missingReference
+                            missingReference ||
+                            (needsWalletCustomer && walletCustomer === null)
                         }
                         onPress={() => void complete()}
                     />

@@ -306,7 +306,24 @@ describe('buildReceipt with a customer (ADR 0031)', () => {
             name: 'Rudo Chikwanha',
             phone: '+••••••••4567',
             taxIds: 'TIN 2000123456 · VAT 220012345',
+            wallet: null,
         });
+    });
+
+    it('shows the store credit the customer holds now (WAL-04)', () => {
+        const r = buildReceipt(
+            rows({
+                customer: {
+                    name: 'Rudo Chikwanha',
+                    phone: null,
+                    tin: null,
+                    vat_number: null,
+                },
+                wallet: 'USD 5.00 · ZWG 10.50',
+            }),
+        );
+
+        expect(r.customer?.wallet).toBe('Store credit: USD 5.00 · ZWG 10.50');
     });
 
     it('has no customer line for a walk-in, and no tax line for a customer without a TIN', () => {
@@ -322,7 +339,7 @@ describe('buildReceipt with a customer (ADR 0031)', () => {
                     },
                 }),
             ).customer,
-        ).toEqual({ name: 'Tendai', phone: '', taxIds: null });
+        ).toEqual({ name: 'Tendai', phone: '', taxIds: null, wallet: null });
     });
 });
 
@@ -558,6 +575,11 @@ describe('flagText', () => {
             'void_after_refund',
             'void_outside_window',
             'customer_missing',
+            // WAL-02, WAL-03 (ADR 0032).
+            'wallet_without_customer',
+            'wallet_overdrawn',
+            'wallet_customer_erased',
+            'wallet_not_returned',
         ]) {
             expect(flagText(reason)).not.toContain('_');
         }

@@ -37,9 +37,14 @@ const HEADS = new Map([
 
 /**
  * Rows that carry their own time and travel in batches, one row per
- * transaction: a till's stock count entries (ADR 0029 part 4b).
+ * transaction: a till's stock count entries (ADR 0029 part 4b) and the
+ * messages it handed to WhatsApp (ADR 0032 part 9).
  */
-const OWN_TIME = new Map([['stock_count_entries', 'occurred_at']]);
+const OWN_TIME = new Map([
+    ['stock_count_entries', 'occurred_at'],
+    // NOT-05: a message the till handed to WhatsApp (ADR 0032 part 9).
+    ['business_messages', 'occurred_at'],
+]);
 
 /**
  * Every item of one transaction carries its sale's, refund's or void's own
@@ -79,7 +84,8 @@ export function toUploadItems(crud: readonly QueuedWrite[]): UploadItem[] {
 
 /**
  * How many writes at the front of the upload queue are stock count
- * entries (ADR 0029 part 4b). Each is its own transaction, so they go up
+ * entries (ADR 0029 part 4b) or message log rows (ADR 0032 part 9), which
+ * carry their own time. Each is its own transaction, so they go up
  * together in one request instead of one request per scan; anything else
  * waits for its own transaction.
  */

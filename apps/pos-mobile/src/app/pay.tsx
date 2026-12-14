@@ -1,10 +1,13 @@
 import {
+    compare,
     format,
     fractionDigits,
+    minus,
     money,
     negated,
     paymentFees,
     quickCash,
+    zero,
     type Money,
 } from '@pos/core';
 import { Redirect, router } from 'expo-router';
@@ -66,8 +69,12 @@ import {
     type TillMethod,
 } from '../till/payments';
 import { useTill } from '../till/TillProvider';
+import { rootOf } from '../customers/customers';
+import { useCustomers } from '../customers/useCustomers';
+import { spendableIn } from '../wallet/wallet';
+import { useWallet } from '../wallet/useWallet';
 import { Button, Card, Chip, ErrorText, Field, IconButton, Text } from '../ui';
-import { dayKey } from '../when';
+import { dayKey, when } from '../when';
 
 /**
  * Pay (POS-08, CUR-05 to CUR-09, ADR 0025 section 6). Pick the currency and
@@ -110,9 +117,22 @@ export default function Pay() {
         'SELECT currency, rate_percent, effective_from FROM imtt_rates',
     );
 
+    // WAL-01, ADR 0032: the attached customer's store credit, as this till knows it.
+    const customers = useCustomers();
+    const customerRow =
+        cart.customerId === null
+            ? null
+            : (customers.byId.get(cart.customerId) ?? null);
+    const wallet = useWallet(
+        cart.customerId,
+        customerRow === null ? null : rootOf(customerRow, customers.rows).id,
+    );
+    const walletAllowed = wallet.on && customerRow !== null;
+    const [restToWallet, setRestToWallet] = useState(false);
+
     const methods = useMemo(
-        () => tillMethods(methodRows, currencies),
-        [methodRows, currencies],
+        () => tillMethods(methodRows, currencies, { wallet: walletAllowed }),
+        [methodRows, currencies, walletAllowed],
     );
     const changeCurrencies = currencies.filter(
         (code) => terms.cash[code] !== undefined,
@@ -201,8 +221,23 @@ export default function Pay() {
         () =>
             due === null
                 ? null
-                : settle(due, terms, allTenders, changeGiven, changeCurrency),
-        [due, terms, allTenders, changeGiven, changeCurrency],
+                : settle(
+                      due,
+                      terms,
+                      allTenders,
+                      changeGiven,
+                      changeCurrency,
+                      walletAllowed && restToWallet,
+                  ),
+        [
+            due,
+            terms,
+            allTenders,
+            changeGiven,
+            changeCurrency,
+            walletAllowed,
+            restToWallet,
+        ],
     );
 
     if (session === null || cashier === null) {
@@ -222,12 +257,30 @@ export default function Pay() {
         paying && method !== null
             ? exactFor(due, terms, allTenders, currency, rule)
             : null;
+    // WAL-01: a wallet tender takes no more than the credit left to spend in its currency.
+    const walletLeft =
+        method?.kind === 'wallet'
+            ? tenders
+                  .filter(
+                      (x) =>
+                          x.method.kind === 'wallet' &&
+                          x.amount.currency === currency,
+                  )
+                  .reduce(
+                      (left, x) => minus(left, x.amount),
+                      spendableIn(wallet.balances, currency),
+                  )
+            : null;
     const quick =
         exact === null || method === null
             ? []
             : method.kind === 'cash'
               ? quickCash(exact)
-              : [exact];
+              : walletLeft !== null
+                ? walletLeft.minor <= 0
+                    ? []
+                    : [compare(walletLeft, exact) < 0 ? walletLeft : exact]
+                : [exact];
     const adjustment = previewAdjustment(state.remaining, rule);
     const fee =
         exact !== null && fees.length > 0
@@ -246,6 +299,18 @@ export default function Pay() {
     /** Adds a tender, unless the kernel would refuse it. */
     const addTender = (amount: Money): void => {
         if (method === null || amount.minor <= 0) {
+            return;
+        }
+
+        if (walletLeft !== null && compare(amount, walletLeft) > 0) {
+            setError(
+                t('pay.walletShort', {
+                    amount: format(
+                        walletLeft.minor < 0 ? zero(currency) : walletLeft,
+                    ),
+                }),
+            );
+
             return;
         }
 
@@ -630,7 +695,35 @@ export default function Pay() {
                         })}
                     </Text>
                 )}
-                {changeCurrencies.length > 1 && (
+                {state.change.toWallet !== null && customerRow !== null && (
+                    <View style={styles.line}>
+                        <Text variant="display" style={styles.flex}>
+                            {t('pay.toWallet', {
+                                name: customerRow.name,
+                                amount: format(state.change.toWallet),
+                            })}
+                        </Text>
+                        <IconButton
+                            label={t('pay.changeInCash')}
+                            onPress={() => setRestToWallet(false)}
+                        >
+                            <X color={c.mutedForeground} size={20} />
+                        </IconButton>
+                    </View>
+                )}
+                {walletAllowed &&
+                    !restToWallet &&
+                    state.change.outstanding.minor > 0 && (
+                        <Button
+                            kind="outline"
+                            label={t('pay.changeToWallet')}
+                            onPress={() => {
+                                setRestToWallet(true);
+                                setEntry(null);
+                            }}
+                        />
+                    )}
+                {changeCurrencies.length > 1 && !restToWallet && (
                     <Button
                         kind="text"
                         label={t('pay.splitChange')}
@@ -744,6 +837,19 @@ export default function Pay() {
                     {fee !== null && fee.minor > 0 && (
                         <Text variant="muted">
                             {t('pay.fee', { amount: format(fee) })}
+                        </Text>
+                    )}
+                    {walletLeft !== null && (
+                        <Text variant="muted">
+                            {walletLeft.minor > 0
+                                ? t('pay.walletLeft', {
+                                      amount: format(walletLeft),
+                                      when:
+                                          wallet.asOf === null
+                                              ? t('wallet.notSynced')
+                                              : when(wallet.asOf),
+                                  })
+                                : t('pay.walletNone', { currency })}
                         </Text>
                     )}
                     <View style={styles.quick}>

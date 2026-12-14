@@ -204,6 +204,14 @@ export const en = {
     'pay.give': 'Give {amount}',
     'pay.splitChange': 'Split change',
     'pay.changeGiven': 'Given',
+    // WAL-01, WAL-02, ADR 0032: store credit on the Pay screen.
+    'pay.walletLeft': 'Store credit to spend: {amount} · as of {when}',
+    'pay.walletNone': 'No store credit to spend in {currency}.',
+    'pay.walletShort': 'Store credit has only {amount} to spend.',
+    'pay.changeToWallet': 'Put the change on store credit',
+    'pay.toWallet': "To {name}'s store credit: {amount}",
+    'pay.changeInCash': 'Give the change in cash instead',
+    'wallet.notSynced': 'not synced yet',
     'pay.badChange':
         'Change in {currency} must be in whole {smallest}, and no more than is owed.',
     'pay.surchargeLine': '{method} surcharge',
@@ -291,6 +299,11 @@ export const en = {
     'receipt.voidedBy': 'Voided {when}, approved by {name}',
     'receipt.voidedNoName': 'Voided {when}',
     'receipt.customer': 'Customer',
+    'receipt.wallet': 'Store credit: {amount}',
+    'receipt.sendWhatsApp': 'Send on WhatsApp',
+    'receipt.sendFailed': 'WhatsApp could not be opened on this device.',
+    'message.receiptHello':
+        'Hello {name}. Your receipt {receipt} from {business}:',
     'receipt.customerTin': 'TIN {tin}',
     'receipt.customerVat': 'VAT {vat}',
     'receipt.voidedNote':
@@ -298,6 +311,8 @@ export const en = {
 
     'refund.title': 'Refund from {receipt}',
     'refund.wallet': 'Customer wallet',
+    'refund.walletCustomer': 'Whose store credit?',
+    'refund.walletCustomerChange': 'Change',
     'refund.pick': 'Items to refund',
     'refund.left': '{left} of {sold} left to refund',
     'refund.none': 'Everything on this sale has been refunded.',
@@ -418,6 +433,14 @@ export const en = {
         'This sale paid an open ticket that another till had already paid or deleted. Check the customer was not charged twice.',
     'flag.customer_missing':
         'This sale names a customer the server does not have. The sale is kept; check the customer in the back office.',
+    'flag.wallet_without_customer':
+        'Store credit was used or given without a customer. Nothing was posted to a wallet; check it in the back office.',
+    'flag.wallet_overdrawn':
+        "Store credit took the customer's balance below zero, probably on two tills offline. Check the balance in the back office.",
+    'flag.wallet_customer_erased':
+        'Store credit was posted to a customer whose details were erased.',
+    'flag.wallet_not_returned':
+        'Part of this sale was paid with store credit, but the refund did not put it back on the wallet.',
 
     'stockFlag.archived_item':
         'The item was archived before this arrived. The stock still moved.',
@@ -713,6 +736,8 @@ export const en = {
     'customers.add': 'Customer',
     'customers.title': 'Customer',
     'customers.search': 'Name or mobile number',
+    'customers.wallet': 'Store credit: {amount} · as of {when}',
+    'customers.walletNone': 'No store credit',
     'customers.searchHint':
         'Type part of a name, or at least 3 digits of the number.',
     'customers.none': 'No customer found.',

@@ -108,6 +108,8 @@ export type ReceiptRows = {
     voided?: ReceiptVoidRow | null;
     /** ADR 0031: the customer the sale names, as the till holds them now. */
     customer?: ReceiptCustomerRow | null;
+    /** WAL-04: the customer's store credit now (walletText); null when none or off. */
+    wallet?: string | null;
 };
 
 export type ReceiptCustomerRow = {
@@ -182,7 +184,13 @@ export type Receipt = {
      * ADR 0031: the customer's name, their phone with all but the last four
      * digits hidden, and their TIN and VAT number for a tax invoice.
      */
-    customer: { name: string; phone: string; taxIds: string | null } | null;
+    customer: {
+        name: string;
+        phone: string;
+        taxIds: string | null;
+        /** WAL-04: their store credit balance, as this till knows it. */
+        wallet: string | null;
+    } | null;
 };
 
 export function buildReceipt(rows: ReceiptRows): Receipt {
@@ -271,6 +279,10 @@ export function buildReceipt(rows: ReceiptRows): Receipt {
                       name: customer.name,
                       phone: maskPhone(customer.phone),
                       taxIds: taxIds.length === 0 ? null : taxIds.join(' · '),
+                      wallet:
+                          rows.wallet == null
+                              ? null
+                              : t('receipt.wallet', { amount: rows.wallet }),
                   },
         refunds,
         refunded:
@@ -460,6 +472,11 @@ const FLAGS: Record<string, MessageKey> = {
     void_of_exchange: 'flag.void_of_exchange',
     ticket_closed: 'flag.ticket_closed',
     customer_missing: 'flag.customer_missing',
+    // WAL-02, WAL-03 (ADR 0032).
+    wallet_without_customer: 'flag.wallet_without_customer',
+    wallet_overdrawn: 'flag.wallet_overdrawn',
+    wallet_customer_erased: 'flag.wallet_customer_erased',
+    wallet_not_returned: 'flag.wallet_not_returned',
 };
 
 const TICKET_FLAGS: Record<string, MessageKey> = {

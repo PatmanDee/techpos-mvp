@@ -43,6 +43,7 @@ type DeviceAnswer = {
         till_open_tickets?: unknown;
         till_ticket_merge?: unknown;
         till_customers?: unknown;
+        till_wallet?: unknown;
     };
     modules?: { inventory?: unknown };
 };
@@ -67,6 +68,9 @@ export const TILL_TICKET_MERGE = 'feature.till_ticket_merge';
 
 /** Customers on the till, behind the Pennant flag TillCustomers (ADR 0031). */
 export const TILL_CUSTOMERS = 'feature.till_customers';
+
+/** The device setting that turns store credit on the till on (ADR 0032, ADR 0025 slice 15). */
+export const TILL_WALLET = 'feature.till_wallet';
 
 /** Entries sent in one request at most. */
 const ENTRY_BATCH = 100;
@@ -143,6 +147,11 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
                 this.db,
                 TILL_CUSTOMERS,
                 answer.features?.till_customers === true ? '1' : '0',
+            );
+            await setSetting(
+                this.db,
+                TILL_WALLET,
+                answer.features?.till_wallet === true ? '1' : '0',
             );
             await setSetting(
                 this.db,

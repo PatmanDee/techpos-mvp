@@ -54,6 +54,11 @@ export type PayState = {
         outstanding: Money;
         /** The rest of the change in the chosen currency; given on completion. */
         suggested: Money | null;
+        /**
+         * WAL-02, ADR 0032: the rest of the change credited to the
+         * customer's store credit instead, exact, in the sale currency.
+         */
+        toWallet: Money | null;
     };
     completed: CompletedSettlement | null;
     problem: string | null;
@@ -69,11 +74,13 @@ export function settle(
     tenders: readonly PayTender[],
     changeGiven: readonly Money[],
     changeCurrency: string,
+    restToWallet = false,
 ): PayState {
     const settlement = newSettlement(due, terms);
     const lines: PayLine[] = [];
     const none = zero(due.currency);
     let suggested: Money | null = null;
+    let toWallet: Money | null = null;
     let outstanding = none;
 
     try {
@@ -123,7 +130,10 @@ export function settle(
 
             outstanding = settlement.changeOutstanding();
 
-            if (outstanding.minor > 0) {
+            if (outstanding.minor > 0 && restToWallet) {
+                toWallet = outstanding;
+                settlement.giveChange('wallet', outstanding);
+            } else if (outstanding.minor > 0) {
                 suggested = settlement.suggestChange(changeCurrency);
 
                 if (suggested.minor > 0) {
@@ -140,7 +150,12 @@ export function settle(
             remaining: settlement.remaining(),
             changeDue: settlement.changeDue(),
             lines,
-            change: { given: [...changeGiven], outstanding, suggested },
+            change: {
+                given: [...changeGiven],
+                outstanding,
+                suggested,
+                toWallet,
+            },
             completed,
             problem: null,
         };
@@ -150,7 +165,12 @@ export function settle(
             remaining: settlement.remaining(),
             changeDue: settlement.changeDue(),
             lines,
-            change: { given: [...changeGiven], outstanding, suggested },
+            change: {
+                given: [...changeGiven],
+                outstanding,
+                suggested,
+                toWallet,
+            },
             completed: null,
             problem: e instanceof Error ? e.message : String(e),
         };
