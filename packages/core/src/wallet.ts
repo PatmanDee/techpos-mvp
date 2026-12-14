@@ -1,11 +1,5 @@
-import {
-    compare,
-    minus,
-    MoneyRuleViolation,
-    plus,
-    zero,
-    type Money,
-} from './money';
+import { MoneyRuleViolation, plus, zero, type Money } from './money';
+import { returnFirst } from './return-first';
 
 /**
  * The store credit wallet (WAL-01 to WAL-03, ADR 0032). Mirrors
@@ -70,24 +64,5 @@ export function refundToWallet(
     walletPaid: Money,
     walletRefunded: Money,
 ): Money {
-    if (owed.minor < 0) {
-        throw new MoneyRuleViolation('What is owed cannot be below zero.');
-    }
-
-    if (
-        walletPaid.currency !== owed.currency ||
-        walletRefunded.currency !== owed.currency
-    ) {
-        throw new MoneyRuleViolation(
-            'A refund goes back in the sale currency.',
-        );
-    }
-
-    const left = minus(walletPaid, walletRefunded);
-
-    if (left.minor < 0) {
-        return zero(owed.currency);
-    }
-
-    return compare(left, owed) < 0 ? left : owed;
+    return returnFirst(owed, walletPaid, walletRefunded);
 }

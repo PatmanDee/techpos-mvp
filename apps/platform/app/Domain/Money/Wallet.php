@@ -67,19 +67,7 @@ final class Wallet
      */
     public static function refundToWallet(Money $owed, Money $walletPaid, Money $walletRefunded): Money
     {
-        if ($owed->isNegative()) {
-            throw new MoneyRuleViolation('What is owed cannot be below zero.');
-        }
-
-        $left = self::plus($walletPaid, $walletRefunded->negated(), 'A refund goes back in the sale currency.');
-
-        if ($left->isNegative()) {
-            return Money::zero($owed->getCurrency());
-        }
-
-        self::plus($owed, $left, 'A refund goes back in the sale currency.');
-
-        return $left->isLessThan($owed) ? $left : $owed;
+        return ReturnFirst::amount($owed, $walletPaid, $walletRefunded);
     }
 
     private static function plus(Money $a, Money $b, string $mismatch): Money

@@ -39,6 +39,8 @@ Conventions:
 | `rates-in-force.json` | Which dated exchange rate a till uses at a moment: newest in force, the shop's own over the business's, the last saved for the same time (ADR 0018, ADR 0025). PHP runs it through `CurrentRates` |
 | `shop-prices.json` | A shop's own prices laid over the business's for the same level and currency, then the usual lookup, singles and packs (ADR 0021) |
 | `customer-spend.json` | What a customer spent (CUS-03, ADR 0031): each sale, and each refund below zero, converted to the base at its own stored rate, summed exactly and rounded once, half up; and the net per currency, by code. The base currency must be at rate 1 |
+| `wallet.json` | Store credit (WAL-01 to WAL-03, ADR 0032): each currency's balance, never converted; what a till may spend (synced plus its own waiting entries, never below zero); a refund goes back to the wallet first |
+| `credit-book.json` | The credit book (CRD-01 to CRD-03, CRD-06, ADR 0033): the balance in the account's one currency; what a till may still charge under the limit (never below zero); over the limit; aging in 0–30, 31–60, 61–90 and 90+ days with credits clearing the oldest charges first; a refund goes back to the account first |
 | `margin.json` | Profit and margin on one unit: shelf price less VAT less cost (ADR 0017). PHP only: costs never reach the tills |
 | `price-adjustments.json` | A bulk price change by a percentage or amount, rounded to a step; never to zero or below (ADR 0021). PHP only: tills never bulk edit |
 | `stock-values.json` | Stock value: quantity times unit cost rounded half up once; a total rounded once; stock on hand counting only quantities above zero (INV-07, ADR 0027). PHP only: costs never reach the tills |

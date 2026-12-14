@@ -155,7 +155,7 @@ final class Settlement
      */
     public function giveChange(PayoutKind $kind, Money $amount, ?string $method = null): PayoutPart
     {
-        if ($kind === PayoutKind::Electronic || $kind === PayoutKind::Exchange) {
+        if ($kind !== PayoutKind::Cash && $kind !== PayoutKind::Wallet) {
             throw new MoneyRuleViolation('Change is given in cash or to the wallet only.');
         }
 

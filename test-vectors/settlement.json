@@ -155,5 +155,15 @@
             { "pay": { "kind": "exchange", "method": "exchange", "amount": { "currency": "USD", "minor": 1250 } } }
         ],
         "expected": { "total": 1250, "change_due": 0, "rounding": 0, "drawer": {}, "wallet": [] }
+    },
+    {
+        "name": "a sale on account (PAY-07, CRD-01): the account pays the rest exactly; it gives no change and moves no drawer",
+        "base": "USD", "rates": { "ZWG": "40" }, "cash": { "USD": 100, "ZWG": 100 },
+        "change_rounding": "up", "due": { "currency": "USD", "minor": 1200 },
+        "steps": [
+            { "pay": { "kind": "cash", "method": "cash", "amount": { "currency": "USD", "minor": 200 } } },
+            { "pay": { "kind": "account", "method": "account", "amount": { "currency": "USD", "minor": 1000 } } }
+        ],
+        "expected": { "total": 1200, "change_due": 0, "rounding": 0, "drawer": { "USD": 200 }, "wallet": [] }
     }
 ]

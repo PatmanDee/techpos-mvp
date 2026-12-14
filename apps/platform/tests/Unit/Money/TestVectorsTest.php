@@ -5,6 +5,7 @@ use App\Domain\Money\Cart\CartCalculator;
 use App\Domain\Money\Cart\CartLine;
 use App\Domain\Money\Cart\Discount;
 use App\Domain\Money\Cart\TaxCategory;
+use App\Domain\Money\CreditBook;
 use App\Domain\Money\CustomerSpend;
 use App\Domain\Money\Exchange;
 use App\Domain\Money\ExchangeRates;
@@ -612,3 +613,36 @@ it('works out store credit', function (array $case) {
 
     expect($run())->toBe($expected);
 })->with(vectors('wallet.json'));
+
+// CRD-01 to CRD-03, CRD-06, ADR 0033: the credit book. One account currency
+// per customer; the balance is the sum of its entries (owed above zero); a
+// till may charge up to the limit less the synced balance and its own
+// waiting entries; aging clears the oldest charges first; a refund goes back
+// to the account first, up to what the account paid.
+it('works out the credit book', function (array $case) {
+    $money = fn (array $m): Money => vectorMoney($m);
+    $run = fn () => match ($case['rule']) {
+        'balance' => (string) CreditBook::balance($case['currency'], array_map($money, $case['entries'])),
+        'available' => (string) CreditBook::available($money($case['limit']), $money($case['synced']), array_map($money, $case['pending'])),
+        'exceeds' => CreditBook::exceeds($money($case['balance']), $money($case['limit'])),
+        'aging' => array_map(fn (Money $m): string => (string) $m, CreditBook::aging($case['currency'], array_map(
+            fn (array $e): array => ['amount' => $money($e['amount']), 'age_days' => $e['age_days'], 'overdue' => $e['overdue']],
+            $case['entries'],
+        ))),
+        'refund_to_account' => (string) CreditBook::refundToAccount($money($case['owed']), $money($case['account_paid']), $money($case['account_refunded'])),
+    };
+
+    if ($case['expected_error'] ?? false) {
+        expect($run)->toThrow(MoneyRuleViolation::class);
+
+        return;
+    }
+
+    $expected = match ($case['rule']) {
+        'exceeds' => $case['expected'],
+        'aging' => array_map(fn (array $m): string => (string) vectorMoney($m), $case['expected']),
+        default => (string) vectorMoney($case['expected']),
+    };
+
+    expect($run())->toBe($expected);
+})->with(vectors('credit-book.json'));

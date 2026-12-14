@@ -120,6 +120,15 @@ describe('Settlement', () => {
         );
     });
 
+    it('never gives change to the account (CRD-01, ADR 0033)', () => {
+        const sale = new Settlement(money('USD', 950), rates, cash);
+        sale.pay('cash', 'cash', money('USD', 1000));
+
+        expect(() => sale.giveChange('account', money('USD', 50))).toThrow(
+            'Change is given in cash or to the wallet only.',
+        );
+    });
+
     it('never gives change as an exchange credit', () => {
         const sale = new Settlement(money('USD', 950), rates, cash);
         sale.pay('cash', 'cash', money('USD', 1000));

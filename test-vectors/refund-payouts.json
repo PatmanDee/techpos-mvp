@@ -106,5 +106,21 @@
             "parts": [ { "currency": "USD", "rate": "1", "in_sale_currency": 1199 } ],
             "rounding": 0, "drawer": {}
         }
+    },
+    {
+        "name": "a sale paid on account goes back to the account in its currency at the stored rate (ZWG 26), not today's; nothing leaves the drawer (CRD-03, ADR 0033)",
+        "base": "USD",
+        "stored": { "ZWG": "26" },
+        "today": { "ZWG": "27" },
+        "cash": { "USD": 100, "ZWG": 100 },
+        "rounding": "up",
+        "owed": { "currency": "ZWG", "minor": 2600 },
+        "steps": [
+            { "give": { "kind": "account", "method": null, "amount": { "currency": "USD", "minor": 100 } } }
+        ],
+        "expected": {
+            "parts": [ { "currency": "USD", "rate": "1", "in_sale_currency": 2600 } ],
+            "rounding": 0, "drawer": {}
+        }
     }
 ]

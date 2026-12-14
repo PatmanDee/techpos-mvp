@@ -52,6 +52,14 @@ it('charges no fee on an exchange credit', function () {
         ->toThrow(MoneyRuleViolation::class, 'An exchange credit carries no fee.');
 });
 
+it('never gives change to the account (CRD-01, ADR 0033)', function () {
+    $sale = new Settlement(money('9.50', 'USD'), exchangeRates(), exchangeCash());
+    $sale->pay(TenderKind::Cash, 'cash', money('10.00', 'USD'));
+
+    expect(fn () => $sale->giveChange(PayoutKind::Account, money('0.50', 'USD')))
+        ->toThrow(MoneyRuleViolation::class, 'Change is given in cash or to the wallet only.');
+});
+
 it('never gives change as an exchange credit', function () {
     $sale = new Settlement(money('9.50', 'USD'), exchangeRates(), exchangeCash());
     $sale->pay(TenderKind::Cash, 'cash', money('10.00', 'USD'));

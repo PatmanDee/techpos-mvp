@@ -33,6 +33,11 @@ import {
     walletCredits,
     walletSpendable,
     refundToWallet,
+    creditAging,
+    creditAvailable,
+    creditBalance,
+    creditExceeds,
+    refundToAccount,
     withShopPrices,
     type Discount,
     type FeeRule,
@@ -743,5 +748,80 @@ describe('wallet.json', () => {
                 ? (c.expected as JsonMoney[]).map(asMoney)
                 : asMoney(c.expected),
         );
+    });
+});
+
+describe('credit-book.json', () => {
+    const asMoney = (m: JsonMoney): Money => money(m.currency, m.minor);
+
+    it.each(vectors('credit-book.json'))('$name', (c) => {
+        const run = (): unknown => {
+            switch (c.rule) {
+                case 'balance':
+                    return creditBalance(
+                        c.currency as string,
+                        (c.entries as JsonMoney[]).map(asMoney),
+                    );
+                case 'available':
+                    return creditAvailable(
+                        asMoney(c.limit),
+                        asMoney(c.synced),
+                        (c.pending as JsonMoney[]).map(asMoney),
+                    );
+                case 'exceeds':
+                    return creditExceeds(asMoney(c.balance), asMoney(c.limit));
+                case 'aging':
+                    return creditAging(
+                        c.currency as string,
+                        (
+                            c.entries as {
+                                amount: JsonMoney;
+                                age_days: number;
+                                overdue: boolean;
+                            }[]
+                        ).map((e) => ({
+                            amount: asMoney(e.amount),
+                            ageDays: e.age_days,
+                            overdue: e.overdue,
+                        })),
+                    );
+                default:
+                    return refundToAccount(
+                        asMoney(c.owed),
+                        asMoney(c.account_paid),
+                        asMoney(c.account_refunded),
+                    );
+            }
+        };
+
+        if (c.expected_error === true) {
+            expect(run).toThrow();
+
+            return;
+        }
+
+        if (c.rule === 'exceeds') {
+            expect(run()).toBe(c.expected);
+        } else if (c.rule === 'aging') {
+            const e = c.expected as Record<
+                | 'days_0_30'
+                | 'days_31_60'
+                | 'days_61_90'
+                | 'days_90_plus'
+                | 'overdue'
+                | 'unapplied',
+                JsonMoney
+            >;
+            expect(run()).toEqual({
+                days0To30: asMoney(e.days_0_30),
+                days31To60: asMoney(e.days_31_60),
+                days61To90: asMoney(e.days_61_90),
+                days90Plus: asMoney(e.days_90_plus),
+                overdue: asMoney(e.overdue),
+                unapplied: asMoney(e.unapplied),
+            });
+        } else {
+            expect(run()).toEqual(asMoney(c.expected));
+        }
     });
 });

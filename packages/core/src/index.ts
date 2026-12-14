@@ -89,3 +89,13 @@ export {
     type SpendAmount,
 } from './customer-spend';
 export { refundToWallet, walletBalances, walletSpendable } from './wallet';
+export {
+    creditAging,
+    creditAvailable,
+    creditBalance,
+    creditExceeds,
+    refundToAccount,
+    type Aging,
+    type AgingEntry,
+} from './credit-book';
+export { returnFirst } from './return-first';

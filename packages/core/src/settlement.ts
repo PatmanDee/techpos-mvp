@@ -27,7 +27,13 @@ export type TenderKind =
     | 'account'
     | 'exchange';
 /** `exchange`: a refund put on the new sale of an exchange (RET-04). */
-export type PayoutKind = 'cash' | 'wallet' | 'electronic' | 'exchange';
+/** How money goes back: change (cash or wallet only) or a refund; account is CRD-03, ADR 0033. */
+export type PayoutKind =
+    | 'cash'
+    | 'wallet'
+    | 'electronic'
+    | 'exchange'
+    | 'account';
 
 export type FeeRule = { readonly percent: string; readonly fixed?: Money };
 
@@ -479,7 +485,7 @@ export class Settlement {
         amount: Money,
         method: string | null = null,
     ): PayoutPart {
-        if (kind === 'electronic' || kind === 'exchange') {
+        if (kind !== 'cash' && kind !== 'wallet') {
             throw new MoneyRuleViolation(
                 'Change is given in cash or to the wallet only.',
             );

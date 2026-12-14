@@ -4,7 +4,8 @@ namespace App\Domain\Money\Settlement;
 
 /**
  * How money goes back to a customer: change (Cash or Wallet only) or a
- * refund (any of these, RET-02; Exchange only towards an exchange's new sale).
+ * refund (any of these, RET-02; Exchange only towards an exchange's new sale;
+ * Account only for a sale paid on account, CRD-03, ADR 0033).
  */
 enum PayoutKind: string
 {
@@ -17,4 +18,10 @@ enum PayoutKind: string
      * in the refund currency only, exact, never change.
      */
     case Exchange = 'exchange';
+
+    /**
+     * Back onto the customer's credit book account (CRD-03, ADR 0033): what
+     * a sale on account owes goes back there first. Never change.
+     */
+    case Account = 'account';
 }

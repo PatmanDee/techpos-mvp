@@ -1,0 +1,261 @@
+[
+  {
+    "name": "Balance: charges above zero, payments below, in the account currency",
+    "rule": "balance",
+    "currency": "USD",
+    "entries": [
+      { "currency": "USD", "minor": 2500 },
+      { "currency": "USD", "minor": 1000 },
+      { "currency": "USD", "minor": -1500 }
+    ],
+    "expected": { "currency": "USD", "minor": 2000 }
+  },
+  {
+    "name": "Balance: no entries is zero",
+    "rule": "balance",
+    "currency": "ZWG",
+    "entries": [],
+    "expected": { "currency": "ZWG", "minor": 0 }
+  },
+  {
+    "name": "Balance: paid more than owed is below zero",
+    "rule": "balance",
+    "currency": "USD",
+    "entries": [
+      { "currency": "USD", "minor": 500 },
+      { "currency": "USD", "minor": -700 }
+    ],
+    "expected": { "currency": "USD", "minor": -200 }
+  },
+  {
+    "name": "Balance: an entry in another currency is refused",
+    "rule": "balance",
+    "currency": "USD",
+    "entries": [
+      { "currency": "USD", "minor": 500 },
+      { "currency": "ZWG", "minor": 500 }
+    ],
+    "expected_error": true
+  },
+  {
+    "name": "Available: the limit less the synced balance and this till's waiting charges and payments",
+    "rule": "available",
+    "limit": { "currency": "USD", "minor": 10000 },
+    "synced": { "currency": "USD", "minor": 4000 },
+    "pending": [
+      { "currency": "USD", "minor": 1500 },
+      { "currency": "USD", "minor": -500 }
+    ],
+    "expected": { "currency": "USD", "minor": 5000 }
+  },
+  {
+    "name": "Available: never below zero once over the limit",
+    "rule": "available",
+    "limit": { "currency": "USD", "minor": 1000 },
+    "synced": { "currency": "USD", "minor": 1200 },
+    "pending": [],
+    "expected": { "currency": "USD", "minor": 0 }
+  },
+  {
+    "name": "Available: a customer in credit may take the limit and their credit",
+    "rule": "available",
+    "limit": { "currency": "USD", "minor": 1000 },
+    "synced": { "currency": "USD", "minor": -300 },
+    "pending": [],
+    "expected": { "currency": "USD", "minor": 1300 }
+  },
+  {
+    "name": "Available: exactly at the limit leaves zero",
+    "rule": "available",
+    "limit": { "currency": "USD", "minor": 1000 },
+    "synced": { "currency": "USD", "minor": 600 },
+    "pending": [{ "currency": "USD", "minor": 400 }],
+    "expected": { "currency": "USD", "minor": 0 }
+  },
+  {
+    "name": "Available: a waiting entry in another currency is refused",
+    "rule": "available",
+    "limit": { "currency": "USD", "minor": 1000 },
+    "synced": { "currency": "USD", "minor": 0 },
+    "pending": [{ "currency": "ZWG", "minor": 100 }],
+    "expected_error": true
+  },
+  {
+    "name": "Available: a limit in another currency is refused",
+    "rule": "available",
+    "limit": { "currency": "ZWG", "minor": 1000 },
+    "synced": { "currency": "USD", "minor": 0 },
+    "pending": [],
+    "expected_error": true
+  },
+  {
+    "name": "Exceeds: a balance above the limit",
+    "rule": "exceeds",
+    "balance": { "currency": "USD", "minor": 1001 },
+    "limit": { "currency": "USD", "minor": 1000 },
+    "expected": true
+  },
+  {
+    "name": "Exceeds: a balance at the limit does not",
+    "rule": "exceeds",
+    "balance": { "currency": "USD", "minor": 1000 },
+    "limit": { "currency": "USD", "minor": 1000 },
+    "expected": false
+  },
+  {
+    "name": "Exceeds: a limit in another currency is refused",
+    "rule": "exceeds",
+    "balance": { "currency": "USD", "minor": 1000 },
+    "limit": { "currency": "ZWG", "minor": 1000 },
+    "expected_error": true
+  },
+  {
+    "name": "Aging: open charges by age, nothing paid",
+    "rule": "aging",
+    "currency": "USD",
+    "entries": [
+      { "amount": { "currency": "USD", "minor": 100 }, "age_days": 0, "overdue": false },
+      { "amount": { "currency": "USD", "minor": 200 }, "age_days": 30, "overdue": false },
+      { "amount": { "currency": "USD", "minor": 300 }, "age_days": 31, "overdue": true },
+      { "amount": { "currency": "USD", "minor": 400 }, "age_days": 60, "overdue": true },
+      { "amount": { "currency": "USD", "minor": 500 }, "age_days": 61, "overdue": true },
+      { "amount": { "currency": "USD", "minor": 600 }, "age_days": 90, "overdue": true },
+      { "amount": { "currency": "USD", "minor": 700 }, "age_days": 91, "overdue": true }
+    ],
+    "expected": {
+      "days_0_30": { "currency": "USD", "minor": 300 },
+      "days_31_60": { "currency": "USD", "minor": 700 },
+      "days_61_90": { "currency": "USD", "minor": 1100 },
+      "days_90_plus": { "currency": "USD", "minor": 700 },
+      "overdue": { "currency": "USD", "minor": 2500 },
+      "unapplied": { "currency": "USD", "minor": 0 }
+    }
+  },
+  {
+    "name": "Aging: payments clear the oldest charges first, whatever order they come in",
+    "rule": "aging",
+    "currency": "USD",
+    "entries": [
+      { "amount": { "currency": "USD", "minor": 1000 }, "age_days": 5, "overdue": false },
+      { "amount": { "currency": "USD", "minor": -1200 }, "age_days": 2, "overdue": false },
+      { "amount": { "currency": "USD", "minor": 1000 }, "age_days": 45, "overdue": true }
+    ],
+    "expected": {
+      "days_0_30": { "currency": "USD", "minor": 800 },
+      "days_31_60": { "currency": "USD", "minor": 0 },
+      "days_61_90": { "currency": "USD", "minor": 0 },
+      "days_90_plus": { "currency": "USD", "minor": 0 },
+      "overdue": { "currency": "USD", "minor": 0 },
+      "unapplied": { "currency": "USD", "minor": 0 }
+    }
+  },
+  {
+    "name": "Aging: a payment part-way through a charge leaves the rest open",
+    "rule": "aging",
+    "currency": "USD",
+    "entries": [
+      { "amount": { "currency": "USD", "minor": 1000 }, "age_days": 95, "overdue": true },
+      { "amount": { "currency": "USD", "minor": -400 }, "age_days": 10, "overdue": false }
+    ],
+    "expected": {
+      "days_0_30": { "currency": "USD", "minor": 0 },
+      "days_31_60": { "currency": "USD", "minor": 0 },
+      "days_61_90": { "currency": "USD", "minor": 0 },
+      "days_90_plus": { "currency": "USD", "minor": 600 },
+      "overdue": { "currency": "USD", "minor": 600 },
+      "unapplied": { "currency": "USD", "minor": 0 }
+    }
+  },
+  {
+    "name": "Aging: paid more than owed is unapplied credit",
+    "rule": "aging",
+    "currency": "USD",
+    "entries": [
+      { "amount": { "currency": "USD", "minor": 500 }, "age_days": 40, "overdue": true },
+      { "amount": { "currency": "USD", "minor": -800 }, "age_days": 1, "overdue": false }
+    ],
+    "expected": {
+      "days_0_30": { "currency": "USD", "minor": 0 },
+      "days_31_60": { "currency": "USD", "minor": 0 },
+      "days_61_90": { "currency": "USD", "minor": 0 },
+      "days_90_plus": { "currency": "USD", "minor": 0 },
+      "overdue": { "currency": "USD", "minor": 0 },
+      "unapplied": { "currency": "USD", "minor": 300 }
+    }
+  },
+  {
+    "name": "Aging: two charges of the same age, the earlier listed is cleared first",
+    "rule": "aging",
+    "currency": "USD",
+    "entries": [
+      { "amount": { "currency": "USD", "minor": 300 }, "age_days": 70, "overdue": true },
+      { "amount": { "currency": "USD", "minor": 300 }, "age_days": 70, "overdue": false },
+      { "amount": { "currency": "USD", "minor": -400 }, "age_days": 0, "overdue": false }
+    ],
+    "expected": {
+      "days_0_30": { "currency": "USD", "minor": 0 },
+      "days_31_60": { "currency": "USD", "minor": 0 },
+      "days_61_90": { "currency": "USD", "minor": 200 },
+      "days_90_plus": { "currency": "USD", "minor": 0 },
+      "overdue": { "currency": "USD", "minor": 0 },
+      "unapplied": { "currency": "USD", "minor": 0 }
+    }
+  },
+  {
+    "name": "Aging: a charge dated ahead of the day counts as new",
+    "rule": "aging",
+    "currency": "ZWG",
+    "entries": [
+      { "amount": { "currency": "ZWG", "minor": 900 }, "age_days": -1, "overdue": false }
+    ],
+    "expected": {
+      "days_0_30": { "currency": "ZWG", "minor": 900 },
+      "days_31_60": { "currency": "ZWG", "minor": 0 },
+      "days_61_90": { "currency": "ZWG", "minor": 0 },
+      "days_90_plus": { "currency": "ZWG", "minor": 0 },
+      "overdue": { "currency": "ZWG", "minor": 0 },
+      "unapplied": { "currency": "ZWG", "minor": 0 }
+    }
+  },
+  {
+    "name": "Aging: an entry in another currency is refused",
+    "rule": "aging",
+    "currency": "USD",
+    "entries": [
+      { "amount": { "currency": "ZWG", "minor": 900 }, "age_days": 3, "overdue": false }
+    ],
+    "expected_error": true
+  },
+  {
+    "name": "Refund to the account: what the account paid goes back first",
+    "rule": "refund_to_account",
+    "owed": { "currency": "USD", "minor": 1000 },
+    "account_paid": { "currency": "USD", "minor": 600 },
+    "account_refunded": { "currency": "USD", "minor": 0 },
+    "expected": { "currency": "USD", "minor": 600 }
+  },
+  {
+    "name": "Refund to the account: never more than is owed now",
+    "rule": "refund_to_account",
+    "owed": { "currency": "USD", "minor": 400 },
+    "account_paid": { "currency": "USD", "minor": 600 },
+    "account_refunded": { "currency": "USD", "minor": 100 },
+    "expected": { "currency": "USD", "minor": 400 }
+  },
+  {
+    "name": "Refund to the account: less what earlier refunds put back",
+    "rule": "refund_to_account",
+    "owed": { "currency": "USD", "minor": 1000 },
+    "account_paid": { "currency": "USD", "minor": 600 },
+    "account_refunded": { "currency": "USD", "minor": 600 },
+    "expected": { "currency": "USD", "minor": 0 }
+  },
+  {
+    "name": "Refund to the account: another currency than the sale's is refused",
+    "rule": "refund_to_account",
+    "owed": { "currency": "USD", "minor": 1000 },
+    "account_paid": { "currency": "ZWG", "minor": 600 },
+    "account_refunded": { "currency": "USD", "minor": 0 },
+    "expected_error": true
+  }
+]
