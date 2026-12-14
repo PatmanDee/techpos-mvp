@@ -40,6 +40,7 @@ class GoodsReceiptRequest extends FormRequest
             'currency' => ['required', 'string', 'regex:/^[A-Z]{3}$/'],
             'rate' => ['nullable', 'string', 'regex:/^\d{1,12}(\.\d{1,6})?$/'],
             'note' => ['nullable', 'string', 'max:500'],
+            'purchase_order_id' => ['nullable', 'uuid'],
             'lines' => ['required', 'array', 'min:1', 'max:'.ReceiveStock::MAX_LINES],
             'lines.*.variant_id' => ['required', 'uuid'],
             'lines.*.pack_id' => ['nullable', 'uuid'],
@@ -120,6 +121,7 @@ class GoodsReceiptRequest extends FormRequest
                 unitCost: $line['unit_cost'],
                 supplierCode: self::blank($line['supplier_code'] ?? null),
             ), $lines),
+            purchaseOrderId: $this->text('purchase_order_id'),
         );
     }
 

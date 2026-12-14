@@ -6,9 +6,11 @@ use App\Domain\Catalogue\Models\ProductVariant;
 use App\Domain\Catalogue\Models\VariantBarcode;
 use App\Domain\Catalogue\Models\VariantPack;
 use App\Domain\Currency\CurrentRates;
+use App\Domain\Licensing\LicenceState;
 use App\Domain\Purchasing\Actions\ReceiveStock;
 use App\Domain\Purchasing\Models\GoodsReceipt;
 use App\Domain\Purchasing\Models\GoodsReceiptLine;
+use App\Domain\Purchasing\Models\PurchaseOrder;
 use App\Domain\Purchasing\Models\Supplier;
 use App\Domain\Purchasing\Models\SupplierItem;
 use App\Domain\Stock\Models\StockLevel;
@@ -105,6 +107,9 @@ class GoodsReceiptController extends Controller
         $business = SetTenantContext::requireMembership($request)->business;
         $shops = $this->shops(true);
         $supplierId = self::uuid($request->string('supplier_id')->value());
+        $orderId = self::uuid($request->string('order_id')->value());
+        $order = $orderId === null ? null : PurchaseOrder::query()->find($orderId);
+        $supplierId = $order !== null ? $order->supplier_id : $supplierId;
         $rates = [];
 
         foreach ($shops as $shop) {
@@ -123,7 +128,10 @@ class GoodsReceiptController extends Controller
             'currencies' => SupplierRequest::currencies(),
             'baseCurrency' => $business->base_currency,
             'rates' => $rates,
-            'start' => ['supplier_id' => $supplierId !== null && Supplier::query()->active()->whereKey($supplierId)->exists() ? $supplierId : null],
+            'start' => [
+                'supplier_id' => $supplierId !== null && Supplier::query()->active()->whereKey($supplierId)->exists() ? $supplierId : null,
+                'order' => $order === null ? null : $this->orderToReceive($order),
+            ],
             'maxLines' => ReceiveStock::MAX_LINES,
             'canSeeCosts' => $this->seesCosts($request),
         ]);
@@ -167,6 +175,7 @@ class GoodsReceiptController extends Controller
         $reversedLines = GoodsReceiptLine::query()->whereIn('reverses_line_id', $receipt->lines->pluck('id'))->pluck('reverses_line_id')->all();
         $people = StockPeople::names([$receipt->membership_id]);
         $original = $receipt->reverses_receipt_id === null ? null : GoodsReceipt::query()->find($receipt->reverses_receipt_id);
+        $order = $receipt->purchase_order_id === null ? null : PurchaseOrder::query()->find($receipt->purchase_order_id);
         $cost = fn (?int $minor, string $currency): ?string => $seesCosts && $minor !== null ? self::amount($minor, $currency) : null;
         $canReverse = Gate::allows('reverse', GoodsReceipt::class)
             && $receipt->reverses_receipt_id === null
@@ -186,6 +195,7 @@ class GoodsReceiptController extends Controller
                 'note' => $receipt->note,
                 'by' => $receipt->membership_id === null ? null : ($people[$receipt->membership_id] ?? null),
                 'reverses' => $original === null ? null : ['id' => $original->id, 'number' => $original->label()],
+                'order' => $order === null ? null : ['id' => $order->id, 'number' => $order->label(), 'date' => self::harareDay($order)],
                 'reversed_by' => array_values(GoodsReceipt::query()->where('reverses_receipt_id', $receipt->id)->orderBy('number')->get()
                     ->map(fn (GoodsReceipt $reversal): string => $reversal->label())->all()),
                 'lines' => array_values($receipt->lines->map(function (GoodsReceiptLine $line) use ($variants, $packs, $reversedLines, $receipt, $base, $cost): array {
@@ -282,6 +292,73 @@ class GoodsReceiptController extends Controller
                 'supplier_code' => $item?->supplier_code,
             ];
         })->all())])->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * SUP-09: an order to receive against, its lines as the form adds found
+     * items: in the pack and quantity asked for, with the item's level in
+     * the order's shop now. Items no longer kept, and packs no longer bought,
+     * are left out.
+     *
+     * @return array<string, mixed>
+     */
+    private function orderToReceive(PurchaseOrder $order): array
+    {
+        $order->load('lines');
+        $ids = $order->lines->pluck('variant_id');
+        $variants = ProductVariant::query()->with('product')->whereIn('id', $ids)
+            ->where('track_stock', true)->whereNull('archived_at')
+            ->whereHas('product', fn ($product) => $product->whereNull('archived_at'))
+            ->get()->keyBy('id');
+        $levels = StockLevel::query()->where('store_id', $order->store_id)->whereIn('variant_id', $ids)->pluck('quantity', 'variant_id');
+        $packs = VariantPack::query()->whereIn('variant_id', $ids)->where('bought', true)->whereNull('archived_at')->orderBy('position')->get();
+        $lines = [];
+
+        foreach ($order->lines as $line) {
+            $variant = $variants->get($line->variant_id);
+
+            if ($variant === null) {
+                continue;
+            }
+
+            $bought = $packs->where('variant_id', $variant->id)->values();
+            $packId = $line->pack_id !== null && $bought->contains('id', $line->pack_id) ? $line->pack_id : null;
+
+            $lines[] = [
+                'item' => [
+                    'variant_id' => $variant->id,
+                    'name' => StockItems::name($variant),
+                    'sku' => $variant->sku,
+                    'unit' => $variant->unit->value,
+                    'fractions' => $variant->unit->allowsFractions(),
+                    'level' => Quantity::show(self::text($levels->get($variant->id)) ?? '0'),
+                    'packs' => array_values($bought->map(fn (VariantPack $pack): array => [
+                        'id' => $pack->id,
+                        'name' => $pack->name,
+                        'factor' => Quantity::show($pack->factor),
+                    ])->all()),
+                    'pack_id' => $packId,
+                    'supplier_code' => $line->supplier_code,
+                ],
+                'pack_id' => $packId,
+                // A pack no longer bought: the same stock in single units.
+                'quantity' => Quantity::show($packId === $line->pack_id ? $line->quantity : $line->base_quantity),
+                'supplier_code' => $line->supplier_code,
+            ];
+        }
+
+        return [
+            'id' => $order->id,
+            'number' => $order->label(),
+            'store_id' => $order->store_id,
+            'date' => self::harareDay($order),
+            'lines' => $lines,
+        ];
+    }
+
+    private static function harareDay(PurchaseOrder $order): string
+    {
+        return $order->sent_at->setTimezone(LicenceState::timezone())->toDateString();
     }
 
     /**

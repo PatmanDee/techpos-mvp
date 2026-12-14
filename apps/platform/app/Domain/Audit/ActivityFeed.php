@@ -278,6 +278,11 @@ final class ActivityFeed
                 ['number' => $text('number'), 'shop' => $text('shop'), 'count' => $text('items'), 'changed' => $text('changed')],
             ],
             'supplier.created', 'supplier.archived', 'supplier.restored' => [$entry->action, ['name' => $text('name')]],
+            // SUP-09: an order sent to a supplier by WhatsApp.
+            'supplier.order_sent' => [
+                $entry->action.($text('lines') === '1' ? '_one' : ''),
+                ['number' => $text('number'), 'supplier' => $text('supplier'), 'shop' => $text('shop'), 'count' => $text('lines')],
+            ],
             'supplier.updated' => [$text('name', $before) === $text('name') ? $entry->action : 'supplier.renamed', ['from' => $text('name', $before), 'name' => $text('name')]],
             'business.pricing_mode_changed' => [$entry->action, []],
             'business.negative_stock' => [$entry->action, [

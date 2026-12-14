@@ -16,6 +16,7 @@ use App\Domain\Purchasing\Data\ReceiptLineData;
 use App\Domain\Purchasing\Data\ReversalData;
 use App\Domain\Purchasing\Models\GoodsReceipt;
 use App\Domain\Purchasing\Models\GoodsReceiptLine;
+use App\Domain\Purchasing\Models\PurchaseOrder;
 use App\Domain\Purchasing\Models\Supplier;
 use App\Domain\Purchasing\Models\SupplierItem;
 use App\Domain\Stock\Models\StockLevel;
@@ -123,6 +124,7 @@ final readonly class ReceiveStock
             $base = $this->baseCurrency();
             $store = $this->store($data->storeId);
             $supplier = $this->supplier($data->supplierId);
+            $order = $this->order($data->purchaseOrderId, $store, $supplier);
             $lines = $this->prepare($data, $base);
             $variants = $this->lockVariants(array_map(fn (PreparedLine $line): string => $line->variant->id, $lines));
 
@@ -138,6 +140,7 @@ final readonly class ReceiveStock
                 'total_base_minor' => self::minor(PurchaseCost::total(array_map(fn (PreparedLine $line): Money => $line->totalInBase, $lines), $base)),
                 'membership_id' => $by->id,
                 'note' => $data->note,
+                'purchase_order_id' => $order?->id,
                 'occurred_at' => now(),
             ]);
             $receipt->id = $data->id;
@@ -442,6 +445,25 @@ final readonly class ReceiveStock
         }
 
         return $supplier;
+    }
+
+    /**
+     * SUP-09: the order the goods were ordered on, from the same supplier
+     * for the same shop.
+     */
+    private function order(?string $orderId, Store $store, ?Supplier $supplier): ?PurchaseOrder
+    {
+        if ($orderId === null) {
+            return null;
+        }
+
+        $order = PurchaseOrder::query()->find($orderId);
+
+        if ($order === null || $order->store_id !== $store->id || $order->supplier_id !== $supplier?->id) {
+            throw ValidationException::withMessages(['purchase_order_id' => __('backoffice.receipts.create.order_mismatch')]);
+        }
+
+        return $order;
     }
 
     /**

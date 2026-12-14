@@ -18,6 +18,7 @@ use App\Domain\Messaging\LogOneTimeCodeSender;
 use App\Domain\Messaging\UnconfiguredOneTimeCodeSender;
 use App\Domain\Payments\Models\PaymentMethod;
 use App\Domain\Purchasing\Models\GoodsReceipt;
+use App\Domain\Purchasing\Models\PurchaseOrder;
 use App\Domain\Purchasing\Models\Supplier;
 use App\Domain\Stock\Models\StockAdjustment;
 use App\Domain\Stock\Models\StockCount;
@@ -128,6 +129,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(StockLevel::class, StockPolicy::class);
         Gate::policy(StockAdjustment::class, StockPolicy::class);
         Gate::policy(GoodsReceipt::class, StockPolicy::class);
+        Gate::policy(PurchaseOrder::class, StockPolicy::class);
         Gate::policy(StockCount::class, StockPolicy::class);
         Gate::policy(Supplier::class, SupplierPolicy::class);
     }

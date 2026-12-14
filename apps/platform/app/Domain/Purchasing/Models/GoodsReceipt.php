@@ -30,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $membership_id
  * @property string|null $note
  * @property string|null $reverses_receipt_id
+ * @property string|null $purchase_order_id SUP-09: the order it was received against
  * @property Carbon $occurred_at
  * @property Carbon $created_at
  * @property-read Collection<int, GoodsReceiptLine> $lines
@@ -42,7 +43,7 @@ class GoodsReceipt extends Model
 
     protected $fillable = [
         'number', 'store_id', 'supplier_id', 'supplier_invoice', 'invoice_date', 'currency', 'rate_to_base',
-        'total_minor', 'total_base_minor', 'membership_id', 'note', 'reverses_receipt_id', 'occurred_at',
+        'total_minor', 'total_base_minor', 'membership_id', 'note', 'reverses_receipt_id', 'purchase_order_id', 'occurred_at',
     ];
 
     /**

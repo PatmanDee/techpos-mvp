@@ -7,6 +7,7 @@ use App\Domain\Catalogue\Models\ProductVariant;
 use App\Domain\Licensing\LicenceState;
 use App\Domain\Money\StockValue;
 use App\Domain\Purchasing\Models\GoodsReceipt;
+use App\Domain\Purchasing\Models\PurchaseOrder;
 use App\Domain\Sales\Models\Refund;
 use App\Domain\Sales\Models\Sale;
 use App\Domain\Sales\Models\SaleVoid;
@@ -106,6 +107,8 @@ class StockLevelController extends Controller
                 'status' => $status,
             ],
             'canAdjust' => Gate::allows('adjust', StockAdjustment::class),
+            // SUP-09: order what is low from a supplier.
+            'canOrder' => Gate::allows('receive', PurchaseOrder::class),
             'canSeeCosts' => $seesCosts,
             'baseCurrency' => $business->base_currency,
         ];

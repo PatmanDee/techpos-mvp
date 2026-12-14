@@ -63,6 +63,7 @@ parameters:
         - database/migrations/2026_12_21_000001_add_exchange_links.php
         - database/migrations/2026_12_22_000001_create_open_tickets.php
         - database/migrations/2026_12_23_000001_add_ticket_merge_and_split.php
+        - database/migrations/2026_12_24_000001_create_purchase_orders.php
         - app/Features/
         - config/pos.php
         - routes/admin.php

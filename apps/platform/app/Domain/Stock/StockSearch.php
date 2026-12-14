@@ -30,6 +30,12 @@ final class StockSearch
     /** The statuses the list filters by. */
     public const array STATUSES = ['below_zero', 'out', 'low'];
 
+    /**
+     * Not a filter on the list: below zero, out or low together, the items
+     * worth ordering (SUP-09).
+     */
+    public const string TO_ORDER = 'to_order';
+
     private const string LOW = 'product_variants.low_stock_at is not null and coalesce(levels.quantity, 0) > 0 and coalesce(levels.quantity, 0) <= product_variants.low_stock_at';
 
     /**
@@ -82,6 +88,8 @@ final class StockSearch
             'below_zero' => $query->whereRaw('coalesce(levels.quantity, 0) < 0'),
             'out' => $query->whereRaw('coalesce(levels.quantity, 0) = 0'),
             'low' => $query->whereRaw(self::LOW),
+            // SUP-09: anything to order, whatever its status.
+            self::TO_ORDER => $query->whereRaw('(coalesce(levels.quantity, 0) <= 0 or ('.self::LOW.'))'),
             default => null,
         };
 

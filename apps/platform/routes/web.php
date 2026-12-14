@@ -22,6 +22,7 @@ use App\Http\Controllers\Business\ProductController;
 use App\Http\Controllers\Business\ProductExportController;
 use App\Http\Controllers\Business\ProductImageController;
 use App\Http\Controllers\Business\ProductImportController;
+use App\Http\Controllers\Business\PurchaseOrderController;
 use App\Http\Controllers\Business\RoleController;
 use App\Http\Controllers\Business\SearchController;
 use App\Http\Controllers\Business\ShopController;
@@ -178,6 +179,12 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::post('stock/receipts', [GoodsReceiptController::class, 'store'])->name('stock.receipts.store');
         Route::get('stock/receipts/{receipt}', [GoodsReceiptController::class, 'show'])->name('stock.receipts.show');
         Route::post('stock/receipts/{receipt}/reverse', [GoodsReceiptController::class, 'reverse'])->name('stock.receipts.reverse');
+
+        // Orders to suppliers by WhatsApp (SUP-09, ADR 0028 part 10).
+        Route::get('stock/orders', [PurchaseOrderController::class, 'index'])->name('stock.orders.index');
+        Route::get('stock/orders/create', [PurchaseOrderController::class, 'create'])->name('stock.orders.create');
+        Route::post('stock/orders', [PurchaseOrderController::class, 'store'])->name('stock.orders.store');
+        Route::get('stock/orders/{order}', [PurchaseOrderController::class, 'show'])->name('stock.orders.show');
 
         // Stock counts (CNT-01 to CNT-08, ADR 0029).
         Route::get('stock/counts', [StockCountController::class, 'index'])->name('stock.counts.index');
