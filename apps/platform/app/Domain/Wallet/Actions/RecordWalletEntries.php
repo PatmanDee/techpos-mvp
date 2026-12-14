@@ -120,7 +120,7 @@ final readonly class RecordWalletEntries
             return [];
         }
 
-        $customer = $customerId === null ? null : self::survivor($customerId);
+        $customer = $customerId === null ? null : Customer::survivor($customerId);
 
         if ($customer === null) {
             return ['wallet_without_customer' => ['customer_id' => $customerId]];
@@ -227,20 +227,5 @@ final readonly class RecordWalletEntries
             deviceId: $record->device_id,
             membershipId: $record->cashier_membership_id,
         );
-    }
-
-    /**
-     * The customer, or the one they were merged into (ADR 0031). Null when
-     * the server does not have them.
-     */
-    private static function survivor(string $customerId): ?Customer
-    {
-        $customer = Customer::query()->find($customerId);
-
-        for ($hops = 0; $customer !== null && $customer->merged_into_id !== null && $hops < 5; $hops++) {
-            $customer = Customer::query()->find($customer->merged_into_id);
-        }
-
-        return $customer;
     }
 }

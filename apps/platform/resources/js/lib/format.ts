@@ -29,3 +29,11 @@ export function formatHarare(iso: string): string {
         timeZone: 'Africa/Harare',
     });
 }
+
+/** The Harare day of a moment (ISO 8601): when a shop's day it happened on. */
+export function formatHarareDay(iso: string): string {
+    return new Date(iso).toLocaleDateString(undefined, {
+        dateStyle: 'medium',
+        timeZone: 'Africa/Harare',
+    });
+}

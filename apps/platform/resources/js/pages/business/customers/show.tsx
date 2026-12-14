@@ -10,6 +10,8 @@ import {
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
+import { CreditCard } from '@/components/customers/credit-card';
+import type { Credit } from '@/components/customers/credit-card';
 import { WalletCard } from '@/components/customers/wallet-card';
 import type { Wallet } from '@/components/customers/wallet-card';
 import {
@@ -102,6 +104,7 @@ type Props = {
     purchases: { data: Purchase[]; pagination: Pagination };
     consents: Consent[];
     wallet: Wallet;
+    credit: Credit;
     can: { manage: boolean; erase: boolean };
 };
 
@@ -111,6 +114,7 @@ const money = (value: Amount): string => `${value.currency} ${value.amount}`;
  * CUS-01 to CUS-05, ADR 0031: one customer. Their details and the level
  * they buy at; what they spent, in the base currency and per currency,
  * with their purchases; their store credit (WAL-01, ADR 0032); their
+ * credit book (CRD-01 to CRD-03, ADR 0033); their
  * consent and its history, with the switch for messages; and downloading
  * or erasing their data on request.
  */
@@ -120,6 +124,7 @@ export default function CustomerShow({
     purchases,
     consents,
     wallet,
+    credit,
     can,
 }: Props) {
     const { t } = useTrans();
@@ -323,6 +328,12 @@ export default function CustomerShow({
                             customerId={customer.id}
                             customerName={customer.name}
                             wallet={wallet}
+                        />
+
+                        <CreditCard
+                            customerId={customer.id}
+                            customerName={customer.name}
+                            credit={credit}
                         />
 
                         <ConsentCard

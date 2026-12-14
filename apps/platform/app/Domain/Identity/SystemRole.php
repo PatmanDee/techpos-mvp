@@ -37,7 +37,8 @@ enum SystemRole: string
             // sees it only through a role the owner gives "View activity".
             // Erasing a customer cannot be undone (CUS-05, ADR 0031): owners only.
             self::Manager => self::allExcept(Permission::ManageBilling, Permission::ManageSettings, Permission::ManagePayments, Permission::ViewActivity, Permission::EraseCustomers),
-            self::Cashier => [Permission::Sell, Permission::ApplyDiscount],
+            // CRD-01, ADR 0033: cashiers sell on account within the limit.
+            self::Cashier => [Permission::Sell, Permission::ApplyDiscount, Permission::SellOnAccount],
             self::StockClerk => [Permission::CountStock, Permission::ReceiveStock],
             self::Accountant => [Permission::AccessBackOffice, Permission::ViewReports, Permission::ViewCostPrices],
         };

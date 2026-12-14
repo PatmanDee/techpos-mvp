@@ -2,6 +2,7 @@
 
 namespace App\Domain\Sync\Actions;
 
+use App\Domain\Credit\Actions\RecordAccountEntries;
 use App\Domain\Customers\Actions\RecordTillCustomer;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Devices\Models\Device;
@@ -80,6 +81,7 @@ final readonly class ProcessUpload
         private AdjustStock $adjustStock,
         private CheckNegativeStock $negativeStock,
         private RecordWalletEntries $wallet,
+        private RecordAccountEntries $credit,
         private RunStockCount $counts,
         private LinkExchanges $exchanges,
         private RecordTicket $tickets,
@@ -688,14 +690,15 @@ final readonly class ProcessUpload
     }
 
     /**
-     * WAL-01 to WAL-02, ADR 0032: writes the sale's wallet entries and
-     * flags what they found (no customer, overdrawn, erased).
+     * WAL-01 to WAL-02, ADR 0032, and CRD-01, ADR 0033: writes the sale's
+     * wallet and account entries and flags what they found.
      *
      * @return list<string>
      */
     private function flagWallet(Sale $sale): array
     {
-        $problems = $this->wallet->forSale($sale);
+        // CRD-01, CRD-02, ADR 0033: and its account charges, with their flags.
+        $problems = $this->wallet->forSale($sale) + $this->credit->forSale($sale);
 
         foreach ($problems as $reason => $details) {
             SaleFlag::query()->create(['sale_id' => $sale->id, 'reason' => $reason, 'details' => $details]);

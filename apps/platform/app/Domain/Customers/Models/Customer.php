@@ -34,6 +34,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $device_id
  * @property Carbon|null $device_created_at
  * @property string|null $merged_into_id
+ * @property bool $credit_enabled CRD-01, ADR 0033
+ * @property string|null $credit_currency The account currency, kept once set
+ * @property int|null $credit_limit_minor
+ * @property int|null $credit_terms_days
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $archived_at
@@ -57,6 +61,9 @@ class Customer extends Model
         return [
             'consents_details' => 'boolean',
             'consents_messages' => 'boolean',
+            'credit_enabled' => 'boolean',
+            'credit_limit_minor' => 'integer',
+            'credit_terms_days' => 'integer',
             'device_created_at' => 'datetime',
             'archived_at' => 'datetime',
             'erased_at' => 'datetime',
@@ -80,6 +87,22 @@ class Customer extends Model
     public function scopeListed(Builder $query): Builder
     {
         return $query->whereNull('merged_into_id')->whereNull('erased_at');
+    }
+
+    /**
+     * The customer, or the one they were merged into, followed up to five
+     * hops (ADR 0031): where their wallet and account entries go. Null when
+     * the server does not have them.
+     */
+    public static function survivor(string $customerId): ?self
+    {
+        $customer = self::query()->find($customerId);
+
+        for ($hops = 0; $customer !== null && $customer->merged_into_id !== null && $hops < 5; $hops++) {
+            $customer = self::query()->find($customer->merged_into_id);
+        }
+
+        return $customer;
     }
 
     /**

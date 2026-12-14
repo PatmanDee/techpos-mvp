@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Business;
 
 use App\Domain\Audit\Audit;
 use App\Domain\Catalogue\Models\PriceLevel;
+use App\Domain\Credit\AccountCard;
 use App\Domain\Customers\Actions\ManageCustomers;
 use App\Domain\Customers\ConsentPurpose;
 use App\Domain\Customers\CustomerHistory;
@@ -119,7 +120,7 @@ class CustomerController extends Controller
         return to_route('business.customers.show', $customer);
     }
 
-    public function show(Request $request, Customer $customer, CustomerHistory $history, CustomerPriceLevel $levels, WalletLedger $wallet): Response
+    public function show(Request $request, Customer $customer, CustomerHistory $history, CustomerPriceLevel $levels, WalletLedger $wallet, AccountCard $account): Response
     {
         Gate::authorize('viewAny', Customer::class);
         abort_if($customer->erased_at !== null || $customer->merged_into_id !== null, 404);
@@ -154,7 +155,7 @@ class CustomerController extends Controller
             ],
             // WAL-01, ADR 0032: store credit per currency and the latest entries.
             'wallet' => [
-                'balances' => array_map(self::money(...), $wallet->balances([$customer->id])),
+                'balances' => array_map(self::money(...), $wallet->balancesOf($customer)),
                 'entries' => array_values(WalletEntry::query()->where('customer_id', $customer->id)
                     ->orderByDesc('occurred_at')->orderByDesc('id')->limit(self::WALLET_ENTRIES)->get()
                     ->map(fn (WalletEntry $entry): array => [
@@ -169,6 +170,8 @@ class CustomerController extends Controller
                 // WAL-04, ADR 0032 part 9: only with a number and consent (CUS-02).
                 'can_message' => $customer->phone !== null && $customer->consents_messages && Gate::allows('send', BusinessMessage::class),
             ],
+            // CRD-01 to CRD-03, ADR 0033: the credit book card.
+            'credit' => $account->for($customer),
             'spend' => [
                 'in_base' => self::money($spend['spend']->inBase),
                 'per_currency' => array_map(self::money(...), $spend['spend']->perCurrency),

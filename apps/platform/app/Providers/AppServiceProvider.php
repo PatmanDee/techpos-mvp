@@ -6,6 +6,7 @@ use App\Domain\Audit\Models\AuditLogEntry;
 use App\Domain\Catalogue\Models\Category;
 use App\Domain\Catalogue\Models\PriceLevel;
 use App\Domain\Catalogue\Models\Product;
+use App\Domain\Credit\Models\AccountEntry;
 use App\Domain\Currency\Models\ExchangeRate;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Customers\Models\CustomerGroup;
@@ -34,6 +35,7 @@ use App\Domain\Tenancy\Models\Counter;
 use App\Domain\Tenancy\Models\Store;
 use App\Domain\Tenancy\TenantContext;
 use App\Domain\Wallet\Models\WalletEntry;
+use App\Policies\AccountEntryPolicy;
 use App\Policies\AuditLogPolicy;
 use App\Policies\BusinessCurrencyPolicy;
 use App\Policies\BusinessMessagePolicy;
@@ -148,6 +150,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Customer::class, CustomerPolicy::class);
         Gate::policy(CustomerGroup::class, CustomerPolicy::class);
         Gate::policy(WalletEntry::class, WalletEntryPolicy::class);
+        Gate::policy(AccountEntry::class, AccountEntryPolicy::class);
         Gate::policy(BusinessMessage::class, BusinessMessagePolicy::class);
     }
 

@@ -44,7 +44,7 @@ final class ActivityFeed
         'sales' => ['sale.', 'refund.', 'exchange.', 'ticket.'],
         'stock' => ['stock.'],
         'suppliers' => ['supplier.'],
-        'customers' => ['customer.', 'customer_group.', 'wallet.'],
+        'customers' => ['customer.', 'customer_group.', 'wallet.', 'credit.'],
         'business' => ['business.'],
     ];
 
@@ -231,6 +231,8 @@ final class ActivityFeed
             'sale.discount_approved' => [$entry->action, ['item' => $text('item'), 'receipt' => $text('receipt'), 'discount' => $text('discount'), 'approver' => $text('approver')]],
             'sale.cart_discount_approved' => [$entry->action, ['receipt' => $text('receipt'), 'discount' => $text('discount'), 'approver' => $text('approver')]],
             'sale.price_level_approved' => [$entry->action, ['receipt' => $text('receipt'), 'level' => $text('level'), 'approver' => $text('approver')]],
+            // CRD-02, ADR 0033.
+            'sale.credit_limit_approved' => [$entry->action, ['receipt' => $text('receipt'), 'amount' => $text('amount'), 'approver' => $text('approver')]],
             'refund.created' => [
                 $text('sale_receipt') === '' ? 'refund.created_no_sale' : $entry->action,
                 ['receipt' => $text('receipt'), 'sale_receipt' => $text('sale_receipt'), 'total' => $text('total')],
@@ -309,6 +311,15 @@ final class ActivityFeed
             ],
             // ADR 0032: a store credit adjustment, by its signed amount.
             'wallet.adjusted' => [$entry->action, ['name' => $this->subject($entry), 'amount' => self::amount($text('currency'), $after['amount_minor'] ?? null)]],
+            // ADR 0033: the credit book, by currency and amount only.
+            'credit.settings_changed' => ($after['enabled'] ?? false) === true
+                ? ['credit.settings_on', ['name' => $this->subject($entry), 'limit' => self::amount($text('currency'), $after['limit_minor'] ?? null), 'days' => $text('terms_days')]]
+                : ['credit.settings_off', ['name' => $this->subject($entry)]],
+            'credit.payment_recorded', 'credit.adjusted', 'credit.opening_balance' => [
+                $entry->action,
+                ['name' => $this->subject($entry), 'amount' => self::amount($text('currency'), $after['amount_minor'] ?? null)],
+            ],
+            'credit.opening_imported' => [$entry->action, ['count' => $text('rows')]],
             'customer_group.created', 'customer_group.archived', 'customer_group.restored' => [$entry->action, ['name' => $name()]],
             'customer_group.updated' => [$text('name', $before) === $text('name') ? $entry->action : 'customer_group.renamed', ['from' => $text('name', $before), 'name' => $text('name')]],
             'business.pricing_mode_changed' => [$entry->action, []],

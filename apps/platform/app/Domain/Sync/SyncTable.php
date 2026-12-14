@@ -217,6 +217,8 @@ enum SyncTable: string
                 'cart_discount_approved_by_membership_id' => ['sometimes', 'nullable', 'uuid'],
                 // POS-07, ADR 0031: the customer attached at the till.
                 'customer_id' => ['sometimes', 'nullable', 'uuid'],
+                // CRD-02, ADR 0033: who let a sale on account go over the limit.
+                'credit_approved_by_membership_id' => ['sometimes', 'nullable', 'uuid'],
             ],
             self::SaleLines => [
                 'sale_id' => ['required', 'uuid'],

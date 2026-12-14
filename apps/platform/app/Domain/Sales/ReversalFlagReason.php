@@ -92,4 +92,25 @@ enum ReversalFlagReason: string
      * paid for the sale (Money\Wallet::refundToWallet).
      */
     case WalletNotReturned = 'wallet_not_returned';
+
+    /** ADR 0033: a sale or refund on account with no customer; nothing was written. */
+    case AccountWithoutCustomer = 'account_without_customer';
+
+    /** ADR 0033: on account for a customer whose credit is off; written and flagged. */
+    case AccountNotEnabled = 'account_not_enabled';
+
+    /** ADR 0033: on account for a customer erased before it synced. */
+    case AccountCustomerErased = 'account_customer_erased';
+
+    /**
+     * ADR 0033: on account in another currency than the account's, converted
+     * at the stored rates; or not convertible, and not written.
+     */
+    case AccountCurrencyMismatch = 'account_currency_mismatch';
+
+    /**
+     * CRD-03, ADR 0033: the part the account paid did not go back to the
+     * account first (Money\CreditBook::refundToAccount).
+     */
+    case AccountNotReturned = 'account_not_returned';
 }

@@ -17,6 +17,10 @@ enum Permission: string
     case Refund = 'sales.refund';
     case OpenDrawerNoSale = 'drawer.no_sale';
     case ApproveOverrides = 'approvals.give';
+    /** PAY-07, CRD-01, ADR 0033: put a sale on a customer's account, within their limit. */
+    case SellOnAccount = 'credit.sell';
+    /** CRD-02, ADR 0033: let a sale on account go over the customer's limit, with a PIN. */
+    case OverrideCreditLimit = 'credit.override';
 
     // Stock
     case CountStock = 'stock.count';
@@ -35,6 +39,8 @@ enum Permission: string
     case EraseCustomers = 'customers.erase';
     /** ADR 0032: credit or debit a customer's store credit, with a note. */
     case AdjustWallets = 'wallets.adjust';
+    /** CRD-01, CRD-03, CRD-07, ADR 0033: credit terms, payments, adjustments and opening balances. */
+    case ManageCredit = 'credit.manage';
     case ManageEmployees = 'employees.manage';
     case ManageDevices = 'devices.manage';
     case ManageSettings = 'settings.manage';
@@ -49,7 +55,8 @@ enum Permission: string
     {
         return match ($this) {
             self::Sell, self::ApplyDiscount, self::OverridePrice, self::ChangePriceLevel,
-            self::VoidSale, self::Refund, self::OpenDrawerNoSale, self::ApproveOverrides => 'selling',
+            self::VoidSale, self::Refund, self::OpenDrawerNoSale, self::ApproveOverrides,
+            self::SellOnAccount, self::OverrideCreditLimit => 'selling',
             self::CountStock, self::ReceiveStock, self::AdjustStock, self::ViewCostPrices => 'stock',
             default => 'back_office',
         };

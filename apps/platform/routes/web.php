@@ -6,11 +6,15 @@ use App\Http\Controllers\Business\BarcodeLookupController;
 use App\Http\Controllers\Business\BusinessDetailsController;
 use App\Http\Controllers\Business\CategoryController;
 use App\Http\Controllers\Business\CounterController;
+use App\Http\Controllers\Business\CreditBookController;
+use App\Http\Controllers\Business\CreditImportController;
 use App\Http\Controllers\Business\CurrencyController;
 use App\Http\Controllers\Business\CurrentBusinessController;
 use App\Http\Controllers\Business\CustomerController;
+use App\Http\Controllers\Business\CustomerCreditController;
 use App\Http\Controllers\Business\CustomerGroupController;
 use App\Http\Controllers\Business\CustomerMessageController;
+use App\Http\Controllers\Business\CustomerStatementController;
 use App\Http\Controllers\Business\CustomerWalletController;
 use App\Http\Controllers\Business\DeviceController;
 use App\Http\Controllers\Business\EmployeeController;
@@ -232,8 +236,21 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::post('customers/{customer}/wallet', [CustomerWalletController::class, 'adjust'])->name('customers.wallet.adjust');
         Route::get('store-credit', [StoreCreditController::class, 'index'])->name('store-credit.index');
         Route::get('store-credit/export', [StoreCreditController::class, 'export'])->name('store-credit.export');
+        // The credit book (CRD-01, CRD-03, CRD-07, ADR 0033).
+        Route::put('customers/{customer}/credit', [CustomerCreditController::class, 'settings'])->name('customers.credit.settings');
+        Route::post('customers/{customer}/credit/payments', [CustomerCreditController::class, 'payment'])->name('customers.credit.payment');
+        Route::post('customers/{customer}/credit/adjustments', [CustomerCreditController::class, 'adjust'])->name('customers.credit.adjust');
+        Route::post('customers/{customer}/credit/opening', [CustomerCreditController::class, 'opening'])->name('customers.credit.opening');
+        Route::get('credit-book', [CreditBookController::class, 'index'])->name('credit-book.index');
+        Route::get('credit-book/export', [CreditBookController::class, 'export'])->name('credit-book.export');
+        Route::get('credit-book/import', [CreditImportController::class, 'index'])->name('credit-book.import.index');
+        Route::get('credit-book/import/template', [CreditImportController::class, 'template'])->name('credit-book.import.template');
+        Route::post('credit-book/import', [CreditImportController::class, 'store'])->middleware('throttle:10,1')->name('credit-book.import.store');
         // Messages to customers (NOT-01, NOT-05, ADR 0032 part 9).
         Route::post('customers/{customer}/messages/wallet', [CustomerMessageController::class, 'wallet'])->middleware('throttle:20,1')->name('customers.messages.wallet');
+        Route::post('customers/{customer}/messages/statement', [CustomerMessageController::class, 'statement'])->middleware('throttle:20,1')->name('customers.messages.statement');
+        Route::post('customers/{customer}/messages/reminder', [CustomerMessageController::class, 'reminder'])->middleware('throttle:20,1')->name('customers.messages.reminder');
+        Route::get('customers/{customer}/statement', [CustomerStatementController::class, 'show'])->name('customers.statement');
         Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
         Route::get('customer-groups', [CustomerGroupController::class, 'index'])->name('customer-groups.index');
         Route::post('customer-groups', [CustomerGroupController::class, 'store'])->name('customer-groups.store');

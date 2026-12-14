@@ -179,3 +179,26 @@
         text-transform: uppercase;
     }
 }
+
+/*
+ * CRD-04, ADR 0033 part 8: a page marked data-print-page prints on its own,
+ * without the sidebar and header, in black on white, for "Save as PDF".
+ */
+@media print {
+    body:has([data-print-page]) * {
+        visibility: hidden;
+    }
+
+    [data-print-page],
+    [data-print-page] * {
+        visibility: visible;
+    }
+
+    [data-print-page] {
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 100%;
+        color: #000;
+        background: #fff;
+    }
+}

@@ -101,4 +101,28 @@ enum SaleFlagReason: string
 
     /** ADR 0032: wallet credit for a customer erased before it synced. */
     case WalletCustomerErased = 'wallet_customer_erased';
+
+    /** ADR 0033: a sale or refund on account with no customer; nothing was written. */
+    case AccountWithoutCustomer = 'account_without_customer';
+
+    /** ADR 0033: on account for a customer whose credit is off; written and flagged. */
+    case AccountNotEnabled = 'account_not_enabled';
+
+    /** ADR 0033: on account for a customer erased before it synced. */
+    case AccountCustomerErased = 'account_customer_erased';
+
+    /**
+     * ADR 0033: on account in another currency than the account's, converted
+     * at the stored rates; or not convertible, and not written.
+     */
+    case AccountCurrencyMismatch = 'account_currency_mismatch';
+
+    /**
+     * CRD-02, ADR 0033: the sale took the balance over the limit with no
+     * approval from someone who may allow it (often two tills offline).
+     */
+    case AccountOverLimit = 'account_over_limit';
+
+    /** PAY-07, ADR 0033: the cashier may not sell on account. Kept and charged. */
+    case AccountNotAllowed = 'account_not_allowed';
 }

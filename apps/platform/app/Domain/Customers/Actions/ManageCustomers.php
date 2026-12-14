@@ -3,12 +3,14 @@
 namespace App\Domain\Customers\Actions;
 
 use App\Domain\Audit\Audit;
+use App\Domain\Credit\AccountLedger;
 use App\Domain\Customers\ConsentPurpose;
 use App\Domain\Customers\ConsentSource;
 use App\Domain\Customers\Data\CustomerData;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Customers\Models\CustomerConsent;
 use App\Domain\Wallet\WalletLedger;
+use App\Support\Translation;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +26,7 @@ use Illuminate\Validation\ValidationException;
  */
 final readonly class ManageCustomers
 {
-    public function __construct(private Audit $audit, private WalletLedger $wallet) {}
+    public function __construct(private Audit $audit, private WalletLedger $wallet, private AccountLedger $account) {}
 
     /**
      * Adding needs consent to keep the details; the form refuses it
@@ -113,7 +115,8 @@ final readonly class ManageCustomers
      *
      * ADR 0032: refused while their store credit, or that of anyone merged
      * into them, is not zero in any currency, so no liability loses its
-     * owner. Put it right with an adjustment first.
+     * owner. Put it right with an adjustment first. ADR 0033: likewise
+     * while their credit book account is not zero, owed or in credit.
      *
      * @throws ValidationException
      */
@@ -129,6 +132,13 @@ final readonly class ManageCustomers
             $amounts = implode(', ', array_map(fn (Money $m): string => $m->getCurrency()->getCurrencyCode().' '.(string) $m->getAmount(), $open));
 
             throw ValidationException::withMessages(['confirm' => self::line('backoffice.customers.erase.errors.store_credit', ['name' => $customer->name, 'amounts' => $amounts])]);
+        }
+
+        foreach ($this->account->openOf($customer) as $balance) {
+            throw ValidationException::withMessages(['confirm' => Translation::line(
+                $balance->isPositive() ? 'backoffice.customers.erase.errors.account_owed' : 'backoffice.customers.erase.errors.account_credit',
+                ['name' => $customer->name, 'amount' => $balance->getCurrency()->getCurrencyCode().' '.(string) $balance->abs()->getAmount()],
+            )]);
         }
 
         DB::transaction(function () use ($customer, $membershipId): void {

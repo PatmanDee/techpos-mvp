@@ -44,7 +44,7 @@ it('lists the system roles and the permission matrix', function () {
             ->where('roles.0.system', true)
             ->where('roles.0.members', 1)
             ->where('roles.2.name', 'Cashier')
-            ->where('roles.2.permissions', ['sales.sell', 'sales.discount'])
+            ->where('roles.2.permissions', ['sales.sell', 'sales.discount', 'credit.sell'])
             ->where('roles.2.limits', ['max_discount_percent' => '5', 'refund_limit' => '0.00'])
             ->where('roles.1.limits.refund_limit', null)
             ->where('baseCurrency', 'USD')

@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import {
+    BookOpen,
     ArrowLeftRight,
     ClipboardCheck,
     ClipboardList,
@@ -39,6 +40,7 @@ import { index as categories } from '@/routes/business/categories';
 import { index as currencies } from '@/routes/business/currencies';
 import { index as customerGroups } from '@/routes/business/customer-groups';
 import { index as messages } from '@/routes/business/messages';
+import { index as creditBook } from '@/routes/business/credit-book';
 import { index as storeCredit } from '@/routes/business/store-credit';
 import {
     create as addCustomer,
@@ -294,6 +296,13 @@ export function useBusinessNavigation(): BusinessNavigation {
                 title: t('backoffice.nav.store_credit'),
                 href: storeCredit(),
                 icon: Wallet,
+                permission: ['customers.manage', 'reports.view'],
+            },
+            // CRD-06, ADR 0033 part 7: what customers owe on account, by age.
+            {
+                title: t('backoffice.nav.credit_book'),
+                href: creditBook(),
+                icon: BookOpen,
                 permission: ['customers.manage', 'reports.view'],
             },
             // NOT-05, ADR 0032 part 9: messages sent to customers, per month.
