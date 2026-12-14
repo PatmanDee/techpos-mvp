@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property int $amount_minor
  * @property string $rate
  * @property int $in_sale_currency_minor
+ * @property string|null $exchange_sale_id RET-04: for an exchange payout, the new sale the credit pays for
  * @property Carbon $server_received_at
  */
 class RefundPayout extends Model

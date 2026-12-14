@@ -59,6 +59,7 @@ parameters:
         - database/migrations/2026_12_18_000001_add_till_stock.php
         - database/migrations/2026_12_19_000001_create_suppliers_and_goods_receipts.php
         - database/migrations/2026_12_20_000001_create_stock_counts.php
+        - database/migrations/2026_12_21_000001_add_exchange_links.php
         - app/Features/
         - config/pos.php
         - routes/admin.php

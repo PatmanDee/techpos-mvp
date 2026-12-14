@@ -4,8 +4,10 @@ namespace App\Domain\Sales;
 
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Permission;
+use App\Domain\Money\Settlement\TenderKind;
 use App\Domain\Sales\Models\Refund;
 use App\Domain\Sales\Models\Sale;
+use App\Domain\Sales\Models\SaleTender;
 use App\Domain\Sales\Models\SaleVoid;
 use App\Domain\Tax\TaxRates;
 use Carbon\CarbonImmutable;
@@ -43,6 +45,10 @@ final class CheckVoid
 
             if (Refund::query()->where('sale_id', $sale->id)->exists()) {
                 $problems[ReversalFlagReason::VoidAfterRefund->value] = ['sale_id' => $sale->id];
+            }
+
+            if (SaleTender::query()->where('sale_id', $sale->id)->where('kind', TenderKind::Exchange)->exists()) {
+                $problems[ReversalFlagReason::VoidOfExchange->value] = ['sale_id' => $sale->id];
             }
         }
 

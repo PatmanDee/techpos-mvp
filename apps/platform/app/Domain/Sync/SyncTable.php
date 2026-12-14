@@ -196,6 +196,8 @@ enum SyncTable: string
                 'fee_minor' => ['nullable', self::integer(...)],
                 'payment_method_id' => ['sometimes', 'nullable', 'uuid'],
                 'reference' => ['sometimes', 'nullable', 'string', 'max:64'],
+                // RET-04, ADR 0026 part 9: an exchange tender's refund.
+                'refund_id' => ['sometimes', 'nullable', 'uuid'],
             ],
             self::SaleChangeParts => [
                 'sale_id' => ['required', 'uuid'],
@@ -243,6 +245,8 @@ enum SyncTable: string
                 'amount_minor' => $minor,
                 'rate' => $rate,
                 'in_sale_currency_minor' => $minor,
+                // RET-04, ADR 0026 part 9: an exchange payout's new sale.
+                'exchange_sale_id' => ['sometimes', 'nullable', 'uuid'],
             ],
             self::SaleVoids => [
                 'sale_id' => ['required', 'uuid'],

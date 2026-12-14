@@ -220,3 +220,15 @@ it('describes refunds and voids from the till under Sales', function () {
         'Refunded USD 4.75 from receipt MBR1-POS1-000007 on receipt MBR1-POS1-000010',
     ]);
 });
+
+// RET-04, ADR 0026 part 9: an exchange, once both halves are on the server.
+it('describes an exchange from the till under Sales', function () {
+    inBusiness($this->business, fn () => app(Audit::class)->record('exchange.made', after: [
+        'receipt' => 'MBR1-POS1-000012', 'sale_receipt' => 'MBR1-POS1-000013', 'returned' => 'USD 4.75',
+        'credit' => 'USD 3.00', 'new_total' => 'USD 3.00', 'cashier' => 'Rudo Banda',
+    ]));
+
+    expect(array_column(activitySummaries(['area' => 'sales']), 0))->toBe([
+        'Exchanged USD 4.75 of goods on receipt MBR1-POS1-000012 for USD 3.00 on receipt MBR1-POS1-000013 (USD 3.00 credit)',
+    ]);
+});

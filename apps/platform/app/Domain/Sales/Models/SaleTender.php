@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $fee_minor
  * @property string|null $payment_method_id
  * @property string|null $reference PAY-10: transaction ID, slip or approval code, or transfer reference
+ * @property string|null $refund_id RET-04: for an exchange tender, the refund whose credit pays it
  * @property Carbon $server_received_at
  */
 class SaleTender extends Model

@@ -54,4 +54,22 @@ enum SaleFlagReason: string
      * levels were out of date). The sale stands.
      */
     case StockBelowZero = 'stock_below_zero';
+
+    /**
+     * RET-04, ADR 0026 part 9: an exchange credit names a refund the server
+     * does not have yet. When it arrives the sale is checked again.
+     */
+    case ExchangeUnmatched = 'exchange_unmatched';
+
+    /** The refund behind an exchange credit arrived later and was checked against it. */
+    case ExchangeMatched = 'exchange_matched';
+
+    /**
+     * An exchange credit names no refund, or its refund does not pay this
+     * sale the same amount in the same currency.
+     */
+    case ExchangeMismatch = 'exchange_mismatch';
+
+    /** An earlier sale already spent the credit of the refund this one names. */
+    case ExchangeReused = 'exchange_reused';
 }

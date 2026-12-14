@@ -1544,6 +1544,7 @@ return [
             'refund_created_no_sale' => 'Refunded :total on receipt :receipt; the sale has not arrived yet',
             'refund_approved' => 'Refunded :total on receipt :receipt, approved by :approver',
             'sale_voided' => 'Voided receipt :receipt (:total), approved by :approver',
+            'exchange_made' => 'Exchanged :returned of goods on receipt :receipt for :new_total on receipt :sale_receipt (:credit credit)',
             'stock_adjusted_one' => 'Adjusted stock in :shop: 1 item, :reason',
             'stock_adjusted' => 'Adjusted stock in :shop: :count items, :reason',
             'stock_received_one' => 'Received 1 item into :shop (:number)',

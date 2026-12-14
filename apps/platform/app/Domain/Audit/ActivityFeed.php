@@ -38,7 +38,7 @@ final class ActivityFeed
         'staff' => ['employee.', 'role.', 'pin.'],
         'shops' => ['store.', 'counter.', 'device.'],
         'money' => ['currency.', 'exchange_rate.', 'payment_method.', 'payment_fee.', 'payment_method_price.'],
-        'sales' => ['sale.', 'refund.'],
+        'sales' => ['sale.', 'refund.', 'exchange.'],
         'stock' => ['stock.'],
         'suppliers' => ['supplier.'],
         'business' => ['business.'],
@@ -222,6 +222,11 @@ final class ActivityFeed
             ],
             'refund.approved' => [$entry->action, ['receipt' => $text('receipt'), 'total' => $text('total'), 'approver' => $text('approver')]],
             'sale.voided' => [$entry->action, ['receipt' => $text('receipt'), 'total' => $text('total'), 'approver' => $text('approver')]],
+            // RET-04, ADR 0026 part 9.
+            'exchange.made' => [$entry->action, [
+                'receipt' => $text('receipt'), 'sale_receipt' => $text('sale_receipt'), 'returned' => $text('returned'),
+                'credit' => $text('credit'), 'new_total' => $text('new_total'),
+            ]],
             'stock.adjusted' => [$text('lines') === '1' ? 'stock.adjusted_one' : $entry->action, [
                 'shop' => $text('shop'),
                 'count' => $text('lines'),

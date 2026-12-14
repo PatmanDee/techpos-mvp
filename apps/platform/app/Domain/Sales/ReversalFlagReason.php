@@ -52,4 +52,22 @@ enum ReversalFlagReason: string
 
     /** A void on another till, or on a later day than the sale (ADR 0026). */
     case VoidOutsideWindow = 'void_outside_window';
+
+    /**
+     * RET-04, ADR 0026 part 9: a refund's exchange credit names a new sale
+     * the server does not have yet. When it arrives the refund is checked again.
+     */
+    case ExchangeUnmatched = 'exchange_unmatched';
+
+    /** The new sale of an exchange arrived later and the refund was checked against it. */
+    case ExchangeMatched = 'exchange_matched';
+
+    /**
+     * A refund's exchange credit names no sale, or the sale does not take it
+     * as the same amount in the same currency.
+     */
+    case ExchangeMismatch = 'exchange_mismatch';
+
+    /** A void of a sale paid with an exchange credit: it is refunded instead (RET-06). */
+    case VoidOfExchange = 'void_of_exchange';
 }

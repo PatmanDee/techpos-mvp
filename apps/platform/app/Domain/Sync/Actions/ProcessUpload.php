@@ -8,6 +8,7 @@ use App\Domain\Licensing\Entitlements;
 use App\Domain\Licensing\LicenceState;
 use App\Domain\Sales\Actions\AuditSaleApprovals;
 use App\Domain\Sales\Actions\IngestReversals;
+use App\Domain\Sales\Actions\LinkExchanges;
 use App\Domain\Sales\CheckNegativeStock;
 use App\Domain\Sales\CheckSale;
 use App\Domain\Sales\Models\Refund;
@@ -53,6 +54,9 @@ use Throwable;
  *   AdjustStock and the stock ledger, flagged but never refused for what it
  *   says (ADR 0027 part 8). In block mode a sale that took stock below zero
  *   is flagged (POS-09).
+ * - An exchange's refund and new sale are linked by their exchange credit
+ *   and checked against each other once both are stored; what does not
+ *   match is flagged (RET-04, ADR 0026 part 9).
  * - A till's stock count entry is written through RunStockCount::fromTill:
  *   stored and flagged when it cannot count, refused only when the business
  *   has no such count (ADR 0029 part 4b).
@@ -67,6 +71,7 @@ final readonly class ProcessUpload
         private AdjustStock $adjustStock,
         private CheckNegativeStock $negativeStock,
         private RunStockCount $counts,
+        private LinkExchanges $exchanges,
     ) {}
 
     /**
@@ -206,6 +211,22 @@ final readonly class ProcessUpload
                 }
             }
 
+            // Last, exchanges (RET-04): each half against the other, now that
+            // both of a till's exchange are stored.
+            $linked = $this->exchanges->handle(
+                $this->storedIds($results, array_keys($newSales)),
+                $this->storedIds($results, array_keys(array_filter($newReversals, fn (array $r): bool => $r['table'] === SyncTable::Refunds))),
+            );
+
+            foreach ([...array_keys($newSales), ...array_keys($newReversals)] as $index) {
+                $result = $results[$index] ?? null;
+
+                if ($result !== null && $result['row_id'] !== null && isset($linked[$result['row_id']])) {
+                    $result['flags'] = [...$result['flags'], ...$linked[$result['row_id']]];
+                    $results[$index] = $result;
+                }
+            }
+
             foreach ($toRecord as $index => ['key' => $key, 'envelope' => $envelope]) {
                 $this->record($device, $key, $envelope, $results[$index]);
             }
@@ -214,6 +235,16 @@ final readonly class ProcessUpload
 
             return $this->answer($items, $results);
         });
+    }
+
+    /**
+     * @param  array<int, array{row_id: string|null, status: string, reason: string|null, flags: list<string>}>  $results
+     * @param  list<int>  $indexes
+     * @return list<string>
+     */
+    private function storedIds(array $results, array $indexes): array
+    {
+        return array_values(array_filter(array_map(fn (int $i): ?string => $results[$i]['row_id'] ?? null, $indexes)));
     }
 
     /**
