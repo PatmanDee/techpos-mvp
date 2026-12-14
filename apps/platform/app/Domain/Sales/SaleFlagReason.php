@@ -78,4 +78,11 @@ enum SaleFlagReason: string
      * offline) had already paid or deleted. The sale stands.
      */
     case TicketClosed = 'ticket_closed';
+
+    /**
+     * POS-07, ADR 0031: the sale names a customer the server does not have
+     * (the till's upload of them was refused, or is still to come). The
+     * sale stands; it is linked once the customer arrives.
+     */
+    case CustomerMissing = 'customer_missing';
 }

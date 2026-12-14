@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property string $currency
  * @property string $base_currency
  * @property string $rate
+ * @property string|null $customer_id POS-07, ADR 0031: the customer attached at the till
  * @property bool $prices_include_tax
  * @property int $subtotal_minor
  * @property int $discount_minor

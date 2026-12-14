@@ -35,7 +35,8 @@ enum SystemRole: string
             self::Owner => Permission::cases(),
             // The activity record is the owner's to share (ADR 0024): a manager
             // sees it only through a role the owner gives "View activity".
-            self::Manager => self::allExcept(Permission::ManageBilling, Permission::ManageSettings, Permission::ManagePayments, Permission::ViewActivity),
+            // Erasing a customer cannot be undone (CUS-05, ADR 0031): owners only.
+            self::Manager => self::allExcept(Permission::ManageBilling, Permission::ManageSettings, Permission::ManagePayments, Permission::ViewActivity, Permission::EraseCustomers),
             self::Cashier => [Permission::Sell, Permission::ApplyDiscount],
             self::StockClerk => [Permission::CountStock, Permission::ReceiveStock],
             self::Accountant => [Permission::AccessBackOffice, Permission::ViewReports, Permission::ViewCostPrices],

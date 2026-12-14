@@ -693,3 +693,16 @@ it('keeps open tickets on the till off until the flag is on', function () {
 
     $show()->assertJsonPath('features.till_open_tickets', true);
 });
+
+it('keeps the customer a ticket is for, and refuses one that is not an id (ADR 0031, CUS-03)', function () {
+    $customerId = (string) Str::uuid7();
+    $items = newTicket(['cart' => ticketCart() + ['customerId' => $customerId]]);
+
+    upload($items)->assertOk()->assertJsonPath('flagged', []);
+
+    $bad = ticketVersion(['based_on_id' => $items[1]['id'], 'cart' => ticketCart() + ['customerId' => 'Rudo']]);
+    upload([$bad])->assertOk()->assertJsonPath('flagged', [['id' => $bad['id'], 'reason' => 'invalid']]);
+
+    inBusiness($this->business);
+    expect(OpenTicketVersion::query()->findOrFail($items[1]['id'])->cart['customerId'] ?? null)->toBe($customerId);
+});

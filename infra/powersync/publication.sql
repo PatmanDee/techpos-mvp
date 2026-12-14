@@ -17,7 +17,8 @@ GRANT SELECT ON
     refunds, refund_lines, refund_payouts, sale_voids,
     stock_levels, stock_adjustments, stock_adjustment_lines,
     stock_counts, stock_count_items, stock_count_entries,
-    open_tickets, open_ticket_versions
+    open_tickets, open_ticket_versions,
+    customers, customer_groups
 TO powersync_role;
 
 ALTER PUBLICATION powersync SET TABLE
@@ -29,4 +30,5 @@ ALTER PUBLICATION powersync SET TABLE
     refunds, refund_lines, refund_payouts, sale_voids,
     stock_levels, stock_adjustments, stock_adjustment_lines,
     stock_counts, stock_count_items, stock_count_entries,
-    open_tickets, open_ticket_versions;
+    open_tickets, open_ticket_versions,
+    customers, customer_groups;

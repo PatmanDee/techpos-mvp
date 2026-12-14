@@ -2,6 +2,8 @@
 
 namespace App\Domain\Sync\Actions;
 
+use App\Domain\Customers\Actions\RecordTillCustomer;
+use App\Domain\Customers\Models\Customer;
 use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Licensing\Entitlements;
@@ -78,6 +80,7 @@ final readonly class ProcessUpload
         private RunStockCount $counts,
         private LinkExchanges $exchanges,
         private RecordTicket $tickets,
+        private RecordTillCustomer $customers,
     ) {}
 
     /**
@@ -144,6 +147,15 @@ final readonly class ProcessUpload
             foreach ($this->inApplyOrder($toApply) as $index => $item) {
                 if ($item['table']->isTicket()) {
                     $outcome = $this->ticket($device, $item);
+                    $results[$index] = $outcome instanceof UploadRefusal
+                        ? $this->refused($device, $toRecord[$index]['envelope'], $outcome)
+                        : ['row_id' => $item['id'], 'status' => SyncUploadItem::APPLIED, 'reason' => null, 'flags' => $outcome];
+
+                    continue;
+                }
+
+                if ($item['table']->isCustomer()) {
+                    $outcome = $this->customer($device, $item);
                     $results[$index] = $outcome instanceof UploadRefusal
                         ? $this->refused($device, $toRecord[$index]['envelope'], $outcome)
                         : ['row_id' => $item['id'], 'status' => SyncUploadItem::APPLIED, 'reason' => null, 'flags' => $outcome];
@@ -409,6 +421,14 @@ final readonly class ProcessUpload
             $flags[] = SaleFlagReason::DuplicateReceiptNumber->value;
         }
 
+        // POS-07, ADR 0031: customers are stored first in an upload, so one
+        // still missing was refused or has not been sent yet.
+        $customerId = $attributes['customer_id'] ?? null;
+
+        if ($table === SyncTable::Sales && is_string($customerId) && ! Customer::query()->whereKey($customerId)->exists()) {
+            $flags[] = SaleFlagReason::CustomerMissing->value;
+        }
+
         try {
             DB::transaction(function () use ($model, $item, $attributes): void {
                 $row = new $model;
@@ -583,6 +603,49 @@ final readonly class ProcessUpload
             return DB::transaction(fn (): array|UploadRefusal => $item['table'] === SyncTable::OpenTickets
                 ? $this->tickets->ticket($device, $item['id'], $data, $item['at'])
                 : $this->tickets->version($device, $item['id'], ['cart' => $item['data']['cart'] ?? null] + $data, $item['at']));
+        } catch (QueryException $e) {
+            // An id taken by another business's row (hidden by row-level security).
+            if ($e->getCode() === '23505') {
+                return UploadRefusal::DuplicateId;
+            }
+
+            throw $e;
+        }
+    }
+
+    /**
+     * A customer or consent from a till (ADR 0031), validated, then written
+     * through RecordTillCustomer.
+     *
+     * @param  array{table: SyncTable, id: string, data: array<string, mixed>, at: CarbonImmutable}  $item
+     * @return list<string>|UploadRefusal
+     */
+    private function customer(Device $device, array $item): array|UploadRefusal
+    {
+        $validator = Validator::make($item['data'], $item['table']->rules());
+
+        if ($validator->fails()) {
+            Log::info('sync.invalid_row', ['table' => $item['table']->value, 'id' => $item['id'], 'errors' => $validator->errors()->toArray()]);
+
+            return UploadRefusal::Invalid;
+        }
+
+        $model = $item['table']->model();
+
+        if ($model::query()->whereKey($item['id'])->exists()) {
+            return UploadRefusal::DuplicateId;
+        }
+
+        $data = [];
+
+        foreach ($validator->validated() as $field => $value) {
+            $data[(string) $field] = $value;
+        }
+
+        try {
+            return DB::transaction(fn (): array|UploadRefusal => $item['table'] === SyncTable::Customers
+                ? $this->customers->customer($device, $item['id'], $data, $item['at'])
+                : $this->customers->consent($device, $item['id'], $data, $item['at']));
         } catch (QueryException $e) {
             // An id taken by another business's row (hidden by row-level security).
             if ($e->getCode() === '23505') {

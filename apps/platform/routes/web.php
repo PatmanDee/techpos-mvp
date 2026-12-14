@@ -8,6 +8,8 @@ use App\Http\Controllers\Business\CategoryController;
 use App\Http\Controllers\Business\CounterController;
 use App\Http\Controllers\Business\CurrencyController;
 use App\Http\Controllers\Business\CurrentBusinessController;
+use App\Http\Controllers\Business\CustomerController;
+use App\Http\Controllers\Business\CustomerGroupController;
 use App\Http\Controllers\Business\DeviceController;
 use App\Http\Controllers\Business\EmployeeController;
 use App\Http\Controllers\Business\ExchangeRateController;
@@ -209,6 +211,24 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::put('suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
         Route::post('suppliers/{supplier}/archive', [SupplierController::class, 'archive'])->name('suppliers.archive');
         Route::post('suppliers/{supplier}/restore', [SupplierController::class, 'restore'])->name('suppliers.restore');
+
+        // Customers, consent and groups (CUS-01 to CUS-05, ADR 0031).
+        Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
+        Route::get('customers/create', [CustomerController::class, 'create'])->name('customers.create');
+        Route::post('customers', [CustomerController::class, 'store'])->name('customers.store');
+        Route::get('customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
+        Route::get('customers/{customer}/edit', [CustomerController::class, 'edit'])->name('customers.edit');
+        Route::put('customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
+        Route::post('customers/{customer}/archive', [CustomerController::class, 'archive'])->name('customers.archive');
+        Route::post('customers/{customer}/restore', [CustomerController::class, 'restore'])->name('customers.restore');
+        Route::post('customers/{customer}/consent', [CustomerController::class, 'consent'])->name('customers.consent');
+        Route::get('customers/{customer}/export', [CustomerController::class, 'export'])->name('customers.export');
+        Route::post('customers/{customer}/erase', [CustomerController::class, 'erase'])->middleware('throttle:10,1')->name('customers.erase');
+        Route::get('customer-groups', [CustomerGroupController::class, 'index'])->name('customer-groups.index');
+        Route::post('customer-groups', [CustomerGroupController::class, 'store'])->name('customer-groups.store');
+        Route::put('customer-groups/{customerGroup}', [CustomerGroupController::class, 'update'])->name('customer-groups.update');
+        Route::post('customer-groups/{customerGroup}/archive', [CustomerGroupController::class, 'archive'])->name('customer-groups.archive');
+        Route::post('customer-groups/{customerGroup}/restore', [CustomerGroupController::class, 'restore'])->name('customer-groups.restore');
 
         // The plan and licence, read-only for the owner (ADR 0016).
         Route::get('plan', [PlanController::class, 'show'])->name('plan');

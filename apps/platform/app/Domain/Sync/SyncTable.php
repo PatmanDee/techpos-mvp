@@ -2,6 +2,10 @@
 
 namespace App\Domain\Sync;
 
+use App\Domain\Customers\ConsentPurpose;
+use App\Domain\Customers\Models\Customer;
+use App\Domain\Customers\Models\CustomerConsent;
+use App\Domain\Identity\PhoneNumber;
 use App\Domain\Money\Settlement\PayoutKind;
 use App\Domain\Money\Settlement\TenderKind;
 use App\Domain\Sales\Models\Refund;
@@ -49,12 +53,15 @@ enum SyncTable: string
     case StockCountEntries = 'stock_count_entries';
     case OpenTickets = 'open_tickets';
     case OpenTicketVersions = 'open_ticket_versions';
+    case Customers = 'customers';
+    case CustomerConsents = 'customer_consents';
 
     /**
      * Append-only tables accept PUT only (ADR 0006). Every table synced so
      * far is append-only; mutable tables arrive with the catalogue. An open
      * ticket is written once by its till; only the server changes it after
-     * (ADR 0030).
+     * (ADR 0030). A till only adds a customer and records consent; it
+     * never changes or removes one (ADR 0031).
      */
     public function isAppendOnly(): bool
     {
@@ -68,6 +75,8 @@ enum SyncTable: string
     public function priority(): int
     {
         return match ($this) {
+            // A customer is stored before the sale that names them (ADR 0031).
+            self::Customers => -1,
             self::Sales, self::Refunds, self::SaleVoids, self::StockAdjustments, self::StockCountEntries, self::OpenTickets => 0,
             default => 1,
         };
@@ -101,6 +110,8 @@ enum SyncTable: string
             self::StockCountEntries => StockCountEntry::class,
             self::OpenTickets => OpenTicket::class,
             self::OpenTicketVersions => OpenTicketVersion::class,
+            self::Customers => Customer::class,
+            self::CustomerConsents => CustomerConsent::class,
         };
     }
 
@@ -143,6 +154,16 @@ enum SyncTable: string
         return $this === self::OpenTickets || $this === self::OpenTicketVersions;
     }
 
+    /**
+     * A customer or a consent a till recorded (ADR 0031): written through
+     * RecordTillCustomer, which merges a phone already taken instead of
+     * refusing it.
+     */
+    public function isCustomer(): bool
+    {
+        return $this === self::Customers || $this === self::CustomerConsents;
+    }
+
     public function belongsToRefund(): bool
     {
         return in_array($this, [self::RefundLines, self::RefundPayouts], true);
@@ -179,6 +200,8 @@ enum SyncTable: string
                 'price_level_id' => ['sometimes', 'nullable', 'uuid'],
                 'price_level_approved_by_membership_id' => ['sometimes', 'nullable', 'uuid'],
                 'cart_discount_approved_by_membership_id' => ['sometimes', 'nullable', 'uuid'],
+                // POS-07, ADR 0031: the customer attached at the till.
+                'customer_id' => ['sometimes', 'nullable', 'uuid'],
             ],
             self::SaleLines => [
                 'sale_id' => ['required', 'uuid'],
@@ -330,13 +353,42 @@ enum SyncTable: string
                 'cart.cartDiscount.discount.fixed.minor' => ['sometimes', self::integer(...)],
                 'cart.cartDiscount.discount.percent' => ['sometimes', 'string', 'regex:/^\d{1,3}(\.\d{1,4})?$/D'],
                 'cart.level' => ['required_with:cart', 'string', 'max:64'],
+                // ADR 0031: the customer the ticket is for, kept with it (CUS-03).
+                'cart.customerId' => ['sometimes', 'nullable', 'uuid'],
                 'total_minor' => ['nullable', 'required_if:kind,save,split', self::integer(...)],
                 'sale_id' => ['nullable', 'required_if:kind,paid', 'uuid'],
                 'reason' => $reason,
                 'membership_id' => ['present', 'nullable', 'uuid'],
                 'approved_by_membership_id' => $membership,
             ],
+            // POS-07, CUS-01: quick-add at the till. The phone must be a
+            // mobile number; TIN and VAT number are digits (ONB-02).
+            self::Customers => [
+                'name' => ['required', 'string', 'max:120'],
+                'phone' => ['required', 'string', 'max:24', self::mobile(...)],
+                'tin' => ['sometimes', 'nullable', 'string', 'digits:'.config()->integer('pos.tax_ids.tin_digits')],
+                'vat_number' => ['sometimes', 'nullable', 'string', 'digits:'.config()->integer('pos.tax_ids.vat_number_digits')],
+                'created_by_membership_id' => ['present', 'nullable', 'uuid'],
+            ],
+            // CUS-02: one purpose, given or withdrawn, with the wording read.
+            self::CustomerConsents => [
+                'customer_id' => ['required', 'uuid'],
+                'purpose' => ['required', Rule::enum(ConsentPurpose::class)],
+                'granted' => ['required', self::boolean(...)],
+                'wording' => ['sometimes', 'nullable', 'string', 'max:16'],
+                'membership_id' => ['present', 'nullable', 'uuid'],
+            ],
         };
+    }
+
+    /**
+     * @param  Closure(string): mixed  $fail
+     */
+    private static function mobile(string $attribute, mixed $value, Closure $fail): void
+    {
+        if (! is_string($value) || ! PhoneNumber::isValid($value)) {
+            $fail("The {$attribute} must be a mobile number.");
+        }
     }
 
     /**

@@ -1,6 +1,10 @@
 <?php
 
 use App\Domain\Catalogue\Models\PriceLevel;
+use App\Domain\Customers\Actions\ManageCustomers;
+use App\Domain\Customers\Data\CustomerData;
+use App\Domain\Customers\Models\Customer;
+use App\Domain\Customers\Models\CustomerGroup;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Stock\Actions\AdjustStock;
 use App\Domain\Stock\Actions\RunStockCount;
@@ -110,8 +114,13 @@ it('lists the columns of every catalogue stream', function () {
 
 it('never sends a cost price or a server-only column to a till', function () {
     foreach (syncStreams() as $name => $stream) {
+        // ADR 0031: a customer's own TIN goes on their receipt, so the till has it.
+        $serverOnly = streamTable($stream['query']) === 'customers'
+            ? array_values(array_diff(SERVER_ONLY_COLUMNS, ['tin']))
+            : SERVER_ONLY_COLUMNS;
+
         expect(streamColumns($stream['query']))
-            ->not->toContain(...SERVER_ONLY_COLUMNS)
+            ->not->toContain(...$serverOnly)
             ->and(streamTable($stream['query']))->not->toBe('users', "Stream {$name} must not sync users.");
     }
 });
@@ -372,4 +381,44 @@ it('sends a till its own shop\'s open and recently closed tickets with their ver
         // ADR 0030 part 6b: the ticket a merge went into or a split came from.
         ->and($versions[0])->toHaveKey('related_ticket_id')
         ->and(collect($versions)->pluck('ticket_id')->all())->not->toContain($archived->id);
+});
+
+it('sends a till what it needs to find and attach a customer, never their email, address, notes or an erased customer (ADR 0031)', function () {
+    $business = createBusiness('Mbare Hardware', 'MBR1');
+
+    [$store, $kept, $archived, $erased, $group] = inBusiness($business, function () {
+        $customers = app(ManageCustomers::class);
+        $add = fn (string $name, string $phone): Customer => $customers->create(
+            new CustomerData(name: $name, phone: $phone, email: 'a@example.com', address: '1 Main St', tin: null, vatNumber: null, notes: 'Pays late', groupId: null, priceLevelId: null),
+            messages: true,
+            membershipId: null,
+        );
+        $group = CustomerGroup::query()->create(['name' => 'Builders']);
+        $kept = $add('Rudo Chikwanha', '+263771234567');
+        $kept->forceFill(['customer_group_id' => $group->id])->save();
+        $archived = $add('Tendai Moyo', '+263772345678');
+        $customers->archive($archived);
+        $erased = $add('Farai Ncube', '+263773456789');
+        $customers->erase($erased, null);
+
+        return [Store::query()->sole(), $kept, $archived, $erased, $group];
+    });
+
+    $download = fn (string $table): array => inBusiness($business, fn () => collect(syncStreams())
+        ->filter(fn (array $s): bool => streamTable($s['query']) === $table)
+        ->flatMap(fn (array $s): array => runStream($s['query'], $business->id, $store->id))
+        ->all());
+
+    $customers = collect($download('customers'))->keyBy('id');
+    $groups = $download('customer_groups');
+
+    expect($customers->keys()->sort()->values()->all())->toBe(collect([$kept->id, $archived->id])->sort()->values()->all())
+        ->and($customers[$kept->id])->toMatchArray([
+            'name' => 'Rudo Chikwanha', 'phone' => '+263771234567', 'customer_group_id' => $group->id,
+            'consents_details' => true, 'consents_messages' => true, 'archived_at' => null,
+        ])
+        ->and($customers[$kept->id])->not->toHaveKeys(['email', 'address', 'notes', 'erased_at'])
+        ->and($customers[$archived->id]['archived_at'])->not->toBeNull()
+        ->and($customers->keys())->not->toContain($erased->id)
+        ->and(collect($groups)->pluck('name')->all())->toBe(['Builders']);
 });

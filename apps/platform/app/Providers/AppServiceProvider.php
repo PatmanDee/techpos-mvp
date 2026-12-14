@@ -7,6 +7,8 @@ use App\Domain\Catalogue\Models\Category;
 use App\Domain\Catalogue\Models\PriceLevel;
 use App\Domain\Catalogue\Models\Product;
 use App\Domain\Currency\Models\ExchangeRate;
+use App\Domain\Customers\Models\Customer;
+use App\Domain\Customers\Models\CustomerGroup;
 use App\Domain\Devices\DeviceAccessToken;
 use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Models\Membership;
@@ -33,6 +35,7 @@ use App\Policies\BusinessCurrencyPolicy;
 use App\Policies\BusinessPolicy;
 use App\Policies\CataloguePolicy;
 use App\Policies\CounterPolicy;
+use App\Policies\CustomerPolicy;
 use App\Policies\DevicePolicy;
 use App\Policies\ExchangeRatePolicy;
 use App\Policies\MembershipPolicy;
@@ -132,6 +135,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(PurchaseOrder::class, StockPolicy::class);
         Gate::policy(StockCount::class, StockPolicy::class);
         Gate::policy(Supplier::class, SupplierPolicy::class);
+        Gate::policy(Customer::class, CustomerPolicy::class);
+        Gate::policy(CustomerGroup::class, CustomerPolicy::class);
     }
 
     /**

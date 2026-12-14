@@ -24,7 +24,10 @@ import {
     Store,
     Tags,
     Upload,
+    UserPlus,
+    UserRound,
     Users,
+    UsersRound,
 } from 'lucide-react';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useTrans } from '@/hooks/use-trans';
@@ -32,6 +35,11 @@ import { dashboard } from '@/routes';
 import { activity as activityPage, plan } from '@/routes/business';
 import { index as categories } from '@/routes/business/categories';
 import { index as currencies } from '@/routes/business/currencies';
+import { index as customerGroups } from '@/routes/business/customer-groups';
+import {
+    create as addCustomer,
+    index as customers,
+} from '@/routes/business/customers';
 import { edit as businessDetails } from '@/routes/business/details';
 import { index as devices } from '@/routes/business/devices';
 import { index as employees } from '@/routes/business/employees';
@@ -88,6 +96,8 @@ export type BusinessNavigation = {
     products: NavItem[];
     /** Stock levels and adjustments (ADR 0027): the Inventory module. */
     stock: NavItem[];
+    /** Customers and their groups (ADR 0031). */
+    customers: NavItem[];
     staff: NavItem[];
     shops: NavItem[];
     /** The Settings page's tabs (ADR 0024). */
@@ -254,6 +264,26 @@ export function useBusinessNavigation(): BusinessNavigation {
                 icon: Truck,
                 permission: ['stock.receive', 'catalogue.manage'],
                 modules: ['inventory'],
+            },
+        ]),
+        customers: visible([
+            {
+                title: t('backoffice.nav.all_customers'),
+                href: customers(),
+                icon: UserRound,
+                permission: 'customers.manage',
+            },
+            {
+                title: t('backoffice.nav.add_customer'),
+                href: addCustomer(),
+                icon: UserPlus,
+                permission: 'customers.manage',
+            },
+            {
+                title: t('backoffice.nav.customer_groups'),
+                href: customerGroups(),
+                icon: UsersRound,
+                permission: 'customers.manage',
             },
         ]),
         staff: visible([

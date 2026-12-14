@@ -45,4 +45,10 @@ enum UploadRefusal: string
      * uploads the ticket with its first version (ADR 0030).
      */
     case UnknownTicket = 'unknown_ticket';
+
+    /**
+     * A consent for a customer this business does not have: a till uploads
+     * the customer first (ADR 0031).
+     */
+    case UnknownCustomer = 'unknown_customer';
 }

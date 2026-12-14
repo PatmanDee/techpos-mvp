@@ -31,6 +31,8 @@ enum Permission: string
     case ManageRates = 'rates.manage';
     case ManagePayments = 'payments.manage';
     case ManageCustomers = 'customers.manage';
+    /** CUS-05, ADR 0031: erase a customer's personal details on request. Owner only. */
+    case EraseCustomers = 'customers.erase';
     case ManageEmployees = 'employees.manage';
     case ManageDevices = 'devices.manage';
     case ManageSettings = 'settings.manage';
@@ -58,6 +60,6 @@ enum Permission: string
      */
     public static function ownerOnly(): array
     {
-        return [self::ManageBilling];
+        return [self::ManageBilling, self::EraseCustomers];
     }
 }

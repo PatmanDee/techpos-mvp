@@ -6,6 +6,8 @@ use App\Domain\Audit\Models\AuditLogEntry;
 use App\Domain\Catalogue\Models\Category;
 use App\Domain\Catalogue\Models\PriceLevel;
 use App\Domain\Catalogue\Models\Product;
+use App\Domain\Customers\Models\Customer;
+use App\Domain\Customers\Models\CustomerGroup;
 use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Models\Role;
@@ -41,6 +43,7 @@ final class ActivityFeed
         'sales' => ['sale.', 'refund.', 'exchange.', 'ticket.'],
         'stock' => ['stock.'],
         'suppliers' => ['supplier.'],
+        'customers' => ['customer.', 'customer_group.'],
         'business' => ['business.'],
     ];
 
@@ -57,6 +60,7 @@ final class ActivityFeed
         Counter::class => 'name',
         Device::class => 'name',
         BusinessCurrency::class => 'currency',
+        CustomerGroup::class => 'name',
     ];
 
     /** @var array<string, string> */
@@ -166,6 +170,16 @@ final class ActivityFeed
             foreach ($class::query()->whereIn('id', $ids)->pluck($column, 'id') as $id => $label) {
                 $this->labels[$class.':'.$id] = self::text($label);
             }
+        }
+
+        // CUS-05, ADR 0031: a customer's entries hold no personal details;
+        // the name is read from the customer now, so erasing leaves none.
+        $customerIds = $entries->where('subject_type', Customer::class)->pluck('subject_id')->filter()->unique()->values();
+
+        foreach (Customer::query()->whereIn('id', $customerIds)->get(['id', 'name', 'erased_at']) as $customer) {
+            $this->labels[Customer::class.':'.$customer->id] = $customer->erased_at === null
+                ? $customer->name
+                : self::text(__('backoffice.customers.erased_name'));
         }
 
         $methodIds = $entries->where('subject_type', PaymentMethod::class)->pluck('subject_id')->filter()->unique()->values();
@@ -284,6 +298,16 @@ final class ActivityFeed
                 ['number' => $text('number'), 'supplier' => $text('supplier'), 'shop' => $text('shop'), 'count' => $text('lines')],
             ],
             'supplier.updated' => [$text('name', $before) === $text('name') ? $entry->action : 'supplier.renamed', ['from' => $text('name', $before), 'name' => $text('name')]],
+            // CUS-01 to CUS-05, ADR 0031.
+            'customer.created', 'customer.updated', 'customer.archived', 'customer.restored',
+            'customer.exported', 'customer.merged' => [$entry->action, ['name' => $this->subject($entry)]],
+            'customer.erased' => [$entry->action, []],
+            'customer.consent_changed' => [
+                'customer.consent_'.($text('purpose') === 'details' ? 'details' : 'messages').'_'.(($after['granted'] ?? null) === true ? 'granted' : 'withdrawn'),
+                ['name' => $this->subject($entry)],
+            ],
+            'customer_group.created', 'customer_group.archived', 'customer_group.restored' => [$entry->action, ['name' => $name()]],
+            'customer_group.updated' => [$text('name', $before) === $text('name') ? $entry->action : 'customer_group.renamed', ['from' => $text('name', $before), 'name' => $text('name')]],
             'business.pricing_mode_changed' => [$entry->action, []],
             'business.negative_stock' => [$entry->action, [
                 'choice' => Str::lower(trans()->has('backoffice.details.negative_stock_choices.'.$text('to'))

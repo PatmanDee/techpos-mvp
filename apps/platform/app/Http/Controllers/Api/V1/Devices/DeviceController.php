@@ -16,6 +16,7 @@ use App\Domain\Licensing\Entitlements;
 use App\Domain\Licensing\Module;
 use App\Domain\Tenancy\Models\Business;
 use App\Features\RefundToWallet;
+use App\Features\TillCustomers;
 use App\Features\TillExchange;
 use App\Features\TillOpenTickets;
 use App\Features\TillStock;
@@ -130,6 +131,8 @@ class DeviceController extends Controller
                 'till_open_tickets' => Feature::for($business)->active(TillOpenTickets::class),
                 // ADR 0030 part 6b: merging and splitting tickets on the till (TKT-02).
                 'till_ticket_merge' => Feature::for($business)->active(TillTicketMerge::class),
+                // ADR 0031: finding, adding and attaching customers on the till (CUS-01 to CUS-04).
+                'till_customers' => Feature::for($business)->active(TillCustomers::class),
             ],
             // Stock levels and the negative-stock check (POS-09) need the Inventory module.
             'modules' => ['inventory' => $inventory],

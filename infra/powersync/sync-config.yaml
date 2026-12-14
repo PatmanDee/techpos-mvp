@@ -212,3 +212,17 @@ streams:
   open_ticket_versions:
     auto_subscribe: true
     query: SELECT id, business_id, ticket_id, kind, based_on_id, related_ticket_id, device_id, device_name, membership_id, approved_by_membership_id, name, currency, cart, total_minor, sale_id, reason, flag, occurred_at FROM open_ticket_versions WHERE business_id = auth.parameter('business_id') AND ticket_id IN (SELECT id FROM open_tickets WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id') AND archived_at IS NULL)
+
+  # Stage 6 slice 1 (ADR 0031, CUS-01 to CUS-04): what a till needs to find
+  # a customer, attach them to a sale, price at their level and print their
+  # TIN or VAT number on the receipt. Never their email, address or notes,
+  # and never an erased customer (CUS-05). Archived and merged customers are
+  # sent so older sales and tickets still show a name; the till does not
+  # offer them in search. Tills only add customers and consents (PUT).
+  customers:
+    auto_subscribe: true
+    query: SELECT id, business_id, name, phone, tin, vat_number, customer_group_id, price_level_id, consents_details, consents_messages, merged_into_id, archived_at FROM customers WHERE business_id = auth.parameter('business_id') AND erased_at IS NULL
+
+  customer_groups:
+    auto_subscribe: true
+    query: SELECT id, business_id, name, price_level_id, archived_at FROM customer_groups WHERE business_id = auth.parameter('business_id')

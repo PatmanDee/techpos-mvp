@@ -3,6 +3,8 @@
 namespace App\Domain\Sales;
 
 use App\Domain\Catalogue\Models\PriceLevel;
+use App\Domain\Customers\CustomerPriceLevel;
+use App\Domain\Customers\Models\Customer;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Permission;
 use App\Domain\Money\Cart\CartTotals;
@@ -16,7 +18,8 @@ use Brick\Money\Money;
  * checked again when the sale arrives. A price override needs the cashier's
  * "Override prices" permission; a discount needs "Apply discounts" and must
  * be within the role's maximum percentage of what it applies to; a price
- * level other than Retail needs "Change price level". Otherwise the sale
+ * level other than Retail needs "Change price level", unless it is the
+ * level the sale's customer buys at (CUS-04, ADR 0031). Otherwise the sale
  * must name an approver who holds "Give approvals" (and, for a discount, a
  * maximum that covers it). The till asks for that person's PIN offline.
  *
@@ -56,6 +59,7 @@ final class CheckApprovals
         }
 
         if ($sale->price_level_id !== null && ! $this->isRetail($sale->price_level_id)
+            && ! $this->isCustomersLevel($sale)
             && ! $this->holds($cashier, Permission::ChangePriceLevel)
             && ! $this->holds($this->member($sale->price_level_approved_by_membership_id), Permission::ApproveOverrides)) {
             $problems['price_level'] = 'price_level';
@@ -136,6 +140,21 @@ final class CheckApprovals
         }
 
         return $this->members[$id];
+    }
+
+    /**
+     * POS-12: the customer is assigned this level (their own, or their
+     * group's), read as the customer is now, like roles.
+     */
+    private function isCustomersLevel(Sale $sale): bool
+    {
+        if ($sale->customer_id === null) {
+            return false;
+        }
+
+        $customer = Customer::query()->find($sale->customer_id);
+
+        return $customer !== null && (new CustomerPriceLevel)->of($customer) === $sale->price_level_id;
     }
 
     private function isRetail(string $levelId): bool
