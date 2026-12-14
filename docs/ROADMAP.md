@@ -468,8 +468,26 @@ goods received with weighted average cost; WhatsApp supplier order.
     was counted; items not counted are left as they are. Audited under Stock in Activity; item history shows the count.
   - Back office: Stock counts list, New count / Change, and one count (counting, review, posted) in the Stock group.
   - Pest: `StockCountsTest`, the variance vectors in `TestVectorsTest`.
-- **Slice 4b: counting on the till (planned):** stream counts and their items to the till's shop, upload entries through
-  sync with flags for late, cancelled or old-round entries, camera scanning; behind a Pennant flag.
+- **Slice 4b: counting on the till: built, tests passing, emulator and tablet check pending**
+  ([ADR 0029](adr/0029-stock-takes.md) part 4b, [ADR 0025](adr/0025-till-app-design.md) slice 10).
+  - Streams (CNT-04): the till's own shop's counts that are counting or in review, their items and their entries. No
+    expected quantity, threshold or cost goes to a till. Entries come back so "your count" survives the upload.
+    `infra/powersync/publication.sql` and `SyncStreamsTest` updated.
+  - Upload (CNT-02, CNT-03, CNT-05): `stock_count_entries` through sync upload into `RunStockCount::fromTill`,
+    idempotent by the till's UUIDv7, with `device_id`, `membership_id` and the till's time as `occurred_at`. Never
+    refused: an entry that cannot count is stored with a flag (`late`, `cancelled`, `old_round`, `other_shop`,
+    `unknown_item`, `not_tracked`, `other_count`, `invalid_quantity`, `below_zero`, and the defects `not_started`,
+    `unknown_round`) and does not count. An item outside the list is added. An entry arriving while the count is in
+    review counts. Only a count the business does not have is refused (`unknown_count`).
+  - Till: a Count tab, shown while the shop has an open count, to people with `stock.count` (no manager's PIN), behind
+    the `TillStockCount` Pennant flag (`features.till_stock_count` on `GET /api/v1/device`) and the Inventory module.
+    Open counts, items with "your count" and everyone's total, filters and search, keyboard-wedge and camera scans (a
+    pack adds its units), Add or "Set my count to" (saved as the difference), offline. Entries upload up to 100 to a
+    request. A count in review takes no more counts.
+  - Blind counts on the till (CNT-04): while a blind count is open, people without `stock.adjust` do not see the levels
+    of its items on the Stock tab, the cart or the shortage sheet.
+  - Back office: a count's page lists till entries that did not count, by reason.
+  - Pest: `TillStockCountEntriesUploadTest`, `SyncStreamsTest`. Vitest: `count.test.ts`.
 - Later slices: exchanges, open tickets, WhatsApp supplier order (SUP-09).
 
 ## Stage 6: Customers, credit, wallet, cash-up, expenses

@@ -86,7 +86,8 @@ Expo Router replaces the spike's state switching (ADR 0013 shortcut).
 
 - **Phone:** bottom tabs **Sell · Sales · More**. Customers, Stock and Cash-up join as their
   stages land (5 and 6), behind Pennant flags until done. Stock joined in slice 9, between Sales
-  and More, behind `TillStock` and the Inventory module.
+  and More, behind `TillStock` and the Inventory module. Count joined in slice 10, before More, only while the shop
+  has an open count, behind `TillStockCount`.
 - **Tablet:** the same items in a left rail.
 - **Header:** the shop and till name, the signed-in cashier's initials (tap to lock or switch
   cashier), and the **sync status pill**.
@@ -702,3 +703,52 @@ These are the till's decisions, within the decision above:
 
 Still to check on the emulator and tablet: light and dark, font scale 1.3, 360 × 640 dp, and the
 tab with the flag on.
+
+## Slice 10 as built (2026-12-13): counting stock
+
+The rules are in [ADR 0029](0029-stock-takes.md) part 4b (Stage 5, slice 4b). These are the till's decisions, within
+the decision above:
+
+- **The Count tab** (`/count`), between Stock and More. It shows only while all of these hold:
+  - the `TillStockCount` flag is on;
+  - the business has the Inventory module;
+  - the signed-in person has `stock.count`;
+  - the shop has a count counting or in review (`countTabOn`).
+
+  So the bottom bar is back to four tabs between counts. It redirects to Sell when that stops being true.
+- **Counts.** With one open count the tab opens it; with more, a list of cards (number, kind, Blind, status, note).
+  A count shows its progress ("12 of 40 items counted"), this till's entries still to upload, and in review a card
+  saying counting has finished. A count in review takes no more counts and its rows cannot be tapped.
+- **Items.** Each row shows the item and SKU, "Your count 3 each" (or "Not counted by you"), everyone's total (or
+  "Not counted yet"), and "Added while counting" or "Recount" badges. There are filters (all, not counted, counted)
+  and search by name, SKU or barcode. There is never an expected quantity or a difference.
+- **Scanning.** The hidden `ScannerInput` (keyboard-wedge, Bluetooth, USB and built-in scanners) and the camera
+  (`CameraScanner`, staying open for a shelf) both go through `resolveCountScan`:
+  - a single adds 1;
+  - a pack barcode adds the pack's units, whether or not the till sells the pack;
+  - two matches put the code in the search box to tap the right one;
+  - an unknown code or an item that keeps no stock says so.
+
+  Each scan saves at once and shows "Bread: your count 4".
+- **Typing.** Tapping an item opens a sheet with **Add** and **Set my count to**, a quantity field (whole numbers for
+  items sold each) and "Your count now 3, after 5". Setting saves the difference (`entryToSet`), so other people's
+  counts stay. A first count of zero is saved ("none here").
+- **Writer** (`src/count/save.ts`). `saveCountEntry` writes one entry with the till's UUIDv7, the item's current round
+  and the time, as its own transaction.
+- **Upload.** `toUploadItems` gives each entry its own `device_ts`. When the front of the upload queue is entries, the
+  connector sends up to 100 in one request (`countEntryRun`, `getCrudBatch`); a sale, refund or adjustment still
+  travels as its own transaction. Flags and refusals on entries are stored in `sync_flags` with kind `count` and shown
+  under More → Sync in plain words (`countFlagText`).
+- **Blind counts.** `StockProvider` works out `hidden`: the items of an open blind count, when the person lacks
+  `stock.adjust`. The Stock tab, the adjust sheet, the cart and the shortage sheet leave those levels out.
+- **Pure and tested** (vitest, `tests/count.test.ts`):
+  - `src/count/count.ts`: `countLines`, `countList`, `progress`, `entryToSet`, `entryText`, `countProblem`,
+    `countTabOn`, `hiddenLevels`, `openCounts`;
+  - `src/count/scan.ts`: `resolveCountScan`;
+  - in `src/till/rights.ts`: `mayCount` and `seesBlindLevels`;
+  - in `upload-items.ts`: `countEntryRun` and `flaggedCountEntries`.
+- **Local schema.** `stock_counts`, `stock_count_items` and `stock_count_entries` are synced tables.
+- **No new native module.** The camera is the slice 5/7 build's `expo-camera`; everything else runs through Metro.
+
+Still to check on the emulator and tablet: light and dark, font scale 1.3, 360 × 640 dp, the tab with the flag on, two
+tills counting one item, and camera scanning on the native build.

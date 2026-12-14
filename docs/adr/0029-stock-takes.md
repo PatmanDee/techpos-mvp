@@ -2,7 +2,8 @@
 
 - Status: Accepted. Part 4a (server and back office) is built and tests pass (Stage 5, slice 4a).
   Not yet tried in the browser with real items: the dev business has no items that track stock.
-  Part 4b (counting on the till) is still to come.
+  Part 4b (counting on the till) is built and tests pass (Stage 5, slice 4b); not yet checked on the emulator or
+  tablet.
 - Date: 2026-12-13
 - Refines: [ADR 0027](0027-stock-levels-and-adjustments.md) (the ledger and `StockValue`),
   [ADR 0028](0028-suppliers-goods-received-and-weighted-average-cost.md) (weighted average cost, `supplier_items`),
@@ -13,7 +14,10 @@
   `app/Domain/Stock/Models/StockCount*.php`, `StockLedger::levelsAsOf()`, `app/Domain/Money/{StockValue,StockVariances}.php`,
   `app/Http/Controllers/Business/StockCountController.php`, `app/Policies/StockPolicy.php`, the migration
   `2026_12_20_000001_create_stock_counts.php`; `resources/js/pages/business/stock/counts/`,
-  `resources/js/components/stock/{count-item-lookup.tsx,count-status.ts}`; `test-vectors/stock-variances.json`
+  `resources/js/components/stock/{count-item-lookup.tsx,count-status.ts}`; `test-vectors/stock-variances.json`;
+  part 4b: `app/Domain/Stock/{CountEntryFlag,Data/TillCountEntryData}.php`, `RunStockCount::fromTill`,
+  `app/Features/TillStockCount.php`, `infra/powersync/sync-config.yaml`; the till's `src/count/`,
+  `src/app/(till)/count.tsx`
 
 ## Context
 
@@ -167,12 +171,69 @@ The Stock group gains **Stock counts**.
 - **Two devices:** entries add up and are never overwritten. Two people saving the same entry id save it once. Two counts
   cannot hold the same item in one shop.
 
-### 12. Part 4b (the till), planned
+### 12. Part 4b (the till), built 2026-12-13
 
-Tills will stream `stock_counts` and `stock_count_items` for their own shop. Neither table holds expected quantities or
-costs, so blind counts stay blind. Tills will upload entries through sync, idempotent by the till's UUIDv7, with
-`device_id` and the till's time. An entry for a count that is posted or cancelled, or for an earlier round, is stored and
-flagged (`late`, `cancelled`, `old_round`) and does not count. None of this needs a schema change.
+No schema change: the entries table already had `device_id` and `flag`, and `flag` has no check constraint.
+
+- **Streams.** Tills get their own shop's counts that are counting or in review (`stock_counts`: number, kind, blind,
+  status, note, started and finished), their items (variant, round, added, recount asked) and their entries. Expected
+  quantities exist only on the server (worked out by `StockCountReport`, stored in `stock_count_lines`, which is not
+  synced), and the thresholds and costs stay there too, so blind counts stay blind. The streams filter with
+  `(status = 'counting' OR status = 'review')`: PowerSync documents `OR` and nested `IN (SELECT …)`, not a literal
+  `IN` list.
+  - **Entries come back to the till.** The brief named only counts and items. But PowerSync removes a till's own rows
+    that its download does not hold, so without the entries stream "your count" would go back to zero after every
+    upload. Entries hold only counted amounts, which the back office's counting page already shows on a blind count.
+  - A posted or cancelled count leaves the till.
+- **Upload.** `stock_count_entries` is a sync table (priority 0, append-only, PUT only). Each entry goes through
+  `RunStockCount::fromTill`, idempotent by the till's UUIDv7, with `device_id`, `membership_id` (null when the business
+  does not know the person) and the item's `device_ts` as `occurred_at`, so the item is counted as of when it was
+  counted (section 1). It locks the count row, as `record()` does.
+- **Never refused, flagged instead.** An entry that cannot count is stored with a flag set on insert, the count ignores
+  it, and the flag goes back to the till:
+
+  | Flag | When |
+  |---|---|
+  | `late` | the count is posted |
+  | `cancelled` | the count is cancelled |
+  | `old_round` | a recount moved the item to a later round |
+  | `other_shop` | the count is another shop's than the device's |
+  | `unknown_item` | the item is not on the count and is archived or not the business's |
+  | `not_tracked` | the item is not on the count and keeps no stock |
+  | `other_count` | the item is not on the count and another open count in the shop holds it |
+  | `invalid_quantity` | a fraction of an item sold each |
+  | `below_zero` | it would take the round's total below zero |
+  | `not_started` | the count is a draft; a defect, since tills never see drafts |
+  | `unknown_round` | a round the item has not reached; a defect |
+
+  - An item not on the count that may be counted is added to it, as in the back office.
+  - An item already on the count still counts if it was archived since.
+- **Unknown count: refused (`unknown_count`).** An entry for a count the business does not have, including another
+  business's (row-level security hides it), is refused and logged with its payload in `sync_upload_items`. A till only
+  counts in counts the server sent it, so this can only be a client defect, and the foreign key leaves nothing to store
+  the entry against. The till shows it under Sync.
+- **An entry arriving in review counts** (owner's choice). It was counted while the count was counting, on a till that
+  was offline, and the manager has not posted yet. Review totals update. The back office still refuses its own entries
+  in review.
+- **Permission.** Counting on the till needs `stock.count`. There is no manager's PIN for it, because a PIN for each
+  scan would be no check at all (owner's choice). The Count tab is hidden from people without it. On the server, an
+  entry from someone whose role lost `stock.count` while the till was offline is checked as it arrives (ADR 0006) and
+  still counts: the shelf was counted.
+- **Pennant flag** `TillStockCount`, off by default, sent as `features.till_stock_count` on `GET /api/v1/device`, and
+  only with the Inventory module.
+- **Blind counts on the till** (owner's choice). The Stock tab (behind `TillStock`) and the cart's "{n} in stock" show
+  levels. So while a blind count is counting or in review, people without `stock.adjust` see "Hidden during a blind
+  count" for its items. This applies on the Stock tab, the adjust sheet, the cart hint and the shortage sheet. The
+  POS-09 check itself still runs.
+- **Back office.** A count's page lists the till entries that did not count, by reason ("2 arrived after the count was
+  posted").
+- **Audit.** Single entries are still not audited (section 9); posting is.
+- **Offline, late sync, two devices.**
+  - Counting, scanning and "your count" work from the local database offline. Entries wait in the upload queue and go
+    up to 100 to a request.
+  - An entry days late is dated when it was counted. It counts if the count is still open; it is flagged `late` if the
+    count was posted meanwhile, and never changes a posted result.
+  - Two tills add up and never overwrite each other. The same entry sent twice saves once.
 
 ## Consequences
 
@@ -180,5 +241,7 @@ flagged (`late`, `cancelled`, `old_round`) and does not count. None of this need
 - A count's results never change after posting, even when a late sale arrives (section 1).
 - A full count of thousands of items sends every item to the page and refreshes them every 10 seconds; that is fine for
   the small shops we serve now, and a paged list can come later.
-- Not built yet: counting on the till (4b), camera scanning, scheduled cycle counts (CNT-09), count history and the
-  accuracy trend (CNT-10), and stock variance by shift and employee (LPV-04, P2).
+- Counting on the till (4b) needs the `TillStockCount` flag, the PowerSync publication and sync config redeployed, and
+  an emulator and tablet check.
+- Not built yet: camera scanning in the back office, scheduled cycle counts (CNT-09), count history and the accuracy
+  trend (CNT-10), and stock variance by shift and employee (LPV-04, P2).

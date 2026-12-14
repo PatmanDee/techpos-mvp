@@ -152,6 +152,9 @@ so nobody re-opens them by accident.
   refresh), review (unsynced-tills alert, found / missing / shrinkage figures, expected, difference and value columns,
   "Over the limit" rows, recount tick boxes, Post, Count more, Cancel) and posted. A new Stock counts link in the Stock
   group. Covered by Pest; seen in the browser only empty (no items track stock in the dev business).
+- [x] Till entries that did not count (ADR 0029 part 4b, 2026-12-13): on one count, an info alert lists the entries
+  from tills stored with a flag, one line per reason in plain words ("2 arrived after the count was posted"). It
+  refreshes with the counting page. Covered by Pest; not yet seen in the browser.
 - [ ] Check the stock pages in the browser, light and dark, desktop and 375px, with real rows.
 
 ## 6. Forms
