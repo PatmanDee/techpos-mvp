@@ -20,6 +20,7 @@ use App\Features\TillExchange;
 use App\Features\TillOpenTickets;
 use App\Features\TillStock;
 use App\Features\TillStockCount;
+use App\Features\TillTicketMerge;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Devices\RegisterDeviceRequest;
 use App\Http\Resources\Api\V1\DeviceResource;
@@ -127,6 +128,8 @@ class DeviceController extends Controller
                 'till_exchange' => Feature::for($business)->active(TillExchange::class),
                 // ADR 0030: open tickets on the till (TKT-01 to TKT-03).
                 'till_open_tickets' => Feature::for($business)->active(TillOpenTickets::class),
+                // ADR 0030 part 6b: merging and splitting tickets on the till (TKT-02).
+                'till_ticket_merge' => Feature::for($business)->active(TillTicketMerge::class),
             ],
             // Stock levels and the negative-stock check (POS-09) need the Inventory module.
             'modules' => ['inventory' => $inventory],

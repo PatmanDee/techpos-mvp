@@ -10,6 +10,7 @@ use App\Domain\Tenancy\TenantContext;
 use App\Domain\Tickets\Models\OpenTicket;
 use App\Domain\Tickets\Models\OpenTicketVersion;
 use App\Features\TillOpenTickets;
+use App\Features\TillTicketMerge;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -74,7 +75,7 @@ function ticketCart(int $price = 475, string $quantity = '2'): array
  *
  * @return list<array<string, mixed>>
  */
-function newTicket(array $version = [], ?string $ticketId = null, string $at = TICKET_AT, ?string $membershipId = null): array
+function newTicket(array $version = [], ?string $ticketId = null, string $at = TICKET_AT, ?string $membershipId = null, int $number = 7): array
 {
     $ticketId ??= test()->ticketId;
     $membershipId ??= test()->ownerMembership->id;
@@ -82,7 +83,7 @@ function newTicket(array $version = [], ?string $ticketId = null, string $at = T
     return [
         ticketItem('open_tickets', [
             'id' => $ticketId,
-            'number' => 7,
+            'number' => $number,
             'created_by_membership_id' => $membershipId,
         ], $at),
         ticketVersion(array_merge(['ticket_id' => $ticketId, 'membership_id' => $membershipId], $version), $at),
@@ -405,6 +406,251 @@ describe('deleting a ticket (LPV-01, LPV-03)', function () {
     });
 });
 
+/*
+| Stage 5 slice 6b, ADR 0030 part 6b (TKT-02): merging and splitting. A merge
+| closes each source with a "merged" version naming the ticket that keeps
+| its lines; that ticket gets an ordinary save. A split's new ticket starts
+| with a "split" version naming the ticket it came from, which gets an
+| ordinary save of what is left. Neither needs an approval; both are
+| audited. Nothing is refused for what it says, only flagged.
+*/
+
+/**
+ * A source merged into another ticket: closes the source.
+ *
+ * @return array<string, mixed>
+ */
+function mergedVersion(string $sourceId, string $intoId, ?string $basedOn, string $at = TICKET_AT): array
+{
+    return ticketVersion([
+        'ticket_id' => $sourceId, 'kind' => 'merged', 'related_ticket_id' => $intoId, 'based_on_id' => $basedOn,
+        'cart' => null, 'currency' => null, 'total_minor' => null, 'name' => null,
+    ], $at);
+}
+
+/** The newest version of a ticket the server holds. */
+function latestVersionId(string $ticketId): string
+{
+    return inBusiness(test()->business, fn () => OpenTicketVersion::query()
+        ->where('ticket_id', $ticketId)->orderByDesc('occurred_at')->orderByDesc('id')->firstOrFail()->id);
+}
+
+describe('merging tickets (TKT-02)', function () {
+    beforeEach(function () {
+        $this->sourceId = (string) Str::uuid7();
+        upload([
+            ...newTicket(['name' => 'Table 4']),
+            ...newTicket(['ticket_id' => $this->sourceId, 'name' => 'Table 5', 'cart' => ticketCart(quantity: '1'), 'total_minor' => 475], ticketId: $this->sourceId, number: 8),
+        ])->assertOk();
+    });
+
+    it('closes the source as merged into the ticket that keeps its lines, which saves the lot', function () {
+        $merged = mergedVersion($this->sourceId, $this->ticketId, latestVersionId($this->sourceId), '2026-12-14T10:10:00+02:00');
+        $save = ticketVersion(['based_on_id' => latestVersionId($this->ticketId), 'cart' => ticketCart(quantity: '3'), 'total_minor' => 1425], '2026-12-14T10:10:00+02:00');
+
+        upload([$merged, $save])->assertOk()->assertJsonPath('flagged', []);
+
+        inBusiness($this->business);
+        $source = OpenTicket::query()->findOrFail($this->sourceId);
+        $version = OpenTicketVersion::query()->findOrFail($merged['id']);
+        expect($source->status->value)->toBe('merged')
+            ->and($source->closed_at?->toIso8601String())->toBe('2026-12-14T08:10:00+00:00')
+            ->and($version->kind->value)->toBe('merged')
+            ->and($version->related_ticket_id)->toBe($this->ticketId)
+            ->and(OpenTicket::query()->findOrFail($this->ticketId)->status->value)->toBe('open')
+            ->and(OpenTicketVersion::query()->findOrFail($save['id'])->cart)->toEqual(ticketCart(quantity: '3'));
+    });
+
+    it('needs no approval from a cashier, and audits the merge once with both tickets', function () {
+        $cashier = inBusiness($this->business, fn () => addMember($this->business, User::factory()->create(), SystemRole::Cashier));
+        inBusiness($this->business, fn () => $cashier->forceFill(['display_name' => 'Rudo Banda'])->save());
+        $merged = mergedVersion($this->sourceId, $this->ticketId, latestVersionId($this->sourceId), '2026-12-14T12:00:00+02:00');
+        $merged['data']['membership_id'] = $cashier->id;
+
+        upload([$merged])->assertOk()->assertJsonPath('flagged', []);
+        upload([$merged])->assertOk();
+
+        $entry = audited($this->business, 'ticket.merged');
+        expect($entry->subject_id)->toBe($this->sourceId)
+            ->and($entry->after)->toMatchArray([
+                'number' => 8,
+                'name' => 'Table 5',
+                'total' => 'USD 4.75',
+                'lines' => 1,
+                'into_number' => 7,
+                'into_name' => 'Table 4',
+                'cashier' => 'Rudo Banda',
+                'flag' => null,
+            ]);
+    });
+
+    it('flags merging a ticket another till already paid, keeps it paid and does not audit a merge (ADR 0006)', function () {
+        $saleId = (string) Str::uuid7();
+        upload([...saleItems(saleId: $saleId), ticketVersion(['ticket_id' => $this->sourceId, 'kind' => 'paid', 'sale_id' => $saleId, 'cart' => null, 'currency' => null, 'total_minor' => null, 'name' => null])], $this->token2)->assertOk();
+        $merged = mergedVersion($this->sourceId, $this->ticketId, latestVersionId($this->sourceId));
+
+        upload([$merged])->assertOk()->assertJsonPath('flagged', [['id' => $merged['id'], 'reason' => 'ticket_closed']]);
+
+        inBusiness($this->business);
+        expect(OpenTicket::query()->findOrFail($this->sourceId)->status->value)->toBe('paid')
+            ->and(AuditLogEntry::query()->where('action', 'ticket.merged')->count())->toBe(0);
+    });
+
+    it('flags the second of two tills merging the same ticket', function () {
+        $thirdId = (string) Str::uuid7();
+        upload(newTicket(['ticket_id' => $thirdId, 'name' => 'Table 6'], ticketId: $thirdId, number: 9))->assertOk();
+        $base = latestVersionId($this->sourceId);
+        $first = mergedVersion($this->sourceId, $this->ticketId, $base);
+        $second = mergedVersion($this->sourceId, $thirdId, $base);
+
+        upload([$first])->assertOk()->assertJsonPath('flagged', []);
+        upload([$second], $this->token2)->assertOk()->assertJsonPath('flagged', [['id' => $second['id'], 'reason' => 'ticket_closed']]);
+
+        expect(inBusiness($this->business, fn () => OpenTicketVersion::query()->findOrFail($second['id'])->related_ticket_id))->toBe($thirdId);
+    });
+
+    it('flags a merge made from an older copy of the source, and still merges and audits it', function () {
+        $base = latestVersionId($this->sourceId);
+        upload([ticketVersion(['ticket_id' => $this->sourceId, 'based_on_id' => $base, 'name' => 'Table 5', 'total_minor' => 950], '2026-12-14T10:05:00+02:00')], $this->token2)->assertOk();
+        $merged = mergedVersion($this->sourceId, $this->ticketId, $base, '2026-12-14T10:10:00+02:00');
+
+        upload([$merged])->assertOk()->assertJsonPath('flagged', [['id' => $merged['id'], 'reason' => 'ticket_merge_stale']]);
+
+        inBusiness($this->business);
+        expect(OpenTicket::query()->findOrFail($this->sourceId)->status->value)->toBe('merged')
+            ->and(audited($this->business, 'ticket.merged')->after)->toMatchArray(['flag' => 'ticket_merge_stale', 'total' => 'USD 9.50']);
+    });
+
+    it('flags a merge into a ticket that was already paid, and still closes the source', function () {
+        $saleId = (string) Str::uuid7();
+        upload([...saleItems(saleId: $saleId), ticketVersion(['kind' => 'paid', 'sale_id' => $saleId, 'cart' => null, 'currency' => null, 'total_minor' => null, 'name' => null])], $this->token2)->assertOk();
+        $merged = mergedVersion($this->sourceId, $this->ticketId, latestVersionId($this->sourceId));
+
+        upload([$merged])->assertOk()->assertJsonPath('flagged', [['id' => $merged['id'], 'reason' => 'ticket_closed']]);
+
+        expect(inBusiness($this->business, fn () => OpenTicket::query()->findOrFail($this->sourceId)->status->value))->toBe('merged');
+    });
+
+    it('flags a save that arrives after the ticket was merged', function () {
+        $base = latestVersionId($this->sourceId);
+        upload([mergedVersion($this->sourceId, $this->ticketId, $base)])->assertOk();
+        $late = ticketVersion(['ticket_id' => $this->sourceId, 'based_on_id' => $base]);
+
+        upload([$late], $this->token2)->assertOk()->assertJsonPath('flagged', [['id' => $late['id'], 'reason' => 'ticket_closed']]);
+    });
+
+    it('refuses a merge without the ticket it went into or the version it was made from', function () {
+        $noInto = mergedVersion($this->sourceId, $this->ticketId, latestVersionId($this->sourceId));
+        $noInto['data']['related_ticket_id'] = null;
+        $noBase = mergedVersion($this->sourceId, $this->ticketId, null);
+
+        upload([$noInto, $noBase])->assertOk()->assertJsonPath('flagged', [
+            ['id' => $noInto['id'], 'reason' => 'invalid'],
+            ['id' => $noBase['id'], 'reason' => 'invalid'],
+        ]);
+    });
+
+    it('refuses a merge into a ticket the business does not have, or another business\'s', function () {
+        $other = createBusiness('Shop B', 'BYO1');
+        [, $otherToken] = syncDevice($other);
+        $theirs = (string) Str::uuid7();
+        upload(newTicket(['ticket_id' => $theirs], ticketId: $theirs), $otherToken)->assertOk();
+        $base = latestVersionId($this->sourceId);
+        $unknown = mergedVersion($this->sourceId, (string) Str::uuid7(), $base);
+        $crossTenant = mergedVersion($this->sourceId, $theirs, $base);
+
+        upload([$unknown, $crossTenant])->assertOk()->assertJsonPath('flagged', [
+            ['id' => $unknown['id'], 'reason' => 'unknown_ticket'],
+            ['id' => $crossTenant['id'], 'reason' => 'unknown_ticket'],
+        ]);
+
+        expect(inBusiness($this->business, fn () => OpenTicket::query()->findOrFail($this->sourceId)->status->value))->toBe('open');
+    });
+});
+
+describe('splitting a ticket (TKT-02)', function () {
+    /**
+     * A new ticket split from test()->ticketId, with its first version.
+     *
+     * @return list<array<string, mixed>>
+     */
+    function splitItems(string $newId, ?string $basedOn, string $at = TICKET_AT): array
+    {
+        return [
+            ticketItem('open_tickets', ['id' => $newId, 'number' => 9, 'created_by_membership_id' => test()->ownerMembership->id], $at),
+            ticketVersion([
+                'ticket_id' => $newId, 'kind' => 'split', 'related_ticket_id' => test()->ticketId, 'based_on_id' => $basedOn,
+                'name' => null, 'cart' => ticketCart(quantity: '1'), 'total_minor' => 475,
+            ], $at),
+        ];
+    }
+
+    it('starts a new ticket from the moved lines, linked to the ticket that keeps the rest', function () {
+        upload(newTicket(['cart' => ticketCart(quantity: '3'), 'total_minor' => 1425]))->assertOk();
+        $base = latestVersionId($this->ticketId);
+        $newId = (string) Str::uuid7();
+        $items = [...splitItems($newId, $base), ticketVersion(['based_on_id' => $base, 'cart' => ticketCart(quantity: '2'), 'total_minor' => 950])];
+
+        upload($items)->assertOk()->assertJsonPath('flagged', []);
+
+        inBusiness($this->business);
+        $split = OpenTicketVersion::query()->findOrFail($items[1]['id']);
+        expect(OpenTicket::query()->findOrFail($newId)->status->value)->toBe('open')
+            ->and($split->kind->value)->toBe('split')
+            ->and($split->related_ticket_id)->toBe($this->ticketId)
+            ->and($split->cart)->toEqual(ticketCart(quantity: '1'))
+            ->and(OpenTicket::query()->findOrFail($this->ticketId)->status->value)->toBe('open');
+    });
+
+    it('audits the split once with both tickets', function () {
+        upload(newTicket(['cart' => ticketCart(quantity: '3'), 'total_minor' => 1425]))->assertOk();
+        $newId = (string) Str::uuid7();
+        $items = splitItems($newId, latestVersionId($this->ticketId));
+
+        upload($items)->assertOk();
+        upload($items)->assertOk();
+
+        $entry = audited($this->business, 'ticket.split');
+        expect($entry->subject_id)->toBe($newId)
+            ->and($entry->after)->toMatchArray([
+                'number' => 9,
+                'name' => null,
+                'total' => 'USD 4.75',
+                'lines' => 1,
+                'from_number' => 7,
+                'from_name' => 'Table 4',
+                'flag' => null,
+            ]);
+    });
+
+    it('flags a split from a ticket another till already paid, and keeps the new ticket open', function () {
+        upload(newTicket())->assertOk();
+        $base = latestVersionId($this->ticketId);
+        $saleId = (string) Str::uuid7();
+        upload([...saleItems(saleId: $saleId), ticketVersion(['kind' => 'paid', 'sale_id' => $saleId, 'cart' => null, 'currency' => null, 'total_minor' => null, 'name' => null])], $this->token2)->assertOk();
+        $newId = (string) Str::uuid7();
+        $items = splitItems($newId, $base);
+
+        upload($items)->assertOk()->assertJsonPath('flagged', [['id' => $items[1]['id'], 'reason' => 'ticket_closed']]);
+
+        expect(inBusiness($this->business, fn () => OpenTicket::query()->findOrFail($newId)->status->value))->toBe('open');
+    });
+
+    it('refuses a split without its cart or the ticket it came from', function () {
+        upload(newTicket())->assertOk();
+        $newId = (string) Str::uuid7();
+        [$ticketRow, $split] = splitItems($newId, latestVersionId($this->ticketId));
+        $noCart = $split;
+        $noCart['data']['cart'] = null;
+        $noFrom = ticketVersion(['ticket_id' => $newId, 'kind' => 'split', 'related_ticket_id' => null, 'based_on_id' => latestVersionId($this->ticketId)]);
+
+        upload([$ticketRow, $noCart, $noFrom])->assertOk()->assertJsonPath('flagged', [
+            ['id' => $noCart['id'], 'reason' => 'invalid'],
+            ['id' => $noFrom['id'], 'reason' => 'invalid'],
+        ]);
+    });
+});
+
 describe('closed tickets leave the tills (ADR 0030)', function () {
     it('archives tickets closed more than seven days ago, never an open one', function () {
         $old = (string) Str::uuid7();
@@ -424,6 +670,17 @@ describe('closed tickets leave the tills (ADR 0030)', function () {
         inBusiness($this->business);
         expect(OpenTicket::query()->whereNotNull('archived_at')->pluck('id')->all())->toBe([$old]);
     });
+});
+
+it('keeps merging and splitting on the till off until its flag is on (ADR 0030 part 6b)', function () {
+    $show = fn () => $this->withToken($this->token)->getJson('/api/v1/device')->assertOk();
+
+    $show()->assertJsonPath('features.till_ticket_merge', false);
+
+    app('auth')->forgetGuards();
+    Feature::for($this->business)->activate(TillTicketMerge::class);
+
+    $show()->assertJsonPath('features.till_ticket_merge', true);
 });
 
 it('keeps open tickets on the till off until the flag is on', function () {

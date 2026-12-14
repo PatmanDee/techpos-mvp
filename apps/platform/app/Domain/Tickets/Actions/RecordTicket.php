@@ -35,6 +35,13 @@ use Illuminate\Support\Str;
  *   unless the ticket is empty or the person saved it alone in the last ten
  *   minutes (EMP-05). Without one it is flagged ticket_approval_missing.
  *   Every deletion of an open ticket is audited (LPV-01, LPV-03).
+ * - TKT-02, ADR 0030 part 6b: a "merged" version closes its ticket and
+ *   names the ticket its lines went into; a "split" version starts a new
+ *   ticket from lines moved out of another. Either is refused only when
+ *   that other ticket is not the business's. One that names a ticket
+ *   already paid, deleted or merged is flagged ticket_closed; a merge made
+ *   from an older save than the newest is flagged ticket_merge_stale.
+ *   Neither needs an approval; both are audited.
  */
 final readonly class RecordTicket
 {
@@ -78,6 +85,17 @@ final readonly class RecordTicket
         }
 
         $kind = TicketVersionKind::from(self::string($data['kind'] ?? null));
+        $related = null;
+
+        if ($kind === TicketVersionKind::Merged || $kind === TicketVersionKind::Split) {
+            $relatedId = self::uuidOrNull($data['related_ticket_id'] ?? null);
+            $related = $relatedId === null || $relatedId === $ticket->id ? null : OpenTicket::query()->whereKey($relatedId)->first();
+
+            if ($related === null) {
+                return UploadRefusal::UnknownTicket;
+            }
+        }
+
         $basedOn = self::uuidOrNull($data['based_on_id'] ?? null);
         $membershipId = self::uuidOrNull($data['membership_id'] ?? null);
         $approverId = self::uuidOrNull($data['approved_by_membership_id'] ?? null);
@@ -85,7 +103,9 @@ final readonly class RecordTicket
 
         $flag = match (true) {
             ! $wasOpen => TicketFlag::Closed,
+            $related !== null && $related->status !== TicketStatus::Open => TicketFlag::Closed,
             $kind === TicketVersionKind::Save && $this->savedFromBefore($ticket, $basedOn) => TicketFlag::TwoTills,
+            $kind === TicketVersionKind::Merged && $this->latestSave($ticket)?->id !== $basedOn => TicketFlag::MergeStale,
             $kind === TicketVersionKind::Deleted && ! $this->mayDelete($ticket, $membershipId, $approverId, $at) => TicketFlag::ApprovalMissing,
             default => null,
         };
@@ -96,6 +116,7 @@ final readonly class RecordTicket
             'ticket_id' => $ticket->id,
             'kind' => $kind,
             'based_on_id' => $basedOn,
+            'related_ticket_id' => $related?->id,
             'device_id' => $device->id,
             'device_name' => Str::limit($device->name, 100, ''),
             'membership_id' => $membershipId,
@@ -119,13 +140,25 @@ final readonly class RecordTicket
             ]);
         }
 
+        if ($kind === TicketVersionKind::Split) {
+            $this->auditSplit($ticket, $version, $related);
+        }
+
         if ($wasOpen && $kind->closes()) {
             if ($kind === TicketVersionKind::Deleted) {
                 $this->auditDeletion($ticket, $version);
             }
 
+            if ($kind === TicketVersionKind::Merged) {
+                $this->auditMerge($ticket, $version, $related);
+            }
+
             $ticket->forceFill([
-                'status' => $kind === TicketVersionKind::Paid ? TicketStatus::Paid : TicketStatus::Deleted,
+                'status' => match ($kind) {
+                    TicketVersionKind::Paid => TicketStatus::Paid,
+                    TicketVersionKind::Merged => TicketStatus::Merged,
+                    default => TicketStatus::Deleted,
+                },
                 'closed_at' => $at,
             ])->save();
         }
@@ -183,24 +216,66 @@ final readonly class RecordTicket
         $latest = $this->latestSave($ticket);
 
         $this->audit->record('ticket.deleted', $ticket, after: [
-            'number' => $ticket->number,
-            'name' => $latest?->name,
-            'total' => $latest !== null && $latest->total_minor !== null && $latest->currency !== null
-                ? (string) Money::ofMinor($latest->total_minor, $latest->currency)
-                : null,
-            'lines' => $latest === null ? 0 : self::lineCount($latest),
+            ...$this->described($ticket, $latest),
             'reason' => $version->reason,
             'cashier' => $this->name($version->membership_id),
             'approver' => $this->name($version->approved_by_membership_id),
         ]);
     }
 
-    /** The newest save by device time: what the tills show. */
+    /**
+     * TKT-02: "Merged Table 5 into Table 4", with what was on the ticket
+     * that closed, from its newest save.
+     */
+    private function auditMerge(OpenTicket $ticket, OpenTicketVersion $version, OpenTicket $into): void
+    {
+        $latest = $this->latestSave($ticket);
+
+        $this->audit->record('ticket.merged', $ticket, after: [
+            ...$this->described($ticket, $latest),
+            'into_number' => $into->number,
+            'into_name' => $this->latestSave($into)?->name,
+            'cashier' => $this->name($version->membership_id),
+            'flag' => $version->flag,
+        ]);
+    }
+
+    /** TKT-02: "Split 2 lines from Table 4 into Ticket 9", from the new ticket's first version. */
+    private function auditSplit(OpenTicket $ticket, OpenTicketVersion $version, OpenTicket $from): void
+    {
+        $this->audit->record('ticket.split', $ticket, after: [
+            ...$this->described($ticket, $version),
+            'from_number' => $from->number,
+            'from_name' => $this->latestSave($from)?->name,
+            'cashier' => $this->name($version->membership_id),
+            'flag' => $version->flag,
+        ]);
+    }
+
+    /**
+     * @return array{number: int, name: string|null, total: string|null, lines: int}
+     */
+    private function described(OpenTicket $ticket, ?OpenTicketVersion $cart): array
+    {
+        return [
+            'number' => $ticket->number,
+            'name' => $cart?->name,
+            'total' => $cart !== null && $cart->total_minor !== null && $cart->currency !== null
+                ? (string) Money::ofMinor($cart->total_minor, $cart->currency)
+                : null,
+            'lines' => $cart === null ? 0 : self::lineCount($cart),
+        ];
+    }
+
+    /**
+     * The newest version with a cart by device time, a save or the split
+     * that started the ticket: what the tills show.
+     */
     private function latestSave(OpenTicket $ticket): ?OpenTicketVersion
     {
         return OpenTicketVersion::query()
             ->where('ticket_id', $ticket->id)
-            ->where('kind', TicketVersionKind::Save)
+            ->whereIn('kind', [TicketVersionKind::Save, TicketVersionKind::Split])
             ->orderByDesc('occurred_at')
             ->orderByDesc('id')
             ->first();

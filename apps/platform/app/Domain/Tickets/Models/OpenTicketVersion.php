@@ -11,13 +11,16 @@ use Illuminate\Support\Carbon;
 
 /**
  * One thing a till did to an open ticket (ADR 0030): saved its cart, opened
- * it, paid it or deleted it. Append-only; the flag is set on insert.
+ * it, paid it, deleted it, merged it into another ticket, or started it
+ * from lines split off another (TKT-02). Append-only; the flag is set on
+ * insert.
  *
  * @property string $id
  * @property string $business_id
  * @property string $ticket_id
  * @property TicketVersionKind $kind
  * @property string|null $based_on_id
+ * @property string|null $related_ticket_id
  * @property string|null $device_id
  * @property string|null $device_name
  * @property string|null $membership_id
@@ -39,7 +42,7 @@ class OpenTicketVersion extends Model
     public const UPDATED_AT = null;
 
     protected $fillable = [
-        'ticket_id', 'kind', 'based_on_id', 'device_id', 'device_name', 'membership_id', 'approved_by_membership_id',
+        'ticket_id', 'kind', 'based_on_id', 'related_ticket_id', 'device_id', 'device_name', 'membership_id', 'approved_by_membership_id',
         'name', 'currency', 'cart', 'total_minor', 'sale_id', 'reason', 'flag', 'occurred_at',
     ];
 

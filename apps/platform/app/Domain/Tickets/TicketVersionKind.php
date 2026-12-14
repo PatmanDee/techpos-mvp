@@ -20,8 +20,26 @@ enum TicketVersionKind: string
     /** Deleted, with a reason and any approver (LPV-01). */
     case Deleted = 'deleted';
 
+    /**
+     * TKT-02, ADR 0030 part 6b: its lines went into another ticket (the
+     * related ticket), which saved them. Closes this one.
+     */
+    case Merged = 'merged';
+
+    /**
+     * TKT-02, ADR 0030 part 6b: a new ticket's first version, holding lines
+     * moved out of another ticket (the related ticket).
+     */
+    case Split = 'split';
+
     public function closes(): bool
     {
-        return $this === self::Paid || $this === self::Deleted;
+        return $this === self::Paid || $this === self::Deleted || $this === self::Merged;
+    }
+
+    /** The versions that carry a cart: a save, and a split's new ticket. */
+    public function hasCart(): bool
+    {
+        return $this === self::Save || $this === self::Split;
     }
 }

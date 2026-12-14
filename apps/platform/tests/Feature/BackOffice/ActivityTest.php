@@ -250,3 +250,29 @@ it('describes a deleted open ticket under Sales', function () {
         'Deleted open ticket 7 (USD 9.50, 1 line)',
     ]);
 });
+
+// TKT-02, ADR 0030 part 6b: tickets merged and split on a till.
+it('describes merged and split open tickets under Sales', function () {
+    inBusiness($this->business, function () {
+        app(Audit::class)->record('ticket.merged', after: [
+            'number' => 8, 'name' => 'Table 5', 'total' => 'USD 4.75', 'lines' => 1,
+            'into_number' => 7, 'into_name' => 'Table 4', 'cashier' => 'Rudo Banda', 'flag' => null,
+        ]);
+        $this->travel(1)->minute();
+        app(Audit::class)->record('ticket.merged', after: [
+            'number' => 9, 'name' => null, 'total' => 'USD 9.50', 'lines' => 2,
+            'into_number' => 7, 'into_name' => null, 'cashier' => 'Rudo Banda', 'flag' => 'ticket_merge_stale',
+        ]);
+        $this->travel(1)->minute();
+        app(Audit::class)->record('ticket.split', after: [
+            'number' => 10, 'name' => 'Rudo', 'total' => 'USD 4.75', 'lines' => 1,
+            'from_number' => 7, 'from_name' => 'Table 4', 'cashier' => 'Rudo Banda', 'flag' => null,
+        ]);
+    });
+
+    expect(array_column(activitySummaries(['area' => 'sales']), 0))->toBe([
+        'Split 1 line (USD 4.75) from open ticket 7, Table 4 into ticket 10, Rudo',
+        'Merged open ticket 9 (USD 9.50, 2 lines) into ticket 7, from an out-of-date copy',
+        'Merged open ticket 8, Table 5 (USD 4.75, 1 line) into ticket 7, Table 4',
+    ]);
+});

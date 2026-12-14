@@ -299,15 +299,18 @@ enum SyncTable: string
                 'number' => ['required', self::integer(...), 'min:1', 'max:2147483647'],
                 'created_by_membership_id' => ['present', 'nullable', 'uuid'],
             ],
-            // A save carries the cart as the till keeps it: money in whole
-            // minor units, quantities as decimal strings (ADR 0002).
+            // A save, and a split's new ticket, carry the cart as the till
+            // keeps it: money in whole minor units, quantities as decimal
+            // strings (ADR 0002). A merge and a split name the other ticket
+            // and the version they were made from (TKT-02, ADR 0030 part 6b).
             self::OpenTicketVersions => [
                 'ticket_id' => ['required', 'uuid'],
                 'kind' => ['required', Rule::enum(TicketVersionKind::class)],
-                'based_on_id' => ['sometimes', 'nullable', 'uuid'],
+                'based_on_id' => ['sometimes', 'nullable', 'required_if:kind,merged,split', 'uuid'],
+                'related_ticket_id' => ['sometimes', 'nullable', 'required_if:kind,merged,split', 'uuid'],
                 'name' => ['sometimes', 'nullable', 'string', 'max:60'],
-                'currency' => ['nullable', 'required_if:kind,save', 'string', self::currency(...)],
-                'cart' => ['nullable', 'required_if:kind,save', 'array'],
+                'currency' => ['nullable', 'required_if:kind,save,split', 'string', self::currency(...)],
+                'cart' => ['nullable', 'required_if:kind,save,split', 'array'],
                 'cart.lines' => ['required_with:cart', 'list', 'max:200'],
                 'cart.lines.*' => ['array'],
                 'cart.lines.*.name' => ['required', 'string', 'max:255'],
@@ -327,7 +330,7 @@ enum SyncTable: string
                 'cart.cartDiscount.discount.fixed.minor' => ['sometimes', self::integer(...)],
                 'cart.cartDiscount.discount.percent' => ['sometimes', 'string', 'regex:/^\d{1,3}(\.\d{1,4})?$/D'],
                 'cart.level' => ['required_with:cart', 'string', 'max:64'],
-                'total_minor' => ['nullable', 'required_if:kind,save', self::integer(...)],
+                'total_minor' => ['nullable', 'required_if:kind,save,split', self::integer(...)],
                 'sale_id' => ['nullable', 'required_if:kind,paid', 'uuid'],
                 'reason' => $reason,
                 'membership_id' => ['present', 'nullable', 'uuid'],

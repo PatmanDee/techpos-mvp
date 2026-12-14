@@ -23,4 +23,11 @@ enum TicketFlag: string
      * or an approver), and had neither (EMP-05).
      */
     case ApprovalMissing = 'ticket_approval_missing';
+
+    /**
+     * TKT-02, ADR 0030 part 6b: a merge made from an older save of the
+     * ticket than the newest one: lines another till added since may not
+     * be on the ticket it went into. The merge still stands.
+     */
+    case MergeStale = 'ticket_merge_stale';
 }

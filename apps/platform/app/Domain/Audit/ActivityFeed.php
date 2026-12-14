@@ -229,10 +229,27 @@ final class ActivityFeed
             ]],
             // LPV-01, ADR 0030: an open ticket deleted on a till.
             'ticket.deleted' => [$text('approver') === '' ? $entry->action : 'ticket.deleted_approved', [
-                'ticket' => $text('name') === '' ? $text('number') : $text('number').', '.$text('name'),
+                'ticket' => self::ticketName($text('number'), $text('name')),
                 'total' => $text('total'),
                 'lines' => trans_choice('backoffice.activity.lines', (int) $text('lines'), ['count' => $text('lines')]),
                 'approver' => $text('approver'),
+            ]],
+            // TKT-02, ADR 0030 part 6b: tickets merged and split on a till.
+            'ticket.merged' => [$entry->action.match ($text('flag')) {
+                'ticket_merge_stale' => '_stale',
+                'ticket_closed' => '_closed',
+                default => '',
+            }, [
+                'ticket' => self::ticketName($text('number'), $text('name')),
+                'into' => self::ticketName($text('into_number'), $text('into_name')),
+                'total' => $text('total'),
+                'lines' => trans_choice('backoffice.activity.lines', (int) $text('lines'), ['count' => $text('lines')]),
+            ]],
+            'ticket.split' => [$entry->action.($text('flag') === 'ticket_closed' ? '_closed' : ''), [
+                'ticket' => self::ticketName($text('number'), $text('name')),
+                'from' => self::ticketName($text('from_number'), $text('from_name')),
+                'total' => $text('total'),
+                'lines' => trans_choice('backoffice.activity.lines', (int) $text('lines'), ['count' => $text('lines')]),
             ]],
             'stock.adjusted' => [$text('lines') === '1' ? 'stock.adjusted_one' : $entry->action, [
                 'shop' => $text('shop'),
@@ -292,6 +309,12 @@ final class ActivityFeed
     private static function text(mixed $value): string
     {
         return is_string($value) || is_int($value) ? (string) $value : '';
+    }
+
+    /** ADR 0030: "7, Table 4", or "7" for a ticket with no name. */
+    private static function ticketName(string $number, string $name): string
+    {
+        return $name === '' ? $number : $number.', '.$name;
     }
 
     private static function first(string ...$values): string
