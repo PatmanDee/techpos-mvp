@@ -31,6 +31,7 @@ import { useTrans } from '@/hooks/use-trans';
 import { formatMoment } from '@/lib/format';
 import { uuidv7 } from '@/lib/uuid';
 import stockRoutes, { index as stockIndex } from '@/routes/business/stock';
+import orders from '@/routes/business/stock/orders';
 import receipts from '@/routes/business/stock/receipts';
 
 type Line = {
@@ -68,6 +69,8 @@ type Props = {
         note: string | null;
         by: string | null;
         reverses: { id: string; number: string } | null;
+        /** SUP-09: the order it was received against. */
+        order: { id: string; number: string; date: string } | null;
         reversed_by: string[];
         lines: Line[];
         total: string | null;
@@ -173,6 +176,23 @@ export default function GoodsReceipt({
                             >
                                 {t('backoffice.receipts.show.reverses', {
                                     number: receipt.reverses.number,
+                                })}
+                            </Link>
+                        </AlertDescription>
+                    </Alert>
+                )}
+
+                {receipt.order && (
+                    <Alert data-test="receipt-order">
+                        <Info />
+                        <AlertDescription>
+                            <Link
+                                href={orders.show(receipt.order.id)}
+                                className="text-primary hover:underline"
+                            >
+                                {t('backoffice.receipts.show.order', {
+                                    number: receipt.order.number,
+                                    date: receipt.order.date,
                                 })}
                             </Link>
                         </AlertDescription>

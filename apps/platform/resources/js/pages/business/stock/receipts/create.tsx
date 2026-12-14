@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Calculator, Plus, Search, X } from 'lucide-react';
+import { Calculator, Info, Plus, Search, X } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -12,6 +12,7 @@ import {
 } from '@/components/data-table';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -73,6 +74,20 @@ type Line = {
 
 type Supplier = { id: string; name: string; currency: string | null };
 
+/** SUP-09: an order to receive against, its lines as items found. */
+type OrderStart = {
+    id: string;
+    number: string;
+    store_id: string;
+    date: string;
+    lines: {
+        item: Found;
+        pack_id: string | null;
+        quantity: string;
+        supplier_code: string | null;
+    }[];
+};
+
 type Preview = {
     lines: {
         variant_id: string;
@@ -101,7 +116,7 @@ type Props = {
     baseCurrency: string;
     /** Each shop's rates in force: units of a currency per 1 base unit. */
     rates: Record<string, Record<string, string>>;
-    start: { supplier_id: string | null };
+    start: { supplier_id: string | null; order: OrderStart | null };
     maxLines: number;
     canSeeCosts: boolean;
 };
@@ -135,7 +150,12 @@ export default function ReceiveStock({
 }: Props) {
     const { t } = useTrans();
     const [suppliers, setSuppliers] = useState<Supplier[]>(initialSuppliers);
-    const firstShop = shops.length === 1 ? shops[0].id : null;
+    const order = start.order;
+    const firstShop = order
+        ? order.store_id
+        : shops.length === 1
+          ? shops[0].id
+          : null;
     const firstSupplier = initialSuppliers.find(
         (s) => s.id === start.supplier_id,
     );
@@ -156,15 +176,31 @@ export default function ReceiveStock({
         currency: firstCurrency,
         rate: rateFor(firstShop, firstCurrency),
         note: '',
-        lines: [] as Line[],
+        purchase_order_id: order?.id ?? null,
+        lines: (order?.lines ?? []).map((line): Line => ({
+            variant_id: line.item.variant_id,
+            pack_id: line.pack_id,
+            quantity: line.quantity,
+            unit_cost: '',
+            supplier_code: line.supplier_code ?? '',
+        })),
     });
     const errors = form.errors as Record<string, string | undefined>;
-    const [items, setItems] = useState<Record<string, Found>>({});
+    const [items, setItems] = useState<Record<string, Found>>(() =>
+        Object.fromEntries(
+            (order?.lines ?? []).map((line) => [
+                line.item.variant_id,
+                line.item,
+            ]),
+        ),
+    );
     const [preview, setPreview] = useState<Preview | null>(null);
     const [previewed, setPreviewed] = useState<string | null>(null);
     const fingerprint = JSON.stringify({ ...form.data, id: null });
     const current = preview !== null && previewed === fingerprint;
     const foreign = form.data.currency !== baseCurrency;
+    // SUP-09: while receiving an order, its shop and supplier stay.
+    const onOrder = form.data.purchase_order_id !== null;
 
     useEffect(
         () =>
@@ -292,6 +328,31 @@ export default function ReceiveStock({
                     hint={t('backoffice.receipts.cost_term')}
                 />
 
+                {order && onOrder && (
+                    <Alert data-test="receive-order">
+                        <Info />
+                        <AlertDescription className="flex flex-wrap items-center gap-3">
+                            <span>
+                                {t('backoffice.receipts.create.from_order', {
+                                    number: order.number,
+                                    date: order.date,
+                                })}
+                            </span>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                    form.setData('purchase_order_id', null)
+                                }
+                            >
+                                {t('backoffice.receipts.create.without_order')}
+                            </Button>
+                        </AlertDescription>
+                    </Alert>
+                )}
+                <InputError message={errors.purchase_order_id} />
+
                 <Card>
                     <CardHeader>
                         <CardTitle>
@@ -306,6 +367,7 @@ export default function ReceiveStock({
                             <Select
                                 value={form.data.store_id ?? undefined}
                                 onValueChange={chooseShop}
+                                disabled={onOrder}
                             >
                                 <SelectTrigger
                                     id="receive-shop"
@@ -342,6 +404,7 @@ export default function ReceiveStock({
                                     onValueChange={(value) =>
                                         chooseSupplier(value)
                                     }
+                                    disabled={onOrder}
                                 >
                                     <SelectTrigger
                                         id="receive-supplier"
@@ -369,18 +432,20 @@ export default function ReceiveStock({
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                <AddSupplierDialog
-                                    onAdded={(supplier) => {
-                                        const list = [
-                                            ...suppliers,
-                                            supplier,
-                                        ].sort((a, b) =>
-                                            a.name.localeCompare(b.name),
-                                        );
-                                        setSuppliers(list);
-                                        chooseSupplier(supplier.id, list);
-                                    }}
-                                />
+                                {!onOrder && (
+                                    <AddSupplierDialog
+                                        onAdded={(supplier) => {
+                                            const list = [
+                                                ...suppliers,
+                                                supplier,
+                                            ].sort((a, b) =>
+                                                a.name.localeCompare(b.name),
+                                            );
+                                            setSuppliers(list);
+                                            chooseSupplier(supplier.id, list);
+                                        }}
+                                    />
+                                )}
                             </div>
                             <InputError message={errors.supplier_id} />
                         </div>

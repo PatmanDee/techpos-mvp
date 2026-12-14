@@ -6,6 +6,7 @@ import {
     PackagePlus,
     PackageSearch,
     ReceiptText,
+    Send,
     Truck,
     SlidersHorizontal,
     History,
@@ -50,6 +51,7 @@ import {
     index as adjustments,
 } from '@/routes/business/stock/adjustments';
 import { index as stockCounts } from '@/routes/business/stock/counts';
+import { index as supplierOrders } from '@/routes/business/stock/orders';
 import {
     create as receiveStock,
     index as goodsReceived,
@@ -236,6 +238,13 @@ export function useBusinessNavigation(): BusinessNavigation {
                 title: t('backoffice.nav.goods_received'),
                 href: goodsReceived(),
                 icon: ReceiptText,
+                permission: STOCK_VIEWERS,
+                modules: ['inventory'],
+            },
+            {
+                title: t('backoffice.nav.supplier_orders'),
+                href: supplierOrders(),
+                icon: Send,
                 permission: STOCK_VIEWERS,
                 modules: ['inventory'],
             },

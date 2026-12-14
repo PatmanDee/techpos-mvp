@@ -8,6 +8,7 @@ import {
     PackageX,
     Plus,
     Search,
+    Send,
     SlidersHorizontal,
     TrendingDown,
     TriangleAlert,
@@ -50,6 +51,7 @@ import { formatMoment } from '@/lib/format';
 import { create as newProduct } from '@/routes/business/products';
 import stockRoutes, { index } from '@/routes/business/stock';
 import adjustmentRoutes from '@/routes/business/stock/adjustments';
+import orderRoutes from '@/routes/business/stock/orders';
 
 export type StockStatus = 'below_zero' | 'out' | 'low' | null;
 
@@ -86,6 +88,8 @@ type Props = {
     categories: { id: string; name: string }[];
     filters: Filters;
     canAdjust: boolean;
+    /** SUP-09: may order from a supplier. */
+    canOrder: boolean;
     canSeeCosts: boolean;
     baseCurrency: string;
 };
@@ -108,6 +112,7 @@ export default function StockLevels({
     categories,
     filters,
     canAdjust,
+    canOrder,
     canSeeCosts,
     baseCurrency,
 }: Props) {
@@ -336,6 +341,24 @@ export default function StockLevels({
                                     {t('backoffice.stock.adjustments')}
                                 </Link>
                             </Button>
+                            {canOrder && (
+                                <Button
+                                    variant="secondary"
+                                    asChild
+                                    data-test="order-from-supplier"
+                                >
+                                    <Link
+                                        href={orderRoutes.create({
+                                            query: filters.store_id
+                                                ? { store_id: filters.store_id }
+                                                : {},
+                                        })}
+                                    >
+                                        <Send />
+                                        {t('backoffice.orders.new')}
+                                    </Link>
+                                </Button>
+                            )}
                             {canAdjust && (
                                 <Button asChild data-test="adjust-stock">
                                     <Link href={adjustmentRoutes.create()}>
