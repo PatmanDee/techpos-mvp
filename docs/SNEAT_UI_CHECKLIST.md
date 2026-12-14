@@ -155,6 +155,15 @@ so nobody re-opens them by accident.
 - [x] Till entries that did not count (ADR 0029 part 4b, 2026-12-13): on one count, an info alert lists the entries
   from tills stored with a flag, one line per reason in plain words ("2 arrived after the count was posted"). It
   refreshes with the counting page. Covered by Pest; not yet seen in the browser.
+- [x] Supplier orders by WhatsApp (SUP-09, ADR 0028 part 10, 2026-12-14): an "Order from a supplier" button on Stock
+  levels (keeps the shop filter); Order from a supplier (supplier and shop selects, the supplier's WhatsApp number or
+  a link to add one, a note, ticked rows of what is low, out or below zero with status badges, low-at, the supplier's
+  code and "Also from" lines, Order as (single or pack) and quantity, item search to add more, "Save and send on
+  WhatsApp"); Supplier orders list (shop and supplier filters, Received column); one order (lines with pack, stock
+  units and the level then, a "Send it on WhatsApp" card with the message, Open WhatsApp and Copy the text, the
+  deliveries received, Receive this order). Receive stock started from an order shows an info alert with "Receive
+  without the order" and locks the shop and supplier; a receipt links its order. A new Supplier orders link in the
+  Stock group. Covered by Pest; not yet seen in the browser.
 - [ ] Check the stock pages in the browser, light and dark, desktop and 375px, with real rows.
 
 ## 6. Forms

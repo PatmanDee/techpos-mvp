@@ -1,19 +1,24 @@
 # 0028. Suppliers, goods received and weighted average cost
 
-- Status: Accepted. Built and tests pass (Stage 5, slice 3). Not yet tried end to end in the
-  browser with real items: the dev business has no items that track stock.
+- Status: Accepted. Built and tests pass (Stage 5, slice 3; part 10, the WhatsApp supplier order,
+  slice 7). Not yet tried end to end in the browser with real items: the dev business has no items
+  that track stock.
 - Date: 2026-12-12
 - Refines: [ADR 0027](0027-stock-levels-and-adjustments.md) (the ledger, `unit_cost_minor`),
   [ADR 0002](0002-money-and-currencies.md) (one function per money rule), [ADR 0004](0004-identifiers-and-append-only-records.md)
   (a correction is a reversing row), [ADR 0020](0020-units-packs-open-prices-tiles-and-images.md)
   (packs and the base unit), [ADR 0024](0024-back-office-design-navigation-and-lists.md) (lists, the Stock group)
-- Spec: 6.6, 6.7; SUP-01, SUP-02, SUP-03, SUP-04; INV-07; INV-08 (movement type); LPV-03
+- Spec: 6.6, 6.7; SUP-01, SUP-02, SUP-03, SUP-04, SUP-09 (part 10); INV-05; INV-07; INV-08 (movement type); LPV-03
 - Code: `apps/platform/app/Domain/Purchasing/`, `app/Domain/Money/{WeightedAverageCost,PurchaseCost}.php`,
   `app/Policies/{StockPolicy,SupplierPolicy}.php`,
   `app/Http/Controllers/Business/{GoodsReceiptController,SupplierController}.php`, the migration
   `2026_12_19_000001_create_suppliers_and_goods_receipts.php`;
   `resources/js/pages/business/{suppliers,stock/receipts}/`;
-  `test-vectors/{weighted-average-cost,purchase-costs}.json`
+  `test-vectors/{weighted-average-cost,purchase-costs}.json`. Part 10:
+  `app/Domain/Purchasing/{Actions/OrderFromSupplier,OrderSuggestions,SupplierOrderMessage}.php`,
+  `app/Domain/Purchasing/Models/{PurchaseOrder,PurchaseOrderLine}.php`,
+  `app/Http/Controllers/Business/PurchaseOrderController.php`, the migration
+  `2026_12_24_000001_create_purchase_orders.php`; `resources/js/pages/business/stock/orders/`
 
 ## Context
 
@@ -108,9 +113,77 @@ later carry the cost in force when they arrive, not when they were made. Two peo
 same item at once are serialised by a row lock on the variants, so each average uses the other's
 result.
 
+### 10. Ordering from a supplier by WhatsApp (SUP-09, slice 7)
+
+From the low-stock list, the owner sends a supplier a simple order list on WhatsApp.
+
+- **Where.** Back office only, in the Stock group: "Order from a supplier" on Stock levels (keeping
+  its shop filter) and a Supplier orders list. Not on the till: suppliers do not sync to tills,
+  and ordering is the owner's job. No Pennant flag; it ships finished, like slices 2a, 3 and 4a.
+  The same people who receive stock (`stock.receive`, Inventory module) may order; stock viewers
+  may see orders.
+- **How it is sent.** The order is saved first, then its page offers Open WhatsApp: a
+  `https://wa.me/<number>?text=…` link that opens the owner's own WhatsApp (phone or WhatsApp
+  Web) with the text typed in, and Copy the text for any other chat. A supplier without a
+  WhatsApp number gets `https://wa.me/?text=…`, where the owner picks the chat. ZimOrbit calls no
+  outside service, so no `Contracts/` sender, consent record (CUS-02 is about customers), message
+  log or usage count (NOT-05) is involved. ZimOrbit cannot see whether the message was sent; the
+  order says "sent" meaning "made to send". When the WhatsApp Business API arrives (Stage 8), a
+  sender behind `Contracts/` with a fake can send `SupplierOrderMessage::text()` instead.
+- **What is offered.** After choosing a supplier and a shop, the items that supplier has
+  delivered (`supplier_items`, part 2) that are below zero, out or low in that shop
+  (`StockSearch::TO_ORDER`: at or below zero, or at or below `low_stock_at`) come ticked, by name,
+  at most 100. Each starts in the pack and quantity of its last line on a receipt from that
+  supplier (reversals left out), or in single units with no quantity when the pack is no longer
+  bought. Each shows its level, low-stock level, the supplier's code and the item's other active
+  suppliers with the day last bought from each. Any line can be unticked or changed, and any item
+  that keeps stock can be added by the Receive stock search, including items with no supplier.
+  There is no "order up to" level: reorder suggestions from sales speed and lead time are SUP-08
+  (phase 2).
+- **No prices.** The supplier quotes them, and some people may not see costs. No money rule.
+- **What is recorded.** `purchase_orders`, numbered PO-000001 per business under an advisory
+  lock, idempotent by the form's UUIDv7: shop, supplier, `status` (only `sent`), `sent_via`
+  (only `whatsapp`), `sent_to` (the supplier's WhatsApp then, or null), who, a note of up to 300
+  characters, `sent_at`. `purchase_order_lines` are append-only: the variant, pack and factor,
+  quantity in that pack and in base units, the supplier's code then, and the shop's level and
+  low-stock level then. Both have forced row-level security. The names and the mutable order row
+  leave room for SUP-05 purchase orders (statuses such as part received or closed, PDF), which
+  widen the checks instead of migrating. Each order writes a `supplier.order_sent` audit entry,
+  shown under Suppliers in Activity.
+- **The message** (translations under `backoffice.orders.message`, English first):
+
+  ```
+  *Order PO-000012* from Mbare Hardware, Main shop
+  14 Dec 2026
+
+  1. Bread [BW-001]: 3 × Crate of 24 (72)
+  2. Sugar: 12.5 kg
+
+  Note: Deliver before Friday
+
+  Please confirm what you can deliver and when. Thank you.
+  Tendai Moyo, Mbare Hardware
+  ```
+
+  The business's trading name (or its name), the day in Harare, items sold each without a unit
+  and the rest with the unit's symbol, the supplier's code in brackets, packs with their factor and
+  base units.
+- **Receiving against an order.** Receive this order opens Receive stock with the order's shop,
+  supplier and lines (the pack and quantity ordered; a pack no longer bought becomes the same
+  stock in single units). The shop and supplier stay locked unless "Receive without the order" is
+  chosen. The receipt stores `goods_receipts.purchase_order_id` (expand-only, nullable, set when
+  written), refused unless the order is for the same shop and supplier. A receipt shows "Received
+  against order PO-000012 of 2026-12-14"; an order lists its deliveries. Nothing is matched line
+  by line: partial receipts and closing an order are SUP-05.
+- **Offline, late sync, two devices.** Back office, online only. Two people ordering at once
+  make two orders, each with its own number.
+
 ## Consequences
 
 - Stock value at cost (ADR 0027) now follows what was paid.
 - Receipts in another currency keep the rate they were saved with; it is never recomputed.
-- Not built yet: purchase orders (SUP-05), supplier balances (SUP-07), stock takes, transfers,
-  and the WhatsApp order list (SUP-09).
+- An order list for a supplier is one click from the low-stock list and goes out from the owner's
+  own WhatsApp; a later delivery can say which order it came from.
+- Not built yet: purchase orders with partial receiving and closing (SUP-05), supplier invoices by
+  photo (SUP-06), supplier balances (SUP-07), reorder suggestions (SUP-08), transfers, and sending
+  orders through the WhatsApp Business API (Stage 8). Stock takes are ADR 0029.

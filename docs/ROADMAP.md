@@ -543,7 +543,24 @@ goods received with weighted average cost; WhatsApp supplier order.
     nothing now.
   - Pest: `OpenTicketsUploadTest`, `SyncStreamsTest`, `ActivityTest`. Vitest: `ticket-merge.test.ts`,
     `tickets.test.ts`, `upload-items.test.ts`.
-- Later slices: WhatsApp supplier order (SUP-09).
+- **Slice 7: WhatsApp supplier order: built, tests passing, browser check with real items pending**
+  ([ADR 0028](adr/0028-suppliers-goods-received-and-weighted-average-cost.md) part 10).
+  - Order (SUP-09): from Stock levels, "Order from a supplier": choose the supplier and the shop; what the supplier
+    has delivered (SUP-02) that is low, out or below zero there (INV-05) comes ticked, in the pack and quantity last
+    received from them, with their code and the item's other suppliers. Untick, change or add any item that keeps
+    stock. No prices, no money rule. At most 100 lines.
+  - Sending: the order is saved, then opened in the owner's own WhatsApp through a `wa.me` link (or a chat the owner
+    picks when the supplier has no number), with Copy the text. ZimOrbit sends nothing, so no provider, consent or
+    message log; a `Contracts/` sender can reuse `SupplierOrderMessage` in Stage 8. The text is in
+    `lang/en/backoffice.php` (`orders.message`).
+  - Server: `purchase_orders` (numbered PO-000001, status `sent`, idempotent by the form's UUIDv7) and append-only
+    `purchase_order_lines` with the level and low-stock level at the time; row-level security; named for SUP-05 so
+    phase 2 builds on them. Expand-only migration, which also adds `goods_receipts.purchase_order_id`. Audited as
+    `supplier.order_sent`, shown under Suppliers in Activity.
+  - Receiving an order: "Receive this order" starts Receive stock with its shop, supplier and lines; the receipt
+    records the order (same shop and supplier only) and each page links the other.
+  - Back office only, no Pennant flag, nothing new syncs to tills; `stock.receive` and the Inventory module.
+  - Pest: `SupplierOrdersTest`.
 
 ## Stage 6: Customers, credit, wallet, cash-up, expenses
 
