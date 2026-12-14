@@ -224,6 +224,8 @@ const sales = new Table(
         price_level_id: column.text,
         price_level_approved_by_membership_id: column.text,
         cart_discount_approved_by_membership_id: column.text,
+        // CRD-02, ADR 0033: who approved going over the customer's credit limit.
+        credit_approved_by_membership_id: column.text,
         /** POS-07, ADR 0031: the customer attached at the till; no copy of the name. */
         customer_id: column.text,
     },
@@ -567,6 +569,11 @@ const customers = new Table(
         /** Set by the server when a second till added the same phone. */
         merged_into_id: column.text,
         archived_at: column.text,
+        // CRD-01, CRD-02, ADR 0033: the credit terms, synced from the server only.
+        credit_enabled: column.integer,
+        credit_currency: column.text,
+        credit_limit_minor: column.integer,
+        credit_terms_days: column.integer,
         device_created_at: column.text,
         created_by_membership_id: column.text,
     },
@@ -586,6 +593,22 @@ const customer_groups = new Table({
  * own waiting wallet rows (wallet/wallet.ts) and never writes here.
  */
 const wallet_balances = new Table(
+    {
+        business_id: column.text,
+        customer_id: column.text,
+        currency: column.text,
+        balance_minor: column.integer,
+        last_entry_at: column.text,
+    },
+    { indexes: { by_customer: ['customer_id'] } },
+);
+
+/**
+ * CRD-01, ADR 0033, ADR 0025 slice 16: what each customer owes on account,
+ * as the server last summed it. Download only; the till adds its own
+ * waiting account rows (credit/credit.ts).
+ */
+const account_balances = new Table(
     {
         business_id: column.text,
         customer_id: column.text,
@@ -708,6 +731,7 @@ export const AppSchema = new Schema({
     customer_consents,
     business_messages,
     wallet_balances,
+    account_balances,
     sync_flags,
     device_settings,
     spike_metrics,

@@ -35,6 +35,7 @@ import {
 import { TILL_EXCHANGE } from '../sync/connector';
 import { useTill } from '../till/TillProvider';
 import { MethodIcon } from './MethodIcon';
+import { useAccount } from '../credit/useAccount';
 import { useWallet } from '../wallet/useWallet';
 import { walletText } from '../wallet/wallet';
 import { VoidSheet } from './VoidSheet';
@@ -179,6 +180,9 @@ export function ReceiptView({ saleId }: { saleId: string }) {
     const [sendError, setSendError] = useState<string | null>(null);
     const wallet = useWallet(owner?.id ?? null, owner?.root_id ?? null);
     const walletLine = wallet.on ? walletText(wallet.balances) : null;
+    // CRD-01 (ADR 0033): behind TillCredit, what the customer owes on account now.
+    const credit = useAccount(owner?.id ?? null, owner?.root_id ?? null);
+    const owed = credit.on ? (credit.account?.balance ?? null) : null;
     const refunds = useMemo(
         (): ReceiptRefundRow[] =>
             refundRows.map((refund) => ({
@@ -203,6 +207,7 @@ export function ReceiptView({ saleId }: { saleId: string }) {
                       voided: voided ?? null,
                       customer: customer ?? null,
                       wallet: walletLine,
+                      account: owed,
                   }),
         [
             sale,
@@ -214,6 +219,7 @@ export function ReceiptView({ saleId }: { saleId: string }) {
             voided,
             customer,
             walletLine,
+            owed,
         ],
     );
 
@@ -328,6 +334,9 @@ export function ReceiptView({ saleId }: { saleId: string }) {
                         )}
                         {receipt.customer.wallet !== null && (
                             <Text>{receipt.customer.wallet}</Text>
+                        )}
+                        {receipt.customer.account !== null && (
+                            <Text>{receipt.customer.account}</Text>
                         )}
                     </View>
                 )}

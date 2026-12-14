@@ -6,6 +6,7 @@ import {
     money,
     negated,
     paymentFees,
+    plus,
     quickCash,
     zero,
     type Money,
@@ -68,11 +69,16 @@ import {
     type PaymentMethodRow,
     type TillMethod,
 } from '../till/payments';
+import { mayApproveCreditLimit, maySellOnAccount } from '../till/rights';
 import { useTill } from '../till/TillProvider';
 import { rootOf } from '../customers/customers';
 import { useCustomers } from '../customers/useCustomers';
 import { spendableIn } from '../wallet/wallet';
 import { useWallet } from '../wallet/useWallet';
+import { accountCheck } from '../credit/credit';
+import { useAccount } from '../credit/useAccount';
+import { ApprovalStep } from '../components/ApprovalStep';
+import { Sheet } from '../components/Sheet';
 import { Button, Card, Chip, ErrorText, Field, IconButton, Text } from '../ui';
 import { dayKey, when } from '../when';
 
@@ -96,7 +102,7 @@ export default function Pay() {
     const { c, tint } = useTheme();
     const { width } = useWindowDimensions();
     const wide = widthClass(width) !== 'compact';
-    const { terms, currencies, taxFor, levels } = useTill();
+    const { terms, currencies, taxFor, levels, rights, approvers } = useTill();
     const cart = useCart();
     const [now] = useState(() => new Date());
 
@@ -130,9 +136,30 @@ export default function Pay() {
     const walletAllowed = wallet.on && customerRow !== null;
     const [restToWallet, setRestToWallet] = useState(false);
 
+    // CRD-01, CRD-02, ADR 0033: the customer's account, behind TillCredit, for
+    // a cashier who may sell on account; a manager approves going over the limit.
+    const creditBook = useAccount(
+        cart.customerId,
+        customerRow === null ? null : rootOf(customerRow, customers.rows).id,
+    );
+    const account =
+        creditBook.on &&
+        creditBook.account?.on === true &&
+        maySellOnAccount(rights)
+            ? creditBook.account
+            : null;
+    const [creditApprovedBy, setCreditApprovedBy] = useState<string | null>(
+        null,
+    );
+    const [overLimit, setOverLimit] = useState<Money | null>(null);
+
     const methods = useMemo(
-        () => tillMethods(methodRows, currencies, { wallet: walletAllowed }),
-        [methodRows, currencies, walletAllowed],
+        () =>
+            tillMethods(methodRows, currencies, {
+                wallet: walletAllowed,
+                account: account?.currency ?? null,
+            }),
+        [methodRows, currencies, walletAllowed, account?.currency],
     );
     const changeCurrencies = currencies.filter(
         (code) => terms.cash[code] !== undefined,
@@ -296,9 +323,26 @@ export default function Pay() {
     const entryAmount =
         active === null ? null : parseAmount(active.text, entryCurrency);
 
+    // CRD-02: what this sale already puts on the account.
+    const onAccount = tenders
+        .filter((x) => x.method.kind === 'account')
+        .reduce((total, x) => plus(total, x.amount), zero(currency));
+
     /** Adds a tender, unless the kernel would refuse it. */
-    const addTender = (amount: Money): void => {
+    const addTender = (amount: Money, approved = false): void => {
         if (method === null || amount.minor <= 0) {
+            return;
+        }
+
+        if (
+            method.kind === 'account' &&
+            account !== null &&
+            !approved &&
+            creditApprovedBy === null &&
+            accountCheck(account, onAccount, amount) === 'over_limit'
+        ) {
+            setOverLimit(amount);
+
             return;
         }
 
@@ -472,6 +516,10 @@ export default function Pay() {
             priceLevelApprovedBy: cart.levelApprovedBy,
             // POS-07, ADR 0031: the customer, by id only.
             customerId: cart.customerId,
+            // CRD-02, ADR 0033: the manager who approved going over the limit.
+            creditApprovedBy: tenders.some((x) => x.method.kind === 'account')
+                ? creditApprovedBy
+                : null,
             // ADR 0030: paying the cart closes the ticket it came from.
             ticketId: cart.ticket?.id ?? null,
             // TKT-02: tickets added to it close as merged in the same transaction.
@@ -839,6 +887,34 @@ export default function Pay() {
                             {t('pay.fee', { amount: format(fee) })}
                         </Text>
                     )}
+                    {method?.kind === 'account' && account !== null && (
+                        <Text variant="muted">
+                            {creditApprovedBy !== null
+                                ? t('pay.accountApproved', {
+                                      name:
+                                          approvers.find(
+                                              (a) => a.id === creditApprovedBy,
+                                          )?.name ?? '',
+                                  })
+                                : t('pay.accountLeft', {
+                                      amount: format(
+                                          compare(
+                                              onAccount,
+                                              account.available,
+                                          ) >= 0
+                                              ? zero(currency)
+                                              : minus(
+                                                    account.available,
+                                                    onAccount,
+                                                ),
+                                      ),
+                                      when:
+                                          creditBook.asOf === null
+                                              ? t('wallet.notSynced')
+                                              : when(creditBook.asOf),
+                                  })}
+                        </Text>
+                    )}
                     {walletLeft !== null && (
                         <Text variant="muted">
                             {walletLeft.minor > 0
@@ -976,6 +1052,30 @@ export default function Pay() {
             style={styles.safe}
             edges={['top', 'bottom', 'left', 'right']}
         >
+            <Sheet
+                visible={overLimit !== null}
+                title={t('approve.title')}
+                onClose={() => setOverLimit(null)}
+            >
+                <ApprovalStep
+                    reason={t('pay.accountOver', {
+                        name: customerRow?.name ?? '',
+                    })}
+                    approvers={approvers.filter((a) =>
+                        mayApproveCreditLimit(a.rights),
+                    )}
+                    onApproved={(id) => {
+                        const amount = overLimit;
+                        setCreditApprovedBy(id);
+                        setOverLimit(null);
+
+                        if (amount !== null) {
+                            addTender(amount, true);
+                        }
+                    }}
+                    onCancel={() => setOverLimit(null)}
+                />
+            </Sheet>
             <View style={styles.header}>
                 <IconButton
                     label={t('common.back')}

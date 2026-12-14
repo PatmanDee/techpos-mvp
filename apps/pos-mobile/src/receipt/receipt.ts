@@ -110,6 +110,8 @@ export type ReceiptRows = {
     customer?: ReceiptCustomerRow | null;
     /** WAL-04: the customer's store credit now (walletText); null when none or off. */
     wallet?: string | null;
+    /** CRD-01: what the customer owes on account now; null when they have no account or it is off. */
+    account?: Money | null;
 };
 
 export type ReceiptCustomerRow = {
@@ -190,6 +192,8 @@ export type Receipt = {
         taxIds: string | null;
         /** WAL-04: their store credit balance, as this till knows it. */
         wallet: string | null;
+        /** CRD-01: what they owe on account, as this till knows it. */
+        account: string | null;
     } | null;
 };
 
@@ -283,6 +287,7 @@ export function buildReceipt(rows: ReceiptRows): Receipt {
                           rows.wallet == null
                               ? null
                               : t('receipt.wallet', { amount: rows.wallet }),
+                      account: accountLine(rows.account ?? null),
                   },
         refunds,
         refunded:
@@ -380,16 +385,18 @@ function refundOf(refund: ReceiptRefundRow, currency: string): ReceiptRefund {
                 method:
                     payout.kind === 'wallet'
                         ? t('refund.wallet')
-                        : payout.kind === 'exchange'
-                          ? t('receipt.exchangedOn', {
-                                receipt: payout.exchange_receipt ?? '',
-                            })
-                          : methodName(
-                                payout.method === 'custom'
-                                    ? null
-                                    : payout.method,
-                                payout.method_name,
-                            ),
+                        : payout.kind === 'account'
+                          ? t('refund.account')
+                          : payout.kind === 'exchange'
+                            ? t('receipt.exchangedOn', {
+                                  receipt: payout.exchange_receipt ?? '',
+                              })
+                            : methodName(
+                                  payout.method === 'custom'
+                                      ? null
+                                      : payout.method,
+                                  payout.method_name,
+                              ),
                 amount: format(money(payout.currency, payout.amount_minor)),
             }),
         ),
@@ -477,6 +484,14 @@ const FLAGS: Record<string, MessageKey> = {
     wallet_overdrawn: 'flag.wallet_overdrawn',
     wallet_customer_erased: 'flag.wallet_customer_erased',
     wallet_not_returned: 'flag.wallet_not_returned',
+    // CRD-01 to CRD-03 (ADR 0033).
+    account_without_customer: 'flag.account_without_customer',
+    account_not_enabled: 'flag.account_not_enabled',
+    account_customer_erased: 'flag.account_customer_erased',
+    account_not_allowed: 'flag.account_not_allowed',
+    account_over_limit: 'flag.account_over_limit',
+    account_currency_mismatch: 'flag.account_currency_mismatch',
+    account_not_returned: 'flag.account_not_returned',
 };
 
 const TICKET_FLAGS: Record<string, MessageKey> = {
@@ -554,4 +569,21 @@ export function flagText(reason: string): string {
     const key = FLAGS[reason];
 
     return key === undefined ? t('flag.other', { reason }) : t(key);
+}
+
+/** CRD-01: the account line for the receipt and the customer sheet. */
+export function accountLine(balance: Money | null): string | null {
+    if (balance === null) {
+        return null;
+    }
+
+    if (balance.minor === 0) {
+        return t('receipt.accountSettled');
+    }
+
+    return balance.minor > 0
+        ? t('receipt.accountOwed', { amount: format(balance) })
+        : t('receipt.accountInCredit', {
+              amount: format(money(balance.currency, -balance.minor)),
+          });
 }

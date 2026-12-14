@@ -184,6 +184,22 @@ export function mayApprove(rights: Rights, change: Change): boolean {
     );
 }
 
+/** CRD-02, ADR 0033: the role may put a sale on a customer's account. */
+export function maySellOnAccount(rights: Rights): boolean {
+    return rights.permissions.has('credit.sell');
+}
+
+/**
+ * CRD-02, ADR 0033: may approve a sale on account beyond the customer's
+ * limit with their PIN. The server checks the same permission.
+ */
+export function mayApproveCreditLimit(rights: Rights): boolean {
+    return (
+        rights.permissions.has('approvals.give') &&
+        rights.permissions.has('credit.override')
+    );
+}
+
 export type Approver = {
     id: string;
     name: string;

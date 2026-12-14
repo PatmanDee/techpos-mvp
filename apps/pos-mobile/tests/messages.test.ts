@@ -43,6 +43,7 @@ const receipt: Receipt = {
         phone: '+••••••••3456',
         taxIds: null,
         wallet: 'Store credit: USD 5.00',
+        account: null,
     },
 };
 
@@ -61,6 +62,24 @@ describe('receiptMessage', () => {
                 'Store credit: USD 5.00',
             ].join('\n'),
         );
+    });
+
+    it('adds what the customer owes on account (CRD-01)', () => {
+        const text = receiptMessage(
+            {
+                ...receipt,
+                customer: {
+                    ...receipt.customer!,
+                    account: 'Owed on account: USD 25.00',
+                },
+            },
+            { business: 'Mbare Hardware', receiptNumber: 'R1' },
+        );
+
+        expect(text.split('\n').slice(-2)).toEqual([
+            'Store credit: USD 5.00',
+            'Owed on account: USD 25.00',
+        ]);
     });
 
     it('leaves the store credit out when there is none', () => {

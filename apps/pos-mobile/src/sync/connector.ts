@@ -44,6 +44,7 @@ type DeviceAnswer = {
         till_ticket_merge?: unknown;
         till_customers?: unknown;
         till_wallet?: unknown;
+        till_credit?: unknown;
     };
     modules?: { inventory?: unknown };
 };
@@ -71,6 +72,9 @@ export const TILL_CUSTOMERS = 'feature.till_customers';
 
 /** The device setting that turns store credit on the till on (ADR 0032, ADR 0025 slice 15). */
 export const TILL_WALLET = 'feature.till_wallet';
+
+/** The device setting that turns the credit book on the till on (ADR 0033, ADR 0025 slice 16). */
+export const TILL_CREDIT = 'feature.till_credit';
 
 /** Entries sent in one request at most. */
 const ENTRY_BATCH = 100;
@@ -152,6 +156,11 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
                 this.db,
                 TILL_WALLET,
                 answer.features?.till_wallet === true ? '1' : '0',
+            );
+            await setSetting(
+                this.db,
+                TILL_CREDIT,
+                answer.features?.till_credit === true ? '1' : '0',
             );
             await setSetting(
                 this.db,

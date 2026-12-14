@@ -1,7 +1,10 @@
 import {
     format,
+    minus,
     RefundRefused,
+    zero,
     type ExchangeRates,
+    type Money,
     type RefundTotals,
 } from '@pos/core';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
@@ -29,6 +32,7 @@ import {
     planRefund,
     refundable,
     refundRates,
+    accountBack,
     walletBack,
     type PriorRefundLine,
     type WalletPart,
@@ -38,7 +42,7 @@ import { saveRefund, type RefundSourceLine } from '../../refund/save';
 import { spacing, useTheme } from '../../theme';
 import { cleanReference } from '../../till/payments';
 import { mayApproveRefund, needsRefundApproval } from '../../till/rights';
-import { REFUND_TO_WALLET } from '../../sync/connector';
+import { REFUND_TO_WALLET, TILL_CREDIT } from '../../sync/connector';
 import { useTill } from '../../till/TillProvider';
 import {
     Button,
@@ -129,6 +133,13 @@ export default function RefundScreen() {
         [REFUND_TO_WALLET],
     );
     const walletOn = walletSetting[0]?.value === '1';
+    // CRD-03 (ADR 0033): refunds go back to the account first, behind TillCredit.
+    const creditSetting = useRows<{ value: string | null }>(
+        db,
+        'SELECT value FROM device_settings WHERE id = ?',
+        [TILL_CREDIT],
+    );
+    const creditOn = creditSetting[0]?.value === '1';
     const customers = useCustomers();
     const [walletCustomer, setWalletCustomer] = useState<string | null>(null);
     const voids = useRows<{ id: string }>(
@@ -277,27 +288,43 @@ export default function RefundScreen() {
     };
 
     /**
-     * WAL-03 (ADR 0032): on the way to paying back, the part the wallet
-     * paid goes back to the wallet first. The cashier may still take it off;
-     * the server then flags the refund (wallet_not_returned).
+     * CRD-03 (ADR 0033), WAL-03 (ADR 0032): on the way to paying back, the
+     * part the customer's account paid goes back to the account first, then
+     * the part the wallet paid back to the wallet. The cashier may still take
+     * either off; the server then flags the refund (account_not_returned,
+     * wallet_not_returned).
      */
     const enterPay = (): void => {
-        if (plan !== null && walletOn && given.length === 0) {
-            const back = walletBack(plan.total, walletTenders, walletPrior);
+        if (plan !== null && given.length === 0) {
+            const toAccount = creditOn
+                ? accountBack(plan.total, walletTenders, walletPrior)
+                : zero(plan.total.currency);
+            const toWallet = walletOn
+                ? walletBack(
+                      minus(plan.total, toAccount),
+                      walletTenders,
+                      walletPrior,
+                  )
+                : zero(plan.total.currency);
+            const step = (
+                kind: 'account' | 'wallet',
+                amount: Money,
+            ): Given => ({
+                kind,
+                method: null,
+                amount,
+                paymentMethodId: null,
+                reference: '',
+                needsReference: false,
+                label: t(
+                    kind === 'account' ? 'refund.account' : 'refund.wallet',
+                ),
+            });
 
-            if (back.minor > 0) {
-                setGiven([
-                    {
-                        kind: 'wallet',
-                        method: null,
-                        amount: back,
-                        paymentMethodId: null,
-                        reference: '',
-                        needsReference: false,
-                        label: t('refund.wallet'),
-                    },
-                ]);
-            }
+            setGiven([
+                ...(toAccount.minor > 0 ? [step('account', toAccount)] : []),
+                ...(toWallet.minor > 0 ? [step('wallet', toWallet)] : []),
+            ]);
         }
 
         setStage('pay');

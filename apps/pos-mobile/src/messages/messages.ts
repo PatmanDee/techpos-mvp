@@ -40,6 +40,9 @@ export function receiptMessage(
         ),
         ...(total === undefined ? [] : [`${total.label} ${total.value}`]),
         ...(receipt.customer?.wallet == null ? [] : [receipt.customer.wallet]),
+        ...(receipt.customer?.account == null
+            ? []
+            : [receipt.customer.account]),
     ].join('\n');
 }
 

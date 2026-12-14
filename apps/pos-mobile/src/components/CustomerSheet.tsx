@@ -19,6 +19,8 @@ import { t, type MessageKey } from '../i18n';
 import { radius, spacing, useTheme } from '../theme';
 import { useTill } from '../till/TillProvider';
 import { Button, ErrorText, Field, Text } from '../ui';
+import { useAccount } from '../credit/useAccount';
+import { accountLine } from '../receipt/receipt';
 import { useWallet } from '../wallet/useWallet';
 import { walletText } from '../wallet/wallet';
 import { when } from '../when';
@@ -111,6 +113,12 @@ export function CustomerSheet({
         attached === undefined ? null : rootOf(attached, customers.rows).id,
     );
     const walletLine = walletText(wallet.balances);
+    // CRD-01, CRD-02 (ADR 0033): what they owe on account, behind TillCredit.
+    const credit = useAccount(
+        attached === undefined ? null : attached.id,
+        attached === undefined ? null : rootOf(attached, customers.rows).id,
+    );
+    const account = credit.on ? credit.account : null;
 
     const ids = useMemo(
         () =>
@@ -320,6 +328,21 @@ export function CustomerSheet({
                                               : when(wallet.asOf),
                                   })}
                         </Text>
+                    )}
+                    {account !== null && (
+                        <Text>
+                            {t('customers.account', {
+                                line: accountLine(account.balance) ?? '',
+                                limit: format(account.limit),
+                                when:
+                                    credit.asOf === null
+                                        ? t('wallet.notSynced')
+                                        : when(credit.asOf),
+                            })}
+                        </Text>
+                    )}
+                    {account !== null && !account.on && (
+                        <Text variant="muted">{t('customers.accountOff')}</Text>
                     )}
                     <Text variant="muted">
                         {t('customers.sales', { count: sales.length })}

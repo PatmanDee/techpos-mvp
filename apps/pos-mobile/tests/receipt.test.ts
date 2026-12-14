@@ -1,3 +1,4 @@
+import { money } from '@pos/core';
 import { describe, expect, it } from 'vite-plus/test';
 import {
     buildReceipt,
@@ -307,6 +308,7 @@ describe('buildReceipt with a customer (ADR 0031)', () => {
             phone: '+••••••••4567',
             taxIds: 'TIN 2000123456 · VAT 220012345',
             wallet: null,
+            account: null,
         });
     });
 
@@ -326,6 +328,31 @@ describe('buildReceipt with a customer (ADR 0031)', () => {
         expect(r.customer?.wallet).toBe('Store credit: USD 5.00 · ZWG 10.50');
     });
 
+    it('shows what the customer owes on account, or holds in credit (CRD-01)', () => {
+        const withAccount = (minor: number) =>
+            buildReceipt(
+                rows({
+                    customer: {
+                        name: 'Rudo Chikwanha',
+                        phone: null,
+                        tin: null,
+                        vat_number: null,
+                    },
+                    account: money('USD', minor),
+                }),
+            ).customer?.account;
+
+        expect(withAccount(2500)).toBe('Owed on account: USD 25.00');
+        expect(withAccount(-500)).toBe('In credit on account: USD 5.00');
+        expect(withAccount(0)).toBe('Account settled');
+    });
+
+    it('names the account flags the server sent (ADR 0033)', () => {
+        expect(
+            buildReceipt(rows({ flags: ['account_over_limit'] })).flags,
+        ).toEqual(["Put on account over the customer's limit"]);
+    });
+
     it('has no customer line for a walk-in, and no tax line for a customer without a TIN', () => {
         expect(buildReceipt(rows()).customer).toBeNull();
         expect(
@@ -339,7 +366,13 @@ describe('buildReceipt with a customer (ADR 0031)', () => {
                     },
                 }),
             ).customer,
-        ).toEqual({ name: 'Tendai', phone: '', taxIds: null, wallet: null });
+        ).toEqual({
+            name: 'Tendai',
+            phone: '',
+            taxIds: null,
+            wallet: null,
+            account: null,
+        });
     });
 });
 

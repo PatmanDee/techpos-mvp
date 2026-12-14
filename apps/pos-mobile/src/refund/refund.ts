@@ -6,6 +6,7 @@ import {
     Payout,
     plus,
     refundLines,
+    refundToAccount,
     refundToWallet,
     sum,
     toIncrement,
@@ -261,6 +262,28 @@ export function walletBack(
         );
 
     return refundToWallet(owed, walletSum(tenders), walletSum(priorPayouts));
+}
+
+/**
+ * CRD-03 (ADR 0033): how much of this refund goes back to the customer's
+ * account first: what the account paid for the sale, less what earlier
+ * refunds already put back, and never more than is owed (@pos/core
+ * refundToAccount, the server's Money\CreditBook::refundToAccount).
+ */
+export function accountBack(
+    owed: Money,
+    tenders: readonly WalletPart[],
+    priorPayouts: readonly WalletPart[],
+): Money {
+    const accountSum = (parts: readonly WalletPart[]): Money =>
+        sum(
+            owed.currency,
+            parts
+                .filter((p) => p.kind === 'account')
+                .map((p) => money(owed.currency, p.in_sale_currency_minor)),
+        );
+
+    return refundToAccount(owed, accountSum(tenders), accountSum(priorPayouts));
 }
 
 /** Harare is UTC+2 all year (no daylight saving). */

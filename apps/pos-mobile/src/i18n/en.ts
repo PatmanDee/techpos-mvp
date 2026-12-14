@@ -208,6 +208,12 @@ export const en = {
     'pay.walletLeft': 'Store credit to spend: {amount} · as of {when}',
     'pay.walletNone': 'No store credit to spend in {currency}.',
     'pay.walletShort': 'Store credit has only {amount} to spend.',
+    // CRD-01, CRD-02 (ADR 0033): selling on account.
+    'pay.accountLeft': 'Can still go on account: {amount} · as of {when}',
+    'pay.accountOver':
+        'That takes {name} over their credit limit. A manager can approve it.',
+    'pay.accountApprove': 'Approve going over the limit',
+    'pay.accountApproved': 'Over the limit, approved by {name}',
     'pay.changeToWallet': 'Put the change on store credit',
     'pay.toWallet': "To {name}'s store credit: {amount}",
     'pay.changeInCash': 'Give the change in cash instead',
@@ -300,6 +306,9 @@ export const en = {
     'receipt.voidedNoName': 'Voided {when}',
     'receipt.customer': 'Customer',
     'receipt.wallet': 'Store credit: {amount}',
+    'receipt.accountOwed': 'Owed on account: {amount}',
+    'receipt.accountInCredit': 'In credit on account: {amount}',
+    'receipt.accountSettled': 'Account settled',
     'receipt.sendWhatsApp': 'Send on WhatsApp',
     'receipt.sendFailed': 'WhatsApp could not be opened on this device.',
     'receipt.sendNotLogged':
@@ -313,6 +322,7 @@ export const en = {
 
     'refund.title': 'Refund from {receipt}',
     'refund.wallet': 'Customer wallet',
+    'refund.account': 'Customer account',
     'refund.walletCustomer': 'Whose store credit?',
     'refund.walletCustomerChange': 'Change',
     'refund.pick': 'Items to refund',
@@ -443,6 +453,19 @@ export const en = {
         'Store credit was posted to a customer whose details were erased.',
     'flag.wallet_not_returned':
         'Part of this sale was paid with store credit, but the refund did not put it back on the wallet.',
+    'flag.account_without_customer':
+        'Put on account without a customer. Attach the customer in the back office.',
+    'flag.account_not_enabled':
+        'Put on account for a customer whose credit is turned off.',
+    'flag.account_customer_erased':
+        'Put on account for a customer whose details were erased.',
+    'flag.account_not_allowed':
+        'Put on account by someone whose role does not allow selling on account.',
+    'flag.account_over_limit': "Put on account over the customer's limit",
+    'flag.account_currency_mismatch':
+        "Put on account in another currency; converted at the sale's stored rate.",
+    'flag.account_not_returned':
+        'Part of this sale was put on account, but the refund did not take it off the account.',
 
     'stockFlag.archived_item':
         'The item was archived before this arrived. The stock still moved.',
@@ -740,6 +763,8 @@ export const en = {
     'customers.search': 'Name or mobile number',
     'customers.wallet': 'Store credit: {amount} · as of {when}',
     'customers.walletNone': 'No store credit',
+    'customers.account': '{line} · limit {limit} · as of {when}',
+    'customers.accountOff': 'Credit turned off: no new sales on account.',
     'customers.searchHint':
         'Type part of a name, or at least 3 digits of the number.',
     'customers.none': 'No customer found.',

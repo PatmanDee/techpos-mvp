@@ -68,7 +68,9 @@ export type TillMethod = {
 /**
  * Account and store credit name a customer. Store credit is offered when
  * the cart has a customer and the TillWallet flag is on (ADR 0032); the
- * account waits for the credit book (Stage 6 slice 3).
+ * account when the customer has credit turned on, the TillCredit flag is
+ * on and the cashier may sell on account (ADR 0033), in the account's one
+ * currency only.
  */
 const NEEDS_CUSTOMER = new Set(['account', 'store_credit']);
 
@@ -84,14 +86,17 @@ function rank(key: string | null): number {
 export function tillMethods(
     rows: readonly PaymentMethodRow[],
     accepted: readonly string[],
-    customer: { wallet: boolean } = { wallet: false },
+    customer: { wallet: boolean; account?: string | null } = { wallet: false },
 ): TillMethod[] {
+    const account = customer.account ?? null;
+
     return rows
         .filter(
             (row) =>
                 row.enabled === 1 &&
                 (!NEEDS_CUSTOMER.has(row.key ?? '') ||
-                    (row.key === 'store_credit' && customer.wallet)),
+                    (row.key === 'store_credit' && customer.wallet) ||
+                    (row.key === 'account' && account !== null)),
         )
         .map((row) => ({
             row,
@@ -103,13 +108,18 @@ export function tillMethods(
                     ? 'cash'
                     : row.key === 'store_credit'
                       ? 'wallet'
-                      : 'electronic') as TenderKind,
-                currencies: parseCodes(row.currencies).filter((code) =>
-                    accepted.includes(code),
+                      : row.key === 'account'
+                        ? 'account'
+                        : 'electronic') as TenderKind,
+                currencies: parseCodes(row.currencies).filter(
+                    (code) =>
+                        accepted.includes(code) &&
+                        (row.key !== 'account' || code === account),
                 ),
-                // On by default for electronic methods (ADR 0019); store credit has none.
+                // On by default for electronic methods (ADR 0019); store credit and the account have none.
                 needsReference:
-                    row.key !== 'store_credit' && row.needs_reference !== 0,
+                    !NEEDS_CUSTOMER.has(row.key ?? '') &&
+                    row.needs_reference !== 0,
             },
         }))
         .filter(({ method }) => method.currencies.length > 0)

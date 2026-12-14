@@ -11,6 +11,7 @@ import type { PowerSyncDatabase } from '@powersync/react-native';
 import { cartTotals, type SaleLine, type SaleTerms } from './cart/totals';
 import { getSetting, setSetting } from './db/database';
 import { uuidv7 } from './ids';
+import { saleInsert } from './sale-rows';
 import type { Session } from './session';
 import {
     insertMergedVersions,
@@ -49,6 +50,8 @@ export type SaleExtras = {
     priceLevelApprovedBy?: string | null;
     /** POS-07, ADR 0031: the customer attached at the till; the sale keeps only the id. */
     customerId?: string | null;
+    /** CRD-02, ADR 0033: the manager who approved going over the customer's credit limit. */
+    creditApprovedBy?: string | null;
     /** ADR 0030: the open ticket this sale pays; closed in the same transaction. */
     ticketId?: string | null;
     /**
@@ -225,39 +228,35 @@ export async function insertSale(
         id: deviceId,
     } = session.device;
 
-    await tx.execute(
-        `INSERT INTO sales (id, business_id, store_id, device_id, cashier_membership_id, receipt_number,
-            currency, base_currency, rate, prices_include_tax, subtotal_minor, discount_minor,
-            cart_discount_minor, tax_minor, total_minor, rounding_minor, device_created_at,
-            price_level_id, price_level_approved_by_membership_id, cart_discount_approved_by_membership_id,
-            customer_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-            saleId,
-            businessId,
-            storeId,
-            deviceId,
-            cashierMembershipId,
-            receiptNumber,
-            currency,
-            terms.rates.base,
-            terms.rates.rateText(currency),
-            terms.pricesIncludeTax ? 1 : 0,
-            cart.subtotal.minor,
-            cart.discountTotal.minor,
-            cartDiscount.minor,
-            cart.taxTotal.minor,
-            settlement.total.minor,
-            settlement.rounding.minor,
-            now,
-            extras.priceLevelId ?? null,
-            extras.priceLevelApprovedBy ?? null,
+    const row = saleInsert({
+        id: saleId,
+        businessId,
+        storeId,
+        deviceId,
+        cashierMembershipId,
+        receiptNumber,
+        currency,
+        baseCurrency: terms.rates.base,
+        rate: terms.rates.rateText(currency),
+        pricesIncludeTax: terms.pricesIncludeTax,
+        subtotalMinor: cart.subtotal.minor,
+        discountMinor: cart.discountTotal.minor,
+        cartDiscountMinor: cartDiscount.minor,
+        taxMinor: cart.taxTotal.minor,
+        totalMinor: settlement.total.minor,
+        roundingMinor: settlement.rounding.minor,
+        at: now,
+        priceLevelId: extras.priceLevelId ?? null,
+        priceLevelApprovedBy: extras.priceLevelApprovedBy ?? null,
+        cartDiscountApprovedBy:
             cartDiscount.minor > 0
                 ? (extras.cartDiscountApprovedBy ?? null)
                 : null,
-            extras.customerId ?? null,
-        ],
-    );
+        customerId: extras.customerId ?? null,
+        creditApprovedBy: extras.creditApprovedBy ?? null,
+    });
+
+    await tx.execute(row.sql, row.params);
 
     for (const [i, line] of lines.entries()) {
         const totals = cart.lines[i];
