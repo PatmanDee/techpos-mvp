@@ -603,17 +603,15 @@ Built in five slices, each on the one before:
     Vitest: `customers.test.ts`, `receipt.test.ts`, `tickets.test.ts`, `ticket-merge.test.ts`,
     `upload-items.test.ts`, and `@pos/core`'s `vectors.test.ts`.
 
-Notes from Loyverse for slice 4 and Stage 10 (what it does, and where we go further):
+Added to slice 4 after reading Loyverse's shift pages (2026-12-14). Loyverse counts cash only, in one currency, with
+no denominations, no variance threshold or approval and no reasons on pay in and out; SHF-01 to SHF-10 already go
+further. Two things it has that we did not plan:
 
-- **Shifts.** Loyverse opens a shift with a cash amount; Pay in and Pay out have no reason; closing shows expected cash
-  (cash sales, refunds, pay in and out), actual cash and the difference. A "View shift report" right gives a partial
-  blind count, and Reports → Shifts lists each till's open and close times, expected, actual and difference, with
-  exports. Gaps to beat: cash only, one currency, no count by denomination, no variance threshold, approval or reason,
-  no reasons on pay in and out.
-- **Sales summary.** Gross sales, refunds, discounts, net sales (gross − discounts − refunds) and gross profit (net −
-  cost of goods), by period, shop and employee, with charts from hour to year; a 31-day limit and exports only on paid
-  plans. Gaps to beat: how cost of goods is worked out is not said (ours is weighted average cost, ADR 0028), no tax
-  breakdown, no margin, one currency.
+- **Shifts list in the back office.** Every shift with its till, cashier, open and close times, and per currency the
+  expected, counted and difference; filters by shop, till, cashier and period, and "over the threshold" (SHF-07);
+  CSV export. One shift opens its summary (SHF-08). This is how an owner finds the cashier who is often short.
+- **A "See expected cash" right.** The count stays blind by default (SHF-05); a manager closing a till may be given
+  the right to see expected cash before submitting. Audited like any permission change.
 
 ## Stage 7: Payments
 
@@ -634,6 +632,43 @@ suite.
 ## Stage 10: Reporting
 
 Materialised views, reports in any reporting currency at stored rates, cash by currency, exports.
+
+- **Sales summary** (added 2026-12-14, after Loyverse's sales summary): one strip of gross sales, refunds,
+  discounts, net sales, cost of goods (weighted average cost, ADR 0028), gross profit and margin, then a chart by
+  hour, day, week, month or year, filtered by shop, till and cashier, in the reporting currency at stored rates.
+  Sales by hour of day shows when to put more staff on. Where Loyverse stops: no tax breakdown, no margin, one
+  currency, and cost of goods it does not explain; ours adds VAT per rate and per-currency tenders. A simple version
+  can come with the Stage 6 slice 5 profit view.
+- To decide: how far back Free may report and whether exports are paid only (Loyverse allows 31 days and exports
+  only on paid plans). A plans question for ADR 0016, not built yet.
+
+**Inventory additions** (2026-12-14, after Loyverse's Advanced Inventory; built with or after the inventory
+items they extend, behind the Inventory module):
+
+- **Incoming stock.** Stock levels and "Order from a supplier" show what is on order and not yet received (ordered
+  minus received on each order's lines; orders and receipts are already linked, ADR 0028 part 10), so nobody
+  orders twice. Small; first.
+- **Expected date on a supplier order.** An optional "Expected on" when ordering, shown on the order and the list,
+  late orders marked. It is the start of lead times for reorder suggestions (SUP-08).
+- **Order up to a level.** Next to "Low stock at", an optional "Order up to" per item and shop; the order
+  suggestion becomes order up to minus on hand minus incoming, in the supplier's pack, instead of the last quantity
+  received.
+- **Landed cost.** Transport, duty and clearing on a goods receipt, in any currency at its stored rate, shared over
+  the lines by value (or by quantity) into weighted average cost. Matters for shops that bring stock from South
+  Africa or Harare wholesalers. A new money rule with shared vectors and `composer mutate`. (Loyverse has
+  "additional costs" on purchase orders; not read in detail.)
+- **Lines from a spreadsheet.** Import lines into a goods receipt, a supplier order and a stock adjustment from CSV
+  (SKU or barcode, quantity, cost), checked before saving, for wholesalers who send a spreadsheet. Uses the product
+  import's matching.
+- **Documents as PDF and CSV.** Download a goods receipt, a supplier order, an adjustment and a count as PDF or CSV,
+  and a supplier order PDF to send by WhatsApp or email (SUP-05).
+
+Already in the spec as phase 2 or 3, where Loyverse has them today: transfers between shops (LOC-02, ours adds
+discrepancy recording), purchase orders with partial receiving and closing (SUP-05), composite items and bundles
+(PRD-07), production (INV-10) and labels (PRD-13). Where we already go further: adjustments need a reason and are
+corrected by reversal; counts are blind if wanted, shared by several devices, offline on the till, take sales during
+the count into account, ask for recounts over a threshold and need a manager's approval; receipts convert supplier
+packs; costs are a tested money rule; suppliers have a currency and WhatsApp ordering; every change is audited.
 
 ## Stage 11: Operations hardening
 
