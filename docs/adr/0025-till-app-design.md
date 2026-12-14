@@ -975,8 +975,8 @@ decisions, within the decision above:
   movement, so it comes with shifts (Stage 6, slice 4). Payments are recorded in the back office meanwhile.
 - **Pure and tested** (vitest, `tests/credit.test.ts`, `receipt.test.ts`, `messages.test.ts`): `tillAccount`,
   `accountCheck`, `accountPendingParams`, `maySellOnAccount`, `mayApproveCreditLimit`, `tillMethods` with an account,
-  `accountBack`, `saleInsert`, the receipt's account line and the flag labels. The `ACCOUNT_PENDING` query itself and
-  the Pay screen are checked on the emulator, not in vitest.
+  `accountBack`, `saleInsert`, the receipt's account line and the flag labels. `tests/credit-sql.test.ts` runs
+  `ACCOUNT_PENDING` on Node's SQLite (`node:sqlite`, no new dependency). The Pay screen is checked on the emulator.
 - **No new native module.** Everything runs through Metro, so no new EAS build.
 
 Still to check on the emulator and tablet, with the flag on and a customer with credit: light and dark, font scale

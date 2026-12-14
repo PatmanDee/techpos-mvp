@@ -660,7 +660,7 @@ Built in five slices, each on the one before:
   - Not built: taking account payments on the till (needs an uploaded payments table and the cash movement that
     goes with it; with slice 4's shifts). CRD-05 stays out of this stage, as planned.
   - Pest: `CreditBookTest`, `CreditUploadTest`, `CreditAgingTest`, `CreditStatementTest`, `CreditImportTest`,
-    `SyncStreamsTest`, `RolesTest`, `TestVectorsTest`. Vitest: `credit.test.ts`, `receipt.test.ts`,
+    `SyncStreamsTest`, `RolesTest`, `TestVectorsTest`. Vitest: `credit.test.ts`, `credit-sql.test.ts`, `receipt.test.ts`,
     `messages.test.ts`, and `@pos/core`'s credit book and `vectors.test.ts`.
 
 Added to slice 4 after reading Loyverse's shift pages (2026-12-14). Loyverse counts cash only, in one currency, with
