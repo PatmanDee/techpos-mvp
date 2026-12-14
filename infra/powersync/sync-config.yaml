@@ -203,10 +203,12 @@ streams:
   # status filter, with every version. tickets:archive sets archived_at on
   # older closed tickets, which takes them and their versions off the tills.
   # The status is the server's; a till works its own out from the versions.
+  # Slice 6b (ADR 0030 part 6b, TKT-02): a version's related_ticket_id names
+  # the ticket a merge went into or a split came from.
   open_tickets:
     auto_subscribe: true
     query: SELECT id, business_id, store_id, device_id, number, created_by_membership_id, device_created_at, status, closed_at FROM open_tickets WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id') AND archived_at IS NULL
 
   open_ticket_versions:
     auto_subscribe: true
-    query: SELECT id, business_id, ticket_id, kind, based_on_id, device_id, device_name, membership_id, approved_by_membership_id, name, currency, cart, total_minor, sale_id, reason, flag, occurred_at FROM open_ticket_versions WHERE business_id = auth.parameter('business_id') AND ticket_id IN (SELECT id FROM open_tickets WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id') AND archived_at IS NULL)
+    query: SELECT id, business_id, ticket_id, kind, based_on_id, related_ticket_id, device_id, device_name, membership_id, approved_by_membership_id, name, currency, cart, total_minor, sale_id, reason, flag, occurred_at FROM open_ticket_versions WHERE business_id = auth.parameter('business_id') AND ticket_id IN (SELECT id FROM open_tickets WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id') AND archived_at IS NULL)

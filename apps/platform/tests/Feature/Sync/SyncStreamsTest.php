@@ -369,5 +369,7 @@ it('sends a till its own shop\'s open and recently closed tickets with their ver
         ->and($tickets[0])->not->toHaveKey('archived_at')
         ->and(collect($versions)->pluck('ticket_id')->all())->toBe([$open->id])
         ->and($versions[0])->toMatchArray(['name' => 'Table 4', 'total_minor' => 0])
+        // ADR 0030 part 6b: the ticket a merge went into or a split came from.
+        ->and($versions[0])->toHaveKey('related_ticket_id')
         ->and(collect($versions)->pluck('ticket_id')->all())->not->toContain($archived->id);
 });
