@@ -123,13 +123,7 @@ final readonly class ManageCustomers
             return;
         }
 
-        $ids = [$customer->id];
-
-        foreach (Customer::query()->where('merged_into_id', $customer->id)->get(['id']) as $merged) {
-            $ids[] = $merged->id;
-        }
-
-        $open = array_filter($this->wallet->balances($ids), fn (Money $balance): bool => ! $balance->isZero());
+        $open = array_filter($this->wallet->balancesOf($customer), fn (Money $balance): bool => ! $balance->isZero());
 
         if ($open !== []) {
             $amounts = implode(', ', array_map(fn (Money $m): string => $m->getCurrency()->getCurrencyCode().' '.(string) $m->getAmount(), $open));

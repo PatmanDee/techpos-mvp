@@ -5,7 +5,12 @@ import { useApp } from '../app-state';
 import { useRows } from '../db/hooks';
 import { exchangeBlock } from '../exchange/exchange';
 import { t } from '../i18n';
-import { mayMessage, receiptMessage, waLink } from '../messages/messages';
+import {
+    mayMessage,
+    receiptMessage,
+    sendOnWhatsApp,
+    waLink,
+} from '../messages/messages';
 import { logMessage } from '../messages/save';
 import {
     buildReceipt,
@@ -234,25 +239,28 @@ export function ReceiptView({ saleId }: { saleId: string }) {
         }
 
         setSendError(null);
+        const phone = owner.phone;
         const text = receiptMessage(receipt, {
             business: sale.business_name ?? '',
             receiptNumber: sale.receipt_number,
         });
 
-        try {
-            await Linking.openURL(waLink(owner.phone, text));
-        } catch {
+        const sent = await sendOnWhatsApp(
+            () => Linking.openURL(waLink(phone, text)),
+            () =>
+                logMessage(db, session, {
+                    customerId: owner.root_id,
+                    kind: 'receipt',
+                    saleId,
+                    membershipId: cashier?.membershipId ?? null,
+                }),
+        );
+
+        if (sent === 'not_opened') {
             setSendError(t('receipt.sendFailed'));
-
-            return;
+        } else if (sent === 'not_logged') {
+            setSendError(t('receipt.sendNotLogged'));
         }
-
-        await logMessage(db, session, {
-            customerId: owner.root_id,
-            kind: 'receipt',
-            saleId,
-            membershipId: cashier?.membershipId ?? null,
-        });
     };
 
     const tag = statusTag(receipt.status, c, tint);

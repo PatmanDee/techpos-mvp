@@ -10,12 +10,12 @@ use Brick\Money\Money;
  * WAL-04, ADR 0032 part 9: a customer's store credit as a message, every
  * currency they hold, in the words of the translation files.
  */
-final class WalletBalanceMessage
+final readonly class WalletBalanceMessage
 {
     /**
      * @param  list<Money>  $balances  From WalletLedger::balances, zero ones included.
      */
-    public static function text(Customer $customer, Business $business, array $balances): string
+    public function text(Customer $customer, Business $business, array $balances): string
     {
         $held = [];
 

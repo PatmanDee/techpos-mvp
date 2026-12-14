@@ -47,3 +47,60 @@ export function receiptMessage(
 export function waLink(phone: string, text: string): string {
     return `https://wa.me/${phone.replace(/^\+/, '')}?text=${encodeURIComponent(text)}`;
 }
+
+/** A message the till handed to WhatsApp, for the usage count (NOT-05). */
+export type LoggedMessage = {
+    customerId: string;
+    kind: 'receipt';
+    saleId: string | null;
+    membershipId: string | null;
+};
+
+/**
+ * NOT-05: the insert-only business_messages row. No number and no text;
+ * the server adds the shop, the device and the status.
+ */
+export function messageLogInsert(
+    businessId: string,
+    message: LoggedMessage,
+    row: { id: string; at: string },
+): { sql: string; params: (string | null)[] } {
+    return {
+        sql: `INSERT INTO business_messages (id, business_id, customer_id, kind, channel, sale_id,
+            membership_id, occurred_at)
+         VALUES (?, ?, ?, ?, 'wa_link', ?, ?, ?)`,
+        params: [
+            row.id,
+            businessId,
+            message.customerId,
+            message.kind,
+            message.saleId,
+            message.membershipId,
+            row.at,
+        ],
+    };
+}
+
+/**
+ * Opens the message in WhatsApp, then logs it. Never rejects: says what
+ * went wrong so the screen can show it. Nothing is logged when WhatsApp
+ * did not open.
+ */
+export async function sendOnWhatsApp(
+    open: () => Promise<unknown>,
+    log: () => Promise<unknown>,
+): Promise<'sent' | 'not_opened' | 'not_logged'> {
+    try {
+        await open();
+    } catch {
+        return 'not_opened';
+    }
+
+    try {
+        await log();
+    } catch {
+        return 'not_logged';
+    }
+
+    return 'sent';
+}

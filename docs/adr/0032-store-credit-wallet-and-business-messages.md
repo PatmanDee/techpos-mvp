@@ -16,7 +16,8 @@
   `app/Http/Controllers/Business/{CustomerWalletController,StoreCreditController,CustomerMessageController,MessageController}.php`,
   `app/Policies/{WalletEntryPolicy,BusinessMessagePolicy}.php`, `resources/js/components/customers/wallet-card.tsx`,
   `resources/js/pages/business/{store-credit,messages}/`; `packages/core/src/wallet.ts`, `test-vectors/wallet.json`;
-  the till's `src/wallet/`, `src/messages/`, `src/pay/settle.ts`, `src/refund/`
+  the till's `src/wallet/` (with `picker.ts`), `src/messages/`, `src/pay/settle.ts`, `src/refund/` (with
+  `rows.ts`), `src/components/WalletCustomerPicker.tsx`; `app/Domain/Messaging/Actions/SendWalletBalance.php`
 
 ## Context
 
@@ -126,6 +127,33 @@ under Customers in Activity.
 and tablet check; the server writes entries whether or not it is on, since a till may have used the wallet before it
 was turned off. The back office needs no flag. The Store credit payment method is seeded disabled; the owner turns it
 on in Payment methods.
+
+### 11. Rollback
+
+The wallet is turned off with flags and a redeploy. Data is never deleted, because the wallet is money the shop owes.
+
+- **Turn off the till side:** set `TillWallet` to false (`app/Features/TillWallet.php`, or
+  `Feature::for($business)->deactivate(TillWallet::class)` for one business). At its next `GET /api/v1/device`,
+  each till stops offering Store credit on Pay, stops putting change on the wallet, and hides the balance and Send on
+  WhatsApp. Owners can also disable the Store credit payment method in Payment methods.
+- **Turn off refunds to the wallet:** set `RefundToWallet` to false. Tills stop offering the wallet on a refund. A
+  wallet payout already made offline still uploads and is kept, flagged `wallet_not_enabled` (ADR 0006: never refuse
+  a completed refund). Its entry is still written, so the balance stays true.
+- **Data already written stays.** `wallet_entries`, `wallet_balances` and `business_messages` are kept, and the
+  server keeps writing entries for wallet tenders, change and refunds that tills upload after the switch-off. Balances
+  stay on customers' pages and on Customers ▸ Store credit, so the shop can pay them out or adjust them to zero. A
+  customer with a balance still cannot be erased.
+- **Never run `down()` on `wallet_entries` or `business_messages` in production.** Both are append-only ledgers
+  (ADR 0004): dropping them would destroy what the shop owes its customers and its message count, and their triggers
+  refuse updates and deletes anyway. `down()` exists for local and test databases only. Mistakes are put right with
+  an `adjustment` entry.
+- **Sync:** to stop sending balances to tills, redeploy `infra/powersync/sync-config.yaml` without the
+  `wallet_balances` stream. Keep the table in `publication.sql`, since removing it changes nothing for tills that do
+  not subscribe. Tills that still hold the stream's rows ignore them while `TillWallet` is off.
+- **Redeploy:** the platform, with the flag change; the PowerSync sync config, if the stream is removed. No till build
+  is needed, because the till obeys the flags it downloads.
+- **Messages:** to stop the wa.me hand-over, unbind `WaLinkMessageSender` and bind a sender that refuses. Logged
+  messages stay.
 
 ## Consequences
 

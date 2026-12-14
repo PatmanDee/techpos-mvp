@@ -98,6 +98,19 @@ describe('a customer\'s store credit (WAL-01)', function () {
             ->where('wallet.can_adjust', true));
     });
 
+    it('sums the customer and everyone merged into them (balancesOf)', function () {
+        $merged = walletBackOfficeCustomer('Rudo C', '+263772999888');
+        inBusiness($this->business, fn () => DB::table('customers')->where('id', $merged->id)->update(['merged_into_id' => $this->rudo->id, 'phone' => null]));
+        app(TenantContext::class)->forget();
+        walletCredit($this->rudo, 200);
+        walletCredit($merged, 300);
+        walletCredit($merged, 700, 'ZWG');
+
+        $balances = inBusiness($this->business, fn () => app(WalletLedger::class)->balancesOf(Customer::query()->findOrFail($this->rudo->id)));
+
+        expect(array_map(fn (Money $m): string => (string) $m, $balances))->toBe(['USD 5.00', 'ZWG 7.00']);
+    });
+
     it('shows no store credit for a customer who never had any', function () {
         $this->get(route('business.customers.show', $this->rudo))->assertInertia(fn (Assert $page) => $page
             ->where('wallet.balances', [])->where('wallet.entries', []));

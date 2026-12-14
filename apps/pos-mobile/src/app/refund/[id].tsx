@@ -7,11 +7,10 @@ import {
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, Minus, Plus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../../app-state';
 import { useCart } from '../../cart/CartProvider';
-import { maskPhone, rootOf, searchCustomers } from '../../customers/customers';
 import { useCustomers } from '../../customers/useCustomers';
 import { ApprovalStep } from '../../components/ApprovalStep';
 import {
@@ -20,6 +19,7 @@ import {
     type Given,
 } from '../../components/PayBackCard';
 import { Sheet } from '../../components/Sheet';
+import { WalletCustomerPicker } from '../../components/WalletCustomerPicker';
 import { useRows } from '../../db/hooks';
 import { useExchange } from '../../exchange/ExchangeProvider';
 import { t } from '../../i18n';
@@ -131,7 +131,6 @@ export default function RefundScreen() {
     const walletOn = walletSetting[0]?.value === '1';
     const customers = useCustomers();
     const [walletCustomer, setWalletCustomer] = useState<string | null>(null);
-    const [customerQuery, setCustomerQuery] = useState('');
     const voids = useRows<{ id: string }>(
         db,
         'SELECT id FROM sale_voids WHERE sale_id = ? LIMIT 1',
@@ -257,7 +256,6 @@ export default function RefundScreen() {
         walletCustomer === null
             ? undefined
             : customers.byId.get(walletCustomer);
-    const customerMatches = searchCustomers(customers.rows, customerQuery, 8);
 
     /** RET-04: hands the returned goods to Sell as a credit. */
     const startExchange = (approver: string | null): void => {
@@ -445,52 +443,11 @@ export default function RefundScreen() {
                     />
 
                     {needsWalletCustomer && (
-                        <Card style={styles.gap}>
-                            <Text variant="label">
-                                {t('refund.walletCustomer')}
-                            </Text>
-                            {chosenCustomer === undefined ? (
-                                <>
-                                    <Field
-                                        label={t('customers.search')}
-                                        value={customerQuery}
-                                        onChangeText={setCustomerQuery}
-                                    />
-                                    {customerMatches.map((row) => (
-                                        <Pressable
-                                            key={row.id}
-                                            accessibilityRole="button"
-                                            onPress={() =>
-                                                setWalletCustomer(
-                                                    rootOf(row, customers.rows)
-                                                        .id,
-                                                )
-                                            }
-                                            style={[
-                                                styles.line,
-                                                { borderColor: c.border },
-                                            ]}
-                                        >
-                                            <Text>{row.name}</Text>
-                                            <Text variant="muted">
-                                                {maskPhone(row.phone)}
-                                            </Text>
-                                        </Pressable>
-                                    ))}
-                                </>
-                            ) : (
-                                <View style={styles.amountRow}>
-                                    <Text style={styles.flex}>
-                                        {chosenCustomer.name}
-                                    </Text>
-                                    <Button
-                                        kind="text"
-                                        label={t('refund.walletCustomerChange')}
-                                        onPress={() => setWalletCustomer(null)}
-                                    />
-                                </View>
-                            )}
-                        </Card>
+                        <WalletCustomerPicker
+                            rows={customers.rows}
+                            chosen={chosenCustomer}
+                            onChoose={setWalletCustomer}
+                        />
                     )}
 
                     <Field

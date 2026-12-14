@@ -302,6 +302,8 @@ export const en = {
     'receipt.wallet': 'Store credit: {amount}',
     'receipt.sendWhatsApp': 'Send on WhatsApp',
     'receipt.sendFailed': 'WhatsApp could not be opened on this device.',
+    'receipt.sendNotLogged':
+        'WhatsApp opened, but this till could not count the message. Your usage page may show one fewer.',
     'message.receiptHello':
         'Hello {name}. Your receipt {receipt} from {business}:',
     'receipt.customerTin': 'TIN {tin}',

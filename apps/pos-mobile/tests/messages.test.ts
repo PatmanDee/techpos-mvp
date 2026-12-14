@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { mayMessage, receiptMessage, waLink } from '../src/messages/messages';
+import {
+    mayMessage,
+    messageLogInsert,
+    receiptMessage,
+    sendOnWhatsApp,
+    waLink,
+} from '../src/messages/messages';
 import type { Receipt } from '../src/receipt/receipt';
 import { toUploadItems } from '../src/sync/upload-items';
 
@@ -107,5 +113,75 @@ describe('uploading the log', () => {
 
         expect(item?.device_ts).toBe('2026-12-14T07:30:00.000Z');
         expect(item?.table).toBe('business_messages');
+    });
+});
+
+describe('messageLogInsert', () => {
+    it('builds the insert-only log row, with no number and no text', () => {
+        const insert = messageLogInsert(
+            'biz-1',
+            {
+                customerId: 'cust-1',
+                kind: 'receipt',
+                saleId: 'sale-1',
+                membershipId: 'mem-1',
+            },
+            { id: 'msg-1', at: '2026-12-14T10:00:00.000Z' },
+        );
+
+        expect(insert.sql).toMatch(
+            /^INSERT INTO business_messages \(id, business_id, customer_id, kind, channel, sale_id,\s+membership_id, occurred_at\)/,
+        );
+        expect(insert.sql).toContain("VALUES (?, ?, ?, ?, 'wa_link', ?, ?, ?)");
+        expect(insert.params).toEqual([
+            'msg-1',
+            'biz-1',
+            'cust-1',
+            'receipt',
+            'sale-1',
+            'mem-1',
+            '2026-12-14T10:00:00.000Z',
+        ]);
+    });
+});
+
+describe('sendOnWhatsApp', () => {
+    it('opens WhatsApp, then logs', async () => {
+        const calls: string[] = [];
+
+        await expect(
+            sendOnWhatsApp(
+                async () => {
+                    calls.push('open');
+                },
+                async () => {
+                    calls.push('log');
+                },
+            ),
+        ).resolves.toBe('sent');
+        expect(calls).toEqual(['open', 'log']);
+    });
+
+    it('logs nothing when WhatsApp cannot be opened', async () => {
+        let logged = false;
+
+        await expect(
+            sendOnWhatsApp(
+                () => Promise.reject(new Error('no WhatsApp')),
+                async () => {
+                    logged = true;
+                },
+            ),
+        ).resolves.toBe('not_opened');
+        expect(logged).toBe(false);
+    });
+
+    it('reports a failed log without rejecting', async () => {
+        await expect(
+            sendOnWhatsApp(
+                async () => {},
+                () => Promise.reject(new Error('disk full')),
+            ),
+        ).resolves.toBe('not_logged');
     });
 });

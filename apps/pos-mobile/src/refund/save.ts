@@ -9,6 +9,7 @@ import {
 import type { PowerSyncDatabase } from '@powersync/react-native';
 import { uuidv7 } from '../ids';
 import { nextReceiptNumber, type WriteTx } from '../sale';
+import { refundInsert } from './rows';
 import type { Session } from '../session';
 
 /**
@@ -108,40 +109,18 @@ export async function insertRefund(
         exchangeSaleId?: string;
     },
 ): Promise<void> {
-    const { plan, sale } = input;
-    const { refundId, receiptNumber } = ids;
+    const { plan } = input;
+    const { refundId } = ids;
     const byId = new Map(input.lines.map((line) => [line.id, line]));
-    const {
-        business_id: businessId,
-        store_id: storeId,
-        id: deviceId,
-    } = session.device;
-
-    await tx.execute(
-        `INSERT INTO refunds (id, business_id, store_id, device_id, sale_id, cashier_membership_id,
-            approved_by_membership_id, receipt_number, currency, base_currency, rate, total_minor,
-            tax_minor, rounding_minor, reason, customer_id, device_created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-            refundId,
-            businessId,
-            storeId,
-            deviceId,
-            sale.id,
-            cashierMembershipId,
-            input.approvedBy,
-            receiptNumber,
-            sale.currency,
-            sale.base_currency,
-            sale.rate,
-            plan.total.minor,
-            plan.tax.minor,
-            input.rounding.minor,
-            input.reason,
-            input.customerId ?? null,
-            ids.at,
-        ],
+    const businessId = session.device.business_id;
+    const header = refundInsert(
+        session.device,
+        cashierMembershipId,
+        input,
+        ids,
     );
+
+    await tx.execute(header.sql, header.params);
 
     for (const [i, line] of plan.lines.entries()) {
         const source = byId.get(line.id);

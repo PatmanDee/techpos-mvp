@@ -8,6 +8,8 @@ use App\Domain\Identity\Permission;
 use App\Domain\Messaging\Contracts\SendsBusinessMessages;
 use App\Domain\Messaging\Fakes\FakeBusinessMessageSender;
 use App\Domain\Messaging\Models\BusinessMessage;
+use App\Domain\Messaging\WalletBalanceMessage;
+use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\TenantContext;
 use App\Domain\Wallet\Actions\AdjustWallet;
 use App\Models\User;
@@ -159,6 +161,28 @@ describe('sending a balance from the back office', function () {
         $link = sentLink(sendBalance($this->rudo));
         expect(rawurldecode(Str::after((string) $link, 'text=')))
             ->toBe('Hello Rudo Chikwanha. You have no store credit at Mbare Hardware.');
+    });
+
+    it('includes the store credit of a customer merged into them', function () {
+        $merged = messageCustomer('Rudo C', null, messages: false);
+        inBusiness($this->business, fn () => DB::table('customers')->where('id', $merged->id)->update(['merged_into_id' => $this->rudo->id]));
+        app(TenantContext::class)->forget();
+        messageCredit($this->rudo, 200);
+        messageCredit($merged, 300);
+
+        $link = sentLink(sendBalance($this->rudo));
+        expect(rawurldecode(Str::after((string) $link, 'text=')))
+            ->toBe('Hello Rudo Chikwanha. Your store credit at Mbare Hardware is USD 5.00.');
+    });
+
+    it('lists three currencies as a sentence', function () {
+        $text = inBusiness($this->business, fn () => app(WalletBalanceMessage::class)->text(
+            $this->rudo,
+            Business::query()->findOrFail($this->business->id),
+            [Money::ofMinor(500, 'USD'), Money::ofMinor(0, 'ZAR'), Money::ofMinor(1050, 'ZWG'), Money::ofMinor(300, 'EUR')],
+        ));
+
+        expect($text)->toBe('Hello Rudo Chikwanha. Your store credit at Mbare Hardware is USD 5.00, ZWG 10.50 and EUR 3.00.');
     });
 
     it('refuses a customer who did not agree to messages, or has no number', function (string $who) {

@@ -10,14 +10,14 @@ use Illuminate\Support\Facades\DB;
  * NOT-05: messages per month (Harare), by kind and way, newest first, for
  * the business in context. Read from the log, never kept as a counter.
  */
-final class MessageUsage
+final readonly class MessageUsage
 {
     private const string ZONE = 'Africa/Harare';
 
     /**
      * @return list<array{month: string, kind: string, channel: string, count: int}>
      */
-    public static function months(int $months = 12): array
+    public function months(int $months = 12): array
     {
         $from = CarbonImmutable::now(self::ZONE)->startOfMonth()->subMonths($months - 1);
         $month = "to_char(occurred_at AT TIME ZONE '".self::ZONE."', 'YYYY-MM')";
@@ -45,7 +45,7 @@ final class MessageUsage
         return $usage;
     }
 
-    public static function thisMonth(): int
+    public function thisMonth(): int
     {
         return BusinessMessage::query()
             ->where('occurred_at', '>=', CarbonImmutable::now(self::ZONE)->startOfMonth())

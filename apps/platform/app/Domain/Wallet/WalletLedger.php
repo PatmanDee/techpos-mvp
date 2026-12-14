@@ -2,6 +2,7 @@
 
 namespace App\Domain\Wallet;
 
+use App\Domain\Customers\Models\Customer;
 use App\Domain\Money\MoneyRuleViolation;
 use App\Domain\Money\Wallet as WalletRule;
 use App\Domain\Tenancy\TenantContext;
@@ -85,6 +86,17 @@ final readonly class WalletLedger
         return WalletRule::balances($rows->map(
             fn (WalletBalance $b): Money => Money::ofMinor($b->balance_minor, $b->currency),
         )->all());
+    }
+
+    /**
+     * WAL-01, CUS-05: the customer's balances, counting everyone merged
+     * into them, whose older entries may still name them.
+     *
+     * @return list<Money>
+     */
+    public function balancesOf(Customer $customer): array
+    {
+        return $this->balances($customer->ids());
     }
 
     /**

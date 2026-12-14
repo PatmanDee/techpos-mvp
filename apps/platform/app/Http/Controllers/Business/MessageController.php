@@ -15,13 +15,13 @@ use Inertia\Response;
  */
 class MessageController extends Controller
 {
-    public function index(): Response
+    public function index(MessageUsage $usage): Response
     {
         Gate::authorize('viewAny', BusinessMessage::class);
 
         return Inertia::render('business/messages/index', [
-            'this_month' => MessageUsage::thisMonth(),
-            'months' => MessageUsage::months(),
+            'this_month' => $usage->thisMonth(),
+            'months' => $usage->months(),
         ]);
     }
 }
