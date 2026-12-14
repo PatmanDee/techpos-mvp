@@ -828,3 +828,40 @@ decisions, within the decision above:
 Still to check on the emulator and tablet, with `TillOpenTickets` on: light and dark, font scale 1.3, 360 × 640 dp,
 saving, reopening after a price change, deleting with and without approval, two tills changing one ticket, and a
 ticket paid offline and synced later.
+
+## Slice 13 as built (2026-12-14): merging and splitting open tickets
+
+The rules are in [ADR 0030](0030-open-tickets.md) section 10 (Stage 5, slice 6b; TKT-02). These are the till's
+decisions, within the decision above:
+
+- **Behind a second flag.** Add, Split, Copy and the Merged chip show only while `TillTicketMerge` (synced as
+  `feature.till_ticket_merge`) and `TillOpenTickets` are both on and no exchange is in progress. A merged ticket from
+  another till still shows under Merged when the flag is off here.
+- **Merging happens in the cart.** In `TicketsSheet`, an open ticket other than the cart's has an **Add to the cart**
+  icon (lucide `ListPlus`) while the cart has items, and tapping one asks "Save them as a ticket", **"Add it to this
+  cart"** or "Clear the cart". `useAddTicket` reprices it as opening would (`reopenTicket`), merges it with
+  `mergeTickets` (`src/tickets/merge.ts`), writes an `open` version for it, and the banner says "Added Table 5. Save
+  the ticket or charge to finish the merge." The cart's heading reads "From Table 4, with Table 5". Nothing is closed
+  until **Save ticket** (`saveTicket` with `merged`) or **Charge** (`saveSale` with `mergedTickets`), which write the
+  `merged` versions first in the same transaction. A cart that is not a ticket becomes the ticket it takes in.
+- **Splitting.** **Split** sits beside **Save ticket** (both outline). `SplitTicketSheet` lists the cart's lines:
+  an item sold each has − / + steppers from 0 to its quantity; a measured line or one with a fixed discount has a
+  "Move all" chip. It shows both totals (`cartTotals`, so no money arithmetic here), says when a fixed cart discount
+  stays behind, and takes an optional name. `splitOffTicket` writes the new ticket, its `split` version and the save of
+  what is left in one transaction; the cart keeps the rest, now based on that save, ready to charge. `splitTicket` does
+  the split in exact thousandths (`src/quantity.ts`).
+- **The list.** A **Merged** status chip; rows say "Merged into Table 4" or "Split from Table 4"; warnings
+  (`ticketState().warnings`, in words by `warningText`) show as amber pills on any row. A merged row whose lines are on
+  no open ticket has **Copy to a new ticket** (lucide `Copy`).
+- **Sync.** `open_ticket_versions.related_ticket_id` in the local schema and the stream; the flag `ticket_merge_stale`
+  has plain words under More → Sync, and `ticket_closed` now says "paid, deleted or merged". A merge written in a sale's
+  transaction keeps its own flags (`flaggedTicketVersions`), never the sale's.
+- **Pure and tested** (vitest, `tests/ticket-merge.test.ts`, `tests/upload-items.test.ts`): `mergeTickets`,
+  `splitTicket`, `ticketState` (merged, `mergedInto`, `splitFrom`, `warnings`), `linesLost`, `titleOf`,
+  `warningText`.
+- **No new native module.** Everything runs through Metro.
+
+Still to check on the emulator and tablet, with both flags on: light and dark, font scale 1.3, 360 × 640 dp; adding a
+ticket to the cart and saving, and charging; a merge refused for another price level or cart discount; splitting by
+quantity and whole lines, then charging the rest; two tills merging the same ticket, and a ticket changed on one till
+after another merged it (the warning and Copy).

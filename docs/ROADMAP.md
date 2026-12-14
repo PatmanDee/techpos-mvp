@@ -510,7 +510,7 @@ goods received with weighted average cost; WhatsApp supplier order.
 - **Slice 6a: open tickets: built, tests passing, emulator and tablet check pending**
   ([ADR 0030](adr/0030-open-tickets.md), [ADR 0025](adr/0025-till-app-design.md) slice 12).
   - Save an unpaid cart as a ticket with an optional name and a per-till number (TKT-01); list and filter by status,
-    day and cashier (TKT-03); reopen, edit and save again; delete (TKT-02 without merge and split).
+    day and cashier (TKT-03); reopen, edit and save again; delete (TKT-02; merge and split are slice 6b).
   - Server: `open_tickets` and append-only `open_ticket_versions` (row-level security, expand-only migration), uploaded
     PUT-only through sync, applied by `RecordTicket`. Never refused except `unknown_ticket`; flagged `ticket_closed`,
     `ticket_two_tills`, `ticket_approval_missing`, and a second sale of one ticket flagged `ticket_closed`. A paid
@@ -525,7 +525,25 @@ goods received with weighted average cost; WhatsApp supplier order.
     `GET /api/v1/device`).
   - Pest: `OpenTicketsUploadTest`, `SyncStreamsTest`, `ActivityTest`. Vitest: `tickets.test.ts`,
     `upload-items.test.ts`.
-- Later slices: 6b merge and split tickets (TKT-02), WhatsApp supplier order (SUP-09).
+- **Slice 6b: merge and split open tickets: built, tests passing, emulator and tablet check pending**
+  ([ADR 0030](adr/0030-open-tickets.md) section 10, [ADR 0025](adr/0025-till-app-design.md) slice 13).
+  - Merge (TKT-02): another open ticket's lines are added to the cart's ticket, repriced as on reopening; saving or
+    charging closes each added ticket with a `merged` version naming the ticket that keeps the lines, in the same
+    local transaction. Only at the same price level with the same cart discount (none, or the same percentage).
+  - Split (TKT-02): whole lines or part quantities move to a new ticket whose first version is `split`, naming the
+    ticket they came from; that ticket saves what is left in the same transaction and stays in the cart to charge. A
+    measured line or one with a fixed discount moves whole; a fixed cart discount stays behind. No money rule added.
+  - Server: expand-only migration adds `open_ticket_versions.related_ticket_id` and widens the kind (`merged`, `split`)
+    and status (`merged`) checks. Never refused except `unknown_ticket`; flagged `ticket_closed` (a source, or the
+    ticket merged into or split from, already closed) and the new `ticket_merge_stale` (merged from an older save).
+    Audited as `ticket.merged` and `ticket.split`, shown under Sales in Activity. No approval needed.
+  - Till: Add to the cart and Copy to a new ticket in the list, a Merged chip, Split beside Save ticket, warnings for
+    merges and splits that went wrong offline, behind a new Pennant flag `TillTicketMerge`
+    (`features.till_ticket_merge`), shown only with `TillOpenTickets` on. Transfer (TKT-04) stays phase 2 and needs
+    nothing now.
+  - Pest: `OpenTicketsUploadTest`, `SyncStreamsTest`, `ActivityTest`. Vitest: `ticket-merge.test.ts`,
+    `tickets.test.ts`, `upload-items.test.ts`.
+- Later slices: WhatsApp supplier order (SUP-09).
 
 ## Stage 6: Customers, credit, wallet, cash-up, expenses
 
