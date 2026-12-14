@@ -1,0 +1,37 @@
+[
+    {
+        "name": "the new goods cost more: all the credit goes on the new sale and the customer pays the rest",
+        "returned": { "currency": "USD", "minor": 1200 }, "new_total": { "currency": "USD", "minor": 2000 },
+        "expected": { "credit": 1200, "to_pay": 800, "to_pay_back": 0 }
+    },
+    {
+        "name": "the new goods cost less: the credit pays for all of them and the rest is paid back",
+        "returned": { "currency": "USD", "minor": 2000 }, "new_total": { "currency": "USD", "minor": 1250 },
+        "expected": { "credit": 1250, "to_pay": 0, "to_pay_back": 750 }
+    },
+    {
+        "name": "a like-for-like swap: nothing to pay and nothing to pay back",
+        "returned": { "currency": "USD", "minor": 1500 }, "new_total": { "currency": "USD", "minor": 1500 },
+        "expected": { "credit": 1500, "to_pay": 0, "to_pay_back": 0 }
+    },
+    {
+        "name": "a ZiG sale: the split is in the sale currency, cent for cent",
+        "returned": { "currency": "ZWG", "minor": 40001 }, "new_total": { "currency": "ZWG", "minor": 39999 },
+        "expected": { "credit": 39999, "to_pay": 0, "to_pay_back": 2 }
+    },
+    {
+        "name": "the new goods cost nothing: no credit is used and everything is paid back",
+        "returned": { "currency": "USD", "minor": 300 }, "new_total": { "currency": "USD", "minor": 0 },
+        "expected": { "credit": 0, "to_pay": 0, "to_pay_back": 300 }
+    },
+    {
+        "name": "the returned goods were free: no credit, the new sale is paid in full",
+        "returned": { "currency": "USD", "minor": 0 }, "new_total": { "currency": "USD", "minor": 450 },
+        "expected": { "credit": 0, "to_pay": 450, "to_pay_back": 0 }
+    },
+    {
+        "name": "a credit in one currency cannot pay for a sale in another",
+        "returned": { "currency": "USD", "minor": 1000 }, "new_total": { "currency": "ZWG", "minor": 40000 },
+        "refused": true
+    }
+]

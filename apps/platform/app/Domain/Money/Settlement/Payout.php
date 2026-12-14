@@ -88,12 +88,16 @@ final class Payout
             throw new MoneyRuleViolation('An electronic refund needs the method it is paid to.');
         }
 
+        if ($kind === PayoutKind::Exchange && ! $amount->getCurrency()->isEqualTo($this->owed->getCurrency())) {
+            throw new MoneyRuleViolation('An exchange credit must be in the sale currency.');
+        }
+
         $inSaleCurrency = $this->rates->convert($amount, $this->owed->getCurrency());
 
         if ($kind === PayoutKind::Cash) {
             $this->assertValidCash($amount);
         } elseif ($inSaleCurrency->isGreaterThan($this->outstanding())) {
-            throw new MoneyRuleViolation('A wallet or electronic payout cannot exceed what is owed.');
+            throw new MoneyRuleViolation('A wallet, electronic or exchange payout cannot exceed what is owed.');
         }
 
         return $this->parts[] = new PayoutPart(

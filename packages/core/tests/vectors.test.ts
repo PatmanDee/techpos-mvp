@@ -6,6 +6,7 @@ import {
     derivePrice,
     discountWithinLimit,
     drawerEffects,
+    exchangeSplit,
     ExchangeRates,
     isBalanced,
     largestRemainder,
@@ -652,5 +653,25 @@ describe('refund-payouts.json', () => {
                 ),
             ),
         ).toEqual(c.expected.drawer);
+    });
+});
+
+// RET-04, ADR 0026 part 9: how an exchange splits between the credit on the
+// new sale, what the customer still pays and what is paid back.
+describe('exchanges.json', () => {
+    it.each(vectors('exchanges.json'))('$name', (c) => {
+        if (c.refused === true) {
+            expect(() =>
+                exchangeSplit(m(c.returned), m(c.new_total)),
+            ).toThrow();
+
+            return;
+        }
+
+        const split = exchangeSplit(m(c.returned), m(c.new_total));
+
+        expect(split.credit.minor).toBe(c.expected.credit);
+        expect(split.toPay.minor).toBe(c.expected.to_pay);
+        expect(split.toPayBack.minor).toBe(c.expected.to_pay_back);
     });
 });

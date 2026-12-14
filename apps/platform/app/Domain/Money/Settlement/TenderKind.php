@@ -19,6 +19,13 @@ enum TenderKind: string
     /** Sale on account in the credit book (PAY-07). */
     case Account = 'account';
 
+    /**
+     * Credit from goods returned in an exchange (RET-04, ADR 0026 part 9):
+     * in the sale currency only, exact, never more than the balance and
+     * never a fee. The refund it comes from pays it out as PayoutKind::Exchange.
+     */
+    case Exchange = 'exchange';
+
     public function mayExceedBalance(): bool
     {
         return $this === self::Cash;

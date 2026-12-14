@@ -54,6 +54,7 @@ export {
     type RefundProblem,
     type RefundTotals,
 } from './refund';
+export { exchangeSplit, type ExchangeSplit } from './exchange';
 export {
     calculateCart,
     discountOf,

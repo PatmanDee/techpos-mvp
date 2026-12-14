@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     calculateCart,
     discountWithinLimit,
+    exchangeSplit,
     ExchangeRates,
     largestRemainder,
     methodDiscountLines,
     format,
     money,
     MoneyRuleViolation,
+    Payout,
     Ratio,
     Settlement,
     toIncrement,
@@ -96,6 +98,59 @@ describe('Settlement', () => {
         expect(() => sale.giveChange('cash', money('ZWG', 1950))).toThrow(
             MoneyRuleViolation,
         );
+    });
+
+    // RET-04, ADR 0026 part 9.
+    it('takes an exchange credit only in the sale currency, never above the balance, without a fee', () => {
+        const sale = new Settlement(money('USD', 2000), rates, cash);
+
+        expect(() =>
+            sale.pay('exchange', 'exchange', money('ZWG', 40000)),
+        ).toThrow('An exchange credit must be in the sale currency.');
+        expect(() =>
+            sale.pay('exchange', 'exchange', money('USD', 2001)),
+        ).toThrow(MoneyRuleViolation);
+        expect(() =>
+            sale.pay('exchange', 'exchange', money('USD', 500), undefined, {
+                percent: '1',
+            }),
+        ).toThrow('An exchange credit carries no fee.');
+        expect(sale.pay('exchange', 'exchange', money('USD', 2000)).rate).toBe(
+            '1',
+        );
+    });
+
+    it('never gives change as an exchange credit', () => {
+        const sale = new Settlement(money('USD', 950), rates, cash);
+        sale.pay('cash', 'cash', money('USD', 1000));
+
+        expect(() => sale.giveChange('exchange', money('USD', 50))).toThrow(
+            'Change is given in cash or to the wallet only.',
+        );
+    });
+
+    it('puts a refund on a new sale only in its currency and never above what is owed', () => {
+        const payout = new Payout(money('USD', 2000), rates, cash, 'up');
+
+        expect(() =>
+            payout.give('exchange', money('ZWG', 40000), null),
+        ).toThrow('An exchange credit must be in the sale currency.');
+        expect(() => payout.give('exchange', money('USD', 2001), null)).toThrow(
+            MoneyRuleViolation,
+        );
+        expect(
+            payout.give('exchange', money('USD', 1234), null).inSaleCurrency,
+        ).toEqual(money('USD', 1234));
+        expect(payout.outstanding()).toEqual(money('USD', 766));
+    });
+
+    it('refuses a negative amount on either side of an exchange', () => {
+        expect(() =>
+            exchangeSplit(money('USD', -1), money('USD', 500)),
+        ).toThrow(MoneyRuleViolation);
+        expect(() =>
+            exchangeSplit(money('USD', 100), money('USD', -500)),
+        ).toThrow(MoneyRuleViolation);
     });
 
     it("stores each tender's rate as the decimal text it was given", () => {

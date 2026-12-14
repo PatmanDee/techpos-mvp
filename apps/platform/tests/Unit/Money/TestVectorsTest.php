@@ -5,8 +5,10 @@ use App\Domain\Money\Cart\CartCalculator;
 use App\Domain\Money\Cart\CartLine;
 use App\Domain\Money\Cart\Discount;
 use App\Domain\Money\Cart\TaxCategory;
+use App\Domain\Money\Exchange;
 use App\Domain\Money\ExchangeRates;
 use App\Domain\Money\Margin;
+use App\Domain\Money\MoneyRuleViolation;
 use App\Domain\Money\Payments\FeeRule;
 use App\Domain\Money\Payments\MethodPrice;
 use App\Domain\Money\Payments\MethodPriceRule;
@@ -495,6 +497,23 @@ it('pays a refund back at the sale\'s stored rates', function (array $case) {
         ->and(minor($done->rounding))->toBe($case['expected']['rounding'])
         ->and(array_map(minor(...), $done->drawerEffects()))->toBe($case['expected']['drawer']);
 })->with(vectors('refund-payouts.json'));
+
+// RET-04, ADR 0026 part 9: how an exchange splits between the credit on the
+// new sale, what the customer still pays and what is paid back.
+it('splits an exchange', function (array $case) {
+    if ($case['refused'] ?? false) {
+        expect(fn () => Exchange::split(vectorMoney($case['returned']), vectorMoney($case['new_total'])))
+            ->toThrow(MoneyRuleViolation::class);
+
+        return;
+    }
+
+    $split = Exchange::split(vectorMoney($case['returned']), vectorMoney($case['new_total']));
+
+    expect(minor($split->credit))->toBe($case['expected']['credit'])
+        ->and(minor($split->toPay))->toBe($case['expected']['to_pay'])
+        ->and(minor($split->toPayBack))->toBe($case['expected']['to_pay_back']);
+})->with(vectors('exchanges.json'));
 
 // INV-07, ADR 0027: what stock is worth at its unit cost. Server only: costs
 // never reach the tills.

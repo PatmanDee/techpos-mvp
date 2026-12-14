@@ -19,8 +19,15 @@ import { toIncrement, toMinor, type RoundingDirection } from './rounding';
  * App\Domain\Money\Settlement\{Settlement, Payout}.
  */
 
-export type TenderKind = 'cash' | 'electronic' | 'wallet' | 'account';
-export type PayoutKind = 'cash' | 'wallet' | 'electronic';
+/** `exchange`: credit from goods returned in an exchange (RET-04, ADR 0026 part 9). */
+export type TenderKind =
+    | 'cash'
+    | 'electronic'
+    | 'wallet'
+    | 'account'
+    | 'exchange';
+/** `exchange`: a refund put on the new sale of an exchange (RET-04). */
+export type PayoutKind = 'cash' | 'wallet' | 'electronic' | 'exchange';
 
 export type FeeRule = { readonly percent: string; readonly fixed?: Money };
 
@@ -213,13 +220,19 @@ export class Payout {
             );
         }
 
+        if (kind === 'exchange' && amount.currency !== this.owed.currency) {
+            throw new MoneyRuleViolation(
+                'An exchange credit must be in the sale currency.',
+            );
+        }
+
         const inSaleCurrency = this.rates.convert(amount, this.owed.currency);
 
         if (kind === 'cash') {
             this.assertValidCash(amount);
         } else if (compare(inSaleCurrency, this.outstanding()) > 0) {
             throw new MoneyRuleViolation(
-                'A wallet or electronic payout cannot exceed what is owed.',
+                'A wallet, electronic or exchange payout cannot exceed what is owed.',
             );
         }
 
@@ -413,6 +426,20 @@ export class Settlement {
             );
         }
 
+        if (kind === 'exchange') {
+            if (amount.currency !== this.currency()) {
+                throw new MoneyRuleViolation(
+                    'An exchange credit must be in the sale currency.',
+                );
+            }
+
+            if (fee !== undefined) {
+                throw new MoneyRuleViolation(
+                    'An exchange credit carries no fee.',
+                );
+            }
+        }
+
         const inSaleCurrency = this.rates.convert(amount, this.currency());
         const remaining = plus(
             this.remaining(),
@@ -452,7 +479,7 @@ export class Settlement {
         amount: Money,
         method: string | null = null,
     ): PayoutPart {
-        if (kind === 'electronic') {
+        if (kind === 'electronic' || kind === 'exchange') {
             throw new MoneyRuleViolation(
                 'Change is given in cash or to the wallet only.',
             );

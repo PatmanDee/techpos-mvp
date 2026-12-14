@@ -119,6 +119,10 @@ final class Settlement
             throw new MoneyRuleViolation('Payment fees apply to non-cash tenders only.');
         }
 
+        if ($kind === TenderKind::Exchange) {
+            self::assertExchange($amount, $this->currency(), $fee);
+        }
+
         $inSaleCurrency = $this->rates->convert($amount, $this->currency());
         $remaining = $this->remaining()->plus($surcharge ?? Money::zero($this->currency()));
 
@@ -151,7 +155,7 @@ final class Settlement
      */
     public function giveChange(PayoutKind $kind, Money $amount, ?string $method = null): PayoutPart
     {
-        if ($kind === PayoutKind::Electronic) {
+        if ($kind === PayoutKind::Electronic || $kind === PayoutKind::Exchange) {
             throw new MoneyRuleViolation('Change is given in cash or to the wallet only.');
         }
 
@@ -173,6 +177,20 @@ final class Settlement
             change: $change === null ? [] : $change->parts,
             rounding: $change === null ? Money::zero($this->currency()) : $change->rounding,
         );
+    }
+
+    /**
+     * RET-04: an exchange credit is the refund's own amount, unconverted.
+     */
+    private static function assertExchange(Money $amount, Currency $currency, ?FeeRule $fee): void
+    {
+        if (! $amount->getCurrency()->isEqualTo($currency)) {
+            throw new MoneyRuleViolation('An exchange credit must be in the sale currency.');
+        }
+
+        if ($fee !== null) {
+            throw new MoneyRuleViolation('An exchange credit carries no fee.');
+        }
     }
 
     private function payout(): Payout

@@ -27,6 +27,7 @@ Conventions:
 | `refunds.json` | What a refund of chosen quantities gives back per line: each line's total and VAT shared by cumulative quantity, so partial refunds add up to the line exactly; surcharge and method-discount lines follow the goods refunded (RET-01, ADR 0026) |
 | `refund-limits.json` | Whether a refund is within a role's limit in the base currency, at the sale's stored rate, compared exactly (RET-06, EMP-05) |
 | `refund-payouts.json` | Paying a refund back: the sale's stored rates, today's only for a currency the sale did not use; cash rounded to the smallest note; drawer effects (RET-02, RET-03) |
+| `exchanges.json` | An exchange's split: the credit the returned goods put on the new sale (the smaller of the two), what the customer still pays and what is paid back; one currency only. Exchange tenders and payouts are exact, may not exceed the balance and move no drawer (`settlement.json`, `refund-payouts.json`) (RET-04, ADR 0026 part 9) |
 | `derived-prices.json` | A price worked out from the base currency at a rate, rounded to a price step; never free when above zero (ADR 0018) |
 | `price-lookup.json` | Which price applies for a level and currency: typed, worked out, or Retail (ADR 0018) |
 | `payment-fees.json` | Fees on one tender (IMTT, provider), each rounded on its own, and their total (ADR 0019) |

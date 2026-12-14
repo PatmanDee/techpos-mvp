@@ -75,5 +75,36 @@
             ],
             "rounding": -2, "drawer": { "ZWG": -900 }
         }
+    },
+    {
+        "name": "an exchange: the credit goes on the new sale exactly, and the rest is paid back in cash at the stored rate",
+        "base": "USD", "stored": { "ZAR": "20" }, "today": { "ZAR": "18", "ZWG": "45" },
+        "cash": { "USD": 100, "ZAR": 100, "ZWG": 100 }, "rounding": "up",
+        "owed": { "currency": "USD", "minor": 2000 },
+        "steps": [
+            { "give": { "kind": "exchange", "method": null, "amount": { "currency": "USD", "minor": 1250 } } },
+            { "suggest": { "currency": "ZAR", "expected": 15000 } },
+            { "give": { "kind": "cash", "method": null, "amount": { "currency": "ZAR", "minor": 15000 } } }
+        ],
+        "expected": {
+            "parts": [
+                { "currency": "USD", "rate": "1", "in_sale_currency": 1250 },
+                { "currency": "ZAR", "rate": "20", "in_sale_currency": 750 }
+            ],
+            "rounding": 0, "drawer": { "ZAR": -15000 }
+        }
+    },
+    {
+        "name": "an exchange credit of the whole refund moves no cash",
+        "base": "USD", "stored": {}, "today": { "ZWG": "45" },
+        "cash": { "USD": 100, "ZWG": 100 }, "rounding": "up",
+        "owed": { "currency": "USD", "minor": 1199 },
+        "steps": [
+            { "give": { "kind": "exchange", "method": null, "amount": { "currency": "USD", "minor": 1199 } } }
+        ],
+        "expected": {
+            "parts": [ { "currency": "USD", "rate": "1", "in_sale_currency": 1199 } ],
+            "rounding": 0, "drawer": {}
+        }
     }
 ]

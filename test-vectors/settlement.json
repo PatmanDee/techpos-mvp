@@ -133,5 +133,27 @@
             { "remaining_in": { "currency": "ZWG", "expected": 0 } }
         ],
         "expected": { "total": 1230, "change_due": 0, "rounding": 0, "drawer": { "USD": 1000, "ZWG": 6102 }, "wallet": [] }
+    },
+    {
+        "name": "an exchange credit pays part of the new sale; it is not cash, so it moves no drawer and gives no change",
+        "base": "USD", "rates": { "ZWG": "40", "ZAR": "20" }, "cash": { "USD": 100, "ZWG": 100, "ZAR": 100 },
+        "change_rounding": "up", "due": { "currency": "USD", "minor": 2000 },
+        "steps": [
+            { "pay": { "kind": "exchange", "method": "exchange", "amount": { "currency": "USD", "minor": 1200 } } },
+            { "remaining_in": { "currency": "ZWG", "expected": 32000 } },
+            { "pay": { "kind": "cash", "method": "cash", "amount": { "currency": "USD", "minor": 1000 } } },
+            { "suggest": { "currency": "USD", "expected": 200 } },
+            { "change": { "kind": "cash", "amount": { "currency": "USD", "minor": 200 } } }
+        ],
+        "expected": { "total": 2000, "change_due": 200, "rounding": 0, "drawer": { "USD": 800 }, "wallet": [] }
+    },
+    {
+        "name": "an exchange credit that covers the whole new sale",
+        "base": "USD", "rates": { "ZWG": "40" }, "cash": { "USD": 100, "ZWG": 100 },
+        "change_rounding": "up", "due": { "currency": "USD", "minor": 1250 },
+        "steps": [
+            { "pay": { "kind": "exchange", "method": "exchange", "amount": { "currency": "USD", "minor": 1250 } } }
+        ],
+        "expected": { "total": 1250, "change_due": 0, "rounding": 0, "drawer": {}, "wallet": [] }
     }
 ]
