@@ -1399,6 +1399,21 @@ return [
             'post_confirm' => 'Post count',
             'unsynced' => 'These tills have not synced since items were counted: :tills. Sales they made before then may still change the differences. Sync them before posting if you can.',
             'blind_counting' => 'Blind count: expected quantities are hidden until review.',
+            // ADR 0029 part 4b: till entries stored with a flag do not count.
+            'not_counted' => 'Entries from tills that were not counted:',
+            'not_counted_reasons' => [
+                'late' => '{1} 1 arrived after the count was posted|[2,*] :count arrived after the count was posted',
+                'cancelled' => '{1} 1 arrived after the count was cancelled|[2,*] :count arrived after the count was cancelled',
+                'not_started' => '{1} 1 arrived before the count started|[2,*] :count arrived before the count started',
+                'old_round' => '{1} 1 was for an earlier round, before a recount|[2,*] :count were for an earlier round, before a recount',
+                'unknown_round' => '{1} 1 was for a round the item has not reached|[2,*] :count were for a round the item has not reached',
+                'other_shop' => '{1} 1 came from a till in another shop|[2,*] :count came from tills in another shop',
+                'unknown_item' => '{1} 1 was for an item that is archived or unknown|[2,*] :count were for items that are archived or unknown',
+                'not_tracked' => '{1} 1 was for an item that does not keep stock|[2,*] :count were for items that do not keep stock',
+                'other_count' => '{1} 1 was for an item in another open count|[2,*] :count were for items in another open count',
+                'invalid_quantity' => '{1} 1 had a fraction of an item sold whole|[2,*] :count had a fraction of an item sold whole',
+                'below_zero' => '{1} 1 would have taken the count below zero|[2,*] :count would have taken the count below zero',
+            ],
             'filter' => 'Show',
             'filters' => [
                 'all' => 'All items',

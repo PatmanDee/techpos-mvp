@@ -3,6 +3,7 @@ import {
     ArrowDownRight,
     ArrowUpRight,
     ClipboardCheck,
+    Info,
     PenSquare,
     Play,
     RotateCcw,
@@ -114,6 +115,8 @@ type Props = {
         currency: string;
     } | null;
     unsynced: string[];
+    /** ADR 0029 part 4b: till entries stored with a flag, by reason. */
+    notCounted: { reason: string; entries: number }[];
     showVariance: boolean;
     canCount: boolean;
     canReview: boolean;
@@ -132,7 +135,7 @@ const FILTERS: Filter[] = [
 ];
 
 /** What the page refreshes while people count. */
-const LIVE = ['items', 'progress', 'totals', 'unsynced', 'count'];
+const LIVE = ['items', 'progress', 'totals', 'unsynced', 'notCounted', 'count'];
 
 /**
  * Quantities as thousandths, so a person's count can be changed by the
@@ -174,6 +177,7 @@ export default function StockCountPage({
     progress,
     totals,
     unsynced,
+    notCounted,
     showVariance,
     canCount,
     canReview,
@@ -637,6 +641,25 @@ export default function StockCountPage({
                             {t('backoffice.counts.show.unsynced', {
                                 tills: unsynced.join(', '),
                             })}
+                        </AlertDescription>
+                    </Alert>
+                )}
+
+                {notCounted.length > 0 && (
+                    <Alert data-test="count-not-counted">
+                        <Info />
+                        <AlertDescription>
+                            <p>{t('backoffice.counts.show.not_counted')}</p>
+                            <ul className="list-disc ps-5">
+                                {notCounted.map((row) => (
+                                    <li key={row.reason}>
+                                        {t(
+                                            `backoffice.counts.show.not_counted_reasons.${row.reason}`,
+                                            { count: row.entries },
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
                         </AlertDescription>
                     </Alert>
                 )}
