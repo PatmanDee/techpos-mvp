@@ -631,6 +631,38 @@ Built in five slices, each on the one before:
     `TestVectorsTest`. Vitest: `wallet.test.ts`, `payments.test.ts`, `settle.test.ts`, `refund.test.ts`,
     `receipt.test.ts`, `messages.test.ts`, and `@pos/core`'s `vectors.test.ts`.
 
+- **Slice 3: credit book: built, tests passing, browser and emulator checks pending**
+  ([ADR 0033](adr/0033-credit-book.md), [ADR 0025](adr/0025-till-app-design.md) slice 16). Built as 3a (ledger and
+  the customer's page), 3b (report, statements, messages, import) and 3c (till).
+  - Ledger (CRD-01): append-only `account_entries` (sale charges, payments, refund credits, void reversals, opening
+    balances, adjustments), `account_balances` per customer and currency, append-only `account_payments`;
+    `credit:rebuild-balances`. One account currency per customer; other currencies converted once at the stored rate,
+    both amounts kept. The money rule `Money\CreditBook` / `credit-book.ts` with `test-vectors/credit-book.json`;
+    refunds to the account and to the wallet share `ReturnFirst`; `composer mutate` 99.16%.
+  - Selling on account (CRD-02, PAY-07): the Account payment kind. Flags, never refusals: `account_without_customer`,
+    `account_not_enabled`, `account_customer_erased`, `account_not_allowed`, `account_currency_mismatch`,
+    `account_over_limit` (unless approved by someone with `credit.override`, audited `sale.credit_limit_approved`).
+  - Payments and corrections (CRD-03, CRD-07): payments in any currency at today's rate, with a reference when the
+    method asks; adjustments with a note; one opening balance per customer. Refunds go back to the account first
+    (`account_not_returned` otherwise); voids reverse each charge. Erasing is refused while credit is owed or held.
+  - Rights: `credit.sell` (Owner, Manager, Cashier), `credit.override` and `credit.manage` (Owner, Manager). Every
+    change audited with currency and amount only, shown in Activity.
+  - Back office: the Credit card on a customer's page (settings, payment, adjust, opening balance, statement);
+    Customers ▸ Credit book (CRD-06): aging as at any Harare day (0 to 30, 31 to 60, 61 to 90 and over 90 days,
+    and overdue), oldest charges cleared first, CSV; the statement page (CRD-04) for any period, printed or saved
+    as PDF from the browser; Send statement and Send reminder on WhatsApp (NOT-01, through the slice 2 message
+    contract); Import opening balances from CSV (CRD-07, MIG-07), all or nothing, with a template.
+  - Till: the Account method, what can still go on account, the manager's PIN over the limit, refunds back to the
+    account, the balance on the sheet and receipt. Behind the Pennant flag `TillCredit` (`features.till_credit`),
+    off.
+  - Sync: stream `account_balances` (never entries or payments); the customers stream carries the credit columns;
+    tills upload `sales.credit_approved_by_membership_id`.
+  - Not built: taking account payments on the till (needs an uploaded payments table and the cash movement that
+    goes with it; with slice 4's shifts). CRD-05 stays out of this stage, as planned.
+  - Pest: `CreditBookTest`, `CreditUploadTest`, `CreditAgingTest`, `CreditStatementTest`, `CreditImportTest`,
+    `SyncStreamsTest`, `RolesTest`, `TestVectorsTest`. Vitest: `credit.test.ts`, `receipt.test.ts`,
+    `messages.test.ts`, and `@pos/core`'s credit book and `vectors.test.ts`.
+
 Added to slice 4 after reading Loyverse's shift pages (2026-12-14). Loyverse counts cash only, in one currency, with
 no denominations, no variance threshold or approval and no reasons on pay in and out; SHF-01 to SHF-10 already go
 further. Two things it has that we did not plan:

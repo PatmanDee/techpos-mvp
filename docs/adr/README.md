@@ -37,5 +37,6 @@ never rewrite an accepted one, supersede it with a new record instead.
 | [0030](0030-open-tickets.md) | Open tickets: a shared version log, repricing on reopen, deleting and two tills (Stage 5, slice 6) |
 | [0031](0031-customers-and-consent.md) | Customers and consent: the record, consent log, groups and levels, spend, erasure, tills (Stage 6, slice 1) |
 | [0032](0032-store-credit-wallet-and-business-messages.md) | Store credit wallet and business messages: the ledger, flags not refusals, liability report, tills, wa.me messages and their log (Stage 6, slice 2) |
+| [0033](0033-credit-book.md) | Credit book: the ledger, one account currency, flags not refusals, aging, statements, reminders, import, tills (Stage 6, slice 3) |
 
 Template: Title, Status, Date, Spec references, Context (optional), Decision, Consequences.

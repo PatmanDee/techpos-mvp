@@ -946,3 +946,40 @@ Still to check on the emulator and tablet, with the flag on and the Store credit
 scale 1.3, 360 × 640 dp; change to the wallet; paying part with store credit and the cap; two tills spending the same
 credit offline (the second flagged); a refund of a wallet-paid sale; a refund to the wallet of a sale with no
 customer; the balance on the sheet and the receipt; Send on WhatsApp with and without WhatsApp installed.
+
+## Slice 16 as built (2026-12-14): selling on account
+
+The rules are in [ADR 0033](0033-credit-book.md) (Stage 6, slice 3; CRD-01 to CRD-03, PAY-07). These are the till's
+decisions, within the decision above:
+
+- **Behind a flag.** Everything below shows only while `TillCredit` (synced as `feature.till_credit`) is on.
+- **What is owed.** `useAccount(customer, survivor)`: the synced `account_balances` row in the customer's account
+  currency plus this till's own account rows still waiting to upload (`ACCOUNT_PENDING`: account tenders of its
+  sales, account payouts of its refunds, the reverse for its voids). `tillAccount` gives the balance, what can still
+  go on account (`creditAvailable` in `@pos/core`, never below zero), and whether the customer is over the limit.
+- **Pay.** The Account tile appears when the customer's credit is on and the cashier holds `credit.sell`, in the
+  account currency only, kind `account`, no reference. Under the tiles: "Can still go on account: USD 25.00 · as of
+  10:42". An amount beyond that (`accountCheck` gives `over_limit`) opens the manager's PIN step, listing only people
+  with `credit.override`; once approved, "Over the limit, approved by …" shows and the approver is saved in
+  `sales.credit_approved_by_membership_id`. Without an approver the cashier cannot add the tender; the server still
+  keeps and flags any sale that arrives over the limit.
+- **Sales row.** `saleInsert` builds the sales insert in one place, so the new column is tested with the rest.
+- **Refunds.** On the way to paying back, the part the account paid (`accountBack`: `refundToAccount` in `@pos/core`,
+  less earlier refunds) is put in first as a "Customer account" payout, then the wallet part; the cashier may remove
+  either, and the server flags `account_not_returned`.
+- **Customer sheet and receipt.** "Owed on account: USD 30.00 · limit USD 100.00 · as of 10:42", or "Credit turned
+  off: no new sales on account.", on the sheet; "Owed on account", "In credit on account" or "Account settled" under
+  the customer on the receipt and in the WhatsApp receipt (`accountLine`).
+- **Flags.** The six `account_*` sale flags and `account_not_returned` have plain words under More → Sync.
+- **Not on the till yet.** Taking a payment against the account: it needs an uploaded payments table and a cash
+  movement, so it comes with shifts (Stage 6, slice 4). Payments are recorded in the back office meanwhile.
+- **Pure and tested** (vitest, `tests/credit.test.ts`, `receipt.test.ts`, `messages.test.ts`): `tillAccount`,
+  `accountCheck`, `accountPendingParams`, `maySellOnAccount`, `mayApproveCreditLimit`, `tillMethods` with an account,
+  `accountBack`, `saleInsert`, the receipt's account line and the flag labels. The `ACCOUNT_PENDING` query itself and
+  the Pay screen are checked on the emulator, not in vitest.
+- **No new native module.** Everything runs through Metro, so no new EAS build.
+
+Still to check on the emulator and tablet, with the flag on and a customer with credit: light and dark, font scale
+1.3, 360 × 640 dp; a sale on account; one over the limit with and without a manager's PIN; a cashier whose role lacks
+`credit.sell`; two tills selling on account offline (the second flagged over the limit); a refund of an account sale;
+the balance on the sheet, the receipt and Send on WhatsApp.

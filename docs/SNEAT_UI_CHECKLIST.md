@@ -179,9 +179,19 @@ so nobody re-opens them by accident.
   Store credit: an as-at date picker, Download CSV, a card per currency (owed, overdrawn in red, customers), and the
   customers with their balances in pages. Customers ▸ Messages: this month's count card and a table by month, kind
   and way. Covered by Pest; not yet seen in the browser.
+- [x] Credit book (CRD-01 to CRD-04, CRD-06, CRD-07, ADR 0033, 2026-12-14): on a customer's page a Credit card (the
+  balance in large tabular figures, limit, available and terms, an Over the limit badge, the latest entries with a
+  signed amount, and dialogs for **Settings**, **Record a payment** (currency, amount, method, reference when the
+  method needs one, date picker), **Adjust** with a required note and **Opening balance**, plus a **Statement** link).
+  Customers ▸ Credit book: an as-at date picker, Download CSV, Import, a card per currency (owed, paid ahead, the age
+  bands, overdue) and the customers in pages. The statement page: a period picker, Print (the browser saves it as
+  PDF; a print rule hides everything but the statement), Send statement and Send reminder. Import opening balances:
+  Download the template, choose a file, and errors listed by row. Covered by Pest; not yet seen in the browser.
 - [ ] Check the customer pages in the browser, light and dark, desktop and 375px, with real rows.
 - [ ] Check the store credit card, the Store credit and Messages pages in the browser, light and dark, desktop and
   375px, with real rows.
+- [ ] Check the credit card, Credit book, statement (printed and saved as PDF) and import pages in the browser,
+  light and dark, desktop and 375px, with real rows.
 - [ ] Check the stock pages in the browser, light and dark, desktop and 375px, with real rows.
 
 ## 6. Forms
