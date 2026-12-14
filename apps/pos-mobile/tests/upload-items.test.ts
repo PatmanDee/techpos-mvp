@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     flaggedAdjustments,
     flaggedSales,
+    flaggedTicketVersions,
     toUploadItems,
     type QueuedWrite,
 } from '../src/sync/upload-items';
@@ -343,5 +344,116 @@ describe('exchanges', () => {
 
         expect(items[1]?.data.exchange_sale_id).toBe('new');
         expect(items[3]?.data.refund_id).toBe('r1');
+    });
+});
+
+describe('open tickets (ADR 0030)', () => {
+    const ticket = (
+        id: string,
+        opData: Record<string, unknown>,
+        clientId: number,
+    ): QueuedWrite => ({
+        op: 'PUT' as QueuedWrite['op'],
+        table: 'open_tickets',
+        id,
+        opData,
+        clientId,
+    });
+    const version = (
+        id: string,
+        opData: Record<string, unknown>,
+        clientId: number,
+    ): QueuedWrite => ({
+        op: 'PUT' as QueuedWrite['op'],
+        table: 'open_ticket_versions',
+        id,
+        opData,
+        clientId,
+    });
+    const cart = {
+        lines: [],
+        cartDiscount: null,
+        level: 'retail',
+        levelApprovedBy: null,
+    };
+
+    it('gives a new ticket and its first version the time it was saved', () => {
+        const items = toUploadItems([
+            ticket(
+                't1',
+                { number: 7, device_created_at: '2026-12-14T08:00:00.000Z' },
+                1,
+            ),
+            version(
+                'v1',
+                {
+                    kind: 'save',
+                    cart: JSON.stringify(cart),
+                    occurred_at: '2026-12-14T08:00:00.000Z',
+                },
+                2,
+            ),
+        ]);
+
+        expect(items.map((i) => i.device_ts)).toEqual([
+            '2026-12-14T08:00:00.000Z',
+            '2026-12-14T08:00:00.000Z',
+        ]);
+    });
+
+    it('gives a later version its own time', () => {
+        const [item] = toUploadItems([
+            version(
+                'v2',
+                { kind: 'open', occurred_at: '2026-12-14T09:30:00.000Z' },
+                3,
+            ),
+        ]);
+
+        expect(item?.device_ts).toBe('2026-12-14T09:30:00.000Z');
+    });
+
+    it('sends the cart as JSON, money still in whole minor units', () => {
+        const saved = {
+            ...cart,
+            lines: [
+                {
+                    name: 'Bread',
+                    unitPrice: { currency: 'USD', minor: 475 },
+                    quantity: '2',
+                },
+            ],
+        };
+        const [item] = toUploadItems([
+            version('v1', { kind: 'save', cart: JSON.stringify(saved) }, 1),
+        ]);
+
+        expect(item?.data.cart).toEqual(saved);
+    });
+
+    it('sends no cart for a version that is not a save', () => {
+        const [item] = toUploadItems([
+            version('v1', { kind: 'deleted', cart: null }, 1),
+        ]);
+
+        expect(item?.data.cart).toBeNull();
+    });
+
+    it("puts a flag on a ticket's own version, and a paid version's on its sale", () => {
+        const crud = [
+            version('v-save', { kind: 'save' }, 1),
+            version('v-paid', { kind: 'paid', sale_id: 'sale-1' }, 2),
+        ];
+        const flagged = [
+            { id: 'v-save', reason: 'ticket_two_tills' },
+            { id: 'v-paid', reason: 'ticket_closed' },
+        ];
+
+        expect(flaggedTicketVersions(crud, flagged)).toEqual([
+            { versionId: 'v-save', reason: 'ticket_two_tills' },
+        ]);
+        expect(flaggedSales(crud, flagged)).toEqual([
+            { saleId: 'sale-1', reason: 'ticket_closed' },
+        ]);
     });
 });

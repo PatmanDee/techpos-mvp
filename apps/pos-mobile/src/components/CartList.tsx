@@ -12,6 +12,7 @@ import { plural, t } from '../i18n';
 import { spacing, useTheme } from '../theme';
 import { quantityText } from '../stock/levels';
 import { useStock } from '../stock/StockProvider';
+import { ticketTitle } from '../tickets/tickets';
 import { useShortages } from '../stock/useShortages';
 import { useTill } from '../till/TillProvider';
 import { Button, Chip, IconButton, Text } from '../ui';
@@ -20,18 +21,23 @@ import { Button, Chip, IconButton, Text } from '../ui';
  * POS-04, POS-05, POS-12 (ADR 0025 section 6): the cart lines with − / +
  * steppers (tap a line for the line sheet), the price level chips, the
  * cart discount, the total in the sale currency and in the other accepted
- * currencies underneath (CUR-06), and the one filled button, Charge.
+ * currencies underneath (CUR-06), and the one filled button, Charge. With
+ * open tickets on (ADR 0030), Save ticket sits above it and the heading names
+ * the ticket the cart came from.
  */
 export function CartList({
     onCharge,
     onOpenLine,
     onCartDiscount,
     onLevel,
+    onSaveTicket,
 }: {
     onCharge: () => void;
     onOpenLine: (index: number) => void;
     onCartDiscount: () => void;
     onLevel: (level: string) => void;
+    /** TKT-01: absent while tickets are off or an exchange is open. */
+    onSaveTicket?: () => void;
 }) {
     const { c } = useTheme();
     const cart = useCart();
@@ -57,11 +63,20 @@ export function CartList({
     return (
         <View style={styles.cart}>
             <View style={styles.heading}>
-                <Text variant="heading">
-                    {cart.lines.length === 0
-                        ? t('cart.title')
-                        : t('cart.titleCount', { count: cart.count })}
-                </Text>
+                <View style={styles.lineName}>
+                    <Text variant="heading">
+                        {cart.lines.length === 0
+                            ? t('cart.title')
+                            : t('cart.titleCount', { count: cart.count })}
+                    </Text>
+                    {cart.ticket !== null && (
+                        <Text variant="muted" numberOfLines={1}>
+                            {t('tickets.inCart', {
+                                ticket: ticketTitle(cart.ticket),
+                            })}
+                        </Text>
+                    )}
+                </View>
                 {cart.lines.length > 0 && (
                     <Button
                         kind="text"
@@ -248,6 +263,14 @@ export function CartList({
                                 {format(terms.rates.convert(total, code))}
                             </Text>
                         ))}
+                {onSaveTicket !== undefined && (
+                    <Button
+                        kind="outline"
+                        label={t('tickets.save')}
+                        onPress={onSaveTicket}
+                        disabled={total === null}
+                    />
+                )}
                 <Button
                     label={t('cart.charge')}
                     onPress={onCharge}

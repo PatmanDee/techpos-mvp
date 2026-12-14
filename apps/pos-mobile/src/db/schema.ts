@@ -485,15 +485,66 @@ const stock_count_entries = new Table(
     { indexes: { by_count: ['count_id', 'variant_id'] } },
 );
 
+/*
+ * Stage 5 slice 6a (ADR 0030, TKT-01 to TKT-03): this shop's open tickets
+ * and those closed in the last seven days, with every version. The till
+ * writes a ticket once and adds a version for each save, open, payment and
+ * deletion; status and closed_at are the server's, and the till works its
+ * own out from the versions (src/tickets/tickets.ts).
+ */
+const open_tickets = new Table(
+    {
+        business_id: column.text,
+        store_id: column.text,
+        device_id: column.text,
+        /** One sequence per till (TKT-01). */
+        number: column.integer,
+        created_by_membership_id: column.text,
+        device_created_at: column.text,
+        /** open | paid | deleted, from the server. */
+        status: column.text,
+        closed_at: column.text,
+    },
+    { indexes: { by_store: ['store_id'] } },
+);
+
+const open_ticket_versions = new Table(
+    {
+        business_id: column.text,
+        ticket_id: column.text,
+        /** save | open | paid | deleted */
+        kind: column.text,
+        based_on_id: column.text,
+        device_id: column.text,
+        device_name: column.text,
+        membership_id: column.text,
+        approved_by_membership_id: column.text,
+        name: column.text,
+        currency: column.text,
+        /** A save's cart as JSON: money in whole minor units. */
+        cart: column.text,
+        total_minor: column.integer,
+        sale_id: column.text,
+        reason: column.text,
+        /** Set by the server on insert. */
+        flag: column.text,
+        occurred_at: column.text,
+    },
+    { indexes: { by_ticket: ['ticket_id'] } },
+);
+
 /**
  * This phone only: sales the server stored with a flag (ADR 0012), shown
  * as "Needs attention" until someone opens the sync screen.
  */
 const sync_flags = new Table(
     {
-        /** The sale; with kind "adjustment" the adjustment, "count" the count entry. */
+        /**
+         * The sale; with kind "adjustment" the adjustment, "count" the count
+         * entry, "ticket" the ticket version.
+         */
         sale_id: column.text,
-        /** null for a sale; "adjustment" (ADR 0027) or "count" (ADR 0029). */
+        /** null for a sale; "adjustment" (ADR 0027), "count" (ADR 0029) or "ticket" (ADR 0030). */
         kind: column.text,
         reason: column.text,
         created_at: column.text,
@@ -551,6 +602,8 @@ export const AppSchema = new Schema({
     stock_counts,
     stock_count_items,
     stock_count_entries,
+    open_tickets,
+    open_ticket_versions,
     sync_flags,
     device_settings,
     spike_metrics,

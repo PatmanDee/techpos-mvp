@@ -405,6 +405,8 @@ export default function Pay() {
                     ? null
                     : (levels.find((l) => l.key === cart.level)?.id ?? null),
             priceLevelApprovedBy: cart.levelApprovedBy,
+            // ADR 0030: paying the cart closes the ticket it came from.
+            ticketId: cart.ticket?.id ?? null,
         };
 
         try {

@@ -21,14 +21,16 @@ export type QueuedWrite = Pick<
 
 /**
  * The rows a transaction is about: a sale, a refund (RET-02), a void
- * (RET-06) or a stock adjustment (ADR 0027 part 8), with the column that
- * holds the time it was made.
+ * (RET-06), a stock adjustment (ADR 0027 part 8) or an open ticket and its
+ * version (ADR 0030), with the column that holds the time it was made.
  */
 const HEADS = new Map([
     ['sales', 'device_created_at'],
     ['refunds', 'device_created_at'],
     ['sale_voids', 'device_created_at'],
     ['stock_adjustments', 'occurred_at'],
+    ['open_tickets', 'device_created_at'],
+    ['open_ticket_versions', 'occurred_at'],
 ]);
 
 /**
@@ -105,11 +107,45 @@ export function flaggedCountEntries(
     );
 }
 
-/** SQLite keeps booleans as 1 or 0; the API wants JSON true or false. */
+/**
+ * ADR 0030: the ticket versions behind the server's flags (ticket_closed,
+ * ticket_two_tills, ticket_approval_missing) and refusals. A paid version's
+ * flag belongs to its sale, which flaggedSales finds.
+ */
+export function flaggedTicketVersions(
+    crud: readonly QueuedWrite[],
+    flagged: readonly { id: string | null; reason: string }[],
+): { versionId: string; reason: string }[] {
+    const versions = new Set(
+        crud
+            .filter(
+                (e) =>
+                    e.table === 'open_ticket_versions' &&
+                    typeof e.opData?.sale_id !== 'string',
+            )
+            .map((e) => e.id),
+    );
+
+    return flagged.flatMap(({ id, reason }) =>
+        id !== null && versions.has(id) ? [{ versionId: id, reason }] : [],
+    );
+}
+
+/**
+ * SQLite keeps booleans as 1 or 0 and JSON as text; the API wants JSON
+ * true or false, and a ticket's cart as JSON (ADR 0030).
+ */
 function serverTypes(
     table: string,
     data: Record<string, unknown>,
 ): Record<string, unknown> {
+    if (table === 'open_ticket_versions' && 'cart' in data) {
+        return {
+            ...data,
+            cart: typeof data.cart === 'string' ? JSON.parse(data.cart) : null,
+        };
+    }
+
     if (table === 'sale_lines' && 'price_includes_tax' in data) {
         const value = data.price_includes_tax;
 
@@ -182,7 +218,22 @@ export function flaggedSales(
         }
     }
 
+    // ADR 0030: a ticket version that names no sale has its own flags.
+    const ticketOnly = new Set(
+        crud
+            .filter(
+                (e) =>
+                    e.table === 'open_ticket_versions' &&
+                    typeof e.opData?.sale_id !== 'string',
+            )
+            .map((e) => e.id),
+    );
+
     return flagged.flatMap(({ id, reason }) => {
+        if (id !== null && ticketOnly.has(id)) {
+            return [];
+        }
+
         const saleId = (id === null ? null : saleOf.get(id)) ?? firstSale;
 
         return saleId === null ? [] : [{ saleId, reason }];

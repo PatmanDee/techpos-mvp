@@ -426,7 +426,25 @@ const FLAGS: Record<string, MessageKey> = {
     exchange_mismatch: 'flag.exchange_mismatch',
     exchange_reused: 'flag.exchange_reused',
     void_of_exchange: 'flag.void_of_exchange',
+    ticket_closed: 'flag.ticket_closed',
 };
+
+const TICKET_FLAGS: Record<string, MessageKey> = {
+    ticket_closed: 'ticketFlag.ticket_closed',
+    ticket_two_tills: 'ticketFlag.ticket_two_tills',
+    ticket_approval_missing: 'ticketFlag.ticket_approval_missing',
+    unknown_ticket: 'ticketFlag.unknown_ticket',
+};
+
+/**
+ * A flag on an open ticket's version (App\Domain\Tickets\TicketFlag, ADR
+ * 0030) in plain words.
+ */
+export function ticketFlagText(reason: string): string {
+    const key = TICKET_FLAGS[reason];
+
+    return key === undefined ? t('flag.other', { reason }) : t(key);
+}
 
 const STOCK_FLAGS: Record<string, MessageKey> = {
     archived_item: 'stockFlag.archived_item',

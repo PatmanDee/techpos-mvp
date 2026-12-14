@@ -10,6 +10,7 @@ import {
     flaggedAdjustments,
     flaggedCountEntries,
     flaggedSales,
+    flaggedTicketVersions,
     toUploadItems,
     type QueuedWrite,
 } from './upload-items';
@@ -39,6 +40,7 @@ type DeviceAnswer = {
         till_stock?: unknown;
         till_stock_count?: unknown;
         till_exchange?: unknown;
+        till_open_tickets?: unknown;
     };
     modules?: { inventory?: unknown };
 };
@@ -54,6 +56,9 @@ export const TILL_STOCK_COUNT = 'feature.till_stock_count';
 
 /** Exchanges on the till, behind the Pennant flag TillExchange (ADR 0026 part 9). */
 export const TILL_EXCHANGE = 'feature.till_exchange';
+
+/** Open tickets on the till, behind the Pennant flag TillOpenTickets (ADR 0030). */
+export const TILL_OPEN_TICKETS = 'feature.till_open_tickets';
 
 /** Entries sent in one request at most. */
 const ENTRY_BATCH = 100;
@@ -118,6 +123,11 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
             );
             await setSetting(
                 this.db,
+                TILL_OPEN_TICKETS,
+                answer.features?.till_open_tickets === true ? '1' : '0',
+            );
+            await setSetting(
+                this.db,
                 INVENTORY,
                 answer.modules?.inventory === true ? '1' : '0',
             );
@@ -173,6 +183,7 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
         const flags = flaggedSales(crud, answer.flagged);
         const adjustmentFlags = flaggedAdjustments(crud, answer.flagged);
         const entryFlags = flaggedCountEntries(crud, answer.flagged);
+        const ticketFlags = flaggedTicketVersions(crud, answer.flagged);
 
         await complete();
 
@@ -208,6 +219,19 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
                 [
                     `${flag.entryId}:${flag.reason}`,
                     flag.entryId,
+                    flag.reason,
+                    new Date().toISOString(),
+                ],
+            );
+        }
+
+        // ADR 0030: a flagged ticket version is kept as made.
+        for (const flag of ticketFlags) {
+            await this.db.execute(
+                "INSERT OR REPLACE INTO sync_flags (id, sale_id, kind, reason, created_at, seen_at) VALUES (?, ?, 'ticket', ?, ?, NULL)",
+                [
+                    `${flag.versionId}:${flag.reason}`,
+                    flag.versionId,
                     flag.reason,
                     new Date().toISOString(),
                 ],

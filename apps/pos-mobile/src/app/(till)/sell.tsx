@@ -1,7 +1,7 @@
 import { format, type Money } from '@pos/core';
 import { FlashList } from '@shopify/flash-list';
 import { router, useFocusEffect } from 'expo-router';
-import { ScanBarcode, Search, X } from 'lucide-react-native';
+import { ClipboardList, ScanBarcode, Search, X } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     Keyboard,
@@ -40,6 +40,12 @@ import {
 } from '../../components/CameraScanner';
 import { CartBar, CartList } from '../../components/CartList';
 import { ExchangeBanner } from '../../components/ExchangeBanner';
+import { SaveTicketSheet } from '../../components/SaveTicketSheet';
+import { TicketBanner } from '../../components/TicketBanner';
+import { TicketsSheet } from '../../components/TicketsSheet';
+import { useExchange } from '../../exchange/ExchangeProvider';
+import { useLoadTicket, type TicketNotice } from '../../tickets/useLoadTicket';
+import { useTickets } from '../../tickets/useTickets';
 import { ShortageSheet } from '../../components/ShortageSheet';
 import { stockCheck } from '../../stock/shortages';
 import { useStock } from '../../stock/StockProvider';
@@ -131,6 +137,15 @@ export default function Sell() {
     const [amountOpen, setAmountOpen] = useState(false);
     const [discountOpen, setDiscountOpen] = useState(false);
     const [levelToApprove, setLevelToApprove] = useState<string | null>(null);
+    // ADR 0030: open tickets (TKT-01 to TKT-03), behind TillOpenTickets.
+    const tickets = useTickets();
+    const { exchange } = useExchange();
+    const [ticketsOpen, setTicketsOpen] = useState(false);
+    const [saveTicketOpen, setSaveTicketOpen] = useState(false);
+    const [ticketNotice, setTicketNotice] = useState<{
+        text: string;
+        ticket: TicketNotice | null;
+    } | null>(null);
     const levelPricing = useMemo(
         () => ({ ...pricing, level: cart.level }),
         [pricing, cart.level],
@@ -202,6 +217,25 @@ export default function Sell() {
         },
         [pricing, catalogue.packs, terms.currency],
     );
+
+    // ADR 0030: a reopened ticket's items take today's VAT rate.
+    const taxOfLine = useCallback(
+        (line: CartLine) => {
+            const variant =
+                line.variantId === null
+                    ? undefined
+                    : catalogue.variants.get(line.variantId);
+            const product =
+                variant === undefined
+                    ? undefined
+                    : catalogue.byId.get(variant.productId);
+
+            return product === undefined ? null : taxFor(product.taxCategory);
+        },
+        [catalogue.variants, catalogue.byId, taxFor],
+    );
+    const loadTicket = useLoadTicket(priceAtLevel, taxOfLine);
+    const mayTicket = tickets.on && exchange === null;
 
     const changeLevel = (level: string): void => {
         if (needsApproval(rights, { priceLevel: level !== 'retail' })) {
@@ -563,7 +597,9 @@ export default function Sell() {
         lineSheet === null &&
         levelToApprove === null &&
         scanChoice === null &&
-        !shortOpen;
+        !shortOpen &&
+        !ticketsOpen &&
+        !saveTicketOpen;
 
     const pay = (): void => {
         setShortOpen(false);
@@ -605,6 +641,41 @@ export default function Sell() {
         <View style={styles.screen}>
             <View style={styles.main}>
                 <ExchangeBanner />
+                {ticketNotice !== null && (
+                    <TicketBanner
+                        notice={ticketNotice}
+                        onClose={() => setTicketNotice(null)}
+                        onUseOther={() => {
+                            const other = ticketNotice.ticket;
+
+                            if (other?.other == null) {
+                                return;
+                            }
+
+                            const result = loadTicket(other.state, other.other);
+
+                            setTicketNotice(
+                                'notice' in result
+                                    ? {
+                                          text: t('tickets.opened', {
+                                              ticket: result.notice.title,
+                                          }),
+                                          ticket: result.notice,
+                                      }
+                                    : {
+                                          text:
+                                              result.problem === 'currency'
+                                                  ? t('tickets.currency', {
+                                                        currency:
+                                                            result.currency,
+                                                    })
+                                                  : t('tickets.broken'),
+                                          ticket: null,
+                                      },
+                            );
+                        }}
+                    />
+                )}
                 <View
                     style={[
                         styles.search,
@@ -649,6 +720,37 @@ export default function Sell() {
                     >
                         <ScanBarcode color={c.primary} size={22} />
                     </IconButton>
+                    {mayTicket && (
+                        <IconButton
+                            label={
+                                tickets.open === 0
+                                    ? t('tickets.button')
+                                    : t('tickets.buttonCount', {
+                                          count: tickets.open,
+                                      })
+                            }
+                            onPress={() => setTicketsOpen(true)}
+                        >
+                            <ClipboardList color={c.primary} size={22} />
+                            {tickets.open > 0 && (
+                                <View
+                                    style={[
+                                        styles.count,
+                                        { backgroundColor: c.primary },
+                                    ]}
+                                >
+                                    <Text
+                                        variant="small"
+                                        color={c.primaryForeground}
+                                    >
+                                        {tickets.open > 99
+                                            ? '99+'
+                                            : String(tickets.open)}
+                                    </Text>
+                                </View>
+                            )}
+                        </IconButton>
+                    )}
                 </View>
                 <ScannerInput
                     active={scannerActive}
@@ -753,6 +855,9 @@ export default function Sell() {
                         onOpenLine={(index) => setLineSheet({ index })}
                         onCartDiscount={() => setDiscountOpen(true)}
                         onLevel={changeLevel}
+                        {...(mayTicket
+                            ? { onSaveTicket: () => setSaveTicketOpen(true) }
+                            : {})}
                     />
                 </View>
             )}
@@ -785,6 +890,14 @@ export default function Sell() {
                         onOpenLine={(index) => setLineSheet({ index })}
                         onCartDiscount={() => setDiscountOpen(true)}
                         onLevel={changeLevel}
+                        {...(mayTicket
+                            ? {
+                                  onSaveTicket: () => {
+                                      setCartOpen(false);
+                                      setSaveTicketOpen(true);
+                                  },
+                              }
+                            : {})}
                     />
                 </View>
             </Modal>
@@ -905,6 +1018,34 @@ export default function Sell() {
                     />
                 </Sheet>
             )}
+
+            {tickets.on && (
+                <TicketsSheet
+                    visible={ticketsOpen}
+                    tickets={tickets}
+                    load={(state) => loadTicket(state)}
+                    onClose={() => setTicketsOpen(false)}
+                    onOpened={(opened) => {
+                        setTicketsOpen(false);
+                        setTicketNotice({
+                            text: t('tickets.opened', { ticket: opened.title }),
+                            ticket: opened,
+                        });
+                    }}
+                />
+            )}
+
+            <SaveTicketSheet
+                visible={saveTicketOpen}
+                onClose={() => setSaveTicketOpen(false)}
+                onSaved={(title) => {
+                    setSaveTicketOpen(false);
+                    setTicketNotice({
+                        text: t('tickets.saved', { ticket: title }),
+                        ticket: null,
+                    });
+                }}
+            />
 
             <CameraScanner
                 visible={cameraOpen}
@@ -1149,4 +1290,13 @@ const styles = StyleSheet.create({
         borderBottomWidth: StyleSheet.hairlineWidth,
     },
     flex: { flex: 1 },
+    count: {
+        position: 'absolute',
+        top: 2,
+        right: 2,
+        minWidth: 18,
+        paddingHorizontal: 4,
+        borderRadius: radius.pill,
+        alignItems: 'center',
+    },
 });

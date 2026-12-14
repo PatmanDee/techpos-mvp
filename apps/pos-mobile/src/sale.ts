@@ -12,6 +12,7 @@ import { cartTotals, type SaleLine, type SaleTerms } from './cart/totals';
 import { getSetting, setSetting } from './db/database';
 import { uuidv7 } from './ids';
 import type { Session } from './session';
+import { insertPaidVersion } from './tickets/save';
 
 export { parseAmount } from './amount';
 export { cartTotals, type SaleLine, type SaleTerms } from './cart/totals';
@@ -42,6 +43,8 @@ export type SaleExtras = {
     /** The price level's id; null for Retail. */
     priceLevelId?: string | null;
     priceLevelApprovedBy?: string | null;
+    /** ADR 0030: the open ticket this sale pays; closed in the same transaction. */
+    ticketId?: string | null;
 };
 
 export function newSettlement(total: Money, terms: SaleTerms): Settlement {
@@ -153,13 +156,28 @@ export async function saveSale(
     const saleId = uuidv7();
     const receiptNumber = await nextReceiptNumber(db, session);
 
-    await db.writeTransaction((tx) =>
-        insertSale(tx, session, cashierMembershipId, sale, {
+    const at = new Date().toISOString();
+
+    await db.writeTransaction(async (tx) => {
+        await insertSale(tx, session, cashierMembershipId, sale, {
             saleId,
             receiptNumber,
-            at: new Date().toISOString(),
-        }),
-    );
+            at,
+        });
+
+        const ticketId = extras.ticketId ?? null;
+
+        if (ticketId !== null) {
+            await insertPaidVersion(
+                tx,
+                session,
+                cashierMembershipId,
+                ticketId,
+                saleId,
+                at,
+            );
+        }
+    });
 
     return { saleId, receiptNumber, ms: Date.now() - started };
 }

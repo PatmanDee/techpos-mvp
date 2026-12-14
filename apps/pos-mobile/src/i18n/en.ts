@@ -69,6 +69,7 @@ export const en = {
     'sync.detail.reason': 'Receipt {receipt}: {reason}',
     'sync.detail.adjustment': 'Stock adjustment, {when}: {reason}',
     'sync.detail.count': 'Stock count, {when}: {reason}',
+    'sync.detail.ticket': 'Open ticket, {when}: {reason}',
 
     'sell.search': 'Search or scan',
     'sell.favourites': 'Favourites',
@@ -410,6 +411,8 @@ export const en = {
         'A sale paid with an exchange credit was voided. Refund it instead.',
     'flag.stock_below_zero':
         'This sale took an item below zero while the shop blocks that. Another till may have sold it first.',
+    'flag.ticket_closed':
+        'This sale paid an open ticket that another till had already paid or deleted. Check the customer was not charged twice.',
 
     'stockFlag.archived_item':
         'The item was archived before this arrived. The stock still moved.',
@@ -548,6 +551,71 @@ export const en = {
         'It would have taken the count below zero. It was not counted.',
     'countFlag.unknown_count':
         'The server does not have this count. Nothing was saved.',
+
+    'ticketFlag.ticket_closed':
+        'Another till had already paid or deleted it. This change was kept but not used.',
+    'ticketFlag.ticket_two_tills':
+        'It was changed on two tills at once. Check its lines.',
+    'ticketFlag.ticket_approval_missing':
+        "It was deleted without a manager's approval.",
+    'ticketFlag.unknown_ticket':
+        'The server does not have this ticket. Nothing was saved.',
+
+    'tickets.title': 'Open tickets',
+    'tickets.button': 'Open tickets',
+    'tickets.buttonCount': 'Open tickets ({count})',
+    'tickets.number': 'Ticket {number}',
+    'tickets.save': 'Save ticket',
+    'tickets.saveTitle': 'Save as a ticket',
+    'tickets.saveAgain': 'Save {ticket}',
+    'tickets.name': 'Name or table (optional)',
+    'tickets.nameHint':
+        'Leave it empty to use the number. No money is taken until it is paid.',
+    'tickets.saved': 'Saved {ticket}. The cart is clear for the next customer.',
+    'tickets.inCart': 'From {ticket}',
+    'tickets.opened': 'Opened {ticket}.',
+    'tickets.status.open': 'Open',
+    'tickets.status.paid': 'Paid',
+    'tickets.status.deleted': 'Deleted',
+    'tickets.days.today': 'Today',
+    'tickets.days.week': 'Last 7 days',
+    'tickets.days.all': 'All',
+    'tickets.everyone': 'Everyone',
+    'tickets.empty': 'No tickets here.',
+    'tickets.lineOne': '1 line',
+    'tickets.lines': '{count} lines',
+    'tickets.savedBy': 'Saved {when} by {name}',
+    'tickets.savedWhen': 'Saved {when}',
+    'tickets.closedWhen': '{status} {when}',
+    'tickets.old': 'Old',
+    'tickets.short': 'Short',
+    'tickets.openOn': 'Open on {till} since {when}',
+    'tickets.twoTills': 'Changed on two tills',
+    'tickets.openTicket': 'Open {ticket}',
+    'tickets.delete': 'Delete {ticket}',
+    'tickets.deleteExplain':
+        'No money was taken, so nothing is paid back. The ticket stays in the records.',
+    'tickets.deleteReason': 'Reason',
+    'tickets.deleteReasonNeeded': 'Say why it is being deleted.',
+    'tickets.deleteConfirm': 'Delete ticket',
+    'tickets.deleteApproval': 'Deleting {ticket} ({total}) needs a manager.',
+    'tickets.replaceTitle': 'The cart has items',
+    'tickets.replaceExplain':
+        'Save them as a ticket before opening {ticket}, or clear them.',
+    'tickets.replaceSave': 'Save them as a ticket',
+    'tickets.replaceClear': 'Clear the cart',
+    'tickets.openOnTitle': 'Open on {till}',
+    'tickets.openOnExplain':
+        '{till} opened {ticket} {when}. If both tills change it, someone will have to check the lines.',
+    'tickets.openAnyway': 'Open it here',
+    'tickets.currency':
+        'This ticket is in {currency} and has items only {currency} can price. Open it on a till that sells in {currency}.',
+    'tickets.broken': 'This ticket cannot be opened on this till.',
+    'tickets.priceChanged': 'Prices changed since it was saved: {changes}.',
+    'tickets.priceChange': '{name} {from} → {to}',
+    'tickets.twoTillsNotice':
+        'This ticket was changed on two tills at once. Check the lines.',
+    'tickets.useOther': 'Use the version from {till}',
 
     'more.title': 'More',
     'more.sync': 'Sync',
