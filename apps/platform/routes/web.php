@@ -10,10 +10,13 @@ use App\Http\Controllers\Business\CurrencyController;
 use App\Http\Controllers\Business\CurrentBusinessController;
 use App\Http\Controllers\Business\CustomerController;
 use App\Http\Controllers\Business\CustomerGroupController;
+use App\Http\Controllers\Business\CustomerMessageController;
+use App\Http\Controllers\Business\CustomerWalletController;
 use App\Http\Controllers\Business\DeviceController;
 use App\Http\Controllers\Business\EmployeeController;
 use App\Http\Controllers\Business\ExchangeRateController;
 use App\Http\Controllers\Business\GoodsReceiptController;
+use App\Http\Controllers\Business\MessageController;
 use App\Http\Controllers\Business\NotificationController;
 use App\Http\Controllers\Business\OnboardingController;
 use App\Http\Controllers\Business\PaymentMethodController;
@@ -31,6 +34,7 @@ use App\Http\Controllers\Business\ShopController;
 use App\Http\Controllers\Business\StockAdjustmentController;
 use App\Http\Controllers\Business\StockCountController;
 use App\Http\Controllers\Business\StockLevelController;
+use App\Http\Controllers\Business\StoreCreditController;
 use App\Http\Controllers\Business\SupplierController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Http\RedirectResponse;
@@ -224,6 +228,13 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::post('customers/{customer}/consent', [CustomerController::class, 'consent'])->name('customers.consent');
         Route::get('customers/{customer}/export', [CustomerController::class, 'export'])->name('customers.export');
         Route::post('customers/{customer}/erase', [CustomerController::class, 'erase'])->middleware('throttle:10,1')->name('customers.erase');
+        // Store credit (WAL-01, WAL-05, ADR 0032).
+        Route::post('customers/{customer}/wallet', [CustomerWalletController::class, 'adjust'])->name('customers.wallet.adjust');
+        Route::get('store-credit', [StoreCreditController::class, 'index'])->name('store-credit.index');
+        Route::get('store-credit/export', [StoreCreditController::class, 'export'])->name('store-credit.export');
+        // Messages to customers (NOT-01, NOT-05, ADR 0032 part 9).
+        Route::post('customers/{customer}/messages/wallet', [CustomerMessageController::class, 'wallet'])->middleware('throttle:20,1')->name('customers.messages.wallet');
+        Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
         Route::get('customer-groups', [CustomerGroupController::class, 'index'])->name('customer-groups.index');
         Route::post('customer-groups', [CustomerGroupController::class, 'store'])->name('customer-groups.store');
         Route::put('customer-groups/{customerGroup}', [CustomerGroupController::class, 'update'])->name('customer-groups.update');

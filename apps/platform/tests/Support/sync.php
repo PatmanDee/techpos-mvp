@@ -2,6 +2,7 @@
 
 use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Models\Membership;
+use App\Domain\Sales\Models\ReversalFlag;
 use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\Models\Store;
 use App\Domain\Tenancy\TenantContext;
@@ -120,4 +121,102 @@ function upload(array $items, ?string $token = null): TestResponse
     app(TenantContext::class)->forget();
 
     return test()->withToken($token ?? test()->token)->postJson('/api/v1/sync/upload', ['items' => $items]);
+}
+
+/**
+ * A refund's items as a till uploads them: the refund, its lines and its
+ * payouts. Defaults refund one of the two loaves sold by soldItems(),
+ * USD 4.75 with VAT 0.64 (127 / 2 = 63.5, half up), paid back as a USD 5
+ * note (rounding -0.25).
+ *
+ * @param  list<array<string, mixed>>|null  $lines
+ * @param  list<array<string, mixed>>|null  $payouts
+ * @return list<array<string, mixed>>
+ */
+function refundItems(array $refund = [], ?array $lines = null, ?array $payouts = null, string $at = '2026-11-27T11:00:00+02:00'): array
+{
+    $refundId = $refund['id'] ?? (string) Str::uuid7();
+    $item = fn (string $table, array $data) => [
+        'op' => 'PUT',
+        'table' => $table,
+        'id' => $data['id'],
+        'data' => $data,
+        'idempotency_key' => "{$table}:{$data['id']}",
+        'device_ts' => $at,
+    ];
+
+    $lines ??= [[]];
+    $payouts ??= [[]];
+
+    return [
+        $item('refunds', array_merge([
+            'id' => $refundId,
+            'sale_id' => test()->saleId,
+            'receipt_number' => 'HRE1-POS1-000002',
+            'cashier_membership_id' => test()->ownerMembership->id,
+            'approved_by_membership_id' => null,
+            'currency' => 'USD',
+            'base_currency' => 'USD',
+            'rate' => '1',
+            'total_minor' => 475,
+            'tax_minor' => 64,
+            'rounding_minor' => -25,
+            'reason' => 'Stale',
+        ], $refund)),
+        ...array_map(fn (array $line, int $i) => $item('refund_lines', array_merge([
+            'id' => (string) Str::uuid7(),
+            'refund_id' => $refundId,
+            'position' => $i + 1,
+            'sale_line_id' => test()->saleLineId,
+            'item_id' => test()->variantId,
+            'name' => 'Bread',
+            'quantity' => '1',
+            'total_minor' => 475,
+            'tax_minor' => 64,
+            'restock' => true,
+        ], $line)), $lines, array_keys($lines)),
+        ...array_map(fn (array $payout, int $i) => $item('refund_payouts', array_merge([
+            'id' => (string) Str::uuid7(),
+            'refund_id' => $refundId,
+            'position' => $i + 1,
+            'kind' => 'cash',
+            'method' => null,
+            'currency' => 'USD',
+            'amount_minor' => 500,
+            'rate' => '1',
+            'in_sale_currency_minor' => 500,
+        ], $payout)), $payouts, array_keys($payouts)),
+    ];
+}
+
+/**
+ * @return list<array<string, mixed>>
+ */
+function voidItems(array $void = [], string $at = '2026-11-27T12:00:00+02:00'): array
+{
+    $id = $void['id'] ?? (string) Str::uuid7();
+
+    return [[
+        'op' => 'PUT',
+        'table' => 'sale_voids',
+        'id' => $id,
+        'data' => array_merge([
+            'id' => $id,
+            'sale_id' => test()->saleId,
+            'cashier_membership_id' => test()->ownerMembership->id,
+            'approved_by_membership_id' => test()->ownerMembership->id,
+            'reason' => 'Rang up the wrong items',
+        ], $void),
+        'idempotency_key' => "sale_voids:{$id}",
+        'device_ts' => $at,
+    ]];
+}
+
+/**
+ * @return list<string>
+ */
+function reversalFlags(string $subjectId): array
+{
+    return ReversalFlag::query()->where('subject_id', $subjectId)->orderBy('created_at')->get()
+        ->map(fn (ReversalFlag $flag): string => $flag->reason->value)->sort()->values()->all();
 }

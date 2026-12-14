@@ -10,6 +10,7 @@ use App\Domain\Sales\Models\Sale;
 use App\Domain\Sales\Models\SaleVoid;
 use App\Domain\Sales\ReversalFlagReason;
 use App\Domain\Tenancy\Models\Business;
+use App\Domain\Wallet\Actions\RecordWalletEntries;
 use App\Features\RefundToWallet;
 use Illuminate\Support\Facades\Log;
 use Laravel\Pennant\Feature;
@@ -31,6 +32,7 @@ final readonly class IngestReversals
         private CheckVoid $checkVoid,
         private RecordMovements $movements,
         private AuditReversals $audit,
+        private RecordWalletEntries $wallet,
     ) {}
 
     /**
@@ -44,6 +46,7 @@ final readonly class IngestReversals
 
         $problems = $this->checkRefund->handle($refund, $sale, $this->walletEnabled($refund->business_id));
         $this->movements->forRefund($refund);
+        $problems += $this->wallet->forRefund($refund, $sale);
         $this->audit->refund($refund, $sale);
 
         return $this->flag(ReversalFlag::REFUND, $refund->id, $problems, $writerFlags);
@@ -62,6 +65,7 @@ final readonly class IngestReversals
 
         if ($sale !== null) {
             $this->movements->forVoid($void, $sale);
+            $problems += $this->wallet->forVoid($void, $sale);
         }
 
         $this->audit->void($void, $sale);
@@ -82,6 +86,7 @@ final readonly class IngestReversals
         foreach (Refund::query()->where('sale_id', $sale->id)->whereNotIn('id', $skip)->get() as $refund) {
             if ($this->wasWaiting(ReversalFlag::REFUND, $refund->id)) {
                 $problems = $this->checkRefund->handle($refund, $sale, $this->walletEnabled($refund->business_id));
+                $problems += $this->wallet->forRefund($refund, $sale);
                 $this->arrived(ReversalFlag::REFUND, $refund->id, $sale, $problems);
             }
         }
@@ -89,7 +94,7 @@ final readonly class IngestReversals
         foreach (SaleVoid::query()->where('sale_id', $sale->id)->whereNotIn('id', $skip)->get() as $void) {
             if ($this->wasWaiting(ReversalFlag::VOID, $void->id)) {
                 $this->movements->forVoid($void, $sale);
-                $this->arrived(ReversalFlag::VOID, $void->id, $sale, $this->checkVoid->handle($void, $sale));
+                $this->arrived(ReversalFlag::VOID, $void->id, $sale, $this->checkVoid->handle($void, $sale) + $this->wallet->forVoid($void, $sale));
             }
         }
     }

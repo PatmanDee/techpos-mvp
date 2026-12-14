@@ -13,16 +13,20 @@ use App\Domain\Customers\Models\CustomerConsent;
 use App\Domain\Customers\Models\CustomerGroup;
 use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Models\Membership;
+use App\Domain\Messaging\Models\BusinessMessage;
 use App\Domain\Money\CustomerSpend;
 use App\Domain\Sales\Models\Refund;
 use App\Domain\Sales\Models\Sale;
 use App\Domain\Sales\Models\SaleVoid;
 use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\TenantContext;
+use App\Domain\Wallet\Models\WalletEntry;
+use App\Domain\Wallet\WalletLedger;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetTenantContext;
 use App\Http\Requests\Business\CustomerEraseRequest;
 use App\Http\Requests\Business\CustomerRequest;
+use App\Http\Requests\Business\WalletAdjustRequest;
 use App\Support\Http\Pagination;
 use App\Support\Http\Sorting;
 use Brick\Money\Money;
@@ -45,6 +49,8 @@ class CustomerController extends Controller
     public const int PER_PAGE = 25;
 
     public const int PURCHASES_PER_PAGE = 20;
+
+    private const int WALLET_ENTRIES = 20;
 
     private const array SORTS = ['name', 'created_at'];
 
@@ -113,7 +119,7 @@ class CustomerController extends Controller
         return to_route('business.customers.show', $customer);
     }
 
-    public function show(Request $request, Customer $customer, CustomerHistory $history, CustomerPriceLevel $levels): Response
+    public function show(Request $request, Customer $customer, CustomerHistory $history, CustomerPriceLevel $levels, WalletLedger $wallet): Response
     {
         Gate::authorize('viewAny', Customer::class);
         abort_if($customer->erased_at !== null || $customer->merged_into_id !== null, 404);
@@ -145,6 +151,23 @@ class CustomerController extends Controller
                 'created_via' => $customer->created_via,
                 'created_at' => $customer->created_at?->toIso8601String(),
                 'archived' => $customer->archived_at !== null,
+            ],
+            // WAL-01, ADR 0032: store credit per currency and the latest entries.
+            'wallet' => [
+                'balances' => array_map(self::money(...), $wallet->balances([$customer->id])),
+                'entries' => array_values(WalletEntry::query()->where('customer_id', $customer->id)
+                    ->orderByDesc('occurred_at')->orderByDesc('id')->limit(self::WALLET_ENTRIES)->get()
+                    ->map(fn (WalletEntry $entry): array => [
+                        'id' => $entry->id,
+                        'kind' => $entry->kind->value,
+                        'amount' => self::money(Money::ofMinor($entry->amount_minor, $entry->currency)),
+                        'note' => $entry->note,
+                        'at' => $entry->occurred_at->toIso8601String(),
+                    ])->all()),
+                'currencies' => WalletAdjustRequest::currencies(),
+                'can_adjust' => Gate::allows('adjust', WalletEntry::class),
+                // WAL-04, ADR 0032 part 9: only with a number and consent (CUS-02).
+                'can_message' => $customer->phone !== null && $customer->consents_messages && Gate::allows('send', BusinessMessage::class),
             ],
             'spend' => [
                 'in_base' => self::money($spend['spend']->inBase),

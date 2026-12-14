@@ -70,4 +70,26 @@ enum ReversalFlagReason: string
 
     /** A void of a sale paid with an exchange credit: it is refunded instead (RET-06). */
     case VoidOfExchange = 'void_of_exchange';
+
+    /**
+     * WAL-02, WAL-03, ADR 0032: wallet credit or a wallet tender with no
+     * customer the server has, so no wallet was credited or debited. Kept;
+     * put right with an adjustment.
+     */
+    case WalletWithoutCustomer = 'wallet_without_customer';
+
+    /**
+     * ADR 0032 part 4: the wallet went below zero, usually two tills
+     * spending the same credit offline. Kept; the balance shows owed.
+     */
+    case WalletOverdrawn = 'wallet_overdrawn';
+
+    /** ADR 0032: wallet credit for a customer erased before it synced. */
+    case WalletCustomerErased = 'wallet_customer_erased';
+
+    /**
+     * WAL-03, ADR 0032 part 3: less went back to the wallet than the wallet
+     * paid for the sale (Money\Wallet::refundToWallet).
+     */
+    case WalletNotReturned = 'wallet_not_returned';
 }

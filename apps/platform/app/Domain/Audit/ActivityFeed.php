@@ -18,6 +18,7 @@ use App\Domain\Tenancy\Models\BusinessCurrency;
 use App\Domain\Tenancy\Models\Counter;
 use App\Domain\Tenancy\Models\Store;
 use App\Models\User;
+use Brick\Money\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
@@ -43,7 +44,7 @@ final class ActivityFeed
         'sales' => ['sale.', 'refund.', 'exchange.', 'ticket.'],
         'stock' => ['stock.'],
         'suppliers' => ['supplier.'],
-        'customers' => ['customer.', 'customer_group.'],
+        'customers' => ['customer.', 'customer_group.', 'wallet.'],
         'business' => ['business.'],
     ];
 
@@ -306,6 +307,8 @@ final class ActivityFeed
                 'customer.consent_'.($text('purpose') === 'details' ? 'details' : 'messages').'_'.(($after['granted'] ?? null) === true ? 'granted' : 'withdrawn'),
                 ['name' => $this->subject($entry)],
             ],
+            // ADR 0032: a store credit adjustment, by its signed amount.
+            'wallet.adjusted' => [$entry->action, ['name' => $this->subject($entry), 'amount' => self::amount($text('currency'), $after['amount_minor'] ?? null)]],
             'customer_group.created', 'customer_group.archived', 'customer_group.restored' => [$entry->action, ['name' => $name()]],
             'customer_group.updated' => [$text('name', $before) === $text('name') ? $entry->action : 'customer_group.renamed', ['from' => $text('name', $before), 'name' => $text('name')]],
             'business.pricing_mode_changed' => [$entry->action, []],
@@ -355,5 +358,17 @@ final class ActivityFeed
         }
 
         return '';
+    }
+
+    /**
+     * A logged amount as the business reads it, e.g. "USD -1.25".
+     */
+    private static function amount(string $currency, mixed $minor): string
+    {
+        if (! is_int($minor) || $currency === '') {
+            return '';
+        }
+
+        return $currency.' '.(string) Money::ofMinor($minor, $currency)->getAmount();
     }
 }

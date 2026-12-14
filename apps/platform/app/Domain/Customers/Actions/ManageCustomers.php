@@ -8,6 +8,8 @@ use App\Domain\Customers\ConsentSource;
 use App\Domain\Customers\Data\CustomerData;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Customers\Models\CustomerConsent;
+use App\Domain\Wallet\WalletLedger;
+use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -22,7 +24,7 @@ use Illuminate\Validation\ValidationException;
  */
 final readonly class ManageCustomers
 {
-    public function __construct(private Audit $audit) {}
+    public function __construct(private Audit $audit, private WalletLedger $wallet) {}
 
     /**
      * Adding needs consent to keep the details; the form refuses it
@@ -108,11 +110,31 @@ final readonly class ManageCustomers
      * CUS-05: clears every personal field of the customer and of any
      * customer merged into them, frees the phone and withdraws consent.
      * The rows stay, so their sales and the consent history do.
+     *
+     * ADR 0032: refused while their store credit, or that of anyone merged
+     * into them, is not zero in any currency, so no liability loses its
+     * owner. Put it right with an adjustment first.
+     *
+     * @throws ValidationException
      */
     public function erase(Customer $customer, ?string $membershipId): void
     {
         if ($customer->erased_at !== null) {
             return;
+        }
+
+        $ids = [$customer->id];
+
+        foreach (Customer::query()->where('merged_into_id', $customer->id)->get(['id']) as $merged) {
+            $ids[] = $merged->id;
+        }
+
+        $open = array_filter($this->wallet->balances($ids), fn (Money $balance): bool => ! $balance->isZero());
+
+        if ($open !== []) {
+            $amounts = implode(', ', array_map(fn (Money $m): string => $m->getCurrency()->getCurrencyCode().' '.(string) $m->getAmount(), $open));
+
+            throw ValidationException::withMessages(['confirm' => self::line('backoffice.customers.erase.errors.store_credit', ['name' => $customer->name, 'amounts' => $amounts])]);
         }
 
         DB::transaction(function () use ($customer, $membershipId): void {
@@ -209,5 +231,15 @@ final readonly class ManageCustomers
             $holder->archived_at === null ? 'backoffice.customers.errors.phone_taken' : 'backoffice.customers.errors.phone_archived',
             ['name' => $holder->name],
         )]);
+    }
+
+    /**
+     * @param  array<string, string>  $replace
+     */
+    private static function line(string $key, array $replace = []): string
+    {
+        $line = __($key, $replace);
+
+        return is_string($line) ? $line : $key;
     }
 }

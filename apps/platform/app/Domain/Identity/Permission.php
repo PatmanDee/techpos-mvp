@@ -33,6 +33,8 @@ enum Permission: string
     case ManageCustomers = 'customers.manage';
     /** CUS-05, ADR 0031: erase a customer's personal details on request. Owner only. */
     case EraseCustomers = 'customers.erase';
+    /** ADR 0032: credit or debit a customer's store credit, with a note. */
+    case AdjustWallets = 'wallets.adjust';
     case ManageEmployees = 'employees.manage';
     case ManageDevices = 'devices.manage';
     case ManageSettings = 'settings.manage';

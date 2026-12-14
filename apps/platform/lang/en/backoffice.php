@@ -64,6 +64,8 @@ return [
         'all_customers' => 'All customers',
         'add_customer' => 'Add a customer',
         'customer_groups' => 'Groups',
+        'store_credit' => 'Store credit',
+        'messages' => 'Messages',
         'badge_stock' => '{1} 1 item below zero or running low|[2,*] :count items below zero or running low',
         'badge_no_pin' => '{1} 1 employee without a till PIN|[2,*] :count employees without a till PIN',
         'badge_not_synced' => '{1} 1 till not synced for a day|[2,*] :count tills not synced for a day',
@@ -889,6 +891,7 @@ return [
         'payments_manage' => 'Manage payment methods, fees and method prices',
         'customers_manage' => 'Manage customers',
         'customers_erase' => 'Erase a customer\'s details on request',
+        'wallets_adjust' => 'Adjust a customer\'s store credit',
         'employees_manage' => 'Manage staff and PINs',
         'devices_manage' => 'Register and deactivate devices',
         'settings_manage' => 'Change business settings',
@@ -1281,6 +1284,8 @@ return [
             'errors' => [
                 'password' => 'That is not your password.',
                 'confirm' => 'Type the customer\'s name exactly as it is saved.',
+                // ADR 0032: no liability may lose its owner.
+                'store_credit' => ':name still has store credit of :amounts. Bring it to zero first.',
             ],
         ],
         'errors' => [
@@ -1304,6 +1309,123 @@ return [
             'restored' => 'Customer restored.',
             'consent' => 'Consent recorded.',
             'erased' => 'The customer\'s details are erased.',
+        ],
+    ],
+
+    // WAL-01, ADR 0032: a customer's store credit, on their page.
+    'wallet' => [
+        'title' => 'Store credit',
+        'description' => 'Change credited to the wallet, refunds to the wallet and sales paid from it. One balance per currency, never converted.',
+        'none' => 'No store credit yet.',
+        'overdrawn' => 'Overdrawn',
+        'overdrawn_hint' => 'Usually two tills spent the same credit while offline. Adjust it once you have spoken to the customer.',
+        'latest' => 'Latest entries',
+        'columns' => [
+            'when' => 'When',
+            'what' => 'What',
+            'amount' => 'Amount',
+        ],
+        'kinds' => [
+            'change_credit' => 'Change credited',
+            'refund_credit' => 'Refund to the wallet',
+            'tender_debit' => 'Paid from the wallet',
+            'void_reversal' => 'Sale voided',
+            'adjustment' => 'Adjusted',
+        ],
+        'adjust' => [
+            'open' => 'Adjust',
+            'title' => 'Adjust :name\'s store credit',
+            'description' => 'Adds an entry; nothing already recorded changes. Use it to put right an overdraw or a mistake, or to give credit.',
+            'currency' => 'Currency',
+            'amount' => 'Amount',
+            'direction' => 'Add or take away',
+            'credit' => 'Add credit',
+            'debit' => 'Take credit away',
+            'note' => 'Why',
+            'note_hint' => 'For example: paid out in cash, or goodwill for a late delivery.',
+            'submit' => 'Save the adjustment',
+            'cancel' => 'Cancel',
+            'errors' => [
+                'currency' => 'Choose a currency the business uses.',
+                'amount' => 'Enter an amount above zero, for example 5.00.',
+                'direction' => 'Choose whether to add or take away credit.',
+                'note' => 'Say why, so others understand the entry later.',
+                'note_max' => 'Keep the note to 255 characters.',
+            ],
+        ],
+        'toasts' => [
+            'adjusted' => 'Store credit adjusted.',
+        ],
+        'send' => 'Send on WhatsApp',
+        'send_hint' => 'Opens the balance in your own WhatsApp, ready to send.',
+        'send_title' => 'Send :name their balance',
+        'send_open' => 'Open WhatsApp',
+        'send_description' => 'The message is ready in WhatsApp. Check it and press send there; ZimOrbit cannot see whether it went.',
+        'send_close' => 'Close',
+    ],
+
+    // WAL-05, ADR 0032 part 6: the liability report.
+    'store_credit' => [
+        'title' => 'Store credit',
+        'description' => 'What the shop owes customers in store credit, per currency, as at the end of a day. A sale synced late can still change a past day.',
+        'as_at' => 'As at the end of',
+        'show' => 'Show',
+        'export' => 'Download CSV',
+        'owed' => 'Owed to customers',
+        'overdrawn' => 'Overdrawn by customers',
+        'customers_count' => '{0} No customers|{1} 1 customer|[2,*] :count customers',
+        'empty' => 'No customer held store credit at the end of this day.',
+        'empty_hint' => 'Credit appears here when change or a refund goes to a customer\'s wallet.',
+        'erased' => 'Erased customer',
+        'columns' => [
+            'customer' => 'Customer',
+            'balance' => 'Balance',
+        ],
+        'csv' => [
+            'customer' => 'Customer',
+            'phone' => 'Mobile number',
+            'currency' => 'Currency',
+            'balance' => 'Balance',
+        ],
+        'errors' => [
+            'as_at' => 'Choose a day, for example 2026-12-31.',
+        ],
+    ],
+
+    // NOT-01, NOT-05, ADR 0032 part 9: messages to customers and their count.
+    'messages' => [
+        'title' => 'Messages',
+        'description' => 'Messages sent to customers, per month. Until WhatsApp sending is set up, each one opens in your own WhatsApp and is counted when it is opened.',
+        'this_month' => 'This month',
+        'this_month_count' => '{0} No messages|{1} 1 message|[2,*] :count messages',
+        'empty' => 'No messages yet.',
+        'empty_hint' => 'A message is counted when a till or this site opens a receipt or a balance in WhatsApp.',
+        'columns' => [
+            'month' => 'Month',
+            'kind' => 'Message',
+            'channel' => 'Sent by',
+            'count' => 'Count',
+        ],
+        'kinds' => [
+            'receipt' => 'Receipt',
+            'wallet_balance' => 'Store credit balance',
+        ],
+        'channels' => [
+            'wa_link' => 'Your own WhatsApp',
+            'whatsapp' => 'WhatsApp',
+            'sms' => 'SMS',
+        ],
+        'text' => [
+            'wallet_balance' => 'Hello :name. Your store credit at :business is :amounts.',
+            'wallet_none' => 'Hello :name. You have no store credit at :business.',
+            'and' => 'and',
+        ],
+        'errors' => [
+            'no_phone' => 'This customer has no mobile number.',
+            'no_consent' => 'This customer has not agreed to messages.',
+        ],
+        'toasts' => [
+            'sent' => 'Message sent.',
         ],
     ],
 
@@ -1815,6 +1937,8 @@ return [
             'customer_exported' => 'Downloaded the data kept about :name',
             'customer_erased' => 'Erased a customer\'s details on request',
             'customer_merged' => 'A till added a customer with a number already saved: their sales and consent now count for :name',
+            // ADR 0032: store credit.
+            'wallet_adjusted' => 'Adjusted :name\'s store credit by :amount',
             'customer_group_created' => 'Added the customer group :name',
             'customer_group_updated' => 'Changed the customer group :name',
             'customer_group_renamed' => 'Renamed the customer group :from to :name',

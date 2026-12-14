@@ -15,9 +15,12 @@ use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Pins\PinHasher;
 use App\Domain\Licensing\Entitlements;
+use App\Domain\Messaging\Contracts\SendsBusinessMessages;
 use App\Domain\Messaging\Contracts\SendsOneTimeCodes;
 use App\Domain\Messaging\LogOneTimeCodeSender;
+use App\Domain\Messaging\Models\BusinessMessage;
 use App\Domain\Messaging\UnconfiguredOneTimeCodeSender;
+use App\Domain\Messaging\WaLinkMessageSender;
 use App\Domain\Payments\Models\PaymentMethod;
 use App\Domain\Purchasing\Models\GoodsReceipt;
 use App\Domain\Purchasing\Models\PurchaseOrder;
@@ -30,8 +33,10 @@ use App\Domain\Tenancy\Models\BusinessCurrency;
 use App\Domain\Tenancy\Models\Counter;
 use App\Domain\Tenancy\Models\Store;
 use App\Domain\Tenancy\TenantContext;
+use App\Domain\Wallet\Models\WalletEntry;
 use App\Policies\AuditLogPolicy;
 use App\Policies\BusinessCurrencyPolicy;
+use App\Policies\BusinessMessagePolicy;
 use App\Policies\BusinessPolicy;
 use App\Policies\CataloguePolicy;
 use App\Policies\CounterPolicy;
@@ -44,6 +49,7 @@ use App\Policies\RolePolicy;
 use App\Policies\StockPolicy;
 use App\Policies\StorePolicy;
 use App\Policies\SupplierPolicy;
+use App\Policies\WalletEntryPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -86,6 +92,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SendsOneTimeCodes::class, fn () => $this->app->isProduction()
             ? new UnconfiguredOneTimeCodeSender
             : new LogOneTimeCodeSender);
+
+        // NOT-01, ADR 0032 part 9: until a WhatsApp provider is chosen,
+        // messages are handed to the business's own WhatsApp as wa.me links.
+        $this->app->bind(SendsBusinessMessages::class, WaLinkMessageSender::class);
     }
 
     /**
@@ -137,6 +147,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Supplier::class, SupplierPolicy::class);
         Gate::policy(Customer::class, CustomerPolicy::class);
         Gate::policy(CustomerGroup::class, CustomerPolicy::class);
+        Gate::policy(WalletEntry::class, WalletEntryPolicy::class);
+        Gate::policy(BusinessMessage::class, BusinessMessagePolicy::class);
     }
 
     /**

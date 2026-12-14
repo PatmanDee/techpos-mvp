@@ -34,6 +34,7 @@ parameters:
         - app/Console/Commands/WritePowerSyncConfig.php
         - app/Console/Commands/PlatformOperatorCommand.php
         - app/Console/Commands/RebuildStockLevels.php
+        - app/Console/Commands/RebuildWalletBalances.php
         - app/Console/Commands/ArchiveClosedTickets.php
         - app/Http/Controllers/DashboardController.php
         - app/Http/Controllers/Settings/ProfileController.php
@@ -65,6 +66,8 @@ parameters:
         - database/migrations/2026_12_23_000001_add_ticket_merge_and_split.php
         - database/migrations/2026_12_24_000001_create_purchase_orders.php
         - database/migrations/2026_12_25_000001_create_customers.php
+        - database/migrations/2026_12_26_000001_create_wallet_tables.php
+        - database/migrations/2026_12_27_000001_create_business_messages.php
         - app/Features/
         - config/pos.php
         - routes/admin.php

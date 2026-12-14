@@ -28,6 +28,8 @@ import {
     UserRound,
     Users,
     UsersRound,
+    MessageCircle,
+    Wallet,
 } from 'lucide-react';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useTrans } from '@/hooks/use-trans';
@@ -36,6 +38,8 @@ import { activity as activityPage, plan } from '@/routes/business';
 import { index as categories } from '@/routes/business/categories';
 import { index as currencies } from '@/routes/business/currencies';
 import { index as customerGroups } from '@/routes/business/customer-groups';
+import { index as messages } from '@/routes/business/messages';
+import { index as storeCredit } from '@/routes/business/store-credit';
 import {
     create as addCustomer,
     index as customers,
@@ -284,6 +288,20 @@ export function useBusinessNavigation(): BusinessNavigation {
                 href: customerGroups(),
                 icon: UsersRound,
                 permission: 'customers.manage',
+            },
+            // WAL-05, ADR 0032: the store credit liability report.
+            {
+                title: t('backoffice.nav.store_credit'),
+                href: storeCredit(),
+                icon: Wallet,
+                permission: ['customers.manage', 'reports.view'],
+            },
+            // NOT-05, ADR 0032 part 9: messages sent to customers, per month.
+            {
+                title: t('backoffice.nav.messages'),
+                href: messages(),
+                icon: MessageCircle,
+                permission: 'reports.view',
             },
         ]),
         staff: visible([

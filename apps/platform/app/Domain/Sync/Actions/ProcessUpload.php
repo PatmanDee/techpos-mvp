@@ -8,6 +8,7 @@ use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Licensing\Entitlements;
 use App\Domain\Licensing\LicenceState;
+use App\Domain\Messaging\MessageStatus;
 use App\Domain\Sales\Actions\AuditSaleApprovals;
 use App\Domain\Sales\Actions\IngestReversals;
 use App\Domain\Sales\Actions\LinkExchanges;
@@ -28,6 +29,7 @@ use App\Domain\Sync\Models\SyncUploadItem;
 use App\Domain\Sync\SyncTable;
 use App\Domain\Sync\UploadRefusal;
 use App\Domain\Tickets\Actions\RecordTicket;
+use App\Domain\Wallet\Actions\RecordWalletEntries;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -77,6 +79,7 @@ final readonly class ProcessUpload
         private IngestReversals $reversals,
         private AdjustStock $adjustStock,
         private CheckNegativeStock $negativeStock,
+        private RecordWalletEntries $wallet,
         private RunStockCount $counts,
         private LinkExchanges $exchanges,
         private RecordTicket $tickets,
@@ -219,6 +222,8 @@ final readonly class ProcessUpload
                     $result['flags'] = $this->flagSale($result['row_id'], $writerFlags, $licence);
                     $results[$index] = $result;
                     $sale = Sale::query()->findOrFail($result['row_id']);
+                    $result['flags'] = [...$result['flags'], ...$this->flagWallet($sale)];
+                    $results[$index] = $result;
                     $this->reversals->afterSale($sale, $reversalIds);
                     $result['flags'] = [...$result['flags'], ...$this->flagNegativeStock($sale)];
                     $results[$index] = $result;
@@ -415,6 +420,15 @@ final readonly class ProcessUpload
                 $attributes['cashier_membership_id'] = null;
                 $flags[] = SaleFlagReason::UnknownCashier->value;
             }
+        }
+
+        if ($table->isMessageLog()) {
+            $attributes += [
+                'store_id' => $device->store_id,
+                'device_id' => $device->id,
+                'occurred_at' => $item['at'],
+                'status' => MessageStatus::HandedOver->value,
+            ];
         }
 
         if ($table === SyncTable::Sales && Sale::query()->where('receipt_number', $attributes['receipt_number'])->exists()) {
@@ -665,6 +679,23 @@ final readonly class ProcessUpload
     private function flagNegativeStock(Sale $sale): array
     {
         $problems = $this->negativeStock->handle($sale);
+
+        foreach ($problems as $reason => $details) {
+            SaleFlag::query()->create(['sale_id' => $sale->id, 'reason' => $reason, 'details' => $details]);
+        }
+
+        return array_keys($problems);
+    }
+
+    /**
+     * WAL-01 to WAL-02, ADR 0032: writes the sale's wallet entries and
+     * flags what they found (no customer, overdrawn, erased).
+     *
+     * @return list<string>
+     */
+    private function flagWallet(Sale $sale): array
+    {
+        $problems = $this->wallet->forSale($sale);
 
         foreach ($problems as $reason => $details) {
             SaleFlag::query()->create(['sale_id' => $sale->id, 'reason' => $reason, 'details' => $details]);

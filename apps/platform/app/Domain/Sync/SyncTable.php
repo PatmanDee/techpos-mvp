@@ -6,6 +6,9 @@ use App\Domain\Customers\ConsentPurpose;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Customers\Models\CustomerConsent;
 use App\Domain\Identity\PhoneNumber;
+use App\Domain\Messaging\MessageChannel;
+use App\Domain\Messaging\MessageKind;
+use App\Domain\Messaging\Models\BusinessMessage;
 use App\Domain\Money\Settlement\PayoutKind;
 use App\Domain\Money\Settlement\TenderKind;
 use App\Domain\Sales\Models\Refund;
@@ -55,6 +58,7 @@ enum SyncTable: string
     case OpenTicketVersions = 'open_ticket_versions';
     case Customers = 'customers';
     case CustomerConsents = 'customer_consents';
+    case BusinessMessages = 'business_messages';
 
     /**
      * Append-only tables accept PUT only (ADR 0006). Every table synced so
@@ -112,6 +116,7 @@ enum SyncTable: string
             self::OpenTicketVersions => OpenTicketVersion::class,
             self::Customers => Customer::class,
             self::CustomerConsents => CustomerConsent::class,
+            self::BusinessMessages => BusinessMessage::class,
         };
     }
 
@@ -162,6 +167,16 @@ enum SyncTable: string
     public function isCustomer(): bool
     {
         return $this === self::Customers || $this === self::CustomerConsents;
+    }
+
+    /**
+     * A message a till handed to WhatsApp (NOT-05, ADR 0032 part 9): the
+     * server adds the shop, the device and the time. Kept even when its
+     * customer has not arrived.
+     */
+    public function isMessageLog(): bool
+    {
+        return $this === self::BusinessMessages;
     }
 
     public function belongsToRefund(): bool
@@ -261,6 +276,8 @@ enum SyncTable: string
                 'tax_minor' => $minor,
                 'rounding_minor' => $minor,
                 'reason' => $reason,
+                // WAL-03, ADR 0032: whose wallet, when the sale had no customer.
+                'customer_id' => ['sometimes', 'nullable', 'uuid'],
             ],
             self::RefundLines => [
                 'refund_id' => ['required', 'uuid'],
@@ -377,6 +394,14 @@ enum SyncTable: string
                 'granted' => ['required', self::boolean(...)],
                 'wording' => ['sometimes', 'nullable', 'string', 'max:16'],
                 'membership_id' => ['present', 'nullable', 'uuid'],
+            ],
+            self::BusinessMessages => [
+                'customer_id' => ['required', 'uuid'],
+                'kind' => ['required', Rule::enum(MessageKind::class)],
+                // A till only hands messages to WhatsApp itself.
+                'channel' => ['required', Rule::in([MessageChannel::WaLink->value])],
+                'sale_id' => ['sometimes', 'nullable', 'uuid'],
+                'membership_id' => $membership,
             ],
         };
     }
