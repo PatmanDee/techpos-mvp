@@ -1,0 +1,158 @@
+[
+  {
+    "name": "One sale in the base currency",
+    "base": "USD",
+    "amounts": [{ "amount": { "currency": "USD", "minor": 1250 }, "rate": "1" }],
+    "expected": {
+      "in_base": { "currency": "USD", "minor": 1250 },
+      "per_currency": [{ "currency": "USD", "minor": 1250 }]
+    }
+  },
+  {
+    "name": "A USD sale and a ZWG sale at 26: USD 20.00, and each currency on its own",
+    "base": "USD",
+    "amounts": [
+      { "amount": { "currency": "USD", "minor": 1000 }, "rate": "1" },
+      { "amount": { "currency": "ZWG", "minor": 26000 }, "rate": "26" }
+    ],
+    "expected": {
+      "in_base": { "currency": "USD", "minor": 2000 },
+      "per_currency": [
+        { "currency": "USD", "minor": 1000 },
+        { "currency": "ZWG", "minor": 26000 }
+      ]
+    }
+  },
+  {
+    "name": "Each sale at its own stored rate: ZWG 260 at 26 and ZWG 270 at 27 are USD 10 each",
+    "base": "USD",
+    "amounts": [
+      { "amount": { "currency": "ZWG", "minor": 26000 }, "rate": "26" },
+      { "amount": { "currency": "ZWG", "minor": 27000 }, "rate": "27" }
+    ],
+    "expected": {
+      "in_base": { "currency": "USD", "minor": 2000 },
+      "per_currency": [{ "currency": "ZWG", "minor": 53000 }]
+    }
+  },
+  {
+    "name": "Rounded once: three ZWG 1.00 sales at 3 are exactly USD 1.00, not 0.99",
+    "base": "USD",
+    "amounts": [
+      { "amount": { "currency": "ZWG", "minor": 100 }, "rate": "3" },
+      { "amount": { "currency": "ZWG", "minor": 100 }, "rate": "3" },
+      { "amount": { "currency": "ZWG", "minor": 100 }, "rate": "3" }
+    ],
+    "expected": {
+      "in_base": { "currency": "USD", "minor": 100 },
+      "per_currency": [{ "currency": "ZWG", "minor": 300 }]
+    }
+  },
+  {
+    "name": "A tie rounds half up: ZWG 0.01 at 2 is USD 0.005, shown as 0.01",
+    "base": "USD",
+    "amounts": [{ "amount": { "currency": "ZWG", "minor": 1 }, "rate": "2" }],
+    "expected": {
+      "in_base": { "currency": "USD", "minor": 1 },
+      "per_currency": [{ "currency": "ZWG", "minor": 1 }]
+    }
+  },
+  {
+    "name": "A refund is taken off: USD 20.00 bought, USD 5.00 refunded",
+    "base": "USD",
+    "amounts": [
+      { "amount": { "currency": "USD", "minor": 2000 }, "rate": "1" },
+      { "amount": { "currency": "USD", "minor": -500 }, "rate": "1" }
+    ],
+    "expected": {
+      "in_base": { "currency": "USD", "minor": 1500 },
+      "per_currency": [{ "currency": "USD", "minor": 1500 }]
+    }
+  },
+  {
+    "name": "A refund at the sale's rate, while the sale is in another currency than the base",
+    "base": "USD",
+    "amounts": [
+      { "amount": { "currency": "ZWG", "minor": 52000 }, "rate": "26" },
+      { "amount": { "currency": "ZWG", "minor": -13000 }, "rate": "26" }
+    ],
+    "expected": {
+      "in_base": { "currency": "USD", "minor": 1500 },
+      "per_currency": [{ "currency": "ZWG", "minor": 39000 }]
+    }
+  },
+  {
+    "name": "A negative tie rounds away from zero",
+    "base": "USD",
+    "amounts": [{ "amount": { "currency": "ZWG", "minor": -1 }, "rate": "2" }],
+    "expected": {
+      "in_base": { "currency": "USD", "minor": -1 },
+      "per_currency": [{ "currency": "ZWG", "minor": -1 }]
+    }
+  },
+  {
+    "name": "Everything refunded is zero, and the currency is still listed",
+    "base": "USD",
+    "amounts": [
+      { "amount": { "currency": "USD", "minor": 1000 }, "rate": "1" },
+      { "amount": { "currency": "USD", "minor": -1000 }, "rate": "1" }
+    ],
+    "expected": {
+      "in_base": { "currency": "USD", "minor": 0 },
+      "per_currency": [{ "currency": "USD", "minor": 0 }]
+    }
+  },
+  {
+    "name": "No sales: zero in the base, no currencies",
+    "base": "USD",
+    "amounts": [],
+    "expected": {
+      "in_base": { "currency": "USD", "minor": 0 },
+      "per_currency": []
+    }
+  },
+  {
+    "name": "Currencies are listed by code: ZAR, USD, ZWG",
+    "base": "USD",
+    "amounts": [
+      { "amount": { "currency": "ZWG", "minor": 2600 }, "rate": "26" },
+      { "amount": { "currency": "USD", "minor": 100 }, "rate": "1" },
+      { "amount": { "currency": "ZAR", "minor": 18500 }, "rate": "18.5" }
+    ],
+    "expected": {
+      "in_base": { "currency": "USD", "minor": 1200 },
+      "per_currency": [
+        { "currency": "USD", "minor": 100 },
+        { "currency": "ZAR", "minor": 18500 },
+        { "currency": "ZWG", "minor": 2600 }
+      ]
+    }
+  },
+  {
+    "name": "A ZWG base: a USD sale at 0.04 USD per ZWG is ZWG 25 a dollar",
+    "base": "ZWG",
+    "amounts": [{ "amount": { "currency": "USD", "minor": 200 }, "rate": "0.04" }],
+    "expected": {
+      "in_base": { "currency": "ZWG", "minor": 5000 },
+      "per_currency": [{ "currency": "USD", "minor": 200 }]
+    }
+  },
+  {
+    "name": "Refused: the base currency at a rate other than 1",
+    "base": "USD",
+    "amounts": [{ "amount": { "currency": "USD", "minor": 100 }, "rate": "2" }],
+    "expected_error": true
+  },
+  {
+    "name": "Refused: a rate of zero",
+    "base": "USD",
+    "amounts": [{ "amount": { "currency": "ZWG", "minor": 100 }, "rate": "0" }],
+    "expected_error": true
+  },
+  {
+    "name": "Refused: a rate that is not a positive decimal string",
+    "base": "USD",
+    "amounts": [{ "amount": { "currency": "ZWG", "minor": 100 }, "rate": "-26" }],
+    "expected_error": true
+  }
+]

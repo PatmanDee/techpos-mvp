@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vite-plus/test';
 import {
     calculateCart,
+    customerSpend,
     derivePrice,
     discountWithinLimit,
     drawerEffects,
@@ -673,5 +674,33 @@ describe('exchanges.json', () => {
         expect(split.credit.minor).toBe(c.expected.credit);
         expect(split.toPay.minor).toBe(c.expected.to_pay);
         expect(split.toPayBack.minor).toBe(c.expected.to_pay_back);
+    });
+});
+
+describe('customer-spend.json', () => {
+    it.each(vectors('customer-spend.json'))('$name', (c) => {
+        const amounts = (
+            c.amounts as { amount: JsonMoney; rate: string }[]
+        ).map((entry) => ({
+            amount: money(entry.amount.currency, entry.amount.minor),
+            rate: entry.rate,
+        }));
+
+        if (c.expected_error === true) {
+            expect(() => customerSpend(amounts, c.base)).toThrow();
+
+            return;
+        }
+
+        const spend = customerSpend(amounts, c.base);
+
+        expect(spend.inBase).toEqual(
+            money(c.expected.in_base.currency, c.expected.in_base.minor),
+        );
+        expect(spend.perCurrency).toEqual(
+            (c.expected.per_currency as JsonMoney[]).map((m) =>
+                money(m.currency, m.minor),
+            ),
+        );
     });
 });

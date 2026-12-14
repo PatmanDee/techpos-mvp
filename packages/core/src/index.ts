@@ -83,3 +83,8 @@ export {
     type Tender,
     type TenderKind,
 } from './settlement';
+export {
+    customerSpend,
+    type CustomerSpend,
+    type SpendAmount,
+} from './customer-spend';

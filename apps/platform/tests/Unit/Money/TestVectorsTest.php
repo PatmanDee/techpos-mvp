@@ -5,6 +5,7 @@ use App\Domain\Money\Cart\CartCalculator;
 use App\Domain\Money\Cart\CartLine;
 use App\Domain\Money\Cart\Discount;
 use App\Domain\Money\Cart\TaxCategory;
+use App\Domain\Money\CustomerSpend;
 use App\Domain\Money\Exchange;
 use App\Domain\Money\ExchangeRates;
 use App\Domain\Money\Margin;
@@ -566,3 +567,22 @@ it('works out the weighted average cost', function (array $case) {
 
     expect($cost === null ? null : (string) $cost)->toBe($case['expected'] === null ? null : (string) vectorMoney($case['expected']));
 })->with(vectors('weighted-average-cost.json'));
+
+// CUS-03, ADR 0031: what a customer spent. Each sale (and each refund, below
+// zero) converted to the base at its own stored rate, summed exactly and
+// rounded once; and the net in each currency, by code. The till shows it too.
+it('works out what a customer spent', function (array $case) {
+    $amounts = array_map(fn (array $entry): array => [vectorMoney($entry['amount']), $entry['rate']], $case['amounts']);
+
+    if ($case['expected_error'] ?? false) {
+        expect(fn () => CustomerSpend::of($amounts, $case['base']))->toThrow(MoneyRuleViolation::class);
+
+        return;
+    }
+
+    $spend = CustomerSpend::of($amounts, $case['base']);
+
+    expect((string) $spend->inBase)->toBe((string) vectorMoney($case['expected']['in_base']))
+        ->and(array_map(fn ($money): string => (string) $money, $spend->perCurrency))
+        ->toBe(array_map(fn (array $money): string => (string) vectorMoney($money), $case['expected']['per_currency']));
+})->with(vectors('customer-spend.json'));
