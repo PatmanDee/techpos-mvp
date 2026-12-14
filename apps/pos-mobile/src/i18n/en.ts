@@ -228,6 +228,7 @@ export const en = {
     'method.onemoney': 'OneMoney',
     'method.account': 'Account',
     'method.store_credit': 'Store credit',
+    'method.exchange': 'Exchange credit',
     'method.other': 'Other',
 
     'done.title': 'Sale complete',
@@ -277,6 +278,9 @@ export const en = {
     'receipt.payout': '{method} {amount}',
     'receipt.refund': 'Refund',
     'receipt.void': 'Void',
+    'receipt.exchange': 'Exchange',
+    'receipt.exchangeCredit': 'Exchange credit from {receipt}',
+    'receipt.exchangedOn': 'Put towards {receipt}',
     'receipt.refunds': 'Refunds',
     'receipt.refundTitle': 'Refund {receipt}',
     'receipt.refundBy': '{when} by {name}',
@@ -317,6 +321,25 @@ export const en = {
     'refund.rates': 'The exchange rates stored on this sale cannot be read.',
     'refund.blocked.voided': 'This sale was voided, so it cannot be refunded.',
 
+    'exchange.title': 'Exchange from {receipt}',
+    'exchange.pick': 'Items coming back',
+    'exchange.next': 'Choose the new items ({amount} credit)',
+    'exchange.clearsCart': 'The items now in the cart will be cleared.',
+    'exchange.approval': 'Exchange: {amount} coming back',
+    'exchange.banner': 'Exchange: {amount} credit from {receipt}',
+    'exchange.cancel': 'Cancel exchange',
+    'exchange.credit': 'Exchange credit',
+    'exchange.covered': 'The credit pays for the new items. Pay back {amount}.',
+    'exchange.even': 'The credit pays for the new items exactly.',
+    'exchange.otherCurrency':
+        'The new items are in another currency than the sale, so the credit cannot pay for them.',
+    'exchange.complete': 'Complete exchange',
+    'exchange.blocked.voided':
+        'This sale was voided, so nothing on it can be exchanged.',
+    'exchange.blocked.currency':
+        'This sale was in another currency, so it cannot be exchanged on this till.',
+    'exchange.blocked.nothing_left': 'Everything on this sale has come back.',
+
     'void.title': 'Void {receipt}',
     'void.explain':
         'A void reverses the whole sale. Give back what the customer paid:',
@@ -333,6 +356,8 @@ export const en = {
     'void.blocked.other_device': 'Only the till that made a sale can void it.',
     'void.blocked.other_day':
         'A sale can only be voided on the day it was made. Refund it instead.',
+    'void.blocked.exchange':
+        'An exchange credit paid for this sale. Refund it instead.',
 
     'flag.no_lines': 'The sale arrived without any items.',
     'flag.totals_mismatch':
@@ -373,6 +398,16 @@ export const en = {
     'flag.void_outside_window':
         'This sale was voided on another till or on another day.',
     'flag.other': 'The server noted a problem ({reason}).',
+    'flag.exchange_unmatched':
+        'The other half of this exchange has not reached the server yet.',
+    'flag.exchange_matched':
+        'The other half of this exchange arrived and was checked.',
+    'flag.exchange_mismatch':
+        'The refund and the new sale of this exchange do not agree on the credit.',
+    'flag.exchange_reused':
+        'Another sale had already used this exchange credit.',
+    'flag.void_of_exchange':
+        'A sale paid with an exchange credit was voided. Refund it instead.',
     'flag.stock_below_zero':
         'This sale took an item below zero while the shop blocks that. Another till may have sold it first.',
 

@@ -246,16 +246,28 @@ export function hararDay(time: string | Date): string {
     return new Date(ms + HARARE_OFFSET_MS).toISOString().slice(0, 10);
 }
 
-export type VoidBlock = 'voided' | 'refunded' | 'other_device' | 'other_day';
+export type VoidBlock =
+    | 'voided'
+    | 'refunded'
+    | 'exchange'
+    | 'other_device'
+    | 'other_day';
 
 /**
  * RET-06, ADR 0026: a sale may be voided on the till that made it, on the
- * same Harare day (until Stage 6 brings shifts), once, and only before any
- * refund. Null when it may.
+ * same Harare day (until Stage 6 brings shifts), once, only before any
+ * refund, and never when an exchange credit paid for it. Null when it may.
  */
 export function voidBlock(
     sale: { device_id: string; device_created_at: string },
-    at: { deviceId: string; now: Date; voided: boolean; refunded: boolean },
+    at: {
+        deviceId: string;
+        now: Date;
+        voided: boolean;
+        refunded: boolean;
+        /** RET-04: paid with an exchange credit; refunded instead (ADR 0026 part 9). */
+        exchanged?: boolean;
+    },
 ): VoidBlock | null {
     if (at.voided) {
         return 'voided';
@@ -263,6 +275,10 @@ export function voidBlock(
 
     if (at.refunded) {
         return 'refunded';
+    }
+
+    if (at.exchanged === true) {
+        return 'exchange';
     }
 
     if (sale.device_id !== at.deviceId) {

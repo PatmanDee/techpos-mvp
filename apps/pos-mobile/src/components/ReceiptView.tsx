@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useApp } from '../app-state';
 import { useRows } from '../db/hooks';
+import { exchangeBlock } from '../exchange/exchange';
 import { t } from '../i18n';
 import {
     buildReceipt,
@@ -17,7 +18,14 @@ import {
 import { radius, spacing, useTheme } from '../theme';
 import { Button, Card, Text } from '../ui';
 import { when } from '../when';
-import { voidBlock } from '../refund/refund';
+import {
+    refundable,
+    voidBlock,
+    type PriorRefundLine,
+    type RefundSaleLine,
+} from '../refund/refund';
+import { TILL_EXCHANGE } from '../sync/connector';
+import { useTill } from '../till/TillProvider';
 import { MethodIcon } from './MethodIcon';
 import { VoidSheet } from './VoidSheet';
 
@@ -57,8 +65,9 @@ export function ReceiptView({ saleId }: { saleId: string }) {
     const tenders = useRows<ReceiptTenderRow>(
         db,
         `SELECT t.method, m.name AS method_name, t.currency, t.amount_minor, t.rate,
-                t.in_sale_currency_minor, t.reference
+                t.in_sale_currency_minor, t.reference, xr.receipt_number AS exchange_receipt
          FROM sale_tenders t LEFT JOIN payment_methods m ON m.id = t.payment_method_id
+         LEFT JOIN refunds xr ON xr.id = t.refund_id
          WHERE t.sale_id = ? ORDER BY t.position`,
         [saleId],
     );
@@ -93,12 +102,33 @@ export function ReceiptView({ saleId }: { saleId: string }) {
         ReceiptRefundRow['payouts'][number] & { refund_id: string }
     >(
         db,
-        `SELECT p.refund_id, p.kind, p.method, pm.name AS method_name, p.currency, p.amount_minor
+        `SELECT p.refund_id, p.kind, p.method, pm.name AS method_name, p.currency, p.amount_minor,
+                xs.receipt_number AS exchange_receipt
          FROM refund_payouts p JOIN refunds r ON r.id = p.refund_id
          LEFT JOIN payment_methods pm ON pm.id = p.payment_method_id
+         LEFT JOIN sales xs ON xs.id = p.exchange_sale_id
          WHERE r.sale_id = ? ORDER BY p.refund_id, p.position`,
         [saleId],
     );
+    // RET-04: what may still come back, for Exchange (ADR 0026 part 9).
+    const goods = useRows<RefundSaleLine>(
+        db,
+        `SELECT id, kind, name, item_id, quantity, total_minor, tax_minor
+         FROM sale_lines WHERE sale_id = ? ORDER BY position`,
+        [saleId],
+    );
+    const prior = useRows<PriorRefundLine>(
+        db,
+        `SELECT l.sale_line_id, l.quantity FROM refund_lines l
+         JOIN refunds r ON r.id = l.refund_id WHERE r.sale_id = ?`,
+        [saleId],
+    );
+    const exchangeRows = useRows<{ value: string | null }>(
+        db,
+        'SELECT value FROM device_settings WHERE id = ?',
+        [TILL_EXCHANGE],
+    );
+    const { terms } = useTill();
     const [voided] = useRows<ReceiptVoidRow>(
         db,
         `SELECT v.device_created_at, m.display_name AS approver_name, v.reason
@@ -146,6 +176,15 @@ export function ReceiptView({ saleId }: { saleId: string }) {
         now: new Date(),
         voided: receipt.voided !== null,
         refunded: receipt.refunds.length > 0,
+        exchanged: tenders.some((tender) => tender.method === 'exchange'),
+    });
+    const exchangeBlocked = exchangeBlock(sale, {
+        on: exchangeRows[0]?.value === '1',
+        tillCurrency: terms.currency,
+        voided: receipt.voided !== null,
+        nothingLeft: refundable(goods, prior).every(
+            (item) => item.left === '0',
+        ),
     });
 
     return (
@@ -438,6 +477,25 @@ export function ReceiptView({ saleId }: { saleId: string }) {
                     {t(`void.blocked.${blocked}`)}
                 </Text>
             )}
+            {exchangeBlocked !== 'off' && exchangeBlocked !== 'voided' && (
+                <Button
+                    kind="outline"
+                    label={t('receipt.exchange')}
+                    disabled={exchangeBlocked !== null}
+                    onPress={() =>
+                        router.push({
+                            pathname: '/refund/[id]',
+                            params: { id: saleId, exchange: '1' },
+                        })
+                    }
+                />
+            )}
+            {exchangeBlocked === 'currency' ||
+            exchangeBlocked === 'nothing_left' ? (
+                <Text variant="muted" style={styles.centre}>
+                    {t(`exchange.blocked.${exchangeBlocked}`)}
+                </Text>
+            ) : null}
 
             <View style={styles.buttons}>
                 <Button

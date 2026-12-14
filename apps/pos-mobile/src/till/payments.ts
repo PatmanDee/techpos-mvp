@@ -318,6 +318,8 @@ const BUILT_IN: Readonly<Record<string, MessageKey>> = {
     onemoney: 'method.onemoney',
     account: 'method.account',
     store_credit: 'method.store_credit',
+    // RET-04: an exchange credit (ADR 0026 part 9).
+    exchange: 'method.exchange',
 };
 
 /** A built-in method's name in the till's language, or the business's own name. */

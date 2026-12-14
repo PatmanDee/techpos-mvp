@@ -19,6 +19,7 @@ import { t } from '../i18n';
 import { loadSession, type Session } from '../session';
 import { CartProvider } from '../cart/CartProvider';
 import { BrandImage } from '../components/ZimOrbitLogo';
+import { ExchangeProvider } from '../exchange/ExchangeProvider';
 import { StockProvider } from '../stock/StockProvider';
 import { SyncProvider } from '../sync/SyncProvider';
 import { TillProvider } from '../till/TillProvider';
@@ -128,15 +129,17 @@ function Shell({ onTouch }: { onTouch: () => void }) {
                 <TillProvider>
                     <StockProvider>
                         <CartProvider>
-                            <Stack
-                                screenOptions={{
-                                    headerShown: false,
-                                    contentStyle: {
-                                        backgroundColor: c.background,
-                                    },
-                                    animation: 'fade',
-                                }}
-                            />
+                            <ExchangeProvider>
+                                <Stack
+                                    screenOptions={{
+                                        headerShown: false,
+                                        contentStyle: {
+                                            backgroundColor: c.background,
+                                        },
+                                        animation: 'fade',
+                                    }}
+                                />
+                            </ExchangeProvider>
                         </CartProvider>
                     </StockProvider>
                 </TillProvider>

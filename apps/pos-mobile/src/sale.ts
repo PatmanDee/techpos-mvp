@@ -73,22 +73,33 @@ export async function nextReceiptNumber(
     return `${prefix}-${String(next).padStart(6, '0')}`;
 }
 
+/** A local write transaction, as PowerSync gives it to writeTransaction. */
+export type WriteTx = Parameters<
+    Parameters<PowerSyncDatabase['writeTransaction']>[0]
+>[0];
+
+/** A sale checked and worked out, ready to be written. */
+export type PreparedSale = {
+    lines: readonly SaleLine[];
+    cart: ReturnType<typeof cartTotals>;
+    cartDiscount: Money;
+    settlement: CompletedSettlement;
+    terms: SaleTerms;
+    methods: readonly TenderMethod[];
+    extras: SaleExtras;
+};
+
 /**
- * Writes the sale, its lines (surcharge lines included), tenders and change
- * in one local transaction. Stored rates and amounts are the settlement's
- * own and are never recomputed. Returns the sale id, the receipt number and
- * how long the write took.
+ * Checks a sale before it is written: lines, every tender's method and the
+ * balance (ADR 0002). Throws when any is wrong.
  */
-export async function saveSale(
-    db: PowerSyncDatabase,
-    session: Session,
-    cashierMembershipId: string,
+export function prepareSale(
     lines: readonly SaleLine[],
     settlement: CompletedSettlement,
     terms: SaleTerms,
     methods: readonly TenderMethod[],
     extras: SaleExtras = {},
-): Promise<{ saleId: string; receiptNumber: string; ms: number }> {
+): PreparedSale {
     if (lines.length === 0) {
         throw new Error('A sale needs a line.');
     }
@@ -118,147 +129,198 @@ export async function saveSale(
         throw new Error('The sale does not balance.');
     }
 
+    return { lines, cart, cartDiscount, settlement, terms, methods, extras };
+}
+
+/**
+ * Writes the sale, its lines (surcharge lines included), tenders and change
+ * in one local transaction. Stored rates and amounts are the settlement's
+ * own and are never recomputed. Returns the sale id, the receipt number and
+ * how long the write took.
+ */
+export async function saveSale(
+    db: PowerSyncDatabase,
+    session: Session,
+    cashierMembershipId: string,
+    lines: readonly SaleLine[],
+    settlement: CompletedSettlement,
+    terms: SaleTerms,
+    methods: readonly TenderMethod[],
+    extras: SaleExtras = {},
+): Promise<{ saleId: string; receiptNumber: string; ms: number }> {
+    const sale = prepareSale(lines, settlement, terms, methods, extras);
     const started = Date.now();
     const saleId = uuidv7();
-    const now = new Date().toISOString();
+    const receiptNumber = await nextReceiptNumber(db, session);
+
+    await db.writeTransaction((tx) =>
+        insertSale(tx, session, cashierMembershipId, sale, {
+            saleId,
+            receiptNumber,
+            at: new Date().toISOString(),
+        }),
+    );
+
+    return { saleId, receiptNumber, ms: Date.now() - started };
+}
+
+/** Writes a prepared sale inside a transaction (saveSale, saveExchange). */
+export async function insertSale(
+    tx: WriteTx,
+    session: Session,
+    cashierMembershipId: string,
+    sale: PreparedSale,
+    ids: {
+        saleId: string;
+        receiptNumber: string;
+        at: string;
+        /** RET-04: the refund whose credit an exchange tender spends. */
+        refundId?: string;
+    },
+): Promise<void> {
+    const { lines, cart, cartDiscount, settlement, terms, methods, extras } =
+        sale;
+    const { saleId, receiptNumber, at: now } = ids;
     const currency = cart.total.currency;
     const {
         business_id: businessId,
         store_id: storeId,
         id: deviceId,
     } = session.device;
-    const receiptNumber = await nextReceiptNumber(db, session);
 
-    await db.writeTransaction(async (tx) => {
+    await tx.execute(
+        `INSERT INTO sales (id, business_id, store_id, device_id, cashier_membership_id, receipt_number,
+            currency, base_currency, rate, prices_include_tax, subtotal_minor, discount_minor,
+            cart_discount_minor, tax_minor, total_minor, rounding_minor, device_created_at,
+            price_level_id, price_level_approved_by_membership_id, cart_discount_approved_by_membership_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+            saleId,
+            businessId,
+            storeId,
+            deviceId,
+            cashierMembershipId,
+            receiptNumber,
+            currency,
+            terms.rates.base,
+            terms.rates.rateText(currency),
+            terms.pricesIncludeTax ? 1 : 0,
+            cart.subtotal.minor,
+            cart.discountTotal.minor,
+            cartDiscount.minor,
+            cart.taxTotal.minor,
+            settlement.total.minor,
+            settlement.rounding.minor,
+            now,
+            extras.priceLevelId ?? null,
+            extras.priceLevelApprovedBy ?? null,
+            cartDiscount.minor > 0
+                ? (extras.cartDiscountApprovedBy ?? null)
+                : null,
+        ],
+    );
+
+    for (const [i, line] of lines.entries()) {
+        const totals = cart.lines[i];
+
+        if (totals === undefined) {
+            throw new Error('A line has no totals.');
+        }
+
+        // ADR 0026: the pack's units, stored so stock moves by them.
+        const pack =
+            line.packId === undefined
+                ? null
+                : await tx.getOptional<{ factor: string | null }>(
+                      'SELECT factor FROM variant_packs WHERE id = ?',
+                      [line.packId],
+                  );
+
         await tx.execute(
-            `INSERT INTO sales (id, business_id, store_id, device_id, cashier_membership_id, receipt_number,
-                currency, base_currency, rate, prices_include_tax, subtotal_minor, discount_minor,
-                cart_discount_minor, tax_minor, total_minor, rounding_minor, device_created_at,
-                price_level_id, price_level_approved_by_membership_id, cart_discount_approved_by_membership_id)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO sale_lines (id, business_id, sale_id, position, item_id, name, unit_price_minor,
+                quantity, tax_category, tax_rate, discount_minor, cart_discount_minor, amount_minor,
+                tax_minor, total_minor, price_includes_tax, kind, note, list_price_minor,
+                approved_by_membership_id, pack_id, pack_factor)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
-                saleId,
+                uuidv7(),
                 businessId,
-                storeId,
-                deviceId,
-                cashierMembershipId,
-                receiptNumber,
-                currency,
-                terms.rates.base,
-                terms.rates.rateText(currency),
-                terms.pricesIncludeTax ? 1 : 0,
-                cart.subtotal.minor,
-                cart.discountTotal.minor,
-                cartDiscount.minor,
-                cart.taxTotal.minor,
-                settlement.total.minor,
-                settlement.rounding.minor,
-                now,
-                extras.priceLevelId ?? null,
-                extras.priceLevelApprovedBy ?? null,
-                cartDiscount.minor > 0
-                    ? (extras.cartDiscountApprovedBy ?? null)
-                    : null,
+                saleId,
+                i + 1,
+                line.itemId,
+                line.name,
+                line.unitPrice.minor,
+                line.quantity,
+                line.taxCategory.code,
+                line.taxCategory.rate,
+                totals.lineDiscount.minor,
+                totals.cartDiscount.minor,
+                totals.amount.minor,
+                totals.tax.minor,
+                totals.total.minor,
+                line.priceIncludesTax === undefined
+                    ? null
+                    : line.priceIncludesTax
+                      ? 1
+                      : 0,
+                line.kind,
+                line.note ?? null,
+                line.listPrice?.minor ?? null,
+                line.approvedBy ?? null,
+                line.packId ?? null,
+                pack?.factor ?? null,
             ],
         );
+    }
 
-        for (const [i, line] of lines.entries()) {
-            const totals = cart.lines[i];
+    for (const [i, tender] of settlement.tenders.entries()) {
+        const method = methods[i];
+        // RET-04: an exchange credit names its refund, not a payment method.
+        const credit = tender.kind === 'exchange';
 
-            if (totals === undefined) {
-                throw new Error('A line has no totals.');
-            }
-
-            // ADR 0026: the pack's units, stored so stock moves by them.
-            const pack =
-                line.packId === undefined
-                    ? null
-                    : await tx.getOptional<{ factor: string | null }>(
-                          'SELECT factor FROM variant_packs WHERE id = ?',
-                          [line.packId],
-                      );
-
-            await tx.execute(
-                `INSERT INTO sale_lines (id, business_id, sale_id, position, item_id, name, unit_price_minor,
-                    quantity, tax_category, tax_rate, discount_minor, cart_discount_minor, amount_minor,
-                    tax_minor, total_minor, price_includes_tax, kind, note, list_price_minor,
-                    approved_by_membership_id, pack_id, pack_factor)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [
-                    uuidv7(),
-                    businessId,
-                    saleId,
-                    i + 1,
-                    line.itemId,
-                    line.name,
-                    line.unitPrice.minor,
-                    line.quantity,
-                    line.taxCategory.code,
-                    line.taxCategory.rate,
-                    totals.lineDiscount.minor,
-                    totals.cartDiscount.minor,
-                    totals.amount.minor,
-                    totals.tax.minor,
-                    totals.total.minor,
-                    line.priceIncludesTax === undefined
-                        ? null
-                        : line.priceIncludesTax
-                          ? 1
-                          : 0,
-                    line.kind,
-                    line.note ?? null,
-                    line.listPrice?.minor ?? null,
-                    line.approvedBy ?? null,
-                    line.packId ?? null,
-                    pack?.factor ?? null,
-                ],
-            );
+        if (credit && ids.refundId === undefined) {
+            throw new Error('An exchange credit needs its refund.');
         }
 
-        for (const [i, tender] of settlement.tenders.entries()) {
-            const method = methods[i];
+        await tx.execute(
+            `INSERT INTO sale_tenders (id, business_id, sale_id, position, kind, method, currency,
+                amount_minor, rate, in_sale_currency_minor, fee_minor, payment_method_id, reference, refund_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+                uuidv7(),
+                businessId,
+                saleId,
+                i + 1,
+                tender.kind,
+                method?.key ?? 'custom',
+                tender.amount.currency,
+                tender.amount.minor,
+                tender.rate,
+                tender.inSaleCurrency.minor,
+                method?.fee?.minor ?? null,
+                credit ? null : (method?.id ?? null),
+                method?.reference ?? null,
+                credit ? (ids.refundId ?? null) : null,
+            ],
+        );
+    }
 
-            await tx.execute(
-                `INSERT INTO sale_tenders (id, business_id, sale_id, position, kind, method, currency,
-                    amount_minor, rate, in_sale_currency_minor, fee_minor, payment_method_id, reference)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [
-                    uuidv7(),
-                    businessId,
-                    saleId,
-                    i + 1,
-                    tender.kind,
-                    method?.key ?? 'custom',
-                    tender.amount.currency,
-                    tender.amount.minor,
-                    tender.rate,
-                    tender.inSaleCurrency.minor,
-                    method?.fee?.minor ?? null,
-                    method?.id ?? null,
-                    method?.reference ?? null,
-                ],
-            );
-        }
-
-        for (const [i, part] of settlement.change.entries()) {
-            await tx.execute(
-                `INSERT INTO sale_change_parts (id, business_id, sale_id, position, kind, currency,
-                    amount_minor, rate, in_sale_currency_minor)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [
-                    uuidv7(),
-                    businessId,
-                    saleId,
-                    i + 1,
-                    part.kind,
-                    part.amount.currency,
-                    part.amount.minor,
-                    part.rate,
-                    part.inSaleCurrency.minor,
-                ],
-            );
-        }
-    });
-
-    return { saleId, receiptNumber, ms: Date.now() - started };
+    for (const [i, part] of settlement.change.entries()) {
+        await tx.execute(
+            `INSERT INTO sale_change_parts (id, business_id, sale_id, position, kind, currency,
+                amount_minor, rate, in_sale_currency_minor)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+                uuidv7(),
+                businessId,
+                saleId,
+                i + 1,
+                part.kind,
+                part.amount.currency,
+                part.amount.minor,
+                part.rate,
+                part.inSaleCurrency.minor,
+            ],
+        );
+    }
 }

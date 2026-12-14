@@ -24,8 +24,16 @@ import { AmountDisplay } from '../components/AmountDisplay';
 import { AmountPad } from '../components/AmountPad';
 import { MethodIcon } from '../components/MethodIcon';
 import { MethodTiles } from '../components/MethodTiles';
+import {
+    PayBackCard,
+    referencesMissing,
+    type Given,
+} from '../components/PayBackCard';
 import { recordMetric } from '../db/database';
 import { useRows } from '../db/hooks';
+import { exchangeSteps, planExchange, withCredit } from '../exchange/exchange';
+import { useExchange } from '../exchange/ExchangeProvider';
+import { saveExchange } from '../exchange/save';
 import { t } from '../i18n';
 import { pressKey } from '../keypad';
 import { payPaneWidth, widthClass } from '../layout';
@@ -37,7 +45,8 @@ import {
     type PayTender,
 } from '../pay/settle';
 import { methodDiscountSaleLines, saleLinesOf } from '../cart/totals';
-import { saveSale, type SaleLine } from '../sale';
+import { payBack, refundRates } from '../refund/refund';
+import { prepareSale, saveSale, type SaleLine } from '../sale';
 import { spacing, useTheme } from '../theme';
 import {
     cleanReference,
@@ -67,6 +76,11 @@ import { dayKey } from '../when';
  * currencies. Every number comes from a Settlement replayed in @pos/core
  * (src/pay/settle.ts), and Complete sale writes the sale in one local
  * transaction, online or offline (POS-11).
+ *
+ * In an exchange (RET-04, ADR 0026 part 9) the returned goods' credit is the
+ * first tender, fixed. When it is more than the new items, the rest is paid
+ * back at the original sale's stored rates (PayBackCard), and Complete
+ * writes the refund and the sale together.
  */
 type Entry = { for: 'tender' | 'change'; text: string };
 
@@ -121,6 +135,44 @@ export default function Pay() {
 
     const due = cart.totals?.total ?? null;
 
+    // RET-04: the exchange credit goes first; the cashier's tenders follow.
+    const { exchange, clear: clearExchange } = useExchange();
+    const [given, setGiven] = useState<Given[]>([]);
+    const split =
+        exchange === null || due === null
+            ? null
+            : planExchange(exchange.plan.total, due);
+    const credit = split?.credit ?? null;
+    const allTenders = useMemo(
+        () => (credit === null ? tenders : withCredit(credit, tenders)),
+        [credit, tenders],
+    );
+    const locked = allTenders.length - tenders.length;
+    const backRates = useMemo(() => {
+        if (exchange === null) {
+            return null;
+        }
+
+        try {
+            return refundRates(exchange.sale, exchange.parts, terms.rates);
+        } catch {
+            return null;
+        }
+    }, [exchange, terms.rates]);
+    const payingBack = useMemo(
+        () =>
+            exchange === null || split === null || backRates === null
+                ? null
+                : payBack(
+                      exchange.plan.total,
+                      backRates,
+                      terms.cash,
+                      terms.changeRounding,
+                      exchangeSteps(split.credit, given),
+                  ),
+        [exchange, split, backRates, terms.cash, terms.changeRounding, given],
+    );
+
     // The chosen method, if it takes the chosen currency; otherwise the first that does.
     const takesCurrency = methods.filter((m) =>
         m.currencies.includes(currency),
@@ -149,8 +201,8 @@ export default function Pay() {
         () =>
             due === null
                 ? null
-                : settle(due, terms, tenders, changeGiven, changeCurrency),
-        [due, terms, tenders, changeGiven, changeCurrency],
+                : settle(due, terms, allTenders, changeGiven, changeCurrency),
+        [due, terms, allTenders, changeGiven, changeCurrency],
     );
 
     if (session === null || cashier === null) {
@@ -168,7 +220,7 @@ export default function Pay() {
     const paying = state.remaining.minor > 0;
     const exact =
         paying && method !== null
-            ? exactFor(due, terms, tenders, currency, rule)
+            ? exactFor(due, terms, allTenders, currency, rule)
             : null;
     const quick =
         exact === null || method === null
@@ -198,7 +250,13 @@ export default function Pay() {
         }
 
         const next = [...tenders, { method, amount, rule, fees }];
-        const tried = settle(due, terms, next, [], changeCurrency);
+        const tried = settle(
+            due,
+            terms,
+            credit === null ? next : withCredit(credit, next),
+            [],
+            changeCurrency,
+        );
 
         if (tried.problem !== null) {
             setError(
@@ -238,7 +296,7 @@ export default function Pay() {
         }
 
         const next = [...changeGiven, amount];
-        const tried = settle(due, terms, tenders, next, changeCurrency);
+        const tried = settle(due, terms, allTenders, next, changeCurrency);
 
         if (tried.problem !== null) {
             setError(
@@ -328,44 +386,94 @@ export default function Pay() {
         setSaving(true);
         setError(null);
 
+        const saleLines = [...saleLinesOf(cart.lines), ...surchargeLines];
+        const methods = state.lines.map((line, i) => ({
+            id: line.tender.method.id,
+            key: line.tender.method.key,
+            fee: line.fee,
+            reference: cleanReference(allTenders[i]?.reference),
+        }));
+        const extras = {
+            ...(cart.cartDiscount === null
+                ? {}
+                : {
+                      cartDiscount: cart.cartDiscount.discount,
+                      cartDiscountApprovedBy: cart.cartDiscount.approvedBy,
+                  }),
+            priceLevelId:
+                cart.level === 'retail'
+                    ? null
+                    : (levels.find((l) => l.key === cart.level)?.id ?? null),
+            priceLevelApprovedBy: cart.levelApprovedBy,
+        };
+
         try {
-            const { saleId, receiptNumber, ms } = await saveSale(
-                db,
-                session,
-                cashier.membershipId,
-                [...saleLinesOf(cart.lines), ...surchargeLines],
-                completed,
-                terms,
-                state.lines.map((line, i) => ({
-                    id: line.tender.method.id,
-                    key: line.tender.method.key,
-                    fee: line.fee,
-                    reference: cleanReference(tenders[i]?.reference),
-                })),
-                {
-                    ...(cart.cartDiscount === null
-                        ? {}
-                        : {
-                              cartDiscount: cart.cartDiscount.discount,
-                              cartDiscountApprovedBy:
-                                  cart.cartDiscount.approvedBy,
-                          }),
-                    priceLevelId:
-                        cart.level === 'retail'
-                            ? null
-                            : (levels.find((l) => l.key === cart.level)?.id ??
-                              null),
-                    priceLevelApprovedBy: cart.levelApprovedBy,
-                },
-            );
-            await recordMetric(db, 'sale_write_ms', ms, {
-                receiptNumber,
-                lines: cart.lines.length,
-                tenders: tenders.length,
-            });
+            let saleId: string;
+
+            if (exchange !== null) {
+                // RET-04: the refund and the new sale, in one transaction.
+                if (
+                    split === null ||
+                    payingBack === null ||
+                    payingBack.rounding === null
+                ) {
+                    throw new Error(t('exchange.otherCurrency'));
+                }
+
+                const credited = split.credit.minor > 0 ? 1 : 0;
+                const saved = await saveExchange(
+                    db,
+                    session,
+                    cashier.membershipId,
+                    {
+                        sale: exchange.sale,
+                        lines: exchange.lines,
+                        plan: exchange.plan,
+                        damaged: new Set(exchange.damaged),
+                        payouts: payingBack.parts.map((part, i) => ({
+                            part,
+                            paymentMethodId:
+                                i < credited
+                                    ? null
+                                    : (given[i - credited]?.paymentMethodId ??
+                                      null),
+                            reference:
+                                i < credited
+                                    ? null
+                                    : cleanReference(
+                                          given[i - credited]?.reference,
+                                      ),
+                        })),
+                        rounding: payingBack.rounding,
+                        approvedBy: exchange.approvedBy,
+                        reason: exchange.reason,
+                    },
+                    prepareSale(saleLines, completed, terms, methods, extras),
+                );
+                saleId = saved.saleId;
+            } else {
+                const saved = await saveSale(
+                    db,
+                    session,
+                    cashier.membershipId,
+                    saleLines,
+                    completed,
+                    terms,
+                    methods,
+                    extras,
+                );
+                saleId = saved.saleId;
+                await recordMetric(db, 'sale_write_ms', saved.ms, {
+                    receiptNumber: saved.receiptNumber,
+                    lines: cart.lines.length,
+                    tenders: tenders.length,
+                });
+            }
+
             setFinished(true);
             router.replace({ pathname: '/done', params: { saleId } });
             cart.clear();
+            clearExchange();
         } catch (e) {
             setError(
                 t('common.error', {
@@ -380,13 +488,13 @@ export default function Pay() {
         <SummaryCard
             state={state}
             due={due}
-            hasTenders={tenders.length > 0}
+            hasTenders={allTenders.length > 0}
             others={
                 paying
                     ? currencies
                           .filter((code) => code !== terms.currency)
                           .map((code) =>
-                              exactFor(due, terms, tenders, code, null),
+                              exactFor(due, terms, allTenders, code, null),
                           )
                     : []
             }
@@ -445,9 +553,11 @@ export default function Pay() {
                                         label={referenceLabel(
                                             line.tender.method.key,
                                         )}
-                                        value={tenders[i]?.reference ?? ''}
+                                        value={
+                                            tenders[i - locked]?.reference ?? ''
+                                        }
                                         onChangeText={(text) =>
-                                            setReference(i, text)
+                                            setReference(i - locked, text)
                                         }
                                         maxLength={REFERENCE_LENGTH}
                                         autoCapitalize="characters"
@@ -457,14 +567,16 @@ export default function Pay() {
                                     />
                                 )}
                             </View>
-                            <IconButton
-                                label={t('pay.remove', {
-                                    what: `${name} ${amount}`,
-                                })}
-                                onPress={() => removeTender(i)}
-                            >
-                                <X color={c.mutedForeground} size={20} />
-                            </IconButton>
+                            {i >= locked && (
+                                <IconButton
+                                    label={t('pay.remove', {
+                                        what: `${name} ${amount}`,
+                                    })}
+                                    onPress={() => removeTender(i - locked)}
+                                >
+                                    <X color={c.mutedForeground} size={20} />
+                                </IconButton>
+                            )}
                         </View>
                     );
                 })}
@@ -669,10 +781,45 @@ export default function Pay() {
         surchargeLines === null
             ? t('pay.noVatForSurcharge')
             : missingMethod === undefined
-              ? null
+              ? exchange !== null && split === null
+                  ? t('exchange.otherCurrency')
+                  : null
               : t('pay.referenceNeeded', {
                     method: methodName(missingMethod.key, missingMethod.name),
                 });
+    // RET-04: the rest of the refund, when the credit is more than the new items.
+    const backOwed =
+        exchange !== null &&
+        payingBack !== null &&
+        (payingBack.rounding === null || referencesMissing(given));
+
+    const payBackCard =
+        exchange === null ||
+        split === null ||
+        split.toPayBack.minor === 0 ||
+        payingBack === null ||
+        backRates === null ? null : (
+            <>
+                <Card>
+                    <Text variant="label">
+                        {t('exchange.covered', {
+                            amount: format(split.toPayBack),
+                        })}
+                    </Text>
+                    <Text variant="muted">
+                        {`${payingBack.rounding === null ? t('refund.owed') : t('refund.done')} ${format(payingBack.outstanding)}`}
+                    </Text>
+                </Card>
+                <PayBackCard
+                    saleCurrency={exchange.sale.currency}
+                    rates={backRates}
+                    usedCurrencies={exchange.parts.map((p) => p.currency)}
+                    paying={payingBack}
+                    given={given}
+                    onChange={setGiven}
+                />
+            </>
+        );
 
     const footer = (
         <View
@@ -681,12 +828,29 @@ export default function Pay() {
                 { borderColor: c.border, backgroundColor: c.background },
             ]}
         >
-            <ErrorText message={blocked ?? error ?? state.problem} />
+            <ErrorText
+                message={
+                    blocked ??
+                    error ??
+                    state.problem ??
+                    payingBack?.problem ??
+                    null
+                }
+            />
             <Button
-                label={saving ? t('pay.saving') : t('pay.complete')}
+                label={
+                    saving
+                        ? t('pay.saving')
+                        : exchange !== null
+                          ? t('exchange.complete')
+                          : t('pay.complete')
+                }
                 onPress={() => void complete()}
                 disabled={
-                    saving || state.completed === null || blocked !== null
+                    saving ||
+                    state.completed === null ||
+                    blocked !== null ||
+                    backOwed
                 }
             />
         </View>
@@ -712,6 +876,7 @@ export default function Pay() {
                         {summary}
                         {tenderList}
                         {changeCard}
+                        {payBackCard}
                     </ScrollView>
                     <ScrollView
                         style={[styles.side, { width: payPaneWidth(width) }]}
@@ -731,6 +896,7 @@ export default function Pay() {
                     {tenderList}
                     {tenderInput}
                     {changeCard}
+                    {payBackCard}
                     {keypad}
                 </ScrollView>
             )}

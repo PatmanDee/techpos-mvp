@@ -20,6 +20,7 @@ export type MethodIconName =
     | 'smartphone'
     | 'book-user'
     | 'wallet'
+    | 'arrow-left-right'
     | 'circle-dollar-sign';
 
 export type MethodLogo = { image: string } | { icon: MethodIconName };
@@ -35,6 +36,8 @@ const LOGOS: Readonly<
     onemoney: { image: 'onemoney', icon: 'smartphone' },
     account: { icon: 'book-user' },
     store_credit: { icon: 'wallet' },
+    // RET-04: credit from goods returned in an exchange.
+    exchange: { icon: 'arrow-left-right' },
 };
 
 /** The business's own methods (and anything unknown) get a generic payment icon. */

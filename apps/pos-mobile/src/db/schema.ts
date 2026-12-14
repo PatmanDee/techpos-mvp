@@ -275,9 +275,11 @@ const sale_tenders = new Table(
         payment_method_id: column.text,
         /** PAY-10: transaction ID, slip or approval code, or transfer reference. */
         reference: column.text,
+        /** RET-04: for an exchange credit, the refund it comes from (ADR 0026 part 9). */
+        refund_id: column.text,
         server_received_at: column.text,
     },
-    { indexes: { by_sale: ['sale_id'] } },
+    { indexes: { by_sale: ['sale_id'], by_refund: ['refund_id'] } },
 );
 
 const sale_change_parts = new Table(
@@ -346,7 +348,7 @@ const refund_payouts = new Table(
         business_id: column.text,
         refund_id: column.text,
         position: column.integer,
-        /** cash, wallet or electronic. */
+        /** cash, wallet, electronic, or exchange (RET-04: put on a new sale). */
         kind: column.text,
         method: column.text,
         payment_method_id: column.text,
@@ -355,6 +357,8 @@ const refund_payouts = new Table(
         amount_minor: column.integer,
         rate: column.text,
         in_sale_currency_minor: column.integer,
+        /** RET-04: for an exchange payout, the new sale the credit pays for. */
+        exchange_sale_id: column.text,
     },
     { indexes: { by_refund: ['refund_id'] } },
 );

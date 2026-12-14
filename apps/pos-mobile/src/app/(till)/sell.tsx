@@ -39,6 +39,7 @@ import {
     type ScanFeedback,
 } from '../../components/CameraScanner';
 import { CartBar, CartList } from '../../components/CartList';
+import { ExchangeBanner } from '../../components/ExchangeBanner';
 import { ShortageSheet } from '../../components/ShortageSheet';
 import { stockCheck } from '../../stock/shortages';
 import { useStock } from '../../stock/StockProvider';
@@ -603,6 +604,7 @@ export default function Sell() {
     return (
         <View style={styles.screen}>
             <View style={styles.main}>
+                <ExchangeBanner />
                 <View
                     style={[
                         styles.search,

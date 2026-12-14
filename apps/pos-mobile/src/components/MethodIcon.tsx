@@ -1,4 +1,5 @@
 import {
+    ArrowLeftRight,
     Banknote,
     BookUser,
     CircleDollarSign,
@@ -24,6 +25,7 @@ const ICONS: Readonly<Record<MethodIconName, typeof Banknote>> = {
     smartphone: Smartphone,
     'book-user': BookUser,
     wallet: Wallet,
+    'arrow-left-right': ArrowLeftRight,
     'circle-dollar-sign': CircleDollarSign,
 };
 

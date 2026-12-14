@@ -38,6 +38,7 @@ type DeviceAnswer = {
         refund_to_wallet?: unknown;
         till_stock?: unknown;
         till_stock_count?: unknown;
+        till_exchange?: unknown;
     };
     modules?: { inventory?: unknown };
 };
@@ -50,6 +51,9 @@ export const TILL_STOCK = 'feature.till_stock';
 
 /** Counting on the till, behind the Pennant flag TillStockCount (ADR 0029 part 4b). */
 export const TILL_STOCK_COUNT = 'feature.till_stock_count';
+
+/** Exchanges on the till, behind the Pennant flag TillExchange (ADR 0026 part 9). */
+export const TILL_EXCHANGE = 'feature.till_exchange';
 
 /** Entries sent in one request at most. */
 const ENTRY_BATCH = 100;
@@ -106,6 +110,11 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
                 this.db,
                 TILL_STOCK_COUNT,
                 answer.features?.till_stock_count === true ? '1' : '0',
+            );
+            await setSetting(
+                this.db,
+                TILL_EXCHANGE,
+                answer.features?.till_exchange === true ? '1' : '0',
             );
             await setSetting(
                 this.db,

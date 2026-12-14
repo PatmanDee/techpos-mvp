@@ -168,11 +168,16 @@ export function flaggedSales(
         }
     }
 
-    // A refund's lines and payouts name the refund, not the sale.
+    // A refund's lines and payouts name the refund, not the sale. An
+    // exchange tender names a refund too, but belongs to its own sale.
     for (const entry of crud) {
         const refundId = entry.opData?.refund_id;
 
-        if (typeof refundId === 'string' && saleOf.has(refundId)) {
+        if (
+            entry.table !== 'sale_tenders' &&
+            typeof refundId === 'string' &&
+            saleOf.has(refundId)
+        ) {
             saleOf.set(entry.id, saleOf.get(refundId) as string);
         }
     }

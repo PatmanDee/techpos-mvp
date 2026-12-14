@@ -285,3 +285,63 @@ describe('stock adjustments', () => {
         ).toEqual([{ adjustmentId: 'a1', reason: 'invalid' }]);
     });
 });
+
+/*
+| RET-04 (ADR 0026 part 9): an exchange uploads its refund and new sale as
+| one batch. A flag on the refund belongs on the original sale's receipt; a
+| flag on the new sale stays on the new sale, though its credit names the
+| refund.
+*/
+describe('exchanges', () => {
+    const entry = (
+        table: string,
+        id: string,
+        opData: Record<string, unknown>,
+    ): QueuedWrite => ({
+        op: 'PUT' as QueuedWrite['op'],
+        table,
+        id,
+        opData,
+        clientId: 1,
+    });
+    const crud = [
+        entry('refunds', 'r1', {
+            sale_id: 'old',
+            device_created_at: '2026-12-14T09:00:00.000Z',
+        }),
+        entry('refund_payouts', 'rp1', {
+            refund_id: 'r1',
+            kind: 'exchange',
+            exchange_sale_id: 'new',
+        }),
+        entry('sales', 'new', {
+            device_created_at: '2026-12-14T09:00:00.000Z',
+        }),
+        entry('sale_tenders', 't1', {
+            sale_id: 'new',
+            kind: 'exchange',
+            refund_id: 'r1',
+        }),
+    ];
+
+    it('puts each flag on the right receipt', () => {
+        expect(
+            flaggedSales(crud, [
+                { id: 'r1', reason: 'exchange_mismatch' },
+                { id: 'new', reason: 'exchange_mismatch' },
+                { id: 't1', reason: 'conversion_mismatch' },
+            ]),
+        ).toEqual([
+            { saleId: 'old', reason: 'exchange_mismatch' },
+            { saleId: 'new', reason: 'exchange_mismatch' },
+            { saleId: 'new', reason: 'conversion_mismatch' },
+        ]);
+    });
+
+    it('sends the links as they were written', () => {
+        const items = toUploadItems(crud);
+
+        expect(items[1]?.data.exchange_sale_id).toBe('new');
+        expect(items[3]?.data.refund_id).toBe('r1');
+    });
+});

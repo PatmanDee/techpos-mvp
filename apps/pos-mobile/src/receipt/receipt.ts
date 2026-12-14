@@ -52,6 +52,8 @@ export type ReceiptTenderRow = {
     rate: string;
     in_sale_currency_minor: number;
     reference: string | null;
+    /** RET-04: for an exchange credit, the refund's receipt number. */
+    exchange_receipt?: string | null;
 };
 
 export type ReceiptChangeRow = {
@@ -82,6 +84,8 @@ export type ReceiptRefundRow = {
         method_name: string | null;
         currency: string;
         amount_minor: number;
+        /** RET-04: for an exchange payout, the new sale's receipt number. */
+        exchange_receipt?: string | null;
     }[];
 };
 
@@ -264,10 +268,16 @@ export function buildReceipt(rows: ReceiptRows): Receipt {
 
             return {
                 methodKey: tender.method,
-                label: methodName(
-                    tender.method === 'custom' ? null : tender.method,
-                    tender.method_name,
-                ),
+                label:
+                    tender.method === 'exchange' &&
+                    typeof tender.exchange_receipt === 'string'
+                        ? t('receipt.exchangeCredit', {
+                              receipt: tender.exchange_receipt,
+                          })
+                        : methodName(
+                              tender.method === 'custom' ? null : tender.method,
+                              tender.method_name,
+                          ),
                 amount: format(money(tender.currency, tender.amount_minor)),
                 converted: other
                     ? format(of(tender.in_sale_currency_minor))
@@ -326,10 +336,16 @@ function refundOf(refund: ReceiptRefundRow, currency: string): ReceiptRefund {
                 method:
                     payout.kind === 'wallet'
                         ? t('refund.wallet')
-                        : methodName(
-                              payout.method === 'custom' ? null : payout.method,
-                              payout.method_name,
-                          ),
+                        : payout.kind === 'exchange'
+                          ? t('receipt.exchangedOn', {
+                                receipt: payout.exchange_receipt ?? '',
+                            })
+                          : methodName(
+                                payout.method === 'custom'
+                                    ? null
+                                    : payout.method,
+                                payout.method_name,
+                            ),
                 amount: format(money(payout.currency, payout.amount_minor)),
             }),
         ),
@@ -405,6 +421,11 @@ const FLAGS: Record<string, MessageKey> = {
     void_after_refund: 'flag.void_after_refund',
     void_outside_window: 'flag.void_outside_window',
     stock_below_zero: 'flag.stock_below_zero',
+    exchange_unmatched: 'flag.exchange_unmatched',
+    exchange_matched: 'flag.exchange_matched',
+    exchange_mismatch: 'flag.exchange_mismatch',
+    exchange_reused: 'flag.exchange_reused',
+    void_of_exchange: 'flag.void_of_exchange',
 };
 
 const STOCK_FLAGS: Record<string, MessageKey> = {

@@ -419,6 +419,84 @@ describe('buildReceipt with refunds and a void', () => {
     });
 });
 
+// RET-04 (ADR 0026 part 9): both receipts of an exchange name each other.
+describe('buildReceipt with an exchange', () => {
+    it('names the refund behind an exchange credit on the new sale', () => {
+        const r = buildReceipt(
+            rows({
+                tenders: [
+                    {
+                        method: 'exchange',
+                        method_name: null,
+                        currency: 'USD',
+                        amount_minor: 300,
+                        rate: '1',
+                        in_sale_currency_minor: 300,
+                        reference: null,
+                        exchange_receipt: 'T1-000044',
+                    },
+                ],
+            }),
+        );
+
+        expect(r.tenders[0]?.label).toBe('Exchange credit from T1-000044');
+        expect(r.tenders[0]?.methodKey).toBe('exchange');
+    });
+
+    it('names the new sale a refund was put towards on the original sale', () => {
+        const r = buildReceipt(
+            rows({
+                refunds: [
+                    {
+                        id: 'r1',
+                        receipt_number: 'T1-000044',
+                        total_minor: 475,
+                        rounding_minor: 0,
+                        device_created_at: '2026-12-14T09:00:00.000Z',
+                        cashier_name: 'Tendai',
+                        lines: [
+                            {
+                                name: 'Bread',
+                                quantity: '1.000',
+                                total_minor: 475,
+                                restock: 1,
+                            },
+                        ],
+                        payouts: [
+                            {
+                                kind: 'exchange',
+                                method: null,
+                                method_name: null,
+                                currency: 'USD',
+                                amount_minor: 300,
+                                exchange_receipt: 'T1-000045',
+                            },
+                            {
+                                kind: 'cash',
+                                method: 'cash',
+                                method_name: null,
+                                currency: 'USD',
+                                amount_minor: 175,
+                            },
+                        ],
+                    },
+                ],
+            }),
+        );
+
+        expect(r.refunds[0]?.payouts).toEqual([
+            'Put towards T1-000045 USD 3.00',
+            'Cash USD 1.75',
+        ]);
+    });
+
+    it('says why a flagged exchange needs a look', () => {
+        expect(flagText('exchange_mismatch')).toBe(
+            'The refund and the new sale of this exchange do not agree on the credit.',
+        );
+    });
+});
+
 describe('flagText', () => {
     it('gives every reason the server sends in plain words', () => {
         for (const reason of [
