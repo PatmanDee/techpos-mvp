@@ -30,11 +30,14 @@ export function StockAdjustSheet({
     item,
     direction,
     level,
+    hidden = false,
     onClose,
 }: {
     item: StockItem;
     direction: Direction;
     level: bigint | undefined;
+    /** CNT-04: the level is hidden during a blind count (ADR 0029 part 4b). */
+    hidden?: boolean;
     onClose: () => void;
 }) {
     const { db, session, cashier } = useApp();
@@ -167,7 +170,7 @@ export function StockAdjustSheet({
                 }
                 maxLength={10}
             />
-            {after !== null && (
+            {after !== null && !hidden && (
                 <Row>
                     <Text variant="muted">
                         {t('stock.adjust.after', {

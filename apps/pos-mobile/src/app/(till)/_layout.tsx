@@ -8,7 +8,8 @@ import { useTheme } from '../../theme';
 
 /**
  * ADR 0025 section 4: Sell · Sales · More, and Stock behind the Pennant
- * flag TillStock (ADR 0027 part 8). Bottom tabs under 840 dp, a rail
+ * flag TillStock (ADR 0027 part 8), and Count while a count is open in the
+ * shop, behind TillStockCount (ADR 0029 part 4b). Bottom tabs under 840 dp, a rail
  * on the left from 840 dp. Locked tills go back to the PIN screen.
  */
 export default function TillLayout() {
@@ -39,6 +40,7 @@ export default function TillLayout() {
                 <Tabs.Screen name="sell" />
                 <Tabs.Screen name="sales" />
                 <Tabs.Screen name="stock" />
+                <Tabs.Screen name="count" />
                 <Tabs.Screen name="more" />
             </Tabs>
         </View>

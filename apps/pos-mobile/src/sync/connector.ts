@@ -6,9 +6,12 @@ import type {
 import { api } from '../api';
 import { recordMetric, setSetting } from '../db/database';
 import {
+    countEntryRun,
     flaggedAdjustments,
+    flaggedCountEntries,
     flaggedSales,
     toUploadItems,
+    type QueuedWrite,
 } from './upload-items';
 import type { Session } from '../session';
 import type { PowerSyncDatabase } from '@powersync/react-native';
@@ -18,8 +21,10 @@ import type { PowerSyncDatabase } from '@powersync/react-native';
  *
  * - Credentials: a 10-minute token from POST /api/v1/sync/token.
  * - Uploads: one local transaction per POST /api/v1/sync/upload, so a sale
- *   always travels with its lines, tenders and change. A 200 answers the
- *   whole batch, flagged items included; anything else is retried.
+ *   always travels with its lines, tenders and change. Stock count entries,
+ *   each its own transaction, go up to 100 at a time (ADR 0029 part 4b). A
+ *   200 answers the whole batch, flagged items included; anything else is
+ *   retried.
  */
 type UploadAnswer = {
     acked: string[];
@@ -29,7 +34,11 @@ type UploadAnswer = {
 type TokenAnswer = { token: string; expires_at: string; endpoint: string };
 
 type DeviceAnswer = {
-    features?: { refund_to_wallet?: unknown; till_stock?: unknown };
+    features?: {
+        refund_to_wallet?: unknown;
+        till_stock?: unknown;
+        till_stock_count?: unknown;
+    };
     modules?: { inventory?: unknown };
 };
 
@@ -38,6 +47,12 @@ export const REFUND_TO_WALLET = 'feature.refund_to_wallet';
 
 /** The Stock tab, behind the Pennant flag TillStock (ADR 0027 part 8). */
 export const TILL_STOCK = 'feature.till_stock';
+
+/** Counting on the till, behind the Pennant flag TillStockCount (ADR 0029 part 4b). */
+export const TILL_STOCK_COUNT = 'feature.till_stock_count';
+
+/** Entries sent in one request at most. */
+const ENTRY_BATCH = 100;
 
 /** Stock levels and the POS-09 check need the Inventory module. */
 export const INVENTORY = 'module.inventory';
@@ -89,6 +104,11 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
             );
             await setSetting(
                 this.db,
+                TILL_STOCK_COUNT,
+                answer.features?.till_stock_count === true ? '1' : '0',
+            );
+            await setSetting(
+                this.db,
                 INVENTORY,
                 answer.modules?.inventory === true ? '1' : '0',
             );
@@ -98,13 +118,38 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
     }
 
     async uploadData(database: CommonPowerSyncDatabase): Promise<void> {
+        const peek = await database.getCrudBatch(ENTRY_BATCH);
+        const run = peek === null ? 0 : countEntryRun(peek.crud);
+
+        if (run > 0) {
+            // The same front of the queue, cut before anything that is not an entry.
+            const batch =
+                run === peek?.crud.length
+                    ? peek
+                    : await database.getCrudBatch(run);
+
+            if (batch !== null) {
+                await this.send(batch.crud, () => batch.complete());
+            }
+
+            return;
+        }
+
         const transaction = await database.getNextCrudTransaction();
 
         if (transaction === null) {
             return;
         }
 
-        const items = toUploadItems(transaction.crud);
+        await this.send(transaction.crud, () => transaction.complete());
+    }
+
+    /** One POST /api/v1/sync/upload, then the flags it brought back. */
+    private async send(
+        crud: QueuedWrite[],
+        complete: () => Promise<void>,
+    ): Promise<void> {
+        const items = toUploadItems(crud);
         const body = { items };
         const started = Date.now();
 
@@ -116,13 +161,11 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
 
         // A flagged sale is kept as it was made (ADR 0006); the till shows
         // "Needs attention" until someone opens the sync screen.
-        const flags = flaggedSales(transaction.crud, answer.flagged);
-        const adjustmentFlags = flaggedAdjustments(
-            transaction.crud,
-            answer.flagged,
-        );
+        const flags = flaggedSales(crud, answer.flagged);
+        const adjustmentFlags = flaggedAdjustments(crud, answer.flagged);
+        const entryFlags = flaggedCountEntries(crud, answer.flagged);
 
-        await transaction.complete();
+        await complete();
 
         for (const flag of flags) {
             await this.db.execute(
@@ -143,6 +186,19 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
                 [
                     `${flag.adjustmentId}:${flag.reason}`,
                     flag.adjustmentId,
+                    flag.reason,
+                    new Date().toISOString(),
+                ],
+            );
+        }
+
+        // ADR 0029 part 4b: an entry that did not count is kept, flagged.
+        for (const flag of entryFlags) {
+            await this.db.execute(
+                "INSERT OR REPLACE INTO sync_flags (id, sale_id, kind, reason, created_at, seen_at) VALUES (?, ?, 'count', ?, ?, NULL)",
+                [
+                    `${flag.entryId}:${flag.reason}`,
+                    flag.entryId,
                     flag.reason,
                     new Date().toISOString(),
                 ],

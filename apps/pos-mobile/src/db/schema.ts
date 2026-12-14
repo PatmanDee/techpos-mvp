@@ -426,15 +426,70 @@ const stock_adjustment_lines = new Table(
     },
 );
 
+/*
+ * Stage 5 slice 4b (ADR 0029 part 4b): this shop's counts being counted or
+ * reviewed, their items and everyone's entries. Never an expected quantity,
+ * a threshold or a cost, so blind counts stay blind. An entry this till
+ * made has no created_at until the server's copy comes back.
+ */
+const stock_counts = new Table(
+    {
+        business_id: column.text,
+        store_id: column.text,
+        number: column.integer,
+        /** full | partial | cycle */
+        kind: column.text,
+        /** 1: nobody counting sees what was expected (CNT-04). */
+        blind: column.integer,
+        /** counting | review */
+        status: column.text,
+        note: column.text,
+        started_at: column.text,
+        finished_at: column.text,
+    },
+    { indexes: { by_store: ['store_id'] } },
+);
+
+const stock_count_items = new Table(
+    {
+        business_id: column.text,
+        count_id: column.text,
+        variant_id: column.text,
+        /** CNT-07: a recount starts the next round; only the latest counts. */
+        round: column.integer,
+        added_during_count: column.integer,
+        recount_requested_at: column.text,
+    },
+    { indexes: { by_count: ['count_id'] } },
+);
+
+const stock_count_entries = new Table(
+    {
+        business_id: column.text,
+        count_id: column.text,
+        variant_id: column.text,
+        round: column.integer,
+        /** Signed base units, exact text. */
+        quantity: column.text,
+        membership_id: column.text,
+        device_id: column.text,
+        /** Set by the server when the entry did not count. */
+        flag: column.text,
+        occurred_at: column.text,
+        created_at: column.text,
+    },
+    { indexes: { by_count: ['count_id', 'variant_id'] } },
+);
+
 /**
  * This phone only: sales the server stored with a flag (ADR 0012), shown
  * as "Needs attention" until someone opens the sync screen.
  */
 const sync_flags = new Table(
     {
-        /** The sale, or with kind "adjustment", the stock adjustment. */
+        /** The sale; with kind "adjustment" the adjustment, "count" the count entry. */
         sale_id: column.text,
-        /** null for a sale; "adjustment" for a stock adjustment (ADR 0027). */
+        /** null for a sale; "adjustment" (ADR 0027) or "count" (ADR 0029). */
         kind: column.text,
         reason: column.text,
         created_at: column.text,
@@ -489,6 +544,9 @@ export const AppSchema = new Schema({
     stock_levels,
     stock_adjustments,
     stock_adjustment_lines,
+    stock_counts,
+    stock_count_items,
+    stock_count_entries,
     sync_flags,
     device_settings,
     spike_metrics,

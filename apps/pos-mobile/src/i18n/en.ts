@@ -47,6 +47,7 @@ export const en = {
     'tabs.sell': 'Sell',
     'tabs.sales': 'Sales',
     'tabs.stock': 'Stock',
+    'tabs.count': 'Count',
     'tabs.more': 'More',
 
     'header.lockHint': 'Lock or switch cashier',
@@ -67,6 +68,7 @@ export const en = {
         '{count} sales or stock changes were saved with a note from the server. Tell the owner or manager; each is kept as it was made.',
     'sync.detail.reason': 'Receipt {receipt}: {reason}',
     'sync.detail.adjustment': 'Stock adjustment, {when}: {reason}',
+    'sync.detail.count': 'Stock count, {when}: {reason}',
 
     'sell.search': 'Search or scan',
     'sell.favourites': 'Favourites',
@@ -390,6 +392,7 @@ export const en = {
     'stockFlag.unknown_adjustment':
         'Part of the adjustment arrived without the rest.',
 
+    'stock.hidden': 'Hidden during a blind count',
     'stock.search': 'Search or scan an item',
     'stock.filter.all': 'All',
     'stock.filter.low': 'Low',
@@ -441,10 +444,75 @@ export const en = {
     'charge.short.title': 'Not enough stock',
     'charge.short.asOf': 'Going by the stock this till last synced.',
     'charge.short.line': '{name}: needs {needed}, {inStock} in stock',
+    'charge.short.lineHidden': '{name}: needs {needed}',
     'charge.short.sellAnyway': 'Sell anyway',
     'charge.short.goBack': 'Go back',
     'charge.short.blocked':
         'This shop does not sell below zero. Remove the items, or ask a manager to add the stock on the Stock tab.',
+
+    // Stage 5 slice 4b, ADR 0029 part 4b: counting stock on the till.
+    'count.none': 'No count is open in this shop.',
+    'count.choose': 'Counts in this shop',
+    'count.kind.full': 'Full count',
+    'count.kind.partial': 'Partial count',
+    'count.kind.cycle': 'Cycle count',
+    'count.blind': 'Blind',
+    'count.status.counting': 'Counting',
+    'count.status.review': 'In review',
+    'count.review':
+        'Counting has finished. A manager is reviewing this count, so it takes no more counts here.',
+    'count.progress': '{counted} of {total} items counted',
+    'count.search': 'Search or scan an item',
+    'count.scan': 'Scan with the camera',
+    'count.filter.all': 'All',
+    'count.filter.todo': 'Not counted',
+    'count.filter.done': 'Counted',
+    'count.mine': 'Your count {quantity}',
+    'count.mineNone': 'Not counted by you',
+    'count.total': 'Everyone {quantity}',
+    'count.notCounted': 'Not counted yet',
+    'count.added': 'Added while counting',
+    'count.recount': 'Recount',
+    'count.waitingOne': '1 count from this till still to upload.',
+    'count.waiting': '{count} counts from this till still to upload.',
+    'count.noneFound': 'No item in this count matches.',
+    'count.back': 'All counts',
+    'count.sheet.add': 'Add',
+    'count.sheet.set': 'Set my count to',
+    'count.sheet.howMany': 'How many ({unit})?',
+    'count.sheet.after': 'Your count now {mine}, after {after}',
+    'count.sheet.save': 'Save',
+    'count.problem.quantity': 'Enter a quantity.',
+    'count.problem.whole': 'Enter a whole number: this item is sold each.',
+    'count.scanned': '{name}: your count {quantity}',
+    'count.scan.unknown':
+        'No item has the code {code}. It may arrive when the till is online.',
+    'count.scan.notStocked': 'The item with code {code} does not keep stock.',
+    'count.scan.choose':
+        'More than one item has the code {code}. Tap the right one.',
+    'count.scan.closed': 'This count is in review and takes no more counts.',
+    'countFlag.late':
+        'The count was posted before this arrived. It was not counted.',
+    'countFlag.cancelled': 'The count was cancelled. It was not counted.',
+    'countFlag.not_started': 'The count had not started. It was not counted.',
+    'countFlag.old_round':
+        'The item was being recounted, so this earlier count was not counted.',
+    'countFlag.unknown_round':
+        'The item was not at that round. It was not counted.',
+    'countFlag.other_shop':
+        'The count is for another shop. It was not counted.',
+    'countFlag.unknown_item':
+        'The item is archived or unknown. It was not counted.',
+    'countFlag.not_tracked':
+        'The item does not keep stock. It was not counted.',
+    'countFlag.other_count':
+        'Another open count in this shop has the item. It was not counted here.',
+    'countFlag.invalid_quantity':
+        'A fraction of an item sold each. It was not counted.',
+    'countFlag.below_zero':
+        'It would have taken the count below zero. It was not counted.',
+    'countFlag.unknown_count':
+        'The server does not have this count. Nothing was saved.',
 
     'more.title': 'More',
     'more.sync': 'Sync',

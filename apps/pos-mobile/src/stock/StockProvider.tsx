@@ -1,7 +1,10 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useApp } from '../app-state';
 import { useRows } from '../db/hooks';
-import { INVENTORY, TILL_STOCK } from '../sync/connector';
+import { countTabOn, hiddenLevels } from '../count/count';
+import { INVENTORY, TILL_STOCK, TILL_STOCK_COUNT } from '../sync/connector';
+import { mayCount, seesBlindLevels } from '../till/rights';
+import { useTill } from '../till/TillProvider';
 import { useSync } from '../sync/SyncProvider';
 import { tillLevels, type PendingRow } from './levels';
 import { negativeStockMode, type NegativeStockMode } from './shortages';
@@ -37,6 +40,13 @@ type StockValue = {
     lastSyncedAt: Date | null;
     /** Rows this till has not uploaded yet that move stock. */
     waiting: number;
+    /**
+     * CNT-04 (ADR 0029 part 4b): items in an open blind count, whose level
+     * the signed-in person may not see.
+     */
+    hidden: ReadonlySet<string>;
+    /** The Count tab: the flag, the module, stock.count and an open count. */
+    countOn: boolean;
 };
 
 const StockContext = createContext<StockValue | null>(null);
@@ -70,8 +80,26 @@ export function StockProvider({ children }: { children: ReactNode }) {
 
     const settings = useRows<{ id: string; value: string | null }>(
         db,
-        'SELECT id, value FROM device_settings WHERE id IN (?, ?)',
-        [TILL_STOCK, INVENTORY],
+        'SELECT id, value FROM device_settings WHERE id IN (?, ?, ?)',
+        [TILL_STOCK, INVENTORY, TILL_STOCK_COUNT],
+    );
+    const { rights } = useTill();
+    const counts = useRows<{
+        id: string;
+        blind: number | null;
+        status: string;
+    }>(
+        db,
+        "SELECT id, blind, status FROM stock_counts WHERE store_id = ? AND status IN ('counting', 'review')",
+        [storeId],
+    );
+    const blindItems = useRows<{ count_id: string; variant_id: string }>(
+        db,
+        `SELECT i.count_id, i.variant_id FROM stock_count_items i
+           JOIN stock_counts c ON c.id = i.count_id
+          WHERE c.store_id = ? AND c.blind = 1 AND c.status IN ('counting', 'review')`,
+        [storeId],
+        500,
     );
     const [business] = useRows<{ negative_stock: string | null }>(
         db,
@@ -148,8 +176,18 @@ export function StockProvider({ children }: { children: ReactNode }) {
             ready: inventory && hasSynced,
             lastSyncedAt,
             waiting: pending.length,
+            hidden: hiddenLevels(counts, blindItems, seesBlindLevels(rights)),
+            countOn: countTabOn({
+                flag: on(TILL_STOCK_COUNT),
+                inventory,
+                mayCount: mayCount(rights),
+                openCounts: counts.length,
+            }),
         };
     }, [
+        rights,
+        counts,
+        blindItems,
         settings,
         business,
         synced,

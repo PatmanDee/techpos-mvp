@@ -32,6 +32,12 @@ const HEADS = new Map([
 ]);
 
 /**
+ * Rows that carry their own time and travel in batches, one row per
+ * transaction: a till's stock count entries (ADR 0029 part 4b).
+ */
+const OWN_TIME = new Map([['stock_count_entries', 'occurred_at']]);
+
+/**
  * Every item of one transaction carries its sale's, refund's or void's own
  * device time, so the server records when it happened, not when it
  * arrived (ADR 0006).
@@ -51,15 +57,52 @@ export function toUploadItems(crud: readonly QueuedWrite[]): UploadItem[] {
 
     const deviceTs = headTime ?? new Date().toISOString();
 
-    return crud.map((entry) => ({
-        op: entry.op,
-        table: entry.table,
-        id: entry.id,
-        data: serverTypes(entry.table, entry.opData ?? {}),
-        // Stable across retries of the same entry, unique per entry.
-        idempotency_key: `${entry.table}:${entry.id}:${entry.op}:${entry.clientId}`,
-        device_ts: deviceTs,
-    }));
+    return crud.map((entry) => {
+        const own = OWN_TIME.get(entry.table);
+        const ownTime = own === undefined ? undefined : entry.opData?.[own];
+
+        return {
+            op: entry.op,
+            table: entry.table,
+            id: entry.id,
+            data: serverTypes(entry.table, entry.opData ?? {}),
+            // Stable across retries of the same entry, unique per entry.
+            idempotency_key: `${entry.table}:${entry.id}:${entry.op}:${entry.clientId}`,
+            device_ts: typeof ownTime === 'string' ? ownTime : deviceTs,
+        };
+    });
+}
+
+/**
+ * How many writes at the front of the upload queue are stock count
+ * entries (ADR 0029 part 4b). Each is its own transaction, so they go up
+ * together in one request instead of one request per scan; anything else
+ * waits for its own transaction.
+ */
+export function countEntryRun(
+    crud: readonly Pick<QueuedWrite, 'table'>[],
+): number {
+    const end = crud.findIndex((entry) => !OWN_TIME.has(entry.table));
+
+    return end === -1 ? crud.length : end;
+}
+
+/**
+ * ADR 0029 part 4b: the count entries behind the server's flags (late,
+ * cancelled, old_round and the others), and refusals such as an unknown
+ * count. Flags without an id are not an entry's.
+ */
+export function flaggedCountEntries(
+    crud: readonly QueuedWrite[],
+    flagged: readonly { id: string | null; reason: string }[],
+): { entryId: string; reason: string }[] {
+    const entries = new Set(
+        crud.filter((e) => e.table === 'stock_count_entries').map((e) => e.id),
+    );
+
+    return flagged.flatMap(({ id, reason }) =>
+        id !== null && entries.has(id) ? [{ entryId: id, reason }] : [],
+    );
 }
 
 /** SQLite keeps booleans as 1 or 0; the API wants JSON true or false. */

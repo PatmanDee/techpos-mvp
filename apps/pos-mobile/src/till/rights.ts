@@ -117,6 +117,23 @@ export function mayApproveAdjustment(rights: Rights): boolean {
 }
 
 /** Whether the cashier needs a manager's PIN for this change. */
+/**
+ * CNT-02, ADR 0029 part 4b: counting on the till needs stock.count. There
+ * is no manager's PIN for it: a PIN per scan would be no check at all, so
+ * the Count tab stays hidden from people without it.
+ */
+export function mayCount(rights: Rights): boolean {
+    return rights.permissions.has('stock.count');
+}
+
+/**
+ * CNT-04: people who may adjust stock see levels during a blind count, as
+ * they see differences in review; others do not, on the till.
+ */
+export function seesBlindLevels(rights: Rights): boolean {
+    return rights.permissions.has('stock.adjust');
+}
+
 export function needsApproval(rights: Rights, change: Change): boolean {
     if (
         change.overridden === true &&

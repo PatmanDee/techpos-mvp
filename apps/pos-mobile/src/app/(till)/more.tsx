@@ -6,7 +6,7 @@ import { ZimOrbitLogo } from '../../components/ZimOrbitLogo';
 import { APP_VERSION } from '../../config';
 import { useRows } from '../../db/hooks';
 import { t } from '../../i18n';
-import { flagText, stockFlagText } from '../../receipt/receipt';
+import { countFlagText, flagText, stockFlagText } from '../../receipt/receipt';
 import { useSync } from '../../sync/SyncProvider';
 import { spacing, type Appearance } from '../../theme';
 import { Button, Card, Chip, Row, Text } from '../../ui';
@@ -31,9 +31,10 @@ export default function More() {
     const sync = useSync();
     const flags = useRows<Flag>(
         db,
-        `SELECT f.sale_id, f.kind, f.reason, s.receipt_number, a.occurred_at AS adjusted_at FROM sync_flags f
+        `SELECT f.sale_id, f.kind, f.reason, s.receipt_number, COALESCE(a.occurred_at, e.occurred_at) AS adjusted_at FROM sync_flags f
          LEFT JOIN sales s ON s.id = f.sale_id
          LEFT JOIN stock_adjustments a ON a.id = f.sale_id
+         LEFT JOIN stock_count_entries e ON e.id = f.sale_id
          ORDER BY f.created_at DESC LIMIT 20`,
     );
     const metrics = useRows<Metric>(
@@ -83,20 +84,28 @@ export default function More() {
                         key={`${flag.sale_id}:${flag.reason}`}
                         variant="muted"
                     >
-                        {flag.kind === 'adjustment'
-                            ? t('sync.detail.adjustment', {
+                        {flag.kind === 'count'
+                            ? t('sync.detail.count', {
                                   when:
                                       flag.adjusted_at === null
                                           ? flag.sale_id.slice(0, 8)
                                           : when(flag.adjusted_at),
-                                  reason: stockFlagText(flag.reason),
+                                  reason: countFlagText(flag.reason),
                               })
-                            : t('sync.detail.reason', {
-                                  receipt:
-                                      flag.receipt_number ??
-                                      flag.sale_id.slice(0, 8),
-                                  reason: flagText(flag.reason),
-                              })}
+                            : flag.kind === 'adjustment'
+                              ? t('sync.detail.adjustment', {
+                                    when:
+                                        flag.adjusted_at === null
+                                            ? flag.sale_id.slice(0, 8)
+                                            : when(flag.adjusted_at),
+                                    reason: stockFlagText(flag.reason),
+                                })
+                              : t('sync.detail.reason', {
+                                    receipt:
+                                        flag.receipt_number ??
+                                        flag.sale_id.slice(0, 8),
+                                    reason: flagText(flag.reason),
+                                })}
                     </Text>
                 ))}
             </Card>

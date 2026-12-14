@@ -11,6 +11,7 @@ import { useCart } from '../cart/CartProvider';
 import { plural, t } from '../i18n';
 import { spacing, useTheme } from '../theme';
 import { quantityText } from '../stock/levels';
+import { useStock } from '../stock/StockProvider';
 import { useShortages } from '../stock/useShortages';
 import { useTill } from '../till/TillProvider';
 import { Button, Chip, IconButton, Text } from '../ui';
@@ -37,7 +38,13 @@ export function CartList({
     const { terms, currencies, levels } = useTill();
     // POS-09: what the till holds of items the cart would take below zero.
     const shortages = useShortages();
-    const short = new Map(shortages.map((s) => [s.variantId, s.inStock]));
+    const { hidden } = useStock();
+    // CNT-04: no level for an item in a blind count (ADR 0029 part 4b).
+    const short = new Map(
+        shortages
+            .filter((s) => !hidden.has(s.variantId))
+            .map((s) => [s.variantId, s.inStock]),
+    );
     const total = cart.totals?.total ?? null;
     const cartDiscount =
         cart.totals === null

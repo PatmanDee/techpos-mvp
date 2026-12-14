@@ -430,6 +430,31 @@ export function stockFlagText(reason: string): string {
     return key === undefined ? t('flag.other', { reason }) : t(key);
 }
 
+const COUNT_FLAGS: Record<string, MessageKey> = {
+    late: 'countFlag.late',
+    cancelled: 'countFlag.cancelled',
+    not_started: 'countFlag.not_started',
+    old_round: 'countFlag.old_round',
+    unknown_round: 'countFlag.unknown_round',
+    other_shop: 'countFlag.other_shop',
+    unknown_item: 'countFlag.unknown_item',
+    not_tracked: 'countFlag.not_tracked',
+    other_count: 'countFlag.other_count',
+    invalid_quantity: 'countFlag.invalid_quantity',
+    below_zero: 'countFlag.below_zero',
+    unknown_count: 'countFlag.unknown_count',
+};
+
+/**
+ * Why a till's stock count entry did not count
+ * (App\Domain\Stock\CountEntryFlag, ADR 0029 part 4b), in plain words.
+ */
+export function countFlagText(reason: string): string {
+    const key = COUNT_FLAGS[reason];
+
+    return key === undefined ? t('flag.other', { reason }) : t(key);
+}
+
 /**
  * A flag reason (App\Domain\Sales\SaleFlagReason or ReversalFlagReason)
  * in plain words.

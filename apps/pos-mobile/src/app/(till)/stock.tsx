@@ -81,6 +81,7 @@ export default function Stock() {
             <StockItemPanel
                 item={item}
                 level={stock.levels.get(item.id)}
+                hidden={stock.hidden.has(item.id)}
                 onAdjust={setAdjusting}
             />
         );
@@ -147,13 +148,23 @@ export default function Stock() {
                                 <Text variant="muted">{row.item.sku}</Text>
                             </View>
                             <View style={styles.rowLevel}>
-                                <Text variant="label">
-                                    {t('stock.level', {
-                                        quantity: quantityText(row.level ?? 0n),
-                                        unit: row.item.unit,
-                                    })}
-                                </Text>
-                                <StatusPill status={row.status} />
+                                {stock.hidden.has(row.item.id) ? (
+                                    <Text variant="muted">
+                                        {t('stock.hidden')}
+                                    </Text>
+                                ) : (
+                                    <>
+                                        <Text variant="label">
+                                            {t('stock.level', {
+                                                quantity: quantityText(
+                                                    row.level ?? 0n,
+                                                ),
+                                                unit: row.item.unit,
+                                            })}
+                                        </Text>
+                                        <StatusPill status={row.status} />
+                                    </>
+                                )}
                             </View>
                         </Pressable>
                     )}
@@ -182,6 +193,7 @@ export default function Stock() {
                     item={item}
                     direction={adjusting}
                     level={stock.levels.get(item.id)}
+                    hidden={stock.hidden.has(item.id)}
                     onClose={() => setAdjusting(null)}
                 />
             )}
@@ -240,10 +252,13 @@ type Recent = {
 function StockItemPanel({
     item,
     level,
+    hidden,
     onAdjust,
 }: {
     item: StockItem;
     level: bigint | undefined;
+    /** CNT-04: in an open blind count, for someone who may not adjust stock. */
+    hidden: boolean;
     onAdjust: (direction: Direction) => void;
 }) {
     const { db } = useApp();
@@ -262,10 +277,12 @@ function StockItemPanel({
         <View style={styles.panel}>
             <Text variant="muted">{t('stock.item.inShop')}</Text>
             <Text variant="title">
-                {t('stock.level', {
-                    quantity: quantityText(level ?? 0n),
-                    unit: item.unit,
-                })}
+                {hidden
+                    ? t('stock.hidden')
+                    : t('stock.level', {
+                          quantity: quantityText(level ?? 0n),
+                          unit: item.unit,
+                      })}
             </Text>
             {item.lowStockAt !== null && (
                 <Text variant="muted">
