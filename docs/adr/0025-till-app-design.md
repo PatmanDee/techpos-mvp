@@ -752,3 +752,45 @@ the decision above:
 
 Still to check on the emulator and tablet: light and dark, font scale 1.3, 360 × 640 dp, the tab with the flag on, two
 tills counting one item, and camera scanning on the native build.
+
+## Slice 11 as built (2026-12-14): exchanges
+
+The rules are in [ADR 0026](0026-refunds-voids-and-ledgers.md) part 9 (Stage 5, slice 5; RET-04). These are the till's
+decisions, within the decision above:
+
+- **From the receipt.** A receipt gains **Exchange** next to Refund while the `TillExchange` flag is on (synced as
+  `feature.till_exchange`). `exchangeBlock` hides or explains it:
+  - the flag is off;
+  - the sale is voided;
+  - the sale is in another currency than the till's;
+  - nothing is left to return.
+- **Picking what comes back.** Exchange opens the refund screen with `?exchange=1`: the same lines, quantities, Damaged
+  switches (RET-05) and the cashier's refund limit (EMP-05), plus a reason. A note says the cart will be cleared. After
+  approval (a manager's PIN when the value returned is over the limit), `startExchange` clears the cart, keeps the
+  plan in `ExchangeProvider` and goes to Sell.
+- **Selling the new goods.** Sell shows a banner, "Exchange: USD 4.75 credit from R-0012", with **Cancel exchange**.
+  The cashier adds the new goods as usual.
+- **Paying.** Pay works out `planExchange(returned, due)`:
+  - the credit is a locked first tender line (no remove button) of method **Exchange**;
+  - the customer pays the rest in any method and currency, with change as usual;
+  - when the new goods cost less, the **Pay back** card (`PayBackCard`, taken out of the refund screen and shared)
+    asks how the rest is paid back, at the original sale's stored rates. Complete stays off until it is all given.
+- **Saving.** `saveExchange` (`src/exchange/save.ts`):
+  - checks the refund (`checkRefund`) and that the credit out equals the credit in (`creditsMatch`);
+  - makes two UUIDv7 ids and two receipt numbers (refund first);
+  - writes the refund (`insertRefund`, payout of kind `exchange` naming the sale) and the sale (`insertSale`, tender of
+    kind `exchange` naming the refund) in **one** `writeTransaction`, so they upload together.
+
+  `saveSale` and `saveRefund` now use the same `prepareSale`, `insertSale`, `checkRefund` and `insertRefund`.
+- **Receipts.** The sale's receipt shows "Exchange credit from R-0012"; the refund's shows "Put towards R-0013". A sale paid with an exchange credit cannot be voided ("Refund it instead", `voidBlock` 'exchange'). The new
+  flags (`exchange_unmatched`, `exchange_matched`, `exchange_mismatch`, `exchange_reused`, `void_of_exchange`) have
+  plain words under More → Sync.
+- **Pure and tested** (vitest, `tests/exchange.test.ts`, `tests/receipt.test.ts`, `tests/upload-items.test.ts`):
+  `src/exchange/exchange.ts` (`exchangeBlock`, `planExchange`, `creditTender`, `withCredit`, `exchangeSteps`,
+  `creditsMatch`) and `exchangeSplit` in `@pos/core`, which passes `test-vectors/exchanges.json`.
+- **Local schema.** `sale_tenders.refund_id` (indexed) and `refund_payouts.exchange_sale_id`. The sync streams select
+  every column, so no stream change is needed.
+- **No new native module.** The Exchange icon is lucide's `ArrowLeftRight`; everything runs through Metro.
+
+Still to check on the emulator and tablet, with `TillExchange` on: light and dark, font scale 1.3, 360 × 640 dp, a
+dearer, a cheaper and an even exchange, one over the refund limit, and an exchange made offline and synced later.

@@ -488,7 +488,26 @@ goods received with weighted average cost; WhatsApp supplier order.
     of its items on the Stock tab, the cart or the shortage sheet.
   - Back office: a count's page lists till entries that did not count, by reason.
   - Pest: `TillStockCountEntriesUploadTest`, `SyncStreamsTest`. Vitest: `count.test.ts`.
-- Later slices: exchanges, open tickets, WhatsApp supplier order (SUP-09).
+- **Slice 5: exchanges: built, tests passing, emulator and tablet check pending**
+  ([ADR 0026](adr/0026-refunds-voids-and-ledgers.md) part 9, [ADR 0025](adr/0025-till-app-design.md) slice 11).
+  - An exchange (RET-04) is a refund of what came back plus a new sale, saved by the till in one local transaction and
+    linked by an exchange credit: a payout of kind `exchange` naming the sale and a tender of kind `exchange` naming
+    the refund, equal and in the sale currency. The returned part uses the original sale's stored terms (RET-03); a
+    damaged item stays out of stock (RET-05). Each half has its own receipt number (RCP-06).
+  - Money kernel: `Exchange::split` and `exchangeSplit` in `@pos/core` over `test-vectors/exchanges.json`;
+    `TenderKind::Exchange` and `PayoutKind::Exchange` (sale currency only, exact, no fee, never change). Mutation
+    score 99.23%.
+  - Approval (EMP-05): the cashier's refund limit covers the value returned. When the new goods cost less, the rest is
+    paid back at the stored rates.
+  - Server: `LinkExchanges` at the end of each upload; never refused, flagged `exchange_unmatched`,
+    `exchange_matched`, `exchange_mismatch`, `exchange_reused` and `void_of_exchange`. Stock moves both ways through
+    `StockLedger`; only real cash moves; one `exchange.made` audit entry, shown under Sales in Activity.
+    Expand-only migration adds `sale_tenders.refund_id` and `refund_payouts.exchange_sale_id`.
+  - Till: Exchange on the receipt, the refund screen in exchange mode, a banner on Sell, the credit locked on Pay and
+    the Pay back card, behind the `TillExchange` Pennant flag (`features.till_exchange` on `GET /api/v1/device`).
+  - Pest: `ExchangesUploadTest`, `ExchangeRulesTest`, `TestVectorsTest`, `ActivityTest`. Vitest: `exchange.test.ts`,
+    `receipt.test.ts`, `upload-items.test.ts`; `@pos/core` `vectors.test.ts` and `rules.test.ts`.
+- Later slices: open tickets, WhatsApp supplier order (SUP-09).
 
 ## Stage 6: Customers, credit, wallet, cash-up, expenses
 

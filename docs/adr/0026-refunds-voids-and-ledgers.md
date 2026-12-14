@@ -1,19 +1,22 @@
 # 0026. Refunds, voids and the first stock and cash ledgers
 
-- Status: Accepted. Built and tests pass (Stage 5, slice 1). The till screens still need a check
-  on the emulator and the real tablet.
+- Status: Accepted. Built and tests pass (Stage 5, slice 1; exchanges in slice 5, part 9). The till
+  screens still need a check on the emulator and the real tablet.
 - Date: 2026-12-11
 - Refines: [ADR 0002](0002-money-and-currencies.md) (stored rates are never recomputed), [ADR 0004](0004-identifiers-and-append-only-records.md)
   (a correction is a reversing row), [ADR 0006](0006-sync-and-conflicts.md) (never reject; flag),
   [ADR 0009](0009-money-kernel-rules.md) (surcharge and method discount lines),
   [ADR 0025](0025-till-app-design.md) (the till, approvals with a manager's PIN)
-- Spec: 6.4.3 RET-02, RET-03, RET-06; EMP-05 (role limits); LPV-01, LPV-03
+- Spec: 6.4.3 RET-02, RET-03, RET-04 (part 9), RET-05, RET-06; EMP-05 (role limits); LPV-01, LPV-03
 - Code: `apps/platform/app/Domain/Money/Refund/`, `Money/Settlement/Drawer.php`, `Money/Balance.php`
   (`isPaidOut`), `Domain/Sales/{CheckRefund,CheckVoid,SaleRates,ReversalFlagReason}.php`,
   `Domain/Sales/Actions/{IngestReversals,RecordMovements,AuditReversals}.php`, `Domain/Stock/`,
   `Domain/Cash/`, `app/Features/RefundToWallet.php`, the migration
   `2026_12_16_000001_create_refunds_voids_and_movements.php`; `packages/core/src/refund.ts`;
   `apps/pos-mobile/src/refund/`, `src/app/refund/[id].tsx`, `src/components/VoidSheet.tsx`;
+  exchanges (part 9): `Money/Exchange.php`, `Domain/Sales/Actions/LinkExchanges.php`,
+  `app/Features/TillExchange.php`, the migration `2026_12_21_000001_add_exchange_links.php`,
+  `packages/core/src/exchange.ts`, `apps/pos-mobile/src/exchange/`, `test-vectors/exchanges.json`;
   `test-vectors/{refunds,refund-limits,refund-payouts}.json`
 
 ## Context
@@ -142,6 +145,114 @@ till writes a ledger row.
     flagged `over_refunded`; both stay, and the owner sorts out the money.
   - A void and a refund racing each other are flagged `void_after_refund` or
     `refund_of_voided_sale`.
+
+### 9. Exchanges (Stage 5, slice 5, built 2026-12-14)
+
+RET-04: "Exchanges are processed as a return plus a new sale in one flow". The owner chose the
+recommended answer to each open question: the refund limit covers the value returned, the
+difference is paid back when the new goods cost less, and the till's part is behind a flag.
+
+#### What an exchange is
+
+An exchange is a **refund of the returned goods plus a new sale**, written by the till in one local
+transaction, so they upload together. They are linked by one **exchange credit**:
+
+- the refund pays it out as a `refund_payouts` row of kind `exchange`, whose new nullable column
+  `exchange_sale_id` names the new sale;
+- the new sale takes it as a `sale_tenders` row of kind `exchange`, whose new nullable column
+  `refund_id` names the refund;
+- the two amounts are equal, in the sale currency, at the sale's own rate.
+
+No new table, and both invariants hold unchanged:
+
+- refund: payouts converted + rounding = refund total;
+- sale: tenders converted − change converted = total + rounding lines.
+
+The returned part is the refund kernel's (`Refund::lines`) at the **original sale's stored terms**
+(RET-03). The new sale uses today's prices and rates, like any sale. Each half takes its own receipt
+number from the till's counter (RCP-06), which also suits a fiscal credit note plus an invoice
+(RET-07, FIS-04) later.
+
+#### The money rule
+
+`Exchange::split` in PHP and `exchangeSplit` in `@pos/core` pass `test-vectors/exchanges.json`:
+
+- credit = the smaller of the value returned and the new total;
+- the customer pays the rest of the new sale;
+- the rest of the refund is paid back with the `Payout` kernel at the stored rates.
+
+Neither side may be negative, and the two must be in one currency.
+
+The till sells in one currency (the base currency), so the credit is never converted. The till
+offers Exchange only for a sale in its own currency.
+
+`TenderKind::Exchange` and `PayoutKind::Exchange`:
+
+- are exact, in the sale's (or refund's) currency only, and never more than the balance;
+- carry no fee;
+- are never change;
+- move no drawer, because `Drawer` counts cash only.
+
+The exchange cases are in `settlement.json` and `refund-payouts.json`.
+
+#### Approval (EMP-05)
+
+The refund half is a refund like any other. The cashier's refund limit must cover the **value
+returned**, or a manager approves with their PIN, as in part 4. `CheckRefund` is unchanged. A
+like-for-like swap above the limit therefore still needs a PIN.
+
+#### Paying the difference
+
+- **New goods cost more:** the whole credit goes on the new sale. The customer pays the rest in any
+  currency and method, with change as usual.
+- **New goods cost less:** the credit pays for all of them. The rest of the refund is paid back in
+  cash, electronically or (when `RefundToWallet` is on) to the wallet, at the stored rates.
+- **They are equal:** nothing more changes hands.
+
+#### The server ingests, links and flags; it never rejects
+
+`LinkExchanges` runs at the end of each upload, after every sale and refund in it is stored and
+checked. It checks each half against the other. Flags go in `sale_flags` for the sale and in
+`reversal_flags` for the refund:
+
+- `exchange_unmatched`: the other half has not arrived. When it does, the waiting half is checked
+  again and gets `exchange_matched` plus anything new, like `original_missing` and
+  `original_arrived`.
+- `exchange_mismatch`: the credit names no refund or sale, the other half does not point back, or
+  the amount or currency differs.
+- `exchange_reused` (sale): an earlier sale already spent this refund's credit.
+- `void_of_exchange` (void): a void of a sale paid with an exchange credit. The till refuses it
+  ("Refund it instead").
+
+Another business's refund is never found, so a credit naming one stays `exchange_unmatched`
+(ADR 0003).
+
+A change part of kind `exchange` is refused as invalid. It is not a completed sale's money, only
+a malformed row.
+
+#### Stock, cash and audit
+
+- **Stock:** the refund's restocked lines move in and the new sale's lines move out, through the
+  existing `RecordMovements` and `StockLedger` (RET-05: a damaged item stays out).
+- **Cash:** only real cash moves. The credit is neither cash in nor cash out.
+- **Audit:** `refund.created` and the sale's entries as before, plus one `exchange.made` entry on the
+  refund when both halves are first on the server. It names both receipts, what came back, the
+  credit and the new total, and is shown under Sales in Activity.
+
+#### Offline, late sync, two devices
+
+- **Offline:** picking, approval, the new sale, paying the rest and saving all work offline. Both
+  halves wait in the upload queue as one transaction.
+- **Late sync:** the halves arrive together. If they ever arrive apart, each is flagged and matched
+  when the other comes. A refund or sale is never refused.
+- **Two devices:** two tills exchanging the same goods offline give `over_refunded` on the later
+  refund, as in part 8. A second sale spending one credit is `exchange_reused`.
+
+#### The till (ADR 0025 slice 11)
+
+The till's part is behind the Pennant flag `TillExchange`, off until the till is checked on the
+emulator and tablet. `GET /api/v1/device` sends it as `features.till_exchange`. The server accepts
+exchanges whether or not the flag is on.
 
 ## Consequences
 
