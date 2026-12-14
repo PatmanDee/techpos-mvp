@@ -1,11 +1,12 @@
 # 0025. Till app design: mobile first, the Sneat look, screens and offline catalogue
 
-- Status: Accepted. Slices 1 to 9 (the catalogue streams, Unlock and Sell; Pay and Done; the line
+- Status: Accepted. Slices 1 to 13 (the catalogue streams, Unlock and Sell; Pay and Done; the line
   sheet and discounts; method tiles and tender references; categories, keypads and the logo; the
-  centred logo; scanning, thumbnails and receipts; refunds and voids; stock) are built and tests
-  pass. Slice 7 was checked
-  at emulator tablet width; the real tablet is still pending. Slices 5 and 7 need one new native
-  build.
+  centred logo; scanning, thumbnails and receipts; refunds and voids; stock; counting stock;
+  exchanges; open tickets; merging and splitting tickets) are built and tests pass. Slice 7 was
+  checked at emulator tablet width; the real tablet is still pending, and slices 9 to 13 still need
+  their emulator and tablet checks. Slices 5 and 7 need one new native build; slices 8 to 13 need
+  none.
 - Date: 2026-12-09
 - Refines: [ADR 0013](0013-sync-spike-device.md) (replaces the spike screens), [ADR 0024](0024-back-office-design-navigation-and-lists.md)
   (the same look on the till), [ADR 0006](0006-sync-and-conflicts.md), [ADR 0020](0020-units-packs-open-prices-tiles-and-images.md) (tiles)
