@@ -8,6 +8,7 @@ import { t } from '../i18n';
 import {
     buildReceipt,
     type ReceiptChangeRow,
+    type ReceiptCustomerRow,
     type ReceiptLineRow,
     type ReceiptRefundRow,
     type ReceiptVoidRow,
@@ -136,6 +137,18 @@ export function ReceiptView({ saleId }: { saleId: string }) {
          WHERE v.sale_id = ? ORDER BY v.device_created_at, v.id LIMIT 1`,
         [saleId],
     );
+    // ADR 0031: the customer the sale names, or the one they were merged into.
+    const [customer] = useRows<ReceiptCustomerRow>(
+        db,
+        `SELECT CASE WHEN r.id IS NULL THEN c.name ELSE r.name END AS name,
+                CASE WHEN r.id IS NULL THEN c.phone ELSE r.phone END AS phone,
+                CASE WHEN r.id IS NULL THEN c.tin ELSE r.tin END AS tin,
+                CASE WHEN r.id IS NULL THEN c.vat_number ELSE r.vat_number END AS vat_number
+         FROM sales s JOIN customers c ON c.id = s.customer_id
+         LEFT JOIN customers r ON r.id = c.merged_into_id
+         WHERE s.id = ?`,
+        [saleId],
+    );
     const refunds = useMemo(
         (): ReceiptRefundRow[] =>
             refundRows.map((refund) => ({
@@ -158,8 +171,9 @@ export function ReceiptView({ saleId }: { saleId: string }) {
                       flags: flagRows.map((f) => f.reason),
                       refunds,
                       voided: voided ?? null,
+                      customer: customer ?? null,
                   }),
-        [sale, lines, tenders, change, flagRows, refunds, voided],
+        [sale, lines, tenders, change, flagRows, refunds, voided, customer],
     );
 
     if (sale === undefined || receipt === null) {
@@ -219,6 +233,21 @@ export function ReceiptView({ saleId }: { saleId: string }) {
                     <Text variant="muted">
                         {t('receipt.servedBy', { name: sale.cashier_name })}
                     </Text>
+                )}
+                {receipt.customer !== null && (
+                    <View accessibilityLabel={t('receipt.customer')}>
+                        <Text>{receipt.customer.name}</Text>
+                        {receipt.customer.phone !== '' && (
+                            <Text variant="muted">
+                                {receipt.customer.phone}
+                            </Text>
+                        )}
+                        {receipt.customer.taxIds !== null && (
+                            <Text variant="muted">
+                                {receipt.customer.taxIds}
+                            </Text>
+                        )}
+                    </View>
                 )}
             </Card>
 

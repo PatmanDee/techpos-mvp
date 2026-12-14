@@ -290,6 +290,9 @@ export const en = {
     'receipt.voided': 'Voided',
     'receipt.voidedBy': 'Voided {when}, approved by {name}',
     'receipt.voidedNoName': 'Voided {when}',
+    'receipt.customer': 'Customer',
+    'receipt.customerTin': 'TIN {tin}',
+    'receipt.customerVat': 'VAT {vat}',
     'receipt.voidedNote':
         'This sale was reversed. Its items went back to stock and its cash came out of the drawer.',
 
@@ -413,6 +416,8 @@ export const en = {
         'This sale took an item below zero while the shop blocks that. Another till may have sold it first.',
     'flag.ticket_closed':
         'This sale paid an open ticket that another till had already paid or deleted. Check the customer was not charged twice.',
+    'flag.customer_missing':
+        'This sale names a customer the server does not have. The sale is kept; check the customer in the back office.',
 
     'stockFlag.archived_item':
         'The item was archived before this arrived. The stock still moved.',
@@ -643,6 +648,8 @@ export const en = {
         '{ticket} is at another price level. Change one of them to match first.',
     'tickets.addDiscount':
         '{ticket} has a different cart discount. Take the cart discounts off first.',
+    'tickets.addCustomer':
+        '{ticket} is for another customer. Take the customer off one of them first.',
     'tickets.split': 'Split',
     'tickets.splitTitle': 'Split into a new ticket',
     'tickets.splitExplain':
@@ -701,4 +708,45 @@ export const en = {
     'month.9': 'Oct',
     'month.10': 'Nov',
     'month.11': 'Dec',
+
+    // Stage 6 slice 1 (ADR 0031, CUS-01 to CUS-04): customers on the till.
+    'customers.add': 'Customer',
+    'customers.title': 'Customer',
+    'customers.search': 'Name or mobile number',
+    'customers.searchHint':
+        'Type part of a name, or at least 3 digits of the number.',
+    'customers.none': 'No customer found.',
+    'customers.new': 'Add a customer',
+    'customers.name': 'Name',
+    'customers.phone': 'Mobile number',
+    'customers.tin': 'TIN (optional)',
+    'customers.vatNumber': 'VAT number (optional)',
+    'customers.details': 'Keep their details',
+    'customers.detailsWords':
+        'Read out: "May we keep your name and number so we can find your purchases next time?"',
+    'customers.messages': 'Send them messages',
+    'customers.messagesWords':
+        'Read out: "May we send you receipts and news by WhatsApp or SMS? You can say stop at any time."',
+    'customers.save': 'Add and attach',
+    'customers.remove': 'Remove customer',
+    'customers.change': 'Change customer',
+    'customers.chip': '{name} · {level}',
+    'customers.spent': 'Spent {amount}',
+    'customers.sales': 'Sales on this till: {count}',
+    'customers.recent': 'Recent purchases',
+    'customers.noSales': 'No purchases on this till yet.',
+    'customers.use': 'Use {name}',
+    'customers.levelKept':
+        'The prices stay at {level}. Change the level if they should not.',
+    'customers.errors.name': 'Enter a name.',
+    'customers.errors.phone':
+        'Enter a mobile number, such as 0771 234 567. A landline goes in the notes in the back office.',
+    'customers.errors.tin': 'Enter the TIN as 10 digits.',
+    'customers.errors.vat_number': 'Enter the VAT number as 9 digits.',
+    'customers.errors.vat_needs_tin': 'A VAT number needs a TIN.',
+    'customers.errors.details':
+        'The customer must agree to us keeping their details. Without that, sell without a customer.',
+    'customers.errors.phone_taken': 'This number belongs to {name}.',
+    'customers.errors.phone_archived':
+        'This number belongs to {name}, who is archived. Restore them in the back office.',
 } as const;

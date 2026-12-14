@@ -48,6 +48,8 @@ type CartValue = {
     /** The price level's key: retail, wholesale, or a custom level's id. */
     level: string;
     levelApprovedBy: string | null;
+    /** POS-07, ADR 0031: the customer attached to the sale, by id only. */
+    customerId: string | null;
     ticket: CartTicket | null;
     /**
      * TKT-02, ADR 0030 part 6b: other tickets added to the cart's ticket;
@@ -82,6 +84,23 @@ type CartValue = {
         approvedBy: string | null,
         priceOf: (line: CartLine, level: string) => Money | null,
     ) => void;
+    /**
+     * CUS-04: attaches a customer and switches to the level they buy at,
+     * with no approval: the server accepts the customer's own level.
+     */
+    setCustomer: (
+        customerId: string,
+        level: string,
+        priceOf: (line: CartLine, level: string) => Money | null,
+    ) => void;
+    /**
+     * Takes the customer off. The cart goes back to Retail unless the
+     * cashier may choose a level (keepLevel), as the level was theirs.
+     */
+    removeCustomer: (
+        keepLevel: boolean,
+        priceOf: (line: CartLine, level: string) => Money | null,
+    ) => void;
     clear: () => void;
 };
 
@@ -93,6 +112,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const [cartDiscount, setCartDiscount] = useState<CartDiscount | null>(null);
     const [level, setLevelKey] = useState('retail');
     const [levelApprovedBy, setLevelApprovedBy] = useState<string | null>(null);
+    const [customerId, setCustomerId] = useState<string | null>(null);
     const [ticket, setTicket] = useState<CartTicket | null>(null);
     const [merged, setMerged] = useState<CartTicket[]>([]);
 
@@ -119,6 +139,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             cartDiscount,
             level,
             levelApprovedBy,
+            customerId,
             ticket,
             merged,
             snapshot: () => ({
@@ -126,18 +147,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 cartDiscount,
                 level,
                 levelApprovedBy,
+                ...(customerId === null ? {} : { customerId }),
             }),
             load: (saved, from) => {
                 setLines(saved.lines);
                 setCartDiscount(saved.cartDiscount);
                 setLevelKey(saved.level);
                 setLevelApprovedBy(saved.levelApprovedBy);
+                setCustomerId(saved.customerId ?? null);
                 setTicket(from);
                 setMerged([]);
             },
             addTicket: (saved, from) => {
                 setLines(saved.lines);
                 setCartDiscount(saved.cartDiscount);
+                // mergeTickets keeps the one customer either ticket names.
+                setCustomerId(saved.customerId ?? null);
 
                 if (ticket === null) {
                     setLevelKey(saved.level);
@@ -171,16 +196,45 @@ export function CartProvider({ children }: { children: ReactNode }) {
                     reprice(current, (line) => priceOf(line, next)),
                 );
             },
+            setCustomer: (id, next, priceOf) => {
+                setCustomerId(id);
+                setLevelKey(next);
+                setLevelApprovedBy(null);
+                setLines((current) =>
+                    reprice(current, (line) => priceOf(line, next)),
+                );
+            },
+            removeCustomer: (keepLevel, priceOf) => {
+                setCustomerId(null);
+
+                if (!keepLevel) {
+                    setLevelKey('retail');
+                    setLevelApprovedBy(null);
+                    setLines((current) =>
+                        reprice(current, (line) => priceOf(line, 'retail')),
+                    );
+                }
+            },
             clear: () => {
                 setLines([]);
                 setCartDiscount(null);
                 setLevelKey('retail');
                 setLevelApprovedBy(null);
+                setCustomerId(null);
                 setTicket(null);
                 setMerged([]);
             },
         };
-    }, [lines, terms, cartDiscount, level, levelApprovedBy, ticket, merged]);
+    }, [
+        lines,
+        terms,
+        cartDiscount,
+        level,
+        levelApprovedBy,
+        customerId,
+        ticket,
+        merged,
+    ]);
 
     return (
         <CartContext.Provider value={value}>{children}</CartContext.Provider>

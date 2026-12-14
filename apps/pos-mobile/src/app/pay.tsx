@@ -405,6 +405,8 @@ export default function Pay() {
                     ? null
                     : (levels.find((l) => l.key === cart.level)?.id ?? null),
             priceLevelApprovedBy: cart.levelApprovedBy,
+            // POS-07, ADR 0031: the customer, by id only.
+            customerId: cart.customerId,
             // ADR 0030: paying the cart closes the ticket it came from.
             ticketId: cart.ticket?.id ?? null,
             // TKT-02: tickets added to it close as merged in the same transaction.

@@ -19,6 +19,8 @@ export type TicketSnapshot = {
     /** retail, wholesale or a custom level's id (POS-12). */
     level: string;
     levelApprovedBy: string | null;
+    /** ADR 0031, CUS-03: the customer the ticket is for; older tickets have none. */
+    customerId?: string | null;
 };
 
 export type TicketRow = {
@@ -143,7 +145,12 @@ export function parseSnapshot(text: string | null): TicketSnapshot | null {
     if (
         !value.lines.every(isLine) ||
         typeof value.level !== 'string' ||
-        !(value.cartDiscount === null || isRecord(value.cartDiscount))
+        !(value.cartDiscount === null || isRecord(value.cartDiscount)) ||
+        !(
+            value.customerId === undefined ||
+            value.customerId === null ||
+            typeof value.customerId === 'string'
+        )
     ) {
         return null;
     }

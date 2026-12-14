@@ -1,5 +1,6 @@
 import { format, money, plus, sum, type Money } from '@pos/core';
 import { t, type MessageKey } from '../i18n';
+import { maskPhone } from '../customers/customers';
 import { methodName } from '../till/payments';
 
 /**
@@ -105,6 +106,15 @@ export type ReceiptRows = {
     flags: readonly string[];
     refunds?: readonly ReceiptRefundRow[];
     voided?: ReceiptVoidRow | null;
+    /** ADR 0031: the customer the sale names, as the till holds them now. */
+    customer?: ReceiptCustomerRow | null;
+};
+
+export type ReceiptCustomerRow = {
+    name: string;
+    phone: string | null;
+    tin: string | null;
+    vat_number: string | null;
 };
 
 export type ReceiptLine = {
@@ -168,6 +178,11 @@ export type Receipt = {
         approver: string | null;
         reason: string | null;
     } | null;
+    /**
+     * ADR 0031: the customer's name, their phone with all but the last four
+     * digits hidden, and their TIN and VAT number for a tax invoice.
+     */
+    customer: { name: string; phone: string; taxIds: string | null } | null;
 };
 
 export function buildReceipt(rows: ReceiptRows): Receipt {
@@ -238,8 +253,25 @@ export function buildReceipt(rows: ReceiptRows): Receipt {
         refundOf(refund, sale.currency),
     );
     const voided = rows.voided ?? null;
+    const customer = rows.customer ?? null;
+    const taxIds = [
+        customer?.tin == null
+            ? null
+            : t('receipt.customerTin', { tin: customer.tin }),
+        customer?.vat_number == null
+            ? null
+            : t('receipt.customerVat', { vat: customer.vat_number }),
+    ].filter((v): v is string => v !== null);
 
     return {
+        customer:
+            customer === null
+                ? null
+                : {
+                      name: customer.name,
+                      phone: maskPhone(customer.phone),
+                      taxIds: taxIds.length === 0 ? null : taxIds.join(' · '),
+                  },
         refunds,
         refunded:
             refunds.length === 0
@@ -427,6 +459,7 @@ const FLAGS: Record<string, MessageKey> = {
     exchange_reused: 'flag.exchange_reused',
     void_of_exchange: 'flag.void_of_exchange',
     ticket_closed: 'flag.ticket_closed',
+    customer_missing: 'flag.customer_missing',
 };
 
 const TICKET_FLAGS: Record<string, MessageKey> = {

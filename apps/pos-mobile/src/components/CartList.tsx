@@ -1,5 +1,5 @@
 import { format, sum, type Discount } from '@pos/core';
-import { Minus, Plus, X } from 'lucide-react-native';
+import { Minus, Plus, UserRound, X } from 'lucide-react-native';
 import {
     FlatList,
     Pressable,
@@ -8,6 +8,7 @@ import {
     View,
 } from 'react-native';
 import { useCart } from '../cart/CartProvider';
+import { useCustomers } from '../customers/useCustomers';
 import { plural, t } from '../i18n';
 import { spacing, useTheme } from '../theme';
 import { quantityText } from '../stock/levels';
@@ -24,7 +25,8 @@ import { Button, Chip, IconButton, Text } from '../ui';
  * currencies underneath (CUR-06), and the one filled button, Charge. With
  * open tickets on (ADR 0030), Save ticket sits above it and the heading names
  * the ticket the cart came from, and any tickets added to it. With merging
- * on (TKT-02, ADR 0030 part 6b), Split sits beside Save ticket.
+ * on (TKT-02, ADR 0030 part 6b), Split sits beside Save ticket. With
+ * customers on (ADR 0031), a chip names the customer and their level.
  */
 export function CartList({
     onCharge,
@@ -33,6 +35,7 @@ export function CartList({
     onLevel,
     onSaveTicket,
     onSplit,
+    onCustomer,
 }: {
     onCharge: () => void;
     onOpenLine: (index: number) => void;
@@ -42,10 +45,15 @@ export function CartList({
     onSaveTicket?: () => void;
     /** TKT-02: absent while merging is off or an exchange is open. */
     onSplit?: () => void;
+    /** ADR 0031: absent while customers are off. */
+    onCustomer?: () => void;
 }) {
     const { c } = useTheme();
     const cart = useCart();
     const { terms, currencies, levels } = useTill();
+    const { byId } = useCustomers();
+    const customer =
+        cart.customerId === null ? undefined : byId.get(cart.customerId);
     // POS-09: what the till holds of items the cart would take below zero.
     const shortages = useShortages();
     const { hidden } = useStock();
@@ -96,6 +104,26 @@ export function CartList({
                     />
                 )}
             </View>
+            {onCustomer !== undefined && (
+                <View style={styles.customerRow}>
+                    <Chip
+                        label={
+                            cart.customerId === null
+                                ? t('customers.add')
+                                : t('customers.chip', {
+                                      name: customer?.name ?? '…',
+                                      level:
+                                          levels.find(
+                                              (l) => l.key === cart.level,
+                                          )?.name ?? cart.level,
+                                  })
+                        }
+                        selected={cart.customerId !== null}
+                        onPress={onCustomer}
+                        icon={(color) => <UserRound color={color} size={18} />}
+                    />
+                </View>
+            )}
             {levels.length > 1 && (
                 <ScrollView
                     horizontal
@@ -359,6 +387,7 @@ const styles = StyleSheet.create({
     flex: { flex: 1 },
     ticketButtons: { flexDirection: 'row', gap: spacing.sm },
     levelRow: { flexGrow: 0 },
+    customerRow: { flexDirection: 'row' },
     levels: { gap: spacing.sm, alignItems: 'center' },
     discountButton: { flex: 1, justifyContent: 'flex-start' },
     cart: { flex: 1, padding: spacing.lg, gap: spacing.sm },

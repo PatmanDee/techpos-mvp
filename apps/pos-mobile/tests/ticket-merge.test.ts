@@ -71,6 +71,23 @@ const snapshot = (
 });
 
 describe('mergeTickets', () => {
+    it('refuses tickets for two different customers, and takes the customer of a ticket that has one (ADR 0031)', () => {
+        expect(
+            mergeTickets(
+                snapshot([bread], { customerId: 'rudo' }),
+                snapshot([milk], { customerId: 'tendai' }),
+            ),
+        ).toEqual({ problem: 'customer' });
+        expect(
+            mergeTickets(
+                snapshot([bread]),
+                snapshot([milk], { customerId: 'rudo' }),
+            ),
+        ).toEqual({
+            snapshot: snapshot([bread, milk], { customerId: 'rudo' }),
+        });
+    });
+
     it("adds the other ticket's lines, combining plain lines of the same item and price", () => {
         const result = mergeTickets(
             snapshot([bread]),

@@ -224,8 +224,15 @@ const sales = new Table(
         price_level_id: column.text,
         price_level_approved_by_membership_id: column.text,
         cart_discount_approved_by_membership_id: column.text,
+        /** POS-07, ADR 0031: the customer attached at the till; no copy of the name. */
+        customer_id: column.text,
     },
-    { indexes: { by_time: ['device_created_at'] } },
+    {
+        indexes: {
+            by_time: ['device_created_at'],
+            by_customer: ['customer_id'],
+        },
+    },
 );
 
 const sale_lines = new Table(
@@ -536,6 +543,59 @@ const open_ticket_versions = new Table(
 );
 
 /**
+ * Stage 6 slice 1 (ADR 0031, CUS-01 to CUS-04): what the till needs to find
+ * a customer, price at their level and print their receipt. Never their
+ * email, address or notes; erased customers are not sent. The till only
+ * adds customers (quick-add), with device_created_at and
+ * created_by_membership_id, which are local and uploaded; edits happen in
+ * the back office.
+ */
+const customers = new Table(
+    {
+        business_id: column.text,
+        name: column.text,
+        phone: column.text,
+        tin: column.text,
+        vat_number: column.text,
+        customer_group_id: column.text,
+        price_level_id: column.text,
+        /** CUS-02: the consent in force, 1 or 0, kept by the server. */
+        consents_details: column.integer,
+        consents_messages: column.integer,
+        /** Set by the server when a second till added the same phone. */
+        merged_into_id: column.text,
+        archived_at: column.text,
+        device_created_at: column.text,
+        created_by_membership_id: column.text,
+    },
+    { indexes: { by_phone: ['phone'] } },
+);
+
+const customer_groups = new Table({
+    business_id: column.text,
+    name: column.text,
+    price_level_id: column.text,
+    archived_at: column.text,
+});
+
+/**
+ * CUS-02: consent given or withdrawn at the till, with the wording read
+ * out. Upload only: the server keeps the log, and the cached state comes
+ * back on the customer row.
+ */
+const customer_consents = new Table(
+    {
+        business_id: column.text,
+        customer_id: column.text,
+        purpose: column.text,
+        granted: column.integer,
+        wording: column.text,
+        membership_id: column.text,
+    },
+    { insertOnly: true },
+);
+
+/**
  * This phone only: sales the server stored with a flag (ADR 0012), shown
  * as "Needs attention" until someone opens the sync screen.
  */
@@ -606,6 +666,9 @@ export const AppSchema = new Schema({
     stock_count_entries,
     open_tickets,
     open_ticket_versions,
+    customers,
+    customer_groups,
+    customer_consents,
     sync_flags,
     device_settings,
     spike_metrics,
@@ -614,3 +677,4 @@ export const AppSchema = new Schema({
 export type Database = (typeof AppSchema)['types'];
 export type SaleRow = Database['sales'];
 export type MembershipRow = Database['memberships'];
+export type CustomerDbRow = Database['customers'];

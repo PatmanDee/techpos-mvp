@@ -93,7 +93,7 @@ export function useLoadTicket(
 export type AddResult =
     | { notice: TicketNotice }
     | {
-          problem: 'currency' | 'broken' | 'level' | 'discount';
+          problem: 'currency' | 'broken' | 'level' | 'discount' | 'customer';
           currency: string;
       };
 

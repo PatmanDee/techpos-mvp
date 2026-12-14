@@ -155,7 +155,9 @@ export function TicketsSheet({
                       ? t('tickets.addLevel', { ticket: title })
                       : result.problem === 'discount'
                         ? t('tickets.addDiscount', { ticket: title })
-                        : t('tickets.broken'),
+                        : result.problem === 'customer'
+                          ? t('tickets.addCustomer', { ticket: title })
+                          : t('tickets.broken'),
             );
 
             return;

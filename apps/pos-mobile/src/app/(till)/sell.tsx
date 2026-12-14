@@ -39,6 +39,8 @@ import {
     type ScanFeedback,
 } from '../../components/CameraScanner';
 import { CartBar, CartList } from '../../components/CartList';
+import { CustomerSheet } from '../../components/CustomerSheet';
+import { useCustomersOn } from '../../customers/useCustomers';
 import { ExchangeBanner } from '../../components/ExchangeBanner';
 import { SaveTicketSheet } from '../../components/SaveTicketSheet';
 import { SplitTicketSheet } from '../../components/SplitTicketSheet';
@@ -149,6 +151,9 @@ export default function Sell() {
     const [saveTicketOpen, setSaveTicketOpen] = useState(false);
     // TKT-02, ADR 0030 part 6b: splitting, behind TillTicketMerge.
     const [splitOpen, setSplitOpen] = useState(false);
+    // ADR 0031: customers (CUS-01 to CUS-04), behind TillCustomers.
+    const customersOn = useCustomersOn();
+    const [customerOpen, setCustomerOpen] = useState(false);
     const [ticketNotice, setTicketNotice] = useState<{
         text: string;
         ticket: TicketNotice | null;
@@ -245,6 +250,17 @@ export default function Sell() {
     const addTicket = useAddTicket(priceAtLevel, taxOfLine);
     const mayTicket = tickets.on && exchange === null;
     const mayMerge = mayTicket && tickets.merge;
+
+    /**
+     * CUS-04: taking the customer off goes back to Retail, unless the
+     * cashier may choose a level themselves.
+     */
+    const removeCustomer = (): void => {
+        cart.removeCustomer(
+            !needsApproval(rights, { priceLevel: true }),
+            priceAtLevel,
+        );
+    };
 
     const changeLevel = (level: string): void => {
         if (needsApproval(rights, { priceLevel: level !== 'retail' })) {
@@ -865,6 +881,9 @@ export default function Sell() {
                         onOpenLine={(index) => setLineSheet({ index })}
                         onCartDiscount={() => setDiscountOpen(true)}
                         onLevel={changeLevel}
+                        {...(customersOn
+                            ? { onCustomer: () => setCustomerOpen(true) }
+                            : {})}
                         {...(mayTicket
                             ? { onSaveTicket: () => setSaveTicketOpen(true) }
                             : {})}
@@ -903,6 +922,14 @@ export default function Sell() {
                         onOpenLine={(index) => setLineSheet({ index })}
                         onCartDiscount={() => setDiscountOpen(true)}
                         onLevel={changeLevel}
+                        {...(customersOn
+                            ? {
+                                  onCustomer: () => {
+                                      setCartOpen(false);
+                                      setCustomerOpen(true);
+                                  },
+                              }
+                            : {})}
                         {...(mayTicket
                             ? {
                                   onSaveTicket: () => {
@@ -1013,6 +1040,17 @@ export default function Sell() {
                     blocked={check === 'block'}
                     onSellAnyway={pay}
                     onClose={() => setShortOpen(false)}
+                />
+            )}
+
+            {customersOn && (
+                <CustomerSheet
+                    visible={customerOpen}
+                    onClose={() => setCustomerOpen(false)}
+                    onAttach={(id, level) =>
+                        cart.setCustomer(id, level, priceAtLevel)
+                    }
+                    onRemove={removeCustomer}
                 />
             )}
 

@@ -289,6 +289,43 @@ describe('buildReceipt', () => {
 | RET-02, RET-06 (ADR 0026): refunds and a void show against the original
 | sale, with their stored amounts; nothing is worked out again.
 */
+describe('buildReceipt with a customer (ADR 0031)', () => {
+    it('names the customer, hides all but the last four digits of the phone and shows their TIN and VAT number', () => {
+        const r = buildReceipt(
+            rows({
+                customer: {
+                    name: 'Rudo Chikwanha',
+                    phone: '+263771234567',
+                    tin: '2000123456',
+                    vat_number: '220012345',
+                },
+            }),
+        );
+
+        expect(r.customer).toEqual({
+            name: 'Rudo Chikwanha',
+            phone: '+••••••••4567',
+            taxIds: 'TIN 2000123456 · VAT 220012345',
+        });
+    });
+
+    it('has no customer line for a walk-in, and no tax line for a customer without a TIN', () => {
+        expect(buildReceipt(rows()).customer).toBeNull();
+        expect(
+            buildReceipt(
+                rows({
+                    customer: {
+                        name: 'Tendai',
+                        phone: null,
+                        tin: null,
+                        vat_number: null,
+                    },
+                }),
+            ).customer,
+        ).toEqual({ name: 'Tendai', phone: '', taxIds: null });
+    });
+});
+
 describe('buildReceipt with refunds and a void', () => {
     const refund = {
         id: 'r1',
@@ -520,6 +557,7 @@ describe('flagText', () => {
             'refund_of_voided_sale',
             'void_after_refund',
             'void_outside_window',
+            'customer_missing',
         ]) {
             expect(flagText(reason)).not.toContain('_');
         }

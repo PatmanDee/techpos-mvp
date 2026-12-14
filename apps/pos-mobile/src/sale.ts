@@ -47,6 +47,8 @@ export type SaleExtras = {
     /** The price level's id; null for Retail. */
     priceLevelId?: string | null;
     priceLevelApprovedBy?: string | null;
+    /** POS-07, ADR 0031: the customer attached at the till; the sale keeps only the id. */
+    customerId?: string | null;
     /** ADR 0030: the open ticket this sale pays; closed in the same transaction. */
     ticketId?: string | null;
     /**
@@ -227,8 +229,9 @@ export async function insertSale(
         `INSERT INTO sales (id, business_id, store_id, device_id, cashier_membership_id, receipt_number,
             currency, base_currency, rate, prices_include_tax, subtotal_minor, discount_minor,
             cart_discount_minor, tax_minor, total_minor, rounding_minor, device_created_at,
-            price_level_id, price_level_approved_by_membership_id, cart_discount_approved_by_membership_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            price_level_id, price_level_approved_by_membership_id, cart_discount_approved_by_membership_id,
+            customer_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
             saleId,
             businessId,
@@ -252,6 +255,7 @@ export async function insertSale(
             cartDiscount.minor > 0
                 ? (extras.cartDiscountApprovedBy ?? null)
                 : null,
+            extras.customerId ?? null,
         ],
     );
 

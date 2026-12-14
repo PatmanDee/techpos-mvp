@@ -2,6 +2,7 @@ import { isPlain, type CartLine } from '../cart/cart';
 import type { CartDiscount } from '../cart/CartProvider';
 import { allowsFractions, textOf, thousandths } from '../quantity';
 import type { TicketSnapshot } from './tickets';
+import { mayMerge } from '../customers/customers';
 
 /**
  * TKT-02 (ADR 0030 part 6b, ADR 0025 slice 13): merging one open ticket's
@@ -13,8 +14,11 @@ import type { TicketSnapshot } from './tickets';
 
 export type MergeResult =
     | { snapshot: TicketSnapshot }
-    /** level: the tickets are at different price levels; discount: their cart discounts differ. */
-    | { problem: 'level' | 'discount' };
+    /**
+     * level: the tickets are at different price levels; discount: their cart
+     * discounts differ; customer: they are for different customers (ADR 0031).
+     */
+    | { problem: 'level' | 'discount' | 'customer' };
 
 /** A plain line of the same item, price and VAT that the other may join. */
 function sameItem(a: CartLine, b: CartLine): boolean {
@@ -61,6 +65,10 @@ export function mergeTickets(
     into: TicketSnapshot,
     added: TicketSnapshot,
 ): MergeResult {
+    if (!mayMerge(into.customerId ?? null, added.customerId ?? null)) {
+        return { problem: 'customer' };
+    }
+
     if (into.level !== added.level) {
         return { problem: 'level' };
     }
@@ -87,7 +95,14 @@ export function mergeTickets(
         }
     }
 
-    return { snapshot: { ...into, lines } };
+    const customerId = into.customerId ?? added.customerId;
+
+    return {
+        snapshot:
+            customerId === undefined || customerId === null
+                ? { ...into, lines }
+                : { ...into, lines, customerId },
+    };
 }
 
 export type SplitResult =

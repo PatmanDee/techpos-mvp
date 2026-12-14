@@ -27,6 +27,32 @@ function write(
 }
 
 describe('toUploadItems', () => {
+    it("sends a quick-added customer and their consents with the customer's own time, consent as true or false (ADR 0031)", () => {
+        const items = toUploadItems([
+            write(
+                'customers',
+                {
+                    name: 'Rudo Chikwanha',
+                    phone: '+263771234567',
+                    device_created_at: '2026-12-14T09:00:00.000Z',
+                },
+                1,
+            ),
+            write('customer_consents', { purpose: 'details', granted: 1 }, 2),
+            write('customer_consents', { purpose: 'messages', granted: 0 }, 3),
+        ]);
+
+        expect(items.map((i) => i.device_ts)).toEqual([
+            '2026-12-14T09:00:00.000Z',
+            '2026-12-14T09:00:00.000Z',
+            '2026-12-14T09:00:00.000Z',
+        ]);
+        expect(items.slice(1).map((i) => i.data.granted)).toEqual([
+            true,
+            false,
+        ]);
+    });
+
     it("gives every row of a sale the sale's own device time", () => {
         const items = toUploadItems([
             write(

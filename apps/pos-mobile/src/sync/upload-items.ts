@@ -31,6 +31,8 @@ const HEADS = new Map([
     ['stock_adjustments', 'occurred_at'],
     ['open_tickets', 'device_created_at'],
     ['open_ticket_versions', 'occurred_at'],
+    // ADR 0031: a customer added at the till, with their consents.
+    ['customers', 'device_created_at'],
 ]);
 
 /**
@@ -155,6 +157,13 @@ function serverTypes(
                 value === null || value === undefined
                     ? null
                     : value === 1 || value === true,
+        };
+    }
+
+    if (table === 'customer_consents' && 'granted' in data) {
+        return {
+            ...data,
+            granted: data.granted === 1 || data.granted === true,
         };
     }
 

@@ -119,6 +119,15 @@ describe('the saved cart', () => {
         expect(parseSnapshot(snapshotText(saved))).toEqual(saved);
     });
 
+    it('keeps the customer the ticket is for (ADR 0031), and is not opened with one that is not an id', () => {
+        const saved: TicketSnapshot = { ...snapshot(), customerId: 'rudo' };
+
+        expect(parseSnapshot(snapshotText(saved))).toEqual(saved);
+        expect(
+            parseSnapshot(JSON.stringify({ ...snapshot(), customerId: 7 })),
+        ).toBeNull();
+    });
+
     it('is not opened when it is broken or holds a price that is not whole minor units', () => {
         const float = JSON.stringify({
             ...snapshot(),
