@@ -17,6 +17,7 @@ use App\Domain\Licensing\Module;
 use App\Domain\Tenancy\Models\Business;
 use App\Features\RefundToWallet;
 use App\Features\TillExchange;
+use App\Features\TillOpenTickets;
 use App\Features\TillStock;
 use App\Features\TillStockCount;
 use App\Http\Controllers\Controller;
@@ -124,6 +125,8 @@ class DeviceController extends Controller
                 'till_stock_count' => $inventory && Feature::for($business)->active(TillStockCount::class),
                 // ADR 0026 part 9: exchanges on the till (RET-04).
                 'till_exchange' => Feature::for($business)->active(TillExchange::class),
+                // ADR 0030: open tickets on the till (TKT-01 to TKT-03).
+                'till_open_tickets' => Feature::for($business)->active(TillOpenTickets::class),
             ],
             // Stock levels and the negative-stock check (POS-09) need the Inventory module.
             'modules' => ['inventory' => $inventory],

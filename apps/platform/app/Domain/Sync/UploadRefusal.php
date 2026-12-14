@@ -39,4 +39,10 @@ enum UploadRefusal: string
      * stored without its count (ADR 0029 part 4b).
      */
     case UnknownCount = 'unknown_count';
+
+    /**
+     * A version of an open ticket this business does not have: a till
+     * uploads the ticket with its first version (ADR 0030).
+     */
+    case UnknownTicket = 'unknown_ticket';
 }

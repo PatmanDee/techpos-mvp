@@ -25,6 +25,7 @@ use App\Domain\Sync\Data\UploadResult;
 use App\Domain\Sync\Models\SyncUploadItem;
 use App\Domain\Sync\SyncTable;
 use App\Domain\Sync\UploadRefusal;
+use App\Domain\Tickets\Actions\RecordTicket;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +61,10 @@ use Throwable;
  * - A till's stock count entry is written through RunStockCount::fromTill:
  *   stored and flagged when it cannot count, refused only when the business
  *   has no such count (ADR 0029 part 4b).
+ * - An open ticket and its versions are written through RecordTicket: a
+ *   version is refused only for a ticket the business does not have, and
+ *   flagged when it arrives after the ticket closed, was saved from the
+ *   same version twice, or deletes without approval (ADR 0030).
  */
 final readonly class ProcessUpload
 {
@@ -72,6 +77,7 @@ final readonly class ProcessUpload
         private CheckNegativeStock $negativeStock,
         private RunStockCount $counts,
         private LinkExchanges $exchanges,
+        private RecordTicket $tickets,
     ) {}
 
     /**
@@ -136,6 +142,15 @@ final readonly class ProcessUpload
             $adjustmentLines = [];
 
             foreach ($this->inApplyOrder($toApply) as $index => $item) {
+                if ($item['table']->isTicket()) {
+                    $outcome = $this->ticket($device, $item);
+                    $results[$index] = $outcome instanceof UploadRefusal
+                        ? $this->refused($device, $toRecord[$index]['envelope'], $outcome)
+                        : ['row_id' => $item['id'], 'status' => SyncUploadItem::APPLIED, 'reason' => null, 'flags' => $outcome];
+
+                    continue;
+                }
+
                 if ($item['table']->isStockCountEntry()) {
                     $outcome = $this->countEntry($device, $item);
                     $results[$index] = $outcome instanceof UploadRefusal
@@ -531,6 +546,51 @@ final readonly class ProcessUpload
         }
 
         return ['row_id' => $entry->id, 'status' => SyncUploadItem::APPLIED, 'reason' => null, 'flags' => $entry->flag === null ? [] : [$entry->flag]];
+    }
+
+    /**
+     * An open ticket or one of its versions (ADR 0030), validated, then
+     * written through RecordTicket with the device and the item's device
+     * time. A save's cart is stored as the till sent it, once its money and
+     * quantities pass the rules.
+     *
+     * @param  array{table: SyncTable, id: string, data: array<string, mixed>, at: CarbonImmutable}  $item
+     * @return list<string>|UploadRefusal
+     */
+    private function ticket(Device $device, array $item): array|UploadRefusal
+    {
+        $validator = Validator::make($item['data'], $item['table']->rules());
+
+        if ($validator->fails()) {
+            Log::info('sync.invalid_row', ['table' => $item['table']->value, 'id' => $item['id'], 'errors' => $validator->errors()->toArray()]);
+
+            return UploadRefusal::Invalid;
+        }
+
+        $model = $item['table']->model();
+
+        if ($model::query()->whereKey($item['id'])->exists()) {
+            return UploadRefusal::DuplicateId;
+        }
+
+        $data = [];
+
+        foreach ($validator->validated() as $field => $value) {
+            $data[(string) $field] = $value;
+        }
+
+        try {
+            return DB::transaction(fn (): array|UploadRefusal => $item['table'] === SyncTable::OpenTickets
+                ? $this->tickets->ticket($device, $item['id'], $data, $item['at'])
+                : $this->tickets->version($device, $item['id'], ['cart' => $item['data']['cart'] ?? null] + $data, $item['at']));
+        } catch (QueryException $e) {
+            // An id taken by another business's row (hidden by row-level security).
+            if ($e->getCode() === '23505') {
+                return UploadRefusal::DuplicateId;
+            }
+
+            throw $e;
+        }
     }
 
     /**

@@ -1476,6 +1476,7 @@ return [
         'system' => 'ZimOrbit',
         'on_till' => 'on :till',
         'unknown_item' => '(removed)',
+        'lines' => '{1} 1 line|[0,*] :count lines',
         'areas' => [
             'products' => 'Products',
             'staff' => 'Staff',
@@ -1545,6 +1546,8 @@ return [
             'refund_approved' => 'Refunded :total on receipt :receipt, approved by :approver',
             'sale_voided' => 'Voided receipt :receipt (:total), approved by :approver',
             'exchange_made' => 'Exchanged :returned of goods on receipt :receipt for :new_total on receipt :sale_receipt (:credit credit)',
+            'ticket_deleted' => 'Deleted open ticket :ticket (:total, :lines)',
+            'ticket_deleted_approved' => 'Deleted open ticket :ticket (:total, :lines), approved by :approver',
             'stock_adjusted_one' => 'Adjusted stock in :shop: 1 item, :reason',
             'stock_adjusted' => 'Adjusted stock in :shop: :count items, :reason',
             'stock_received_one' => 'Received 1 item into :shop (:number)',

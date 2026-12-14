@@ -38,7 +38,7 @@ final class ActivityFeed
         'staff' => ['employee.', 'role.', 'pin.'],
         'shops' => ['store.', 'counter.', 'device.'],
         'money' => ['currency.', 'exchange_rate.', 'payment_method.', 'payment_fee.', 'payment_method_price.'],
-        'sales' => ['sale.', 'refund.', 'exchange.'],
+        'sales' => ['sale.', 'refund.', 'exchange.', 'ticket.'],
         'stock' => ['stock.'],
         'suppliers' => ['supplier.'],
         'business' => ['business.'],
@@ -226,6 +226,13 @@ final class ActivityFeed
             'exchange.made' => [$entry->action, [
                 'receipt' => $text('receipt'), 'sale_receipt' => $text('sale_receipt'), 'returned' => $text('returned'),
                 'credit' => $text('credit'), 'new_total' => $text('new_total'),
+            ]],
+            // LPV-01, ADR 0030: an open ticket deleted on a till.
+            'ticket.deleted' => [$text('approver') === '' ? $entry->action : 'ticket.deleted_approved', [
+                'ticket' => $text('name') === '' ? $text('number') : $text('number').', '.$text('name'),
+                'total' => $text('total'),
+                'lines' => trans_choice('backoffice.activity.lines', (int) $text('lines'), ['count' => $text('lines')]),
+                'approver' => $text('approver'),
             ]],
             'stock.adjusted' => [$text('lines') === '1' ? 'stock.adjusted_one' : $entry->action, [
                 'shop' => $text('shop'),

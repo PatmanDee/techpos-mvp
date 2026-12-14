@@ -72,4 +72,10 @@ enum SaleFlagReason: string
 
     /** An earlier sale already spent the credit of the refund this one names. */
     case ExchangeReused = 'exchange_reused';
+
+    /**
+     * ADR 0030: the sale pays an open ticket another till (or this one,
+     * offline) had already paid or deleted. The sale stands.
+     */
+    case TicketClosed = 'ticket_closed';
 }

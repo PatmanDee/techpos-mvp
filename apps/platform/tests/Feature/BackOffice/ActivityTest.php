@@ -232,3 +232,21 @@ it('describes an exchange from the till under Sales', function () {
         'Exchanged USD 4.75 of goods on receipt MBR1-POS1-000012 for USD 3.00 on receipt MBR1-POS1-000013 (USD 3.00 credit)',
     ]);
 });
+
+// LPV-01, ADR 0030: an open ticket deleted on a till, named or not.
+it('describes a deleted open ticket under Sales', function () {
+    inBusiness($this->business, function () {
+        app(Audit::class)->record('ticket.deleted', after: [
+            'number' => 7, 'name' => null, 'total' => 'USD 9.50', 'lines' => 1, 'reason' => 'Gone', 'cashier' => 'Rudo Banda', 'approver' => null,
+        ]);
+        $this->travel(1)->minute();
+        app(Audit::class)->record('ticket.deleted', after: [
+            'number' => 8, 'name' => 'Table 4', 'total' => 'USD 12.00', 'lines' => 3, 'reason' => 'Left', 'cashier' => 'Rudo Banda', 'approver' => 'Tendai Moyo',
+        ]);
+    });
+
+    expect(array_column(activitySummaries(['area' => 'sales']), 0))->toBe([
+        'Deleted open ticket 8, Table 4 (USD 12.00, 3 lines), approved by Tendai Moyo',
+        'Deleted open ticket 7 (USD 9.50, 1 line)',
+    ]);
+});

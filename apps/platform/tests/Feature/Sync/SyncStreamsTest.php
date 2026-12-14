@@ -12,6 +12,8 @@ use App\Domain\Stock\Data\AdjustmentLineData;
 use App\Domain\Stock\Data\CountData;
 use App\Domain\Stock\Data\CountEntryData;
 use App\Domain\Tenancy\Models\Store;
+use App\Domain\Tickets\Models\OpenTicket;
+use App\Domain\Tickets\Models\OpenTicketVersion;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\Yaml\Yaml;
@@ -327,4 +329,45 @@ it('sends a till its own shop\'s open counts, their items and entries, never exp
             }
         }
     }
+});
+
+it('sends a till its own shop\'s open and recently closed tickets with their versions, never another shop\'s or archived ones (ADR 0030)', function () {
+    $business = createBusiness('Mbare Hardware', 'MBR1');
+
+    [$mbare, $open, $archived] = inBusiness($business, function () {
+        $mbare = Store::query()->sole();
+        $avondale = Store::query()->create(['name' => 'Avondale', 'code' => 'AVD1']);
+        $ticket = function (string $storeId, ?string $archivedAt = null): OpenTicket {
+            $ticket = OpenTicket::query()->forceCreate([
+                'id' => (string) Str::uuid7(), 'store_id' => $storeId, 'number' => 1, 'status' => 'open',
+                'device_created_at' => now(), 'archived_at' => $archivedAt,
+            ]);
+            OpenTicketVersion::query()->forceCreate([
+                'id' => (string) Str::uuid7(), 'ticket_id' => $ticket->id, 'kind' => 'save', 'name' => 'Table 4',
+                'currency' => 'USD', 'cart' => ['lines' => []], 'total_minor' => 0, 'occurred_at' => now(),
+            ]);
+
+            return $ticket;
+        };
+
+        $open = $ticket($mbare->id);
+        $archived = $ticket($mbare->id, (string) now());
+        $ticket($avondale->id);
+
+        return [$mbare, $open, $archived];
+    });
+
+    $download = fn (string $table): array => inBusiness($business, fn () => collect(syncStreams())
+        ->filter(fn (array $s): bool => streamTable($s['query']) === $table)
+        ->flatMap(fn (array $s): array => runStream($s['query'], $business->id, $mbare->id))
+        ->all());
+
+    $tickets = $download('open_tickets');
+    $versions = $download('open_ticket_versions');
+
+    expect(collect($tickets)->pluck('id')->all())->toBe([$open->id])
+        ->and($tickets[0])->not->toHaveKey('archived_at')
+        ->and(collect($versions)->pluck('ticket_id')->all())->toBe([$open->id])
+        ->and($versions[0])->toMatchArray(['name' => 'Table 4', 'total_minor' => 0])
+        ->and(collect($versions)->pluck('ticket_id')->all())->not->toContain($archived->id);
 });

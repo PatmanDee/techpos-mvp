@@ -17,6 +17,9 @@ use App\Domain\Stock\AdjustmentReason;
 use App\Domain\Stock\Models\StockAdjustment;
 use App\Domain\Stock\Models\StockAdjustmentLine;
 use App\Domain\Stock\Models\StockCountEntry;
+use App\Domain\Tickets\Models\OpenTicket;
+use App\Domain\Tickets\Models\OpenTicketVersion;
+use App\Domain\Tickets\TicketVersionKind;
 use Brick\Money\Currency;
 use Brick\Money\Exception\UnknownCurrencyException;
 use Closure;
@@ -44,10 +47,14 @@ enum SyncTable: string
     case StockAdjustments = 'stock_adjustments';
     case StockAdjustmentLines = 'stock_adjustment_lines';
     case StockCountEntries = 'stock_count_entries';
+    case OpenTickets = 'open_tickets';
+    case OpenTicketVersions = 'open_ticket_versions';
 
     /**
      * Append-only tables accept PUT only (ADR 0006). Every table synced so
-     * far is append-only; mutable tables arrive with the catalogue.
+     * far is append-only; mutable tables arrive with the catalogue. An open
+     * ticket is written once by its till; only the server changes it after
+     * (ADR 0030).
      */
     public function isAppendOnly(): bool
     {
@@ -61,7 +68,7 @@ enum SyncTable: string
     public function priority(): int
     {
         return match ($this) {
-            self::Sales, self::Refunds, self::SaleVoids, self::StockAdjustments, self::StockCountEntries => 0,
+            self::Sales, self::Refunds, self::SaleVoids, self::StockAdjustments, self::StockCountEntries, self::OpenTickets => 0,
             default => 1,
         };
     }
@@ -92,6 +99,8 @@ enum SyncTable: string
             self::StockAdjustments => StockAdjustment::class,
             self::StockAdjustmentLines => StockAdjustmentLine::class,
             self::StockCountEntries => StockCountEntry::class,
+            self::OpenTickets => OpenTicket::class,
+            self::OpenTicketVersions => OpenTicketVersion::class,
         };
     }
 
@@ -123,6 +132,15 @@ enum SyncTable: string
     public function isStockCountEntry(): bool
     {
         return $this === self::StockCountEntries;
+    }
+
+    /**
+     * An open ticket or one of its versions (ADR 0030): written through
+     * RecordTicket, which flags instead of refusing.
+     */
+    public function isTicket(): bool
+    {
+        return $this === self::OpenTickets || $this === self::OpenTicketVersions;
     }
 
     public function belongsToRefund(): bool
@@ -275,6 +293,45 @@ enum SyncTable: string
                 'round' => ['required', self::integer(...), 'min:1', 'max:32767'],
                 'quantity' => ['required', 'string', 'regex:/^-?\d{1,11}(\.\d{1,3})?$/D'],
                 'membership_id' => ['present', 'nullable', 'uuid'],
+            ],
+            // ADR 0030: written once by the till that saved the ticket.
+            self::OpenTickets => [
+                'number' => ['required', self::integer(...), 'min:1', 'max:2147483647'],
+                'created_by_membership_id' => ['present', 'nullable', 'uuid'],
+            ],
+            // A save carries the cart as the till keeps it: money in whole
+            // minor units, quantities as decimal strings (ADR 0002).
+            self::OpenTicketVersions => [
+                'ticket_id' => ['required', 'uuid'],
+                'kind' => ['required', Rule::enum(TicketVersionKind::class)],
+                'based_on_id' => ['sometimes', 'nullable', 'uuid'],
+                'name' => ['sometimes', 'nullable', 'string', 'max:60'],
+                'currency' => ['nullable', 'required_if:kind,save', 'string', self::currency(...)],
+                'cart' => ['nullable', 'required_if:kind,save', 'array'],
+                'cart.lines' => ['required_with:cart', 'list', 'max:200'],
+                'cart.lines.*' => ['array'],
+                'cart.lines.*.name' => ['required', 'string', 'max:255'],
+                'cart.lines.*.kind' => ['required', Rule::in(['item', 'custom'])],
+                'cart.lines.*.variantId' => ['present', 'nullable', 'uuid'],
+                'cart.lines.*.packId' => ['sometimes', 'nullable', 'uuid'],
+                'cart.lines.*.quantity' => $quantity,
+                'cart.lines.*.unitPrice' => ['required', 'array'],
+                'cart.lines.*.unitPrice.currency' => $currency,
+                'cart.lines.*.unitPrice.minor' => $minor,
+                'cart.lines.*.listPrice.minor' => ['sometimes', self::integer(...)],
+                'cart.lines.*.discount.fixed.minor' => ['sometimes', self::integer(...)],
+                'cart.lines.*.discount.percent' => ['sometimes', 'string', 'regex:/^\d{1,3}(\.\d{1,4})?$/D'],
+                'cart.lines.*.taxCategory.code' => ['required', 'string', 'max:32'],
+                'cart.lines.*.taxCategory.rate' => ['required', 'string', 'regex:/^\d{1,3}(\.\d{1,4})?$/D'],
+                'cart.cartDiscount' => ['sometimes', 'nullable', 'array'],
+                'cart.cartDiscount.discount.fixed.minor' => ['sometimes', self::integer(...)],
+                'cart.cartDiscount.discount.percent' => ['sometimes', 'string', 'regex:/^\d{1,3}(\.\d{1,4})?$/D'],
+                'cart.level' => ['required_with:cart', 'string', 'max:64'],
+                'total_minor' => ['nullable', 'required_if:kind,save', self::integer(...)],
+                'sale_id' => ['nullable', 'required_if:kind,paid', 'uuid'],
+                'reason' => $reason,
+                'membership_id' => ['present', 'nullable', 'uuid'],
+                'approved_by_membership_id' => $membership,
             ],
         };
     }
