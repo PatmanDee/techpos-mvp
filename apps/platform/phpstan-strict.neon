@@ -70,6 +70,7 @@ parameters:
         - database/migrations/2026_12_27_000001_create_business_messages.php
         - database/migrations/2026_12_28_000001_create_credit_book.php
         - database/migrations/2026_12_28_000002_add_account_message_kinds.php
+        - database/migrations/2026_12_29_000001_create_shifts.php
         - app/Features/
         - config/pos.php
         - routes/admin.php

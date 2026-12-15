@@ -59,7 +59,7 @@ final readonly class RecordMovements
         }
 
         foreach ($this->saleDrawer($sale) as $currency => $amount) {
-            $this->cash($sale->store_id, $sale->device_id, $currency, $amount, 'sale', $sale->id, $sale->device_created_at);
+            $this->cash($sale->store_id, $sale->device_id, $currency, $amount, 'sale', $sale->id, $sale->device_created_at, $sale->shift_id);
         }
     }
 
@@ -80,7 +80,7 @@ final readonly class RecordMovements
             ->map(fn (RefundPayout $p): Money => Money::ofMinor($p->amount_minor, $p->currency));
 
         foreach (Drawer::effects([], array_values($cashOut->all())) as $currency => $amount) {
-            $this->cash($refund->store_id, $refund->device_id, $currency, $amount, 'refund', $refund->id, $refund->device_created_at);
+            $this->cash($refund->store_id, $refund->device_id, $currency, $amount, 'refund', $refund->id, $refund->device_created_at, $refund->shift_id);
         }
     }
 
@@ -97,7 +97,7 @@ final readonly class RecordMovements
         }
 
         foreach (Drawer::reversed($this->saleDrawer($sale)) as $currency => $amount) {
-            $this->cash($sale->store_id, $void->device_id, $currency, $amount, 'void', $void->id, $void->device_created_at);
+            $this->cash($sale->store_id, $void->device_id, $currency, $amount, 'void', $void->id, $void->device_created_at, $void->shift_id);
         }
     }
 
@@ -150,13 +150,17 @@ final readonly class RecordMovements
         return is_int($value) ? $value : null;
     }
 
-    private function cash(string $storeId, string $deviceId, string $currency, Money $amount, string $type, string $sourceId, CarbonInterface $at): void
+    /**
+     * ADR 0034: into the shift the record was made in, null before shifts.
+     */
+    private function cash(string $storeId, string $deviceId, string $currency, Money $amount, string $type, string $sourceId, CarbonInterface $at, ?string $shiftId): void
     {
         CashMovement::query()->firstOrCreate(
             ['source_type' => $type, 'source_id' => $sourceId, 'currency' => $currency],
             [
                 'store_id' => $storeId,
                 'device_id' => $deviceId,
+                'shift_id' => $shiftId,
                 'amount_minor' => $amount->getMinorAmount()->toInt(),
                 'reason' => $type,
                 'occurred_at' => $at,

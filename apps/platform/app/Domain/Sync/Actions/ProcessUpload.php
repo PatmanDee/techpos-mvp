@@ -3,6 +3,8 @@
 namespace App\Domain\Sync\Actions;
 
 use App\Domain\Credit\Actions\RecordAccountEntries;
+use App\Domain\Credit\Actions\RecordTillAccountPayment;
+use App\Domain\Credit\Models\AccountPayment;
 use App\Domain\Customers\Actions\RecordTillCustomer;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Devices\Models\Device;
@@ -19,6 +21,10 @@ use App\Domain\Sales\Models\Refund;
 use App\Domain\Sales\Models\Sale;
 use App\Domain\Sales\Models\SaleFlag;
 use App\Domain\Sales\SaleFlagReason;
+use App\Domain\Shifts\Actions\RecordShiftActivity;
+use App\Domain\Shifts\Models\CashEvent;
+use App\Domain\Shifts\Models\Shift;
+use App\Domain\Shifts\Models\ShiftCount;
 use App\Domain\Stock\Actions\AdjustStock;
 use App\Domain\Stock\Actions\RunStockCount;
 use App\Domain\Stock\AdjustmentReason;
@@ -29,14 +35,17 @@ use App\Domain\Sync\Data\UploadResult;
 use App\Domain\Sync\Models\SyncUploadItem;
 use App\Domain\Sync\SyncTable;
 use App\Domain\Sync\UploadRefusal;
+use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tickets\Actions\RecordTicket;
 use App\Domain\Wallet\Actions\RecordWalletEntries;
+use App\Features\TillShifts;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Laravel\Pennant\Feature;
 use Throwable;
 
 /**
@@ -86,6 +95,8 @@ final readonly class ProcessUpload
         private LinkExchanges $exchanges,
         private RecordTicket $tickets,
         private RecordTillCustomer $customers,
+        private RecordShiftActivity $shifts,
+        private RecordTillAccountPayment $payments,
     ) {}
 
     /**
@@ -143,6 +154,10 @@ final readonly class ProcessUpload
             $newSales = [];
             /** @var array<int, array{table: SyncTable, flags: list<string>}> $newReversals Refunds and voids stored now */
             $newReversals = [];
+            /** @var array<int, SyncTable> $newShiftRows Shifts, counts and cash events stored now (ADR 0034) */
+            $newShiftRows = [];
+            /** @var list<int> $newPayments Account payments taken on the till, stored now (ADR 0034 slice 4c) */
+            $newPayments = [];
 
             /** @var array<int, array{id: string, data: array<string, mixed>, at: CarbonImmutable}> $adjustments Till stock adjustments, by item index */
             $adjustments = [];
@@ -205,6 +220,10 @@ final readonly class ProcessUpload
                     $newSales[$index] = $outcome;
                 } elseif ($item['table'] === SyncTable::Refunds || $item['table'] === SyncTable::SaleVoids) {
                     $newReversals[$index] = ['table' => $item['table'], 'flags' => $outcome];
+                } elseif ($item['table']->isShiftRecord()) {
+                    $newShiftRows[$index] = $item['table'];
+                } elseif ($item['table'] === SyncTable::AccountPayments) {
+                    $newPayments[] = $index;
                 }
             }
 
@@ -242,6 +261,31 @@ final readonly class ProcessUpload
                         ? $this->reversals->refund($result['row_id'], $writerFlags)
                         : $this->reversals->void($result['row_id'], $writerFlags);
                     $results[$index] = $result;
+                }
+            }
+
+            // CRD-03, ADR 0034 slice 4c: payments taken on the till, before the
+            // shift counts, so a close sees their cash.
+            foreach ($newPayments as $index) {
+                $result = $results[$index] ?? null;
+
+                if ($result !== null && $result['row_id'] !== null) {
+                    $result['flags'] = $this->payments->handle(AccountPayment::query()->findOrFail($result['row_id']));
+                    $results[$index] = $result;
+                }
+            }
+
+            // ADR 0034: shifts, then cash events, then counts, now that every
+            // sale's, refund's and void's cash movements are written, so a
+            // close sees the whole drawer.
+            foreach ([SyncTable::Shifts, SyncTable::CashEvents, SyncTable::ShiftCounts] as $shiftTable) {
+                foreach (array_keys($newShiftRows, $shiftTable, true) as $index) {
+                    $result = $results[$index] ?? null;
+
+                    if ($result !== null && $result['row_id'] !== null) {
+                        $result['flags'] = $this->shiftActivity($shiftTable, $result['row_id']);
+                        $results[$index] = $result;
+                    }
                 }
             }
 
@@ -409,6 +453,24 @@ final readonly class ProcessUpload
             return UploadRefusal::UnknownRefund;
         }
 
+        if ($table->belongsToShiftCount() && ! ShiftCount::query()->whereKey($attributes['count_id'])->exists()) {
+            return UploadRefusal::UnknownShiftCount;
+        }
+
+        if ($table->isShiftRecord()) {
+            $attributes += [
+                'store_id' => $device->store_id,
+                'device_id' => $device->id,
+                'device_created_at' => $item['at'],
+            ];
+        }
+
+        // ADR 0034: once shifts are on, a sale belongs to one. Kept, flagged.
+        if ($table === SyncTable::Sales && ($attributes['shift_id'] ?? null) === null
+            && Feature::for(Business::query()->findOrFail($device->business_id))->active(TillShifts::class)) {
+            $flags[] = SaleFlagReason::NoShift->value;
+        }
+
         if ($table->isTillRecord()) {
             $attributes += [
                 'store_id' => $device->store_id,
@@ -422,6 +484,15 @@ final readonly class ProcessUpload
                 $attributes['cashier_membership_id'] = null;
                 $flags[] = SaleFlagReason::UnknownCashier->value;
             }
+        }
+
+        // CRD-03, ADR 0034 slice 4c: a payment taken on the till.
+        if ($table === SyncTable::AccountPayments) {
+            $attributes += [
+                'store_id' => $device->store_id,
+                'device_id' => $device->id,
+                'occurred_at' => $item['at'],
+            ];
         }
 
         if ($table->isMessageLog()) {
@@ -670,6 +741,20 @@ final readonly class ProcessUpload
 
             throw $e;
         }
+    }
+
+    /**
+     * ADR 0034: checks a shift, cash event or count once it is stored.
+     *
+     * @return list<string>
+     */
+    private function shiftActivity(SyncTable $table, string $id): array
+    {
+        return match ($table) {
+            SyncTable::Shifts => $this->shifts->afterShift(Shift::query()->findOrFail($id)),
+            SyncTable::CashEvents => $this->shifts->afterCashEvent(CashEvent::query()->findOrFail($id)),
+            default => $this->shifts->afterCount(ShiftCount::query()->findOrFail($id)),
+        };
     }
 
     /**

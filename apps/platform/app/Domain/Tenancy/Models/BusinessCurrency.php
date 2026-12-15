@@ -24,6 +24,8 @@ use Illuminate\Support\Carbon;
  * @property RoundingDirection $price_rounding
  * @property int $position
  * @property Carbon|null $archived_at
+ * @property list<int>|null $cash_denominations SHF-05, ADR 0034: notes and coins counted; null for the defaults
+ * @property int|null $variance_threshold_minor SHF-07, ADR 0034: null for the default
  */
 class BusinessCurrency extends Model
 {
@@ -43,6 +45,8 @@ class BusinessCurrency extends Model
             'price_rounding' => RoundingDirection::class,
             'position' => 'integer',
             'archived_at' => 'datetime',
+            'cash_denominations' => 'array',
+            'variance_threshold_minor' => 'integer',
         ];
     }
 

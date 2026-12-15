@@ -51,4 +51,10 @@ enum UploadRefusal: string
      * the customer first (ADR 0031).
      */
     case UnknownCustomer = 'unknown_customer';
+
+    /**
+     * A note or coin for a shift count this business does not have: a till
+     * uploads the count with its lines (ADR 0034).
+     */
+    case UnknownShiftCount = 'unknown_shift_count';
 }

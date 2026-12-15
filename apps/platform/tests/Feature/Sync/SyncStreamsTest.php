@@ -450,7 +450,7 @@ it('sends a till each customer\'s store credit per currency, and nothing about h
         ->and(collect(syncStreams())->pluck('query')->implode(' '))->not->toContain('wallet_entries');
 });
 
-it('sends a till each customer\'s account balance and credit terms, never the entries or payments (ADR 0033)', function () {
+it('sends a till each customer\'s account balance and credit terms, never the entries, nor who paid (ADR 0033, ADR 0034)', function () {
     $business = createBusiness('Mbare Hardware', 'MBR1');
 
     [$store, $rudo] = inBusiness($business, function () {
@@ -471,5 +471,57 @@ it('sends a till each customer\'s account balance and credit terms, never the en
 
     expect(array_map(fn (array $b): array => [$b['customer_id'], $b['currency'], $b['balance_minor']], $balances))->toBe([[$rudo->id, 'USD', 3500]])
         ->and($customer)->toMatchArray(['credit_enabled' => true, 'credit_currency' => 'USD', 'credit_limit_minor' => 5000, 'credit_terms_days' => 30])
-        ->and(collect(syncStreams())->pluck('query')->implode(' '))->not->toContain('account_entries')->not->toContain('account_payments');
+        ->and(collect(syncStreams())->pluck('query')->implode(' '))->not->toContain('account_entries')
+        ->and(accountPaymentStreamColumns())->not->toContain('customer_id')->not->toContain('account_minor')->not->toContain('reference');
 });
+
+it('sends a till its own shop\'s shifts, counts, cash events and account payments, and the notes and threshold to count with, never the server\'s results or flags (ADR 0034)', function () {
+    $business = createBusiness('Mbare Hardware', 'MBR1');
+
+    [$mbare, $avondale] = inBusiness($business, function () use ($business) {
+        $mbare = Store::query()->sole();
+        $avondale = Store::query()->create(['name' => 'Avondale', 'code' => 'AVD']);
+        $owner = Membership::query()->sole();
+
+        foreach ([$mbare, $avondale] as $store) {
+            $device = addDevice($business, 'P'.$store->code, $store);
+            $shiftId = (string) Str::uuid7();
+            DB::table('shifts')->insert(['id' => $shiftId, 'business_id' => $business->id, 'store_id' => $store->id, 'device_id' => $device->id, 'opened_by_membership_id' => $owner->id, 'device_created_at' => now()]);
+            $countId = (string) Str::uuid7();
+            DB::table('shift_counts')->insert(['id' => $countId, 'business_id' => $business->id, 'shift_id' => $shiftId, 'kind' => 'open', 'store_id' => $store->id, 'device_id' => $device->id, 'device_created_at' => now()]);
+            DB::table('shift_count_lines')->insert(['id' => (string) Str::uuid7(), 'business_id' => $business->id, 'count_id' => $countId, 'position' => 1, 'currency' => 'USD', 'denomination_minor' => 2000, 'quantity' => 1]);
+            DB::table('cash_events')->insert(['id' => (string) Str::uuid7(), 'business_id' => $business->id, 'store_id' => $store->id, 'device_id' => $device->id, 'shift_id' => $shiftId, 'kind' => 'drop', 'currency' => 'USD', 'amount_minor' => 500, 'device_created_at' => now()]);
+            DB::table('account_payments')->insert(['id' => (string) Str::uuid7(), 'business_id' => $business->id, 'customer_id' => (string) Str::uuid7(), 'store_id' => $store->id, 'device_id' => $device->id, 'shift_id' => $shiftId, 'method' => 'cash', 'currency' => 'USD', 'amount_minor' => 1000, 'rate' => '1', 'account_currency' => 'USD', 'account_minor' => 1000, 'account_rate' => '1', 'occurred_at' => now()]);
+        }
+
+        return [$mbare, $avondale];
+    });
+
+    $download = fn (string $table): array => inBusiness($business, fn () => collect(syncStreams())
+        ->filter(fn (array $s): bool => streamTable($s['query']) === $table)
+        ->flatMap(fn (array $s): array => runStream($s['query'], $business->id, $mbare->id))
+        ->values()->all());
+
+    expect(array_column($download('shifts'), 'store_id'))->toBe([$mbare->id])
+        ->and($download('shift_counts'))->toHaveCount(1)
+        ->and($download('shift_count_lines'))->toHaveCount(1)
+        ->and(array_column($download('cash_events'), 'store_id'))->toBe([$mbare->id])
+        ->and(array_column($download('account_payments'), 'store_id'))->toBe([$mbare->id])
+        ->and($download('account_payments')[0])->toHaveKeys(['shift_id', 'method', 'currency', 'amount_minor', 'created_at'])
+        ->and($download('business_currencies')[0])->toHaveKeys(['cash_denominations', 'variance_threshold_minor'])
+        ->and(collect(syncStreams())->pluck('query')->implode(' '))->not->toContain('shift_results')->not->toContain('shift_flags');
+});
+
+/**
+ * The columns the account_payments stream sends: what a shift's cash-up
+ * needs, never who paid or what it took off their account (ADR 0033, ADR 0034).
+ *
+ * @return list<string>
+ */
+function accountPaymentStreamColumns(): array
+{
+    $query = (string) collect(syncStreams())->first(fn (array $s): bool => streamTable($s['query']) === 'account_payments')['query'];
+    preg_match('/SELECT (.+) FROM/', $query, $match);
+
+    return array_map('trim', explode(',', $match[1] ?? ''));
+}

@@ -125,4 +125,7 @@ enum SaleFlagReason: string
 
     /** PAY-07, ADR 0033: the cashier may not sell on account. Kept and charged. */
     case AccountNotAllowed = 'account_not_allowed';
+
+    /** ADR 0034: shifts are on but the sale names no shift. Kept; its cash counts in no cash-up. */
+    case NoShift = 'no_shift';
 }

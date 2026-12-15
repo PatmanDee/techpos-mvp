@@ -11,7 +11,8 @@ use Illuminate\Support\Carbon;
 /**
  * Cash into or out of one till's drawer in one currency (spec 6.9,
  * ADR 0004, ADR 0026). Written only by the server, from sales, refunds and
- * voids; shifts arrive in Stage 6.
+ * voids, and from a till's pay-ins, pay-outs and drops, into the shift
+ * they happened in (ADR 0034).
  *
  * @property string $id
  * @property string $business_id
@@ -20,7 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $shift_id
  * @property string $currency
  * @property int $amount_minor
- * @property string $reason sale | refund | void
+ * @property string $reason sale | refund | void | pay_in | pay_out | drop | account_payment
  * @property string $source_type
  * @property string $source_id
  * @property Carbon $occurred_at
@@ -32,7 +33,7 @@ class CashMovement extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['store_id', 'device_id', 'currency', 'amount_minor', 'reason', 'source_type', 'source_id', 'occurred_at'];
+    protected $fillable = ['store_id', 'device_id', 'shift_id', 'currency', 'amount_minor', 'reason', 'source_type', 'source_id', 'occurred_at'];
 
     /**
      * @return array<string, string>

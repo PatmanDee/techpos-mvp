@@ -26,9 +26,11 @@ use App\Domain\Payments\Models\PaymentMethod;
 use App\Domain\Purchasing\Models\GoodsReceipt;
 use App\Domain\Purchasing\Models\PurchaseOrder;
 use App\Domain\Purchasing\Models\Supplier;
+use App\Domain\Shifts\Models\Shift;
 use App\Domain\Stock\Models\StockAdjustment;
 use App\Domain\Stock\Models\StockCount;
 use App\Domain\Stock\Models\StockLevel;
+use App\Domain\Sync\Actions\ProcessUpload;
 use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\Models\BusinessCurrency;
 use App\Domain\Tenancy\Models\Counter;
@@ -48,11 +50,13 @@ use App\Policies\ExchangeRatePolicy;
 use App\Policies\MembershipPolicy;
 use App\Policies\PaymentMethodPolicy;
 use App\Policies\RolePolicy;
+use App\Policies\ShiftPolicy;
 use App\Policies\StockPolicy;
 use App\Policies\StorePolicy;
 use App\Policies\SupplierPolicy;
 use App\Policies\WalletEntryPolicy;
 use Carbon\CarbonImmutable;
+use Dedoc\Scramble\Scramble;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -116,6 +120,8 @@ class AppServiceProvider extends ServiceProvider
 
         $this->configureDeviceRateLimits();
 
+        $this->configureApiDocs();
+
         $this->configurePolicies();
 
         // One Pennant feature per module, scoped to the business (ADR 0016).
@@ -152,12 +158,24 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(WalletEntry::class, WalletEntryPolicy::class);
         Gate::policy(AccountEntry::class, AccountEntryPolicy::class);
         Gate::policy(BusinessMessage::class, BusinessMessagePolicy::class);
+        Gate::policy(Shift::class, ShiftPolicy::class);
     }
 
     /**
      * Per-device limits for sync (ADR 0012). A device is not a user, so the
      * limit is keyed on the device id rather than Laravel's user default.
      */
+    /**
+     * Spec 9.1: Scramble documents the upload from ProcessUpload's signature
+     * (it returns an UploadResult) instead of walking everything an upload
+     * can do, which took the OpenAPI export past 1 GB once shifts and till
+     * account payments joined the upload (ADR 0034).
+     */
+    private function configureApiDocs(): void
+    {
+        Scramble::infer()->configure()->buildDefinitionsUsingReflectionFor([ProcessUpload::class]);
+    }
+
     private function configureDeviceRateLimits(): void
     {
         $byDevice = function (Request $request): string {

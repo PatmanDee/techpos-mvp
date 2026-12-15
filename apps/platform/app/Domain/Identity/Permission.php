@@ -21,6 +21,12 @@ enum Permission: string
     case SellOnAccount = 'credit.sell';
     /** CRD-02, ADR 0033: let a sale on account go over the customer's limit, with a PIN. */
     case OverrideCreditLimit = 'credit.override';
+    /** SHF-01, SHF-04, SHF-05, ADR 0034: open a shift, count, drop cash to the safe and close. */
+    case RunShifts = 'shifts.run';
+    /** SHF-02, ADR 0034: pay cash into or out of the drawer, with a reason. */
+    case PayCashInOut = 'cash.pay_in_out';
+    /** SHF-05, ADR 0034: see the expected cash before submitting a count (the count is blind otherwise). */
+    case SeeExpectedCash = 'shifts.see_expected';
 
     // Stock
     case CountStock = 'stock.count';
@@ -56,7 +62,8 @@ enum Permission: string
         return match ($this) {
             self::Sell, self::ApplyDiscount, self::OverridePrice, self::ChangePriceLevel,
             self::VoidSale, self::Refund, self::OpenDrawerNoSale, self::ApproveOverrides,
-            self::SellOnAccount, self::OverrideCreditLimit => 'selling',
+            self::SellOnAccount, self::OverrideCreditLimit,
+            self::RunShifts, self::PayCashInOut, self::SeeExpectedCash => 'selling',
             self::CountStock, self::ReceiveStock, self::AdjustStock, self::ViewCostPrices => 'stock',
             default => 'back_office',
         };

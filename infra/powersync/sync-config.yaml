@@ -31,9 +31,11 @@ streams:
     auto_subscribe: true
     query: SELECT id, business_id, store_id, name, archived_at FROM counters WHERE business_id = auth.parameter('business_id')
 
+  # ADR 0034: the notes and coins a till counts and the variance threshold
+  # (SHF-05, SHF-07); null means the defaults the till also knows.
   business_currencies:
     auto_subscribe: true
-    query: SELECT id, business_id, currency, is_transaction_currency, smallest_cash_minor, price_step_minor, price_rounding, position, archived_at FROM business_currencies WHERE business_id = auth.parameter('business_id')
+    query: SELECT id, business_id, currency, is_transaction_currency, smallest_cash_minor, price_step_minor, price_rounding, position, archived_at, cash_denominations, variance_threshold_minor FROM business_currencies WHERE business_id = auth.parameter('business_id')
 
   roles:
     auto_subscribe: true
@@ -239,8 +241,37 @@ streams:
   # Stage 6 slice 3c (ADR 0033, ADR 0025 slice 16): what each customer owes
   # on account, in their account currency, as the server last summed it;
   # with the credit columns on customers (above) the till checks the limit
-  # offline. Never the entries or payments: who paid what stays on the
+  # offline. Never the entries, nor who paid (see account_payments): that stays on the
   # server. The till adds its own waiting account rows (CreditBook::available).
   account_balances:
     auto_subscribe: true
     query: SELECT id, business_id, customer_id, currency, balance_minor, last_entry_at FROM account_balances WHERE business_id = auth.parameter('business_id')
+
+  # Stage 6 slice 4 (ADR 0034, ADR 0025 slice 17): the till's own shop's
+  # shifts, counts and cash events, so a till that was reinstalled finds its
+  # open shift, works out the expected cash and shows the summary. Never
+  # shift_results or shift_flags: what the server worked out stays there.
+  shifts:
+    auto_subscribe: true
+    query: SELECT id, business_id, store_id, device_id, opened_by_membership_id, device_created_at FROM shifts WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id')
+
+  shift_counts:
+    auto_subscribe: true
+    query: SELECT id, business_id, shift_id, kind, store_id, device_id, membership_id, approved_by_membership_id, reason, expected, device_created_at FROM shift_counts WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id')
+
+  shift_count_lines:
+    auto_subscribe: true
+    query: SELECT id, business_id, count_id, position, currency, denomination_minor, quantity, loose FROM shift_count_lines WHERE business_id = auth.parameter('business_id') AND count_id IN (SELECT id FROM shift_counts WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id'))
+
+  cash_events:
+    auto_subscribe: true
+    query: SELECT id, business_id, store_id, device_id, shift_id, kind, currency, amount_minor, reason, note, membership_id, approved_by_membership_id, device_created_at FROM cash_events WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id')
+
+  # ADR 0034 (CRD-03, SHF-04): the till's own shop's account payments, so
+  # cash taken on account stays in the shift's expected cash after it
+  # uploads. Only what the cash-up needs: never the customer, what it took
+  # off their account or the reference (ADR 0033: who paid stays on the
+  # server). A payment the till took has no created_at until it comes back.
+  account_payments:
+    auto_subscribe: true
+    query: SELECT id, business_id, store_id, device_id, shift_id, method, currency, amount_minor, occurred_at, created_at FROM account_payments WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id')

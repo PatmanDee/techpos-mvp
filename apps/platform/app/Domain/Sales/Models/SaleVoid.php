@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $cashier_membership_id
  * @property string|null $approved_by_membership_id
  * @property string|null $reason
+ * @property string|null $shift_id ADR 0034: the till shift it was voided in
  * @property Carbon $device_created_at
  * @property Carbon $server_received_at
  */

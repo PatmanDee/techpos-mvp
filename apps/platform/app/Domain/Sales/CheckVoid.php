@@ -9,6 +9,8 @@ use App\Domain\Sales\Models\Refund;
 use App\Domain\Sales\Models\Sale;
 use App\Domain\Sales\Models\SaleTender;
 use App\Domain\Sales\Models\SaleVoid;
+use App\Domain\Shifts\CountKind;
+use App\Domain\Shifts\Models\ShiftCount;
 use App\Domain\Tax\TaxRates;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -16,8 +18,9 @@ use DateTimeInterface;
 /**
  * Checks an uploaded void (LPV-07, RET-06, ADR 0026) and reports what it
  * finds. A void always needs an approver who may void and give approvals.
- * Until shifts arrive (Stage 6) a void belongs to the till that made the
- * sale, on the same day in Harare. The first void of a sale counts; a
+ * A void belongs to the till that made the sale, in the sale's shift while
+ * it is open (ADR 0034); a sale made before shifts keeps the same day in
+ * Harare (ADR 0026). The first void of a sale counts; a
  * second one, or one after a refund, is flagged.
  */
 final class CheckVoid
@@ -32,7 +35,7 @@ final class CheckVoid
         if ($sale === null) {
             $problems[ReversalFlagReason::OriginalMissing->value] = ['sale_id' => $void->sale_id];
         } else {
-            if ($void->device_id !== $sale->device_id || ! $this->sameDay($void, $sale)) {
+            if ($void->device_id !== $sale->device_id || ! $this->inWindow($void, $sale)) {
                 $problems[ReversalFlagReason::VoidOutsideWindow->value] = [
                     'sale_device_id' => $sale->device_id,
                     'sale_at' => $sale->device_created_at->toIso8601String(),
@@ -61,6 +64,19 @@ final class CheckVoid
         }
 
         return $problems;
+    }
+
+    private function inWindow(SaleVoid $void, Sale $sale): bool
+    {
+        if ($sale->shift_id === null) {
+            return $this->sameDay($void, $sale);
+        }
+
+        return $void->shift_id === $sale->shift_id
+            && ! ShiftCount::query()->where('shift_id', $sale->shift_id)
+                ->whereIn('kind', [CountKind::Close->value, CountKind::OfficeClose->value])
+                ->where('device_created_at', '<=', $void->device_created_at)
+                ->exists();
     }
 
     private function sameDay(SaleVoid $void, Sale $sale): bool

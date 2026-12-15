@@ -312,3 +312,139 @@ describe('the till flag (ADR 0025 slice 16)', function () {
         $show()->assertJsonPath('features.till_credit', true);
     });
 });
+
+/**
+ * CRD-03, ADR 0034 (slice 4c): a payment taken on a till, USD 5.00 in cash
+ * against a USD account, in the till's shift.
+ *
+ * @return list<array<string, mixed>>
+ */
+function tillPayment(?string $customerId, array $payment = []): array
+{
+    $id = $payment['id'] ?? (string) Str::uuid7();
+
+    return [[
+        'op' => 'PUT',
+        'table' => 'account_payments',
+        'id' => $id,
+        'data' => [
+            'id' => $id,
+            'customer_id' => $customerId,
+            'payment_method_id' => null,
+            'method' => 'cash',
+            'currency' => 'USD',
+            'amount_minor' => 500,
+            'rate' => '1',
+            'account_currency' => 'USD',
+            'account_minor' => 500,
+            'account_rate' => '1',
+            'reference' => null,
+            'membership_id' => test()->ownerMembership->id,
+            'shift_id' => null,
+            ...$payment,
+        ],
+        'idempotency_key' => "account_payments:{$id}",
+        'device_ts' => '2026-11-27T15:00:00+02:00',
+    ]];
+}
+
+/**
+ * @return list<string>
+ */
+function tillPaymentFlags(): array
+{
+    return inBusiness(test()->business, fn () => DB::table('shift_flags')->where('source_type', 'account_payment')->orderBy('reason')->pluck('reason')->all());
+}
+
+describe('payments taken on the till (CRD-03, ADR 0034 slice 4c)', function () {
+    it('takes a payment off the account, puts the cash in the shift\'s drawer and audits it', function () {
+        $shiftId = (string) Str::uuid7();
+
+        upload(tillPayment($this->customerId, ['shift_id' => $shiftId]))->assertOk();
+
+        $movement = inBusiness($this->business, fn () => DB::table('cash_movements')->where('source_type', 'account_payment')->sole());
+        $payment = inBusiness($this->business, fn () => DB::table('account_payments')->sole());
+
+        expect(accountOf($this->customerId))->toBe(['USD' => -500])
+            ->and(accountEntries($this->customerId))->toBe([['kind' => 'payment', 'amount' => 'USD -5.00', 'original' => 'USD -5.00', 'source' => 'payment']])
+            ->and($movement->reason)->toBe('account_payment')
+            ->and($movement->amount_minor)->toBe(500)
+            ->and($movement->shift_id)->toBe($shiftId)
+            ->and($payment->store_id)->toBe($this->device->store_id)
+            ->and($payment->device_id)->toBe($this->device->id)
+            ->and(audited($this->business, 'credit.payment_recorded')->after)->toEqual(['currency' => 'USD', 'amount_minor' => 500]);
+    });
+
+    it('flags, and still posts, a payment taken by someone who may not handle accounts', function () {
+        $clerk = stockPerson($this->business, [Permission::Sell], 'Clerk');
+        $clerkMembership = inBusiness($this->business, fn () => Membership::query()->where('user_id', $clerk->id)->sole());
+
+        upload(tillPayment($this->customerId, ['membership_id' => $clerkMembership->id]))->assertOk();
+
+        expect(tillPaymentFlags())->toBe(['account_payment_not_allowed'])
+            ->and(accountOf($this->customerId))->toBe(['USD' => -500]);
+    });
+
+    it('writes nothing twice when the same payment is uploaded again', function () {
+        $items = tillPayment($this->customerId);
+        upload($items)->assertOk();
+        upload($items)->assertOk();
+
+        expect(accountEntries($this->customerId))->toHaveCount(1);
+    });
+
+    it('moves no cash for a payment by EcoCash', function () {
+        upload(tillPayment($this->customerId, ['method' => 'ecocash', 'reference' => 'MP99']))->assertOk();
+
+        expect(accountOf($this->customerId))->toBe(['USD' => -500])
+            ->and(inBusiness($this->business, fn () => DB::table('cash_movements')->count()))->toBe(0);
+    });
+
+    it('keeps the till\'s rate and converted amount, never working them out again (ADR 0002)', function () {
+        upload(tillPayment($this->customerId, ['currency' => 'ZWG', 'amount_minor' => 20000, 'rate' => '40', 'account_minor' => 500]))->assertOk();
+
+        expect(accountEntries($this->customerId))->toBe([['kind' => 'payment', 'amount' => 'USD -5.00', 'original' => 'ZWG -200.00', 'source' => 'payment']]);
+    });
+
+    it('keeps a payment for a customer the server does not know, flagged, and takes it off no account', function () {
+        upload(tillPayment((string) Str::uuid7()))->assertOk()->assertJsonPath('flagged.0.reason', 'account_customer_missing');
+
+        expect(tillPaymentFlags())->toBe(['account_customer_missing'])
+            ->and(inBusiness($this->business, fn () => AccountEntry::query()->count()))->toBe(0)
+            ->and(inBusiness($this->business, fn () => DB::table('cash_movements')->count()))->toBe(1);
+    });
+
+    it('takes a payment from an erased customer, flagged', function () {
+        inBusiness($this->business, fn () => app(ManageCustomers::class)->erase(Customer::query()->findOrFail($this->customerId), null));
+        app(TenantContext::class)->forget();
+
+        upload(tillPayment($this->customerId))->assertOk();
+
+        expect(tillPaymentFlags())->toBe(['account_customer_erased'])
+            ->and(accountOf($this->customerId))->toBe(['USD' => -500]);
+    });
+
+    it('flags a payment in another account currency and posts nothing', function () {
+        upload(tillPayment($this->customerId, ['account_currency' => 'ZWG', 'account_minor' => 20000, 'account_rate' => '40']))->assertOk();
+
+        expect(tillPaymentFlags())->toBe(['account_currency_mismatch'])
+            ->and(accountEntries($this->customerId))->toBe([]);
+    });
+
+    it('takes it off the account of the customer a till customer was merged into', function () {
+        $tillCustomerId = (string) Str::uuid7();
+        $added = [
+            'op' => 'PUT', 'table' => 'customers', 'id' => $tillCustomerId,
+            'data' => ['name' => 'Rudo C', 'phone' => '+263772123456', 'tin' => null, 'vat_number' => null, 'created_by_membership_id' => $this->ownerMembership->id],
+            'idempotency_key' => "customers:{$tillCustomerId}", 'device_ts' => '2026-11-27T10:00:00+02:00',
+        ];
+
+        upload([$added, ...tillPayment($tillCustomerId)])->assertOk();
+
+        expect(accountOf($this->customerId))->toBe(['USD' => -500]);
+    });
+
+    it('refuses a payment of nothing', function () {
+        upload(tillPayment($this->customerId, ['amount_minor' => 0]))->assertOk()->assertJsonPath('flagged.0.reason', 'invalid');
+    });
+});

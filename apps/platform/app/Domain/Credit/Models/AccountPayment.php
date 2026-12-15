@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property int $account_minor
  * @property string $account_rate
  * @property string|null $reference
+ * @property string|null $shift_id ADR 0034: the till shift a till payment was taken in
  * @property Carbon $occurred_at
  * @property Carbon|null $created_at
  */

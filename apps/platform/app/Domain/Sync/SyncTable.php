@@ -2,6 +2,7 @@
 
 namespace App\Domain\Sync;
 
+use App\Domain\Credit\Models\AccountPayment;
 use App\Domain\Customers\ConsentPurpose;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Customers\Models\CustomerConsent;
@@ -20,6 +21,12 @@ use App\Domain\Sales\Models\SaleLine;
 use App\Domain\Sales\Models\SaleTender;
 use App\Domain\Sales\Models\SaleVoid;
 use App\Domain\Sales\SaleLineKind;
+use App\Domain\Shifts\CashEventKind;
+use App\Domain\Shifts\CashEventReason;
+use App\Domain\Shifts\Models\CashEvent;
+use App\Domain\Shifts\Models\Shift;
+use App\Domain\Shifts\Models\ShiftCount;
+use App\Domain\Shifts\Models\ShiftCountLine;
 use App\Domain\Stock\AdjustmentReason;
 use App\Domain\Stock\Models\StockAdjustment;
 use App\Domain\Stock\Models\StockAdjustmentLine;
@@ -59,6 +66,11 @@ enum SyncTable: string
     case Customers = 'customers';
     case CustomerConsents = 'customer_consents';
     case BusinessMessages = 'business_messages';
+    case Shifts = 'shifts';
+    case ShiftCounts = 'shift_counts';
+    case ShiftCountLines = 'shift_count_lines';
+    case CashEvents = 'cash_events';
+    case AccountPayments = 'account_payments';
 
     /**
      * Append-only tables accept PUT only (ADR 0006). Every table synced so
@@ -79,9 +91,11 @@ enum SyncTable: string
     public function priority(): int
     {
         return match ($this) {
-            // A customer is stored before the sale that names them (ADR 0031).
-            self::Customers => -1,
-            self::Sales, self::Refunds, self::SaleVoids, self::StockAdjustments, self::StockCountEntries, self::OpenTickets => 0,
+            // A customer is stored before the sale that names them (ADR 0031);
+            // a shift before its counts and cash events (ADR 0034).
+            self::Customers, self::Shifts => -1,
+            self::Sales, self::Refunds, self::SaleVoids, self::StockAdjustments, self::StockCountEntries, self::OpenTickets,
+            self::ShiftCounts, self::CashEvents, self::AccountPayments => 0,
             default => 1,
         };
     }
@@ -117,6 +131,11 @@ enum SyncTable: string
             self::Customers => Customer::class,
             self::CustomerConsents => CustomerConsent::class,
             self::BusinessMessages => BusinessMessage::class,
+            self::Shifts => Shift::class,
+            self::ShiftCounts => ShiftCount::class,
+            self::ShiftCountLines => ShiftCountLine::class,
+            self::CashEvents => CashEvent::class,
+            self::AccountPayments => AccountPayment::class,
         };
     }
 
@@ -179,6 +198,24 @@ enum SyncTable: string
         return $this === self::BusinessMessages;
     }
 
+    /**
+     * A till's shift, count or cash event (ADR 0034): the server adds the
+     * shop, the device and the device time, then RecordShiftActivity checks
+     * it, flagging instead of refusing.
+     */
+    public function isShiftRecord(): bool
+    {
+        return in_array($this, [self::Shifts, self::ShiftCounts, self::CashEvents], true);
+    }
+
+    /**
+     * A note or coin of a count: refused if its count is not here.
+     */
+    public function belongsToShiftCount(): bool
+    {
+        return $this === self::ShiftCountLines;
+    }
+
     public function belongsToRefund(): bool
     {
         return in_array($this, [self::RefundLines, self::RefundPayouts], true);
@@ -219,6 +256,8 @@ enum SyncTable: string
                 'customer_id' => ['sometimes', 'nullable', 'uuid'],
                 // CRD-02, ADR 0033: who let a sale on account go over the limit.
                 'credit_approved_by_membership_id' => ['sometimes', 'nullable', 'uuid'],
+                // ADR 0034: the till shift it was sold in.
+                'shift_id' => ['sometimes', 'nullable', 'uuid'],
             ],
             self::SaleLines => [
                 'sale_id' => ['required', 'uuid'],
@@ -280,6 +319,8 @@ enum SyncTable: string
                 'reason' => $reason,
                 // WAL-03, ADR 0032: whose wallet, when the sale had no customer.
                 'customer_id' => ['sometimes', 'nullable', 'uuid'],
+                // ADR 0034: the till shift it was paid back in.
+                'shift_id' => ['sometimes', 'nullable', 'uuid'],
             ],
             self::RefundLines => [
                 'refund_id' => ['required', 'uuid'],
@@ -313,6 +354,8 @@ enum SyncTable: string
                 'cashier_membership_id' => ['present', 'nullable', 'uuid'],
                 'approved_by_membership_id' => ['present', 'nullable', 'uuid'],
                 'reason' => $reason,
+                // ADR 0034: the void window is the sale's shift.
+                'shift_id' => ['sometimes', 'nullable', 'uuid'],
             ],
             // Add or remove only: a till never sends a count (ADR 0027).
             self::StockAdjustments => [
@@ -405,8 +448,64 @@ enum SyncTable: string
                 'sale_id' => ['sometimes', 'nullable', 'uuid'],
                 'membership_id' => $membership,
             ],
+            // SHF-01, ADR 0034: written once when the till opens the shift.
+            self::Shifts => [
+                'opened_by_membership_id' => ['present', 'nullable', 'uuid'],
+            ],
+            // SHF-01, SHF-04, SHF-05, SHF-07: a float, mid or closing count.
+            // The till's expected cash (when it showed it) is minor units by
+            // currency, for comparison only.
+            self::ShiftCounts => [
+                'shift_id' => ['required', 'uuid'],
+                'kind' => ['required', Rule::in(['open', 'mid', 'close'])],
+                'membership_id' => ['present', 'nullable', 'uuid'],
+                'approved_by_membership_id' => $membership,
+                'reason' => $reason,
+                'expected' => ['sometimes', 'nullable', 'array:'.implode(',', self::CURRENCY_KEYS)],
+                'expected.*' => [self::integer(...)],
+            ],
+            self::ShiftCountLines => [
+                'count_id' => ['required', 'uuid'],
+                'position' => $position,
+                'currency' => $currency,
+                'denomination_minor' => ['required', 'integer', self::integer(...), 'min:1'],
+                'quantity' => ['required', 'integer', self::integer(...), 'min:0', 'max:1000000'],
+                'loose' => ['required', self::boolean(...)],
+            ],
+            // SHF-02, SHF-04, SHF-10: no_sale moves no cash and has no
+            // amount; "other" needs a note.
+            self::CashEvents => [
+                'shift_id' => ['present', 'nullable', 'uuid'],
+                'kind' => ['required', Rule::enum(CashEventKind::class)],
+                'currency' => ['nullable', 'required_unless:kind,no_sale', 'prohibited_if:kind,no_sale', 'string', self::currency(...)],
+                'amount_minor' => ['nullable', 'required_unless:kind,no_sale', 'prohibited_if:kind,no_sale', 'integer', self::integer(...), 'min:1'],
+                'reason' => ['nullable', 'required_if:kind,pay_in,pay_out', 'prohibited_if:kind,no_sale', Rule::enum(CashEventReason::class)],
+                'note' => ['nullable', 'required_if:reason,other', 'string', 'max:255'],
+                'membership_id' => ['present', 'nullable', 'uuid'],
+                'approved_by_membership_id' => $membership,
+            ],
+            // CRD-03, ADR 0034 slice 4c: a payment against an account taken on
+            // a till. The till stores its rates and the converted amount;
+            // the server never works them out again (ADR 0002).
+            self::AccountPayments => [
+                'customer_id' => ['required', 'uuid'],
+                'payment_method_id' => ['sometimes', 'nullable', 'uuid'],
+                'method' => ['required', 'string', 'max:32'],
+                'currency' => $currency,
+                'amount_minor' => ['required', 'integer', self::integer(...), 'min:1'],
+                'rate' => $rate,
+                'account_currency' => $currency,
+                'account_minor' => ['required', 'integer', self::integer(...), 'min:1'],
+                'account_rate' => $rate,
+                'reference' => ['sometimes', 'nullable', 'string', 'max:64'],
+                'membership_id' => ['present', 'nullable', 'uuid'],
+                'shift_id' => ['sometimes', 'nullable', 'uuid'],
+            ],
         };
     }
+
+    /** Currencies a till may send expected cash in (ADR 0034). */
+    private const array CURRENCY_KEYS = ['USD', 'ZWG', 'ZAR', 'BWP', 'MZN', 'ZMW', 'EUR', 'GBP', 'CNY'];
 
     /**
      * @param  Closure(string): mixed  $fail

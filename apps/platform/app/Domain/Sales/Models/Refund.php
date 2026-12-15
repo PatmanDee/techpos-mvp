@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property int $rounding_minor
  * @property string|null $reason
  * @property string|null $customer_id WAL-03: whose wallet, when the sale had no customer
+ * @property string|null $shift_id ADR 0034: the till shift it was paid back in
  * @property Carbon $device_created_at
  * @property Carbon $server_received_at
  * @property-read Collection<int, RefundLine> $lines

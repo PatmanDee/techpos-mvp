@@ -33,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $price_level_id
  * @property string|null $price_level_approved_by_membership_id
  * @property string|null $credit_approved_by_membership_id CRD-02, ADR 0033
+ * @property string|null $shift_id ADR 0034: the till shift it was sold in
  * @property string|null $cart_discount_approved_by_membership_id
  * @property Carbon $device_created_at
  * @property Carbon $server_received_at
