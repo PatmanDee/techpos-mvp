@@ -7,6 +7,8 @@ use App\Domain\Catalogue\Models\ProductImport;
 use App\Domain\Devices\Models\Device;
 use App\Domain\Licensing\Entitlements;
 use App\Domain\Licensing\LicenceStatus;
+use App\Domain\Shifts\Models\Shift;
+use App\Domain\Shifts\ShiftList;
 use App\Domain\Stock\Models\StockLevel;
 use App\Domain\Stock\StockSearch;
 use App\Domain\Tenancy\Models\Business;
@@ -22,7 +24,7 @@ use Illuminate\Support\Facades\Gate;
  * read): the licence ending, in grace or suspended (ADR 0016); active tills
  * that have not synced for a day (DEV-02); imports checked but not imported
  * (ADR 0022); items below zero or running low in stock (INV-05, INV-06,
- * ADR 0027). Each shows only to people who may act on it.
+ * ADR 0027); shifts left open for more than a day (ADR 0034). Each shows only to people who may act on it.
  */
 class NotificationController extends Controller
 {
@@ -32,13 +34,14 @@ class NotificationController extends Controller
     /** At most this many waiting imports are listed. */
     private const int IMPORTS = 3;
 
-    public function __invoke(Request $request, Entitlements $entitlements): JsonResponse
+    public function __invoke(Request $request, Entitlements $entitlements, ShiftList $shifts): JsonResponse
     {
         $business = SetTenantContext::requireMembership($request)->business;
 
         $notices = array_values(array_filter([
             $this->licence($business, $entitlements),
             $this->devices(),
+            $this->shifts($shifts),
             ...$this->stock(),
             ...$this->imports(),
         ]));
@@ -103,6 +106,34 @@ class NotificationController extends Controller
             'title' => trans_choice('{1} 1 till has not synced for a day|[2,*] :count tills have not synced for a day', $stale),
             'body' => __('Sales made offline reach the back office only when a till syncs. Check it is on and connected.'),
             'href' => route('business.devices.index'),
+            'at' => null,
+        ];
+    }
+
+    /**
+     * ADR 0034: shifts open for more than a day, most often a till that was
+     * lost or never closed.
+     *
+     * @return array{key: string, tone: string, title: string, body: string, href: string|null, at: string|null}|null
+     */
+    private function shifts(ShiftList $shifts): ?array
+    {
+        if (! Gate::allows('viewAny', Shift::class)) {
+            return null;
+        }
+
+        $stale = $shifts->staleOpen();
+
+        if ($stale === 0) {
+            return null;
+        }
+
+        return [
+            'key' => 'shifts',
+            'tone' => 'warning',
+            'title' => trans_choice('backoffice.shifts.stale', $stale, ['count' => $stale]),
+            'body' => __('backoffice.shifts.stale_body'),
+            'href' => route('business.shifts.index', ['status' => 'open']),
             'at' => null,
         ];
     }

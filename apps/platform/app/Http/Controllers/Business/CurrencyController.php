@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Business;
 
 use App\Domain\Currency\Actions\SetPricingMode;
 use App\Domain\Money\RoundingDirection;
+use App\Domain\Shifts\CashDefaults;
 use App\Domain\Tenancy\Actions\ConfigureCurrency;
 use App\Domain\Tenancy\Data\NewBusiness;
 use App\Domain\Tenancy\Models\BusinessCurrency;
@@ -47,6 +48,12 @@ class CurrencyController extends Controller
                 'price_step' => self::decimal($row?->price_step_minor, $code),
                 'price_rounding' => ($row->price_rounding ?? RoundingDirection::Nearest)->value,
                 'position' => $row->position ?? PHP_INT_MAX,
+                // SHF-04, ADR 0034: what a cash-up counts, and when a difference needs approval.
+                'denominations' => array_map(
+                    fn (int $minor): string => (string) self::decimal($minor, $code),
+                    CashDefaults::denominations($row ?? new BusinessCurrency(['currency' => $code, 'smallest_cash_minor' => NewBusiness::DEFAULT_CURRENCIES[$code]['smallest_cash_minor']])),
+                ),
+                'variance_threshold' => self::decimal($row === null ? CashDefaults::thresholdFor($code) : CashDefaults::threshold($row), $code),
             ];
 
             $isEnabled ? $enabled[] = $entry : $disabled[] = $entry;
@@ -73,6 +80,7 @@ class CurrencyController extends Controller
             $request->boolean('priced_in'),
             $request->smallestCash(),
             $request->priceStep(),
+            $request->cashCount(),
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __(':currency saved.', ['currency' => $request->code()])]);

@@ -17,6 +17,10 @@ use Illuminate\Validation\Rule;
  * and the price step are decimal strings in that currency (never floats);
  * empty means no cash, or no step. Without the price step fields the
  * current step is kept.
+ *
+ * SHF-04, ADR 0034: the notes and coins counted at a cash-up (each at least
+ * the smallest cash denomination) and the variance threshold. Without those
+ * fields the current ones are kept; an empty list means the defaults.
  */
 class UpdateCurrencyRequest extends FormRequest
 {
@@ -39,6 +43,9 @@ class UpdateCurrencyRequest extends FormRequest
             ],
             'price_step' => ['sometimes', 'nullable', 'string', 'regex:/^\d{1,9}(\.\d{1,4})?$/D', $this->positiveAmount(...)],
             'price_rounding' => ['sometimes', Rule::enum(RoundingDirection::class)],
+            'denominations' => ['sometimes', 'nullable', 'array', 'max:20'],
+            'denominations.*' => ['required', 'string', 'regex:/^\d{1,9}(\.\d{1,4})?$/D', $this->positiveAmount(...), $this->countable(...)],
+            'variance_threshold' => ['sometimes', 'nullable', 'string', 'regex:/^\d{1,9}(\.\d{1,4})?$/D', $this->holdable(...)],
         ];
     }
 
@@ -50,6 +57,8 @@ class UpdateCurrencyRequest extends FormRequest
         return [
             'smallest_cash.regex' => __('Enter an amount above zero that the currency can hold, for example 0.50.'),
             'price_step.regex' => __('Enter an amount above zero that the currency can hold, for example 0.50.'),
+            'denominations.*.regex' => __('backoffice.currencies.errors.denomination'),
+            'variance_threshold.regex' => __('backoffice.currencies.errors.threshold'),
         ];
     }
 
@@ -81,6 +90,57 @@ class UpdateCurrencyRequest extends FormRequest
             'step' => $this->filled('price_step') ? $this->parse($this->string('price_step')->value()) : null,
             'rounding' => $this->enum('price_rounding', RoundingDirection::class) ?? RoundingDirection::Nearest,
         ];
+    }
+
+    /**
+     * SHF-04: the notes and coins, largest first, and the variance threshold;
+     * null keeps the current ones.
+     *
+     * @return array{denominations: list<Money>|null, threshold: Money|null}|null
+     */
+    public function cashCount(): ?array
+    {
+        if (! $this->has('denominations') && ! $this->has('variance_threshold')) {
+            return null;
+        }
+
+        $denominations = [];
+
+        foreach ((array) $this->input('denominations', []) as $value) {
+            $money = is_string($value) ? $this->parse($value) : null;
+
+            if ($money !== null) {
+                $denominations[$money->getMinorAmount()->toInt()] = $money;
+            }
+        }
+
+        krsort($denominations);
+
+        return [
+            'denominations' => $denominations === [] ? null : array_values($denominations),
+            'threshold' => $this->filled('variance_threshold') ? $this->parse($this->string('variance_threshold')->value()) : null,
+        ];
+    }
+
+    /**
+     * A note or coin smaller than the smallest cash denomination cannot be
+     * in the drawer.
+     */
+    private function countable(string $attribute, mixed $value, Closure $fail): void
+    {
+        $money = is_string($value) ? $this->parse($value) : null;
+        $smallest = $this->smallestCash();
+
+        if ($money !== null && $smallest !== null && $money->isLessThan($smallest)) {
+            $fail(__('backoffice.currencies.errors.denomination_small', ['smallest' => (string) $smallest->getAmount()]));
+        }
+    }
+
+    private function holdable(string $attribute, mixed $value, Closure $fail): void
+    {
+        if (! is_string($value) || $this->parse($value) === null) {
+            $fail(__('backoffice.currencies.errors.threshold'));
+        }
     }
 
     private function positiveAmount(string $attribute, mixed $value, Closure $fail): void

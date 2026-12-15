@@ -45,6 +45,7 @@ final class ActivityFeed
         'stock' => ['stock.'],
         'suppliers' => ['supplier.'],
         'customers' => ['customer.', 'customer_group.', 'wallet.', 'credit.'],
+        'shifts' => ['shift.', 'cash.', 'drawer.'],
         'business' => ['business.'],
     ];
 
@@ -320,6 +321,15 @@ final class ActivityFeed
                 ['name' => $this->subject($entry), 'amount' => self::amount($text('currency'), $after['amount_minor'] ?? null)],
             ],
             'credit.opening_imported' => [$entry->action, ['count' => $text('rows')]],
+            // SHF-01 to SHF-10, ADR 0034: amounts by currency only, no names.
+            'shift.opened' => [$entry->action, ['float' => self::amounts($after['float'] ?? null)]],
+            'shift.closed', 'shift.variance_approved' => [$entry->action, ['variance' => self::amounts($after['variance'] ?? null), 'approver' => $text('approver')]],
+            'shift.closed_by_office', 'drawer.no_sale' => [$entry->action, []],
+            'cash.paid_in', 'cash.paid_out' => [$entry->action, [
+                'amount' => self::amount($text('currency'), $after['amount_minor'] ?? null),
+                'reason' => Str::lower(self::text(__('backoffice.shifts.reasons.'.$text('reason')))),
+            ]],
+            'cash.dropped' => [$entry->action, ['amount' => self::amount($text('currency'), $after['amount_minor'] ?? null)]],
             'customer_group.created', 'customer_group.archived', 'customer_group.restored' => [$entry->action, ['name' => $name()]],
             'customer_group.updated' => [$text('name', $before) === $text('name') ? $entry->action : 'customer_group.renamed', ['from' => $text('name', $before), 'name' => $text('name')]],
             'business.pricing_mode_changed' => [$entry->action, []],
@@ -374,6 +384,25 @@ final class ActivityFeed
     /**
      * A logged amount as the business reads it, e.g. "USD -1.25".
      */
+    /**
+     * "USD 20.00, ZAR 50.00" from amounts in minor units by currency code.
+     */
+    private static function amounts(mixed $byCode): string
+    {
+        if (! is_array($byCode)) {
+            return '';
+        }
+
+        ksort($byCode);
+        $parts = [];
+
+        foreach ($byCode as $currency => $minor) {
+            $parts[] = self::amount((string) $currency, $minor);
+        }
+
+        return implode(', ', array_filter($parts, fn (string $part): bool => $part !== ''));
+    }
+
     private static function amount(string $currency, mixed $minor): string
     {
         if (! is_int($minor) || $currency === '') {

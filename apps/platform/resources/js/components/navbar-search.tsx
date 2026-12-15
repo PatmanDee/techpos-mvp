@@ -122,6 +122,7 @@ function SearchPanel({
     const pages = useMemo(() => {
         const all = [
             ...navigation.main,
+            ...navigation.sales,
             ...navigation.products,
             ...navigation.stock,
             ...navigation.staff,

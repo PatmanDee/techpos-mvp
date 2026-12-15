@@ -29,9 +29,9 @@ it('lists the currencies on offer and how each is set up', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('business/currencies')
             ->where('currencies', [
-                ['code' => 'USD', 'enabled' => true, 'is_base' => true, 'priced_in' => true, 'smallest_cash' => '1.00', 'price_step' => null, 'price_rounding' => 'nearest'],
-                ['code' => 'ZWG', 'enabled' => true, 'is_base' => false, 'priced_in' => true, 'smallest_cash' => '1.00', 'price_step' => null, 'price_rounding' => 'nearest'],
-                ['code' => 'ZAR', 'enabled' => true, 'is_base' => false, 'priced_in' => false, 'smallest_cash' => '1.00', 'price_step' => null, 'price_rounding' => 'nearest'],
+                ['code' => 'USD', 'enabled' => true, 'is_base' => true, 'priced_in' => true, 'smallest_cash' => '1.00', 'price_step' => null, 'price_rounding' => 'nearest', 'denominations' => ['100.00', '50.00', '20.00', '10.00', '5.00', '2.00', '1.00'], 'variance_threshold' => '1.00'],
+                ['code' => 'ZWG', 'enabled' => true, 'is_base' => false, 'priced_in' => true, 'smallest_cash' => '1.00', 'price_step' => null, 'price_rounding' => 'nearest', 'denominations' => ['200.00', '100.00', '50.00', '20.00', '10.00', '5.00', '2.00', '1.00'], 'variance_threshold' => '25.00'],
+                ['code' => 'ZAR', 'enabled' => true, 'is_base' => false, 'priced_in' => false, 'smallest_cash' => '1.00', 'price_step' => null, 'price_rounding' => 'nearest', 'denominations' => ['200.00', '100.00', '50.00', '20.00', '10.00', '5.00', '2.00', '1.00'], 'variance_threshold' => '20.00'],
             ]));
 });
 
@@ -44,8 +44,8 @@ it('changes the priced-in flag and the smallest cash denomination', function () 
         ->is_transaction_currency->toBeTrue()
         ->smallest_cash_minor->toBe(50)
         ->and(audited($this->business, 'currency.updated'))
-        ->before->toEqual(['priced_in' => false, 'smallest_cash_minor' => 100, 'price_step_minor' => null, 'price_rounding' => 'nearest'])
-        ->after->toEqual(['priced_in' => true, 'smallest_cash_minor' => 50, 'price_step_minor' => null, 'price_rounding' => 'nearest']);
+        ->before->toEqual(['priced_in' => false, 'smallest_cash_minor' => 100, 'price_step_minor' => null, 'price_rounding' => 'nearest', 'cash_denominations' => null, 'variance_threshold_minor' => null])
+        ->after->toEqual(['priced_in' => true, 'smallest_cash_minor' => 50, 'price_step_minor' => null, 'price_rounding' => 'nearest', 'cash_denominations' => null, 'variance_threshold_minor' => null]);
 });
 
 it('records that no cash is handled when the denomination is left empty', function () {
@@ -64,7 +64,7 @@ it('disables a currency and enables it again', function () {
 
     $this->get(route('business.currencies.index'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('currencies.2', ['code' => 'ZAR', 'enabled' => false, 'is_base' => false, 'priced_in' => false, 'smallest_cash' => '1.00', 'price_step' => null, 'price_rounding' => 'nearest']));
+            ->where('currencies.2', ['code' => 'ZAR', 'enabled' => false, 'is_base' => false, 'priced_in' => false, 'smallest_cash' => '1.00', 'price_step' => null, 'price_rounding' => 'nearest', 'denominations' => ['200.00', '100.00', '50.00', '20.00', '10.00', '5.00', '2.00', '1.00'], 'variance_threshold' => '20.00']));
 
     $this->put(route('business.currencies.update', 'ZAR'), ['enabled' => true, 'priced_in' => false, 'smallest_cash' => '5.00'])
         ->assertSessionHasNoErrors();
@@ -72,7 +72,7 @@ it('disables a currency and enables it again', function () {
     expect(currencyRow('ZAR'))
         ->archived_at->toBeNull()
         ->smallest_cash_minor->toBe(500)
-        ->and(audited($this->business, 'currency.enabled')->after)->toEqual(['currency' => 'ZAR', 'priced_in' => false, 'smallest_cash_minor' => 500, 'price_step_minor' => null, 'price_rounding' => 'nearest']);
+        ->and(audited($this->business, 'currency.enabled')->after)->toEqual(['currency' => 'ZAR', 'priced_in' => false, 'smallest_cash_minor' => 500, 'price_step_minor' => null, 'price_rounding' => 'nearest', 'cash_denominations' => null, 'variance_threshold_minor' => null]);
 });
 
 it('keeps the base currency enabled and priced in', function (array $input) {

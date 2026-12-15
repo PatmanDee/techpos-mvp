@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Coins, Ruler } from 'lucide-react';
+import { Coins, Ruler, Scale, Wallet } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -36,6 +36,10 @@ type Currency = {
     /** CUR-05: worked-out prices are rounded to it; null for the cent. */
     price_step: string | null;
     price_rounding: Rounding;
+    /** SHF-04: notes and coins counted at a cash-up, largest first. */
+    denominations: string[];
+    /** SHF-06: a difference above this needs approval. */
+    variance_threshold: string | null;
 };
 
 const ROUNDINGS: Rounding[] = ['nearest', 'up', 'down'];
@@ -176,6 +180,8 @@ function CurrencyRow({
         smallest_cash: currency.smallest_cash ?? '',
         price_step: currency.price_step ?? '',
         price_rounding: currency.price_rounding,
+        denominations: currency.denominations.join(', '),
+        variance_threshold: currency.variance_threshold ?? '',
     });
     const errors = form.errors as Record<string, string | undefined>;
     const id = currency.code.toLowerCase();
@@ -184,13 +190,18 @@ function CurrencyRow({
     const submit = (event: FormEvent): void => {
         event.preventDefault();
         form.transform((data) => {
-            const { price_step, price_rounding, ...rest } = data;
+            const { price_step, price_rounding, denominations, ...rest } = data;
             const blankToNull = (value: string): string | null =>
-                value === '' ? null : value;
+                value.trim() === '' ? null : value.trim();
 
             return {
                 ...rest,
                 smallest_cash: blankToNull(rest.smallest_cash),
+                variance_threshold: blankToNull(rest.variance_threshold),
+                denominations: denominations
+                    .split(',')
+                    .map((value) => value.trim())
+                    .filter((value) => value !== ''),
                 // The main currency has no step (its prices are typed).
                 ...(currency.is_base
                     ? {}
@@ -335,6 +346,70 @@ function CurrencyRow({
                         </>
                     )}
 
+                    {form.data.smallest_cash.trim() !== '' && (
+                        <>
+                            <div className="grid gap-2">
+                                <Label htmlFor={`${id}-denominations`}>
+                                    {t('backoffice.currencies.denominations')}
+                                </Label>
+                                <Input
+                                    icon={Wallet}
+                                    id={`${id}-denominations`}
+                                    inputMode="decimal"
+                                    className="w-full sm:w-72"
+                                    disabled={!form.data.enabled}
+                                    aria-describedby={`${id}-denominations-hint`}
+                                    value={form.data.denominations}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'denominations',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                                <p
+                                    id={`${id}-denominations-hint`}
+                                    className="max-w-72 text-xs text-muted-foreground"
+                                >
+                                    {t(
+                                        'backoffice.currencies.denominations_hint',
+                                    )}
+                                </p>
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor={`${id}-threshold`}>
+                                    {t(
+                                        'backoffice.currencies.variance_threshold',
+                                    )}
+                                </Label>
+                                <Input
+                                    icon={Scale}
+                                    id={`${id}-threshold`}
+                                    inputMode="decimal"
+                                    className="w-32"
+                                    disabled={!form.data.enabled}
+                                    aria-describedby={`${id}-threshold-hint`}
+                                    value={form.data.variance_threshold}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'variance_threshold',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                                <p
+                                    id={`${id}-threshold-hint`}
+                                    className="max-w-56 text-xs text-muted-foreground"
+                                >
+                                    {t(
+                                        'backoffice.currencies.variance_threshold_hint',
+                                    )}
+                                </p>
+                            </div>
+                        </>
+                    )}
+
                     <Button
                         type="submit"
                         variant="outline"
@@ -348,6 +423,12 @@ function CurrencyRow({
                         <InputError message={errors.smallest_cash} />
                         <InputError message={errors.price_step} />
                         <InputError message={errors.price_rounding} />
+                        {Object.entries(errors)
+                            .filter(([key]) => key.startsWith('denominations'))
+                            .map(([key, message]) => (
+                                <InputError key={key} message={message} />
+                            ))}
+                        <InputError message={errors.variance_threshold} />
                         <InputError message={errors.currency} />
                     </div>
                 </form>

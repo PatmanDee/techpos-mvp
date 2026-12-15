@@ -34,6 +34,7 @@ use App\Http\Controllers\Business\ProductImportController;
 use App\Http\Controllers\Business\PurchaseOrderController;
 use App\Http\Controllers\Business\RoleController;
 use App\Http\Controllers\Business\SearchController;
+use App\Http\Controllers\Business\ShiftController;
 use App\Http\Controllers\Business\ShopController;
 use App\Http\Controllers\Business\StockAdjustmentController;
 use App\Http\Controllers\Business\StockCountController;
@@ -246,6 +247,11 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::get('credit-book/import', [CreditImportController::class, 'index'])->name('credit-book.import.index');
         Route::get('credit-book/import/template', [CreditImportController::class, 'template'])->name('credit-book.import.template');
         Route::post('credit-book/import', [CreditImportController::class, 'store'])->middleware('throttle:10,1')->name('credit-book.import.store');
+        // Shifts and cash-up (SHF-07, SHF-08, SHF-09, ADR 0034).
+        Route::get('shifts', [ShiftController::class, 'index'])->name('shifts.index');
+        Route::get('shifts/export', [ShiftController::class, 'export'])->middleware('throttle:10,1')->name('shifts.export');
+        Route::get('shifts/{shift}', [ShiftController::class, 'show'])->whereUuid('shift')->name('shifts.show');
+        Route::post('shifts/{shift}/close', [ShiftController::class, 'close'])->whereUuid('shift')->name('shifts.close');
         // Messages to customers (NOT-01, NOT-05, ADR 0032 part 9).
         Route::post('customers/{customer}/messages/wallet', [CustomerMessageController::class, 'wallet'])->middleware('throttle:20,1')->name('customers.messages.wallet');
         Route::post('customers/{customer}/messages/statement', [CustomerMessageController::class, 'statement'])->middleware('throttle:20,1')->name('customers.messages.statement');

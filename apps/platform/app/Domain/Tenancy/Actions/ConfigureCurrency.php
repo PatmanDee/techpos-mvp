@@ -26,17 +26,24 @@ final readonly class ConfigureCurrency
     /**
      * @param  Money|null  $smallestCash  The smallest cash denomination handled; null when no cash is taken in it.
      * @param  array{step: Money|null, rounding: RoundingDirection}|null  $priceStep  CUR-05; null keeps the current step.
+     * @param  array{denominations: list<Money>|null, threshold: Money|null}|null  $cashCount  SHF-04, ADR 0034: notes and coins counted and the variance threshold (null each for the defaults); null keeps the current ones.
      */
-    public function handle(Business $business, string $code, bool $enabled, bool $pricedIn, ?Money $smallestCash, ?array $priceStep = null): ?BusinessCurrency
+    public function handle(Business $business, string $code, bool $enabled, bool $pricedIn, ?Money $smallestCash, ?array $priceStep = null, ?array $cashCount = null): ?BusinessCurrency
     {
         if (! in_array($code, NewBusiness::currencyCodes(), true)) {
             throw new InvalidArgumentException("[{$code}] is not a supported currency.");
         }
 
-        foreach ([$smallestCash, $priceStep['step'] ?? null] as $amount) {
+        foreach ([$smallestCash, $priceStep['step'] ?? null, ...($cashCount['denominations'] ?? [])] as $amount) {
             if ($amount !== null && ($amount->getCurrency()->getCurrencyCode() !== $code || ! $amount->isPositive())) {
                 throw new InvalidArgumentException('Amounts must be positive and in the same currency.');
             }
+        }
+
+        $threshold = $cashCount['threshold'] ?? null;
+
+        if ($threshold !== null && ($threshold->getCurrency()->getCurrencyCode() !== $code || $threshold->isNegative())) {
+            throw new InvalidArgumentException('The variance threshold must be zero or more, in the same currency.');
         }
 
         if ($code === $business->base_currency && (! $enabled || ! $pricedIn)) {
@@ -54,7 +61,7 @@ final readonly class ConfigureCurrency
         $smallestMinor = $smallestCash?->getMinorAmount()->toInt();
         $row = BusinessCurrency::query()->where('currency', $code)->first();
 
-        return DB::transaction(function () use ($row, $code, $enabled, $pricedIn, $smallestMinor, $priceStep): ?BusinessCurrency {
+        return DB::transaction(function () use ($row, $code, $enabled, $pricedIn, $smallestMinor, $priceStep, $cashCount, $threshold): ?BusinessCurrency {
             if (! $enabled) {
                 if ($row !== null && $row->archived_at === null) {
                     $row->forceFill(['archived_at' => now()])->save();
@@ -66,18 +73,26 @@ final readonly class ConfigureCurrency
 
             $stepMinor = $priceStep === null ? $row?->price_step_minor : $priceStep['step']?->getMinorAmount()->toInt();
             $rounding = $priceStep['rounding'] ?? $row->price_rounding ?? RoundingDirection::Nearest;
+            $denominations = $cashCount === null
+                ? $row?->cash_denominations
+                : ($cashCount['denominations'] === null ? null : array_map(fn (Money $d): int => $d->getMinorAmount()->toInt(), $cashCount['denominations']));
+            $thresholdMinor = $cashCount === null ? $row?->variance_threshold_minor : $threshold?->getMinorAmount()->toInt();
 
             $settings = [
                 'priced_in' => $pricedIn,
                 'smallest_cash_minor' => $smallestMinor,
                 'price_step_minor' => $stepMinor,
                 'price_rounding' => $rounding->value,
+                'cash_denominations' => $denominations,
+                'variance_threshold_minor' => $thresholdMinor,
             ];
             $columns = [
                 'is_transaction_currency' => $pricedIn,
                 'smallest_cash_minor' => $smallestMinor,
                 'price_step_minor' => $stepMinor,
                 'price_rounding' => $rounding,
+                'cash_denominations' => $denominations,
+                'variance_threshold_minor' => $thresholdMinor,
             ];
 
             if ($row === null || $row->archived_at !== null) {
@@ -93,6 +108,8 @@ final readonly class ConfigureCurrency
                 'smallest_cash_minor' => $row->smallest_cash_minor,
                 'price_step_minor' => $row->price_step_minor,
                 'price_rounding' => $row->price_rounding->value,
+                'cash_denominations' => $row->cash_denominations,
+                'variance_threshold_minor' => $row->variance_threshold_minor,
             ];
 
             if ($before !== $settings) {

@@ -1,35 +1,36 @@
 import { usePage } from '@inertiajs/react';
 import {
-    BookOpen,
     ArrowLeftRight,
+    BadgeCheck,
+    BookOpen,
+    Building2,
+    CalendarClock,
     ClipboardCheck,
     ClipboardList,
-    PackagePlus,
-    PackageSearch,
-    ReceiptText,
-    Send,
-    Truck,
-    SlidersHorizontal,
-    History,
-    BadgeCheck,
-    Building2,
     Coins,
     CreditCard,
     FolderTree,
+    History,
     LayoutGrid,
     List,
+    MessageCircle,
+    PackagePlus,
+    PackageSearch,
     Plus,
+    ReceiptText,
+    Send,
     Settings,
     ShieldCheck,
+    SlidersHorizontal,
     Smartphone,
     Store,
     Tags,
+    Truck,
     Upload,
     UserPlus,
     UserRound,
     Users,
     UsersRound,
-    MessageCircle,
     Wallet,
 } from 'lucide-react';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -41,6 +42,7 @@ import { index as currencies } from '@/routes/business/currencies';
 import { index as customerGroups } from '@/routes/business/customer-groups';
 import { index as messages } from '@/routes/business/messages';
 import { index as creditBook } from '@/routes/business/credit-book';
+import { index as shiftsPage } from '@/routes/business/shifts';
 import { index as storeCredit } from '@/routes/business/store-credit';
 import {
     create as addCustomer,
@@ -99,6 +101,8 @@ const CATALOGUE_MODULES = ['selling', 'inventory'];
 export type BusinessNavigation = {
     /** Top-level links: the dashboard, and Settings when any tab is open to the person. */
     main: NavItem[];
+    /** Till shifts and their cash-ups (ADR 0034). */
+    sales: NavItem[];
     products: NavItem[];
     /** Stock levels and adjustments (ADR 0027): the Inventory module. */
     stock: NavItem[];
@@ -204,6 +208,15 @@ export function useBusinessNavigation(): BusinessNavigation {
                   ]
                 : []),
         ],
+        // SHF-07, ADR 0034: till shifts and their cash-ups.
+        sales: visible([
+            {
+                title: t('backoffice.nav.shifts'),
+                href: shiftsPage(),
+                icon: CalendarClock,
+                permission: 'reports.view',
+            },
+        ]),
         products: visible([
             catalogue(t('backoffice.nav.all_products'), products(), List),
             catalogue(t('backoffice.nav.add_product'), newProduct(), Plus),
