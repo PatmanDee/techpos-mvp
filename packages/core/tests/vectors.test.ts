@@ -2,7 +2,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vite-plus/test';
 import {
+    byMethod,
     calculateCart,
+    cashCounted,
+    cashExpected,
+    cashVariance,
+    overThreshold,
     customerSpend,
     derivePrice,
     discountWithinLimit,
@@ -823,5 +828,60 @@ describe('credit-book.json', () => {
         } else {
             expect(run()).toEqual(asMoney(c.expected));
         }
+    });
+});
+
+describe('cash-up.json', () => {
+    const asMoney = (m: JsonMoney): Money => money(m.currency, m.minor);
+
+    it.each(vectors('cash-up.json'))('$name', (c) => {
+        const run = (): unknown => {
+            switch (c.rule) {
+                case 'counted':
+                    return cashCounted(
+                        (
+                            c.lines as {
+                                denomination: JsonMoney;
+                                quantity: number;
+                            }[]
+                        ).map((l) => ({
+                            denomination: asMoney(l.denomination),
+                            quantity: l.quantity,
+                        })),
+                    );
+                case 'expected':
+                    return cashExpected(
+                        (c.float as JsonMoney[]).map(asMoney),
+                        (c.movements as JsonMoney[]).map(asMoney),
+                    );
+                case 'variance':
+                    return cashVariance(
+                        (c.counted as JsonMoney[]).map(asMoney),
+                        (c.expected_cash as JsonMoney[]).map(asMoney),
+                    );
+                case 'over_threshold':
+                    return overThreshold(
+                        asMoney(c.variance),
+                        asMoney(c.threshold),
+                    );
+                default:
+                    return byMethod(
+                        (
+                            c.tenders as { method: string; amount: JsonMoney }[]
+                        ).map((t) => ({
+                            method: t.method,
+                            amount: asMoney(t.amount),
+                        })),
+                    );
+            }
+        };
+
+        if (c.expected_error === true) {
+            expect(run).toThrow();
+
+            return;
+        }
+
+        expect(run()).toEqual(c.expected);
     });
 });

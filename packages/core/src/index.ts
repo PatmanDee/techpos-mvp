@@ -99,3 +99,12 @@ export {
     type AgingEntry,
 } from './credit-book';
 export { returnFirst } from './return-first';
+export {
+    byMethod,
+    cashCounted,
+    cashExpected,
+    cashVariance,
+    overThreshold,
+    type CountLine,
+    type MethodTotal,
+} from './cash-up';

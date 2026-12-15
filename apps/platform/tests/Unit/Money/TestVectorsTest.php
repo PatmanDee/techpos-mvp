@@ -5,6 +5,7 @@ use App\Domain\Money\Cart\CartCalculator;
 use App\Domain\Money\Cart\CartLine;
 use App\Domain\Money\Cart\Discount;
 use App\Domain\Money\Cart\TaxCategory;
+use App\Domain\Money\CashUp;
 use App\Domain\Money\CreditBook;
 use App\Domain\Money\CustomerSpend;
 use App\Domain\Money\Exchange;
@@ -646,3 +647,33 @@ it('works out the credit book', function (array $case) {
 
     expect($run())->toBe($expected);
 })->with(vectors('credit-book.json'));
+
+// SHF-01, SHF-02, SHF-04 to SHF-07, SHF-09, ADR 0034: cash-up. Notes times
+// their number per currency; the float plus the drawer's movements; counted
+// less expected; a difference strictly beyond the threshold needs approval;
+// other methods totalled per method and currency. Never converted.
+it('works out a cash-up', function (array $case) {
+    $money = fn (array $m): Money => vectorMoney($m);
+    $list = fn (array $all): array => array_map(fn (Money $m): string => (string) $m, $all);
+    $run = fn () => match ($case['rule']) {
+        'counted' => $list(CashUp::counted(array_map(fn (array $l): array => [$money($l['denomination']), $l['quantity']], $case['lines']))),
+        'expected' => $list(CashUp::expected(array_map($money, $case['float']), array_map($money, $case['movements']))),
+        'variance' => $list(CashUp::variance(array_map($money, $case['counted']), array_map($money, $case['expected_cash']))),
+        'over_threshold' => CashUp::overThreshold($money($case['variance']), $money($case['threshold'])),
+        'by_method' => array_map(fn (array $t): array => [$t[0], (string) $t[1]], CashUp::byMethod(array_map(fn (array $t): array => [$t['method'], $money($t['amount'])], $case['tenders']))),
+    };
+
+    if ($case['expected_error'] ?? false) {
+        expect($run)->toThrow(MoneyRuleViolation::class);
+
+        return;
+    }
+
+    $expected = match ($case['rule']) {
+        'over_threshold' => $case['expected'],
+        'by_method' => array_map(fn (array $t): array => [$t['method'], (string) vectorMoney($t['amount'])], $case['expected']),
+        default => array_map(fn (array $m): string => (string) vectorMoney($m), $case['expected']),
+    };
+
+    expect($run())->toBe($expected);
+})->with(vectors('cash-up.json'));
