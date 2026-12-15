@@ -2,7 +2,7 @@
 
 Shared cases for the money rules (ADR 0002). The PHP kernel
 (`apps/platform/app/Domain/Money`) and the TypeScript `@pos/core` must both pass every
-case in every file, except the server-only `subscription.json`, `margin.json`, `price-adjustments.json`, `stock-values.json`, `purchase-costs.json` and `weighted-average-cost.json`. When a money rule changes,
+case in every file, except the server-only `subscription.json`, `margin.json`, `price-adjustments.json`, `stock-values.json`, `purchase-costs.json`, `weighted-average-cost.json` and `simple-profit.json`. When a money rule changes,
 change the vector first.
 
 Conventions:
@@ -48,3 +48,4 @@ Conventions:
 | `purchase-costs.json` | A goods-received line: quantity x cost in the supplier's currency rounded once, converted to the base currency rounded once, and the cost per base unit rounded once. PHP only (SUP-03, ADR 0028) |
 | `weighted-average-cost.json` | The cost after a receipt (from the line's base total, rounded once; the received cost when nothing is on hand or no cost is known) and after its reversal (the cost stays when nothing would be left or the rest would be worth less than nothing). PHP only (SUP-04, INV-07, ADR 0028) |
 | `cash-up.json` | A shift's cash-up: notes and coins times their number per currency; the float plus the drawer's movements; counted less expected; a difference strictly beyond the threshold needs approval; other methods totalled per method and currency. Never converted (SHF-01 to SHF-07, SHF-09, ADR 0034) |
+| `simple-profit.json` | Simple profit (EXP-03, ADR 0035): sales less VAT, less refunds, goods whose cost is not known, cost of goods, payment fees, expenses and stock losses, each figure summed exactly at stored rates and rounded once; the share of sales covered, rounded down. `goods` and `losses` are signed stock movements at a cost in the base currency. PHP only: costs never reach the tills |

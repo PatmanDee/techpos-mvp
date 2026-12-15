@@ -1,0 +1,130 @@
+[
+  {
+    "name": "Nothing happened: every figure is zero and there is no share of sales to speak of",
+    "base": "USD",
+    "expected": { "sales": 0, "refunds": 0, "left_out": 0, "cost_of_goods": 0, "fees": 0, "expenses": 0, "stock_losses": 0, "profit": 0, "covered_percent": null }
+  },
+  {
+    "name": "Every part once: 100.00 - 10.00 - 45.00 - 2.00 - 20.00 - 3.00 = 20.00",
+    "base": "USD",
+    "sales": [{ "amount": { "currency": "USD", "minor": 10000 }, "rate": "1" }],
+    "refunds": [{ "amount": { "currency": "USD", "minor": 1000 }, "rate": "1" }],
+    "goods": [{ "quantity": "-10", "cost": 500 }, { "quantity": "1", "cost": 500 }],
+    "fees": [{ "amount": { "currency": "USD", "minor": 200 }, "rate": "1" }],
+    "expenses": [{ "amount": { "currency": "USD", "minor": 2000 }, "rate": "1" }],
+    "losses": [{ "quantity": "-1", "cost": 300 }],
+    "expected": { "sales": 10000, "refunds": 1000, "left_out": 0, "cost_of_goods": 4500, "fees": 200, "expenses": 2000, "stock_losses": 300, "profit": 2000, "covered_percent": 100 }
+  },
+  {
+    "name": "Each amount at its own stored rate: ZWG 260 at 26 and ZWG 270 at 27 are USD 10 each; a ZWG 54 expense at 27 is USD 2",
+    "base": "USD",
+    "sales": [
+      { "amount": { "currency": "ZWG", "minor": 26000 }, "rate": "26" },
+      { "amount": { "currency": "ZWG", "minor": 27000 }, "rate": "27" }
+    ],
+    "expenses": [{ "amount": { "currency": "ZWG", "minor": 5400 }, "rate": "27" }],
+    "expected": { "sales": 2000, "refunds": 0, "left_out": 0, "cost_of_goods": 0, "fees": 0, "expenses": 200, "stock_losses": 0, "profit": 1800, "covered_percent": 100 }
+  },
+  {
+    "name": "A figure is rounded once: three fees of ZWG 1.00 at 3 are USD 1.00, not 0.99",
+    "base": "USD",
+    "fees": [
+      { "amount": { "currency": "ZWG", "minor": 100 }, "rate": "3" },
+      { "amount": { "currency": "ZWG", "minor": 100 }, "rate": "3" },
+      { "amount": { "currency": "ZWG", "minor": 100 }, "rate": "3" }
+    ],
+    "expected": { "sales": 0, "refunds": 0, "left_out": 0, "cost_of_goods": 0, "fees": 100, "expenses": 0, "stock_losses": 0, "profit": -100, "covered_percent": null }
+  },
+  {
+    "name": "The figures add up as shown: 0.005 of fees and 0.005 of expenses show as 0.01 each, so profit is -0.02, not -0.01",
+    "base": "USD",
+    "fees": [{ "amount": { "currency": "ZWG", "minor": 1 }, "rate": "2" }],
+    "expenses": [{ "amount": { "currency": "ZWG", "minor": 1 }, "rate": "2" }],
+    "expected": { "sales": 0, "refunds": 0, "left_out": 0, "cost_of_goods": 0, "fees": 1, "expenses": 1, "stock_losses": 0, "profit": -2, "covered_percent": null }
+  },
+  {
+    "name": "Sales whose cost is not known are left out of the profit, not counted as free: 8.00 of 100.00, so it covers 92%",
+    "base": "USD",
+    "sales": [{ "amount": { "currency": "USD", "minor": 10000 }, "rate": "1" }],
+    "uncosted_sales": [{ "amount": { "currency": "USD", "minor": 800 }, "rate": "1" }],
+    "goods": [{ "quantity": "-1", "cost": 5000 }],
+    "expected": { "sales": 10000, "refunds": 0, "left_out": 800, "cost_of_goods": 5000, "fees": 0, "expenses": 0, "stock_losses": 0, "profit": 4200, "covered_percent": 92 }
+  },
+  {
+    "name": "A refund of goods whose cost is not known is left out with them: 8.00 sold, 3.00 back",
+    "base": "USD",
+    "sales": [{ "amount": { "currency": "USD", "minor": 10000 }, "rate": "1" }],
+    "refunds": [{ "amount": { "currency": "USD", "minor": 300 }, "rate": "1" }],
+    "uncosted_sales": [{ "amount": { "currency": "USD", "minor": 800 }, "rate": "1" }],
+    "uncosted_refunds": [{ "amount": { "currency": "USD", "minor": 300 }, "rate": "1" }],
+    "expected": { "sales": 10000, "refunds": 300, "left_out": 500, "cost_of_goods": 0, "fees": 0, "expenses": 0, "stock_losses": 0, "profit": 9200, "covered_percent": 92 }
+  },
+  {
+    "name": "The share is rounded down, so one cent without a cost is never 100%",
+    "base": "USD",
+    "sales": [{ "amount": { "currency": "USD", "minor": 100000 }, "rate": "1" }],
+    "uncosted_sales": [{ "amount": { "currency": "USD", "minor": 1 }, "rate": "1" }],
+    "expected": { "sales": 100000, "refunds": 0, "left_out": 1, "cost_of_goods": 0, "fees": 0, "expenses": 0, "stock_losses": 0, "profit": 99999, "covered_percent": 99 }
+  },
+  {
+    "name": "No cost known at all: nothing is covered",
+    "base": "USD",
+    "sales": [{ "amount": { "currency": "USD", "minor": 950 }, "rate": "1" }],
+    "uncosted_sales": [{ "amount": { "currency": "USD", "minor": 950 }, "rate": "1" }],
+    "expected": { "sales": 950, "refunds": 0, "left_out": 950, "cost_of_goods": 0, "fees": 0, "expenses": 0, "stock_losses": 0, "profit": 0, "covered_percent": 0 }
+  },
+  {
+    "name": "Goods without a cost sold for more than the whole sale after a method discount: never below 0%",
+    "base": "USD",
+    "sales": [{ "amount": { "currency": "USD", "minor": 900 }, "rate": "1" }],
+    "uncosted_sales": [{ "amount": { "currency": "USD", "minor": 1000 }, "rate": "1" }],
+    "expected": { "sales": 900, "refunds": 0, "left_out": 1000, "cost_of_goods": 0, "fees": 0, "expenses": 0, "stock_losses": 0, "profit": -100, "covered_percent": 0 }
+  },
+  {
+    "name": "A line below zero without a cost never makes it more than 100%",
+    "base": "USD",
+    "sales": [{ "amount": { "currency": "USD", "minor": 900 }, "rate": "1" }],
+    "uncosted_sales": [{ "amount": { "currency": "USD", "minor": -100 }, "rate": "1" }],
+    "expected": { "sales": 900, "refunds": 0, "left_out": -100, "cost_of_goods": 0, "fees": 0, "expenses": 0, "stock_losses": 0, "profit": 1000, "covered_percent": 100 }
+  },
+  {
+    "name": "A refund day with no sales: the goods that came back take their cost off, and the day is a loss",
+    "base": "USD",
+    "refunds": [{ "amount": { "currency": "USD", "minor": 1000 }, "rate": "1" }],
+    "goods": [{ "quantity": "1", "cost": 600 }],
+    "expected": { "sales": 0, "refunds": 1000, "left_out": 0, "cost_of_goods": -600, "fees": 0, "expenses": 0, "stock_losses": 0, "profit": -400, "covered_percent": null }
+  },
+  {
+    "name": "An expense and its reversal cancel out at the same rate",
+    "base": "USD",
+    "expenses": [
+      { "amount": { "currency": "ZAR", "minor": 10000 }, "rate": "18.35" },
+      { "amount": { "currency": "ZAR", "minor": -10000 }, "rate": "18.35" }
+    ],
+    "expected": { "sales": 0, "refunds": 0, "left_out": 0, "cost_of_goods": 0, "fees": 0, "expenses": 0, "stock_losses": 0, "profit": 0, "covered_percent": null }
+  },
+  {
+    "name": "Stock found in a count is a loss below zero and adds to the profit: 2 short at 3.00, 3 found at 3.00",
+    "base": "USD",
+    "losses": [{ "quantity": "-2", "cost": 300 }, { "quantity": "3", "cost": 300 }],
+    "expected": { "sales": 0, "refunds": 0, "left_out": 0, "cost_of_goods": 0, "fees": 0, "expenses": 0, "stock_losses": -300, "profit": 300, "covered_percent": null }
+  },
+  {
+    "name": "Weighed goods: 0.333 and 0.334 of 1.25 are 0.83375 together, rounded once to 0.83",
+    "base": "USD",
+    "goods": [{ "quantity": "-0.333", "cost": 125 }, { "quantity": "-0.334", "cost": 125 }],
+    "expected": { "sales": 0, "refunds": 0, "left_out": 0, "cost_of_goods": 83, "fees": 0, "expenses": 0, "stock_losses": 0, "profit": -83, "covered_percent": null }
+  },
+  {
+    "name": "The base currency is always at rate 1",
+    "base": "USD",
+    "sales": [{ "amount": { "currency": "USD", "minor": 100 }, "rate": "2" }],
+    "expected_error": true
+  },
+  {
+    "name": "A stored rate must be above zero",
+    "base": "USD",
+    "fees": [{ "amount": { "currency": "ZWG", "minor": 100 }, "rate": "0" }],
+    "expected_error": true
+  }
+]

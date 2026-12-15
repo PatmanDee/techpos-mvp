@@ -31,6 +31,7 @@ use App\Domain\Money\Settlement\Payout;
 use App\Domain\Money\Settlement\PayoutKind;
 use App\Domain\Money\Settlement\Settlement;
 use App\Domain\Money\Settlement\TenderKind;
+use App\Domain\Money\SimpleProfit;
 use App\Domain\Money\StockValue;
 use App\Domain\Money\SubscriptionCharge;
 use App\Domain\Money\Tax;
@@ -677,3 +678,41 @@ it('works out a cash-up', function (array $case) {
 
     expect($run())->toBe($expected);
 })->with(vectors('cash-up.json'));
+
+// EXP-03, ADR 0035: simple profit. PHP only, because costs never reach a
+// till. Parts a case leaves out are empty.
+it('works out simple profit', function (array $case) {
+    $rated = fn (string $part): array => array_map(fn (array $row): array => [vectorMoney($row['amount']), $row['rate']], $case[$part] ?? []);
+    $stock = fn (string $part): array => array_map(fn (array $row): array => [$row['quantity'], Money::ofMinor($row['cost'], $case['base'])], $case[$part] ?? []);
+    $run = fn (): SimpleProfit => SimpleProfit::of(
+        base: $case['base'],
+        sales: $rated('sales'),
+        refunds: $rated('refunds'),
+        uncostedSales: $rated('uncosted_sales'),
+        uncostedRefunds: $rated('uncosted_refunds'),
+        goods: $stock('goods'),
+        fees: $rated('fees'),
+        expenses: $rated('expenses'),
+        losses: $stock('losses'),
+    );
+
+    if ($case['expected_error'] ?? false) {
+        expect($run)->toThrow(MoneyRuleViolation::class);
+
+        return;
+    }
+
+    $profit = $run();
+
+    expect([
+        'sales' => $profit->sales->getMinorAmount()->toInt(),
+        'refunds' => $profit->refunds->getMinorAmount()->toInt(),
+        'left_out' => $profit->leftOut->getMinorAmount()->toInt(),
+        'cost_of_goods' => $profit->costOfGoods->getMinorAmount()->toInt(),
+        'fees' => $profit->fees->getMinorAmount()->toInt(),
+        'expenses' => $profit->expenses->getMinorAmount()->toInt(),
+        'stock_losses' => $profit->stockLosses->getMinorAmount()->toInt(),
+        'profit' => $profit->profit->getMinorAmount()->toInt(),
+        'covered_percent' => $profit->coveredPercent,
+    ])->toBe($case['expected']);
+})->with(vectors('simple-profit.json'));
