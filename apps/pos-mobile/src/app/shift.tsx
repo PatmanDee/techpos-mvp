@@ -4,10 +4,10 @@ import { ArrowLeft } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { parseAmount } from '../amount';
 import { useApp } from '../app-state';
 import { ApprovalStep } from '../components/ApprovalStep';
-import { t, type MessageKey } from '../i18n';
+import { CASH_LABELS, CashForm } from '../components/CashForm';
+import { t } from '../i18n';
 import { waLink } from '../messages/messages';
 import { saveCashEvent, openShift, saveCount } from '../shifts/save';
 import {
@@ -65,26 +65,11 @@ type Mode =
           closedAt: string;
       };
 
-const REASONS = [
-    'petty_cash',
-    'owner_withdrawal',
-    'bank_deposit',
-    'float_top_up',
-    'other',
-] as const;
-
-const CASH_LABELS: Record<CashEventKind, MessageKey> = {
-    pay_in: 'shift.cash.payIn',
-    pay_out: 'shift.cash.payOut',
-    drop: 'shift.cash.drop',
-    no_sale: 'shift.cash.noSale',
-};
-
 export default function ShiftScreen() {
     const { c } = useTheme();
     const { db, session, cashier } = useApp();
-    const { rights, approvers } = useTill();
-    const { shift, currencies, expected } = useShift();
+    const { terms, rights, approvers } = useTill();
+    const { shift, currencies, expected, expenses } = useShift();
     const [mode, setMode] = useState<Mode>({ kind: 'home' });
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
@@ -237,6 +222,8 @@ export default function ShiftScreen() {
                     <CashForm
                         event={mode.event}
                         currencies={currencies}
+                        rates={terms.rates}
+                        expenses={expenses}
                         onSave={async (entry, approvedBy) => {
                             try {
                                 await saveCashEvent(db, session, {
@@ -508,134 +495,6 @@ function CountForm({
                 onPress={save}
             />
         </>
-    );
-}
-
-/** SHF-02, SHF-04, SHF-10: cash in or out of the drawer, or opening it. */
-function CashForm({
-    event,
-    currencies,
-    allowed,
-    approvers,
-    onSave,
-}: {
-    event: CashEventKind;
-    currencies: CashCurrency[];
-    allowed: boolean;
-    approvers: ReturnType<typeof useTill>['approvers'];
-    onSave: (
-        entry: {
-            currency: string | null;
-            amountMinor: number | null;
-            reason: string | null;
-            note: string | null;
-        },
-        approvedBy: string | null,
-    ) => Promise<void>;
-}) {
-    const [currency, setCurrency] = useState(currencies[0]?.code ?? 'USD');
-    const [amount, setAmount] = useState('');
-    const [reason, setReason] = useState<(typeof REASONS)[number]>(
-        event === 'pay_in' ? 'float_top_up' : 'petty_cash',
-    );
-    const [note, setNote] = useState('');
-    const [error, setError] = useState<string | null>(null);
-    const [approving, setApproving] = useState(false);
-    const moves = event !== 'no_sale';
-    const hasReason = event === 'pay_in' || event === 'pay_out';
-    const parsed = moves ? parseAmount(amount, currency) : null;
-
-    const entry = {
-        currency: moves ? currency : null,
-        amountMinor: parsed?.minor ?? null,
-        reason: hasReason ? reason : null,
-        note: note.trim() === '' ? null : note.trim().slice(0, 255),
-    };
-
-    const submit = (): void => {
-        if (moves && (parsed === null || parsed.minor <= 0)) {
-            setError(t('shift.cash.amount.invalid'));
-
-            return;
-        }
-
-        if (hasReason && reason === 'other' && entry.note === null) {
-            setError(t('shift.cash.note.required'));
-
-            return;
-        }
-
-        if (!allowed) {
-            setApproving(true);
-
-            return;
-        }
-
-        void onSave(entry, null);
-    };
-
-    if (approving) {
-        return (
-            <ApprovalStep
-                reason={t(`shift.cash.approval.${event}`, {
-                    amount: parsed === null ? '' : format(parsed),
-                })}
-                approvers={approvers}
-                onApproved={(id) => void onSave(entry, id)}
-                onCancel={() => setApproving(false)}
-            />
-        );
-    }
-
-    return (
-        <Card>
-            <Text variant="heading">{t(CASH_LABELS[event])}</Text>
-            {moves && (
-                <>
-                    <Text variant="label">{t('shift.cash.currency')}</Text>
-                    <Row>
-                        {currencies.map((cur) => (
-                            <Chip
-                                key={cur.code}
-                                label={cur.code}
-                                selected={currency === cur.code}
-                                onPress={() => setCurrency(cur.code)}
-                            />
-                        ))}
-                    </Row>
-                    <Field
-                        label={t('shift.cash.amount')}
-                        inputMode="decimal"
-                        keyboardType="decimal-pad"
-                        value={amount}
-                        onChangeText={setAmount}
-                    />
-                </>
-            )}
-            {hasReason && (
-                <>
-                    <Text variant="label">{t('shift.cash.reason')}</Text>
-                    <Row>
-                        {REASONS.map((r) => (
-                            <Chip
-                                key={r}
-                                label={t(`shift.reason.${r}`)}
-                                selected={reason === r}
-                                onPress={() => setReason(r)}
-                            />
-                        ))}
-                    </Row>
-                    <Field
-                        label={t('shift.cash.note')}
-                        value={note}
-                        maxLength={255}
-                        onChangeText={setNote}
-                    />
-                </>
-            )}
-            <ErrorText message={error} />
-            <Button label={t('shift.cash.save')} onPress={submit} />
-        </Card>
     );
 }
 

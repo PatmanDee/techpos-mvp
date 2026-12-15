@@ -1,6 +1,7 @@
 import type { PowerSyncDatabase } from '@powersync/react-native';
 import { uuidv7 } from '../ids';
 import type { Session } from '../session';
+import type { CashEntry } from './shift';
 import {
     cashEventWrites,
     countWrites,
@@ -80,13 +81,9 @@ export async function saveCashEvent(
     event: {
         shiftId: string | null;
         kind: CashEventKind;
-        currency: string | null;
-        amountMinor: number | null;
-        reason: string | null;
-        note: string | null;
         membershipId: string;
         approvedBy: string | null;
-    },
+    } & CashEntry,
 ): Promise<void> {
     await write(
         db,

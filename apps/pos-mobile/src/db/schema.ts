@@ -463,6 +463,9 @@ const cash_events = new Table(
         membership_id: column.text,
         approved_by_membership_id: column.text,
         device_created_at: column.text,
+        /** SHF-03, ADR 0035: what an expense was for, and the rate then in force; else null. */
+        expense_category: column.text,
+        rate: column.text,
     },
     { indexes: { by_shift: ['shift_id'] } },
 );

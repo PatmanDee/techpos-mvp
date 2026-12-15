@@ -1,7 +1,9 @@
-import { money } from '@pos/core';
+import { ExchangeRates, money } from '@pos/core';
 import { describe, expect, it } from 'vite-plus/test';
 import {
     cashCurrencies,
+    cashEntry,
+    cashReasons,
     closeCheck,
     countLines,
     expectedOf,
@@ -26,6 +28,112 @@ import { rightsOf } from '../src/till/rights';
 
 const role = (permissions: string[]) =>
     rightsOf({ permissions: JSON.stringify(permissions), limits: null });
+
+describe('expenses paid from the till (SHF-03, ADR 0035)', () => {
+    const rates = ExchangeRates.of('USD', { ZWG: '25.5' });
+    const typed = {
+        amount: money('ZWG', 5000),
+        reason: 'expense',
+        category: 'transport',
+        note: '  Taxi to the bank ',
+    } as const;
+
+    it('offers Expense and Stock bought for a pay-out, only while the flag is on', () => {
+        expect(cashReasons('pay_out', true)).toEqual([
+            'expense',
+            'stock_purchase',
+            'petty_cash',
+            'owner_withdrawal',
+            'bank_deposit',
+            'float_top_up',
+            'other',
+        ]);
+        expect(cashReasons('pay_out', false)).toEqual(
+            cashReasons('pay_in', true),
+        );
+        expect(cashReasons('pay_in', true)).not.toContain('expense');
+        expect(cashReasons('drop', true)).toEqual([]);
+        expect(cashReasons('no_sale', true)).toEqual([]);
+    });
+
+    it('stores the category and the rate in force with an expense', () => {
+        expect(cashEntry('pay_out', typed, rates)).toEqual({
+            currency: 'ZWG',
+            amountMinor: 5000,
+            reason: 'expense',
+            note: 'Taxi to the bank',
+            expenseCategory: 'transport',
+            rate: '25.5',
+        });
+        expect(
+            cashEntry(
+                'pay_out',
+                { ...typed, amount: money('USD', 5000) },
+                rates,
+            ),
+        ).toMatchObject({ rate: '1' });
+    });
+
+    it('saves an expense in a currency with no rate, for the server to flag', () => {
+        expect(
+            cashEntry(
+                'pay_out',
+                { ...typed, amount: money('ZAR', 5000) },
+                rates,
+            ),
+        ).toMatchObject({ expenseCategory: 'transport', rate: null });
+    });
+
+    it('asks what an expense was for, and for a note when it is "Other"', () => {
+        expect(cashEntry('pay_out', { ...typed, category: null }, rates)).toBe(
+            'shift.cash.category.required',
+        );
+        expect(
+            cashEntry(
+                'pay_out',
+                { ...typed, category: 'other', note: ' ' },
+                rates,
+            ),
+        ).toBe('shift.cash.note.required');
+        expect(
+            cashEntry('pay_in', { ...typed, reason: 'other', note: '' }, rates),
+        ).toBe('shift.cash.note.required');
+    });
+
+    it('asks for an amount above zero when cash moves', () => {
+        expect(cashEntry('drop', { ...typed, amount: null }, rates)).toBe(
+            'shift.cash.amount.invalid',
+        );
+        expect(
+            cashEntry('drop', { ...typed, amount: money('USD', 0) }, rates),
+        ).toBe('shift.cash.amount.invalid');
+    });
+
+    it('keeps the category and rate off everything that is not an expense', () => {
+        expect(
+            cashEntry('pay_out', { ...typed, reason: 'stock_purchase' }, rates),
+        ).toMatchObject({
+            reason: 'stock_purchase',
+            expenseCategory: null,
+            rate: null,
+        });
+        expect(cashEntry('drop', typed, rates)).toMatchObject({
+            reason: null,
+            expenseCategory: null,
+            rate: null,
+        });
+        expect(cashEntry('no_sale', { ...typed, amount: null }, rates)).toEqual(
+            {
+                currency: null,
+                amountMinor: null,
+                reason: null,
+                note: 'Taxi to the bank',
+                expenseCategory: null,
+                rate: null,
+            },
+        );
+    });
+});
 
 describe('cashCurrencies', () => {
     it('lists the currencies taken in cash, with their notes and coins largest first', () => {

@@ -2,7 +2,7 @@ import type { Money } from '@pos/core';
 import { useMemo } from 'react';
 import { useApp } from '../app-state';
 import { useRows } from '../db/hooks';
-import { TILL_SHIFTS } from '../sync/connector';
+import { TILL_EXPENSES, TILL_SHIFTS } from '../sync/connector';
 import {
     cashCurrencies,
     expectedOf,
@@ -26,6 +26,8 @@ export type OpenShift = {
 export type ShiftState = {
     /** The TillShifts flag (ADR 0034), from GET /api/v1/device. */
     on: boolean;
+    /** The TillExpenses flag (SHF-03, ADR 0035). */
+    expenses: boolean;
     /** This till's open shift; null with none. */
     shift: OpenShift | null;
     /** The currencies counted, with their notes and coins. */
@@ -42,10 +44,10 @@ export type ShiftState = {
 export function useShift(): ShiftState {
     const { db, session } = useApp();
     const deviceId = session?.device.id ?? '';
-    const flag = useRows<{ value: string | null }>(
+    const flags = useRows<{ id: string }>(
         db,
-        'SELECT value FROM device_settings WHERE id = ?',
-        [TILL_SHIFTS],
+        "SELECT id FROM device_settings WHERE id IN (?, ?) AND value = '1'",
+        [TILL_SHIFTS, TILL_EXPENSES],
     );
     const [open] = useRows<{
         id: string;
@@ -66,7 +68,8 @@ export function useShift(): ShiftState {
 
     return useMemo(
         () => ({
-            on: flag[0]?.value === '1',
+            on: flags.some((flag) => flag.id === TILL_SHIFTS),
+            expenses: flags.some((flag) => flag.id === TILL_EXPENSES),
             shift:
                 open === undefined
                     ? null
@@ -78,6 +81,6 @@ export function useShift(): ShiftState {
             currencies: cashCurrencies(currencyRows),
             expected: open === undefined ? [] : expectedOf(float, movements),
         }),
-        [flag, open, currencyRows, float, movements],
+        [flags, open, currencyRows, float, movements],
     );
 }

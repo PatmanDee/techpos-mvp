@@ -6,9 +6,10 @@ import {
     money,
     MoneyRuleViolation,
     overThreshold,
+    type ExchangeRates,
     type Money,
 } from '@pos/core';
-import { t } from '../i18n';
+import { t, type MessageKey } from '../i18n';
 import type { Rights } from '../till/rights';
 import type { CashEventKind, CountLineRow } from './sql';
 
@@ -203,6 +204,108 @@ export function closeCheck(
                 ),
             )
             .map((variance) => variance.currency),
+    };
+}
+
+const REASONS = [
+    'petty_cash',
+    'owner_withdrawal',
+    'bank_deposit',
+    'float_top_up',
+    'other',
+] as const;
+
+/** SHF-03, ADR 0035: pay-outs only. Stock bought is not an expense. */
+const SPENDING = ['expense', 'stock_purchase'] as const;
+
+export type CashReason = (typeof REASONS)[number] | (typeof SPENDING)[number];
+
+/** EXP-01: what an expense can be for. Mirrors App\Domain\Expenses\ExpenseCategory. */
+export const EXPENSE_CATEGORIES = [
+    'rent',
+    'electricity',
+    'transport',
+    'wages',
+    'airtime',
+    'stock_related',
+    'other',
+] as const;
+
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+
+/**
+ * SHF-02, SHF-03: the reasons offered for a cash event; none for a drop or
+ * a no-sale. `expenses` is the TillExpenses flag (ADR 0035).
+ */
+export function cashReasons(
+    kind: CashEventKind,
+    expenses: boolean,
+): CashReason[] {
+    if (kind === 'pay_out' && expenses) {
+        return [...SPENDING, ...REASONS];
+    }
+
+    return kind === 'pay_in' || kind === 'pay_out' ? [...REASONS] : [];
+}
+
+/** What a cash event saves besides who, when and which shift. */
+export type CashEntry = {
+    currency: string | null;
+    amountMinor: number | null;
+    reason: CashReason | null;
+    note: string | null;
+    expenseCategory: ExpenseCategory | null;
+    /** The exchange rate in force, kept with an expense (ADR 0002). */
+    rate: string | null;
+};
+
+/**
+ * SHF-02 to SHF-04, ADR 0035: what was typed as the row to save, or the
+ * message that says what is missing. Only an expense carries a category and
+ * the rate in force. With no rate on this till it is still saved: the
+ * server uses its own rate and flags it (ADR 0006).
+ */
+export function cashEntry(
+    kind: CashEventKind,
+    typed: {
+        amount: Money | null;
+        reason: CashReason;
+        category: ExpenseCategory | null;
+        note: string;
+    },
+    rates: ExchangeRates,
+): CashEntry | MessageKey {
+    const moves = kind !== 'no_sale';
+    const amount = moves ? typed.amount : null;
+
+    if (moves && (amount === null || amount.minor <= 0)) {
+        return 'shift.cash.amount.invalid';
+    }
+
+    const reason =
+        kind === 'pay_in' || kind === 'pay_out' ? typed.reason : null;
+    const isExpense = kind === 'pay_out' && reason === 'expense';
+    const category = isExpense ? typed.category : null;
+    const note = typed.note.trim().slice(0, 255);
+
+    if (isExpense && category === null) {
+        return 'shift.cash.category.required';
+    }
+
+    if (note === '' && (reason === 'other' || category === 'other')) {
+        return 'shift.cash.note.required';
+    }
+
+    return {
+        currency: amount?.currency ?? null,
+        amountMinor: amount?.minor ?? null,
+        reason,
+        note: note === '' ? null : note,
+        expenseCategory: category,
+        rate:
+            isExpense && amount !== null && rates.supports(amount.currency)
+                ? rates.rateText(amount.currency)
+                : null,
     };
 }
 

@@ -186,13 +186,17 @@ export function cashEventWrites(
         membershipId: string;
         approvedBy: string | null;
         at: string;
+        /** SHF-03, ADR 0035: only for a pay-out that is an expense. */
+        expenseCategory?: string | null;
+        rate?: string | null;
     },
 ): Statement[] {
     return [
         {
             sql: `INSERT INTO cash_events (id, business_id, store_id, device_id, shift_id, kind, currency,
-                    amount_minor, reason, note, membership_id, approved_by_membership_id, device_created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    amount_minor, reason, note, membership_id, approved_by_membership_id, device_created_at,
+                    expense_category, rate)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             params: [
                 event.id,
                 device.business_id,
@@ -207,6 +211,8 @@ export function cashEventWrites(
                 event.membershipId,
                 event.approvedBy,
                 event.at,
+                event.expenseCategory ?? null,
+                event.rate ?? null,
             ],
         },
     ];

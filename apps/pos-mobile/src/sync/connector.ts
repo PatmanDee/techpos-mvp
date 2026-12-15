@@ -46,6 +46,7 @@ type DeviceAnswer = {
         till_wallet?: unknown;
         till_credit?: unknown;
         till_shifts?: unknown;
+        till_expenses?: unknown;
     };
     modules?: { inventory?: unknown };
 };
@@ -79,6 +80,9 @@ export const TILL_CREDIT = 'feature.till_credit';
 
 /** Shifts and the cash-up on the till, behind the Pennant flag TillShifts (ADR 0034, ADR 0025 slice 17). */
 export const TILL_SHIFTS = 'feature.till_shifts';
+
+/** Expenses paid from the till, behind the Pennant flag TillExpenses (ADR 0035, ADR 0025 slice 18). */
+export const TILL_EXPENSES = 'feature.till_expenses';
 
 /** Entries sent in one request at most. */
 const ENTRY_BATCH = 100;
@@ -170,6 +174,11 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
                 this.db,
                 TILL_SHIFTS,
                 answer.features?.till_shifts === true ? '1' : '0',
+            );
+            await setSetting(
+                this.db,
+                TILL_EXPENSES,
+                answer.features?.till_expenses === true ? '1' : '0',
             );
             await setSetting(
                 this.db,

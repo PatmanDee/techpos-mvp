@@ -46,7 +46,8 @@ beforeEach(() => {
             position INTEGER, currency TEXT, denomination_minor INTEGER, quantity INTEGER, loose INTEGER);
         CREATE TABLE cash_events (id TEXT PRIMARY KEY, business_id TEXT, store_id TEXT, device_id TEXT,
             shift_id TEXT, kind TEXT, currency TEXT, amount_minor INTEGER, reason TEXT, note TEXT,
-            membership_id TEXT, approved_by_membership_id TEXT, device_created_at TEXT);
+            membership_id TEXT, approved_by_membership_id TEXT, device_created_at TEXT,
+            expense_category TEXT, rate TEXT);
         CREATE TABLE sales (id TEXT PRIMARY KEY, business_id TEXT, store_id TEXT, device_id TEXT,
             cashier_membership_id TEXT, receipt_number TEXT, currency TEXT, base_currency TEXT, rate TEXT,
             prices_include_tax INTEGER, subtotal_minor INTEGER, discount_minor INTEGER,
@@ -234,6 +235,65 @@ describe('the float and the movements', () => {
         // USD: +10 sale, -3 refund, -10 void, +10 pay-in, -5 drop = 2.
         // ZWG: -20 change, +20 void = 0.
         expect(Object.fromEntries(totals)).toEqual({ USD: 200, ZWG: 0 });
+    });
+});
+
+describe('an expense paid from the till (SHF-03, ADR 0035)', () => {
+    const event = {
+        shiftId: 'a',
+        currency: 'ZWG',
+        amountMinor: 5000,
+        note: null,
+        membershipId: 'm',
+        approvedBy: null,
+        at: '2026-11-27T12:00:00Z',
+    };
+
+    it('is one pay-out with its category and rate, and takes the cash out once', () => {
+        open('a', '2026-11-27T08:00:00Z');
+        run(
+            cashEventWrites(device, {
+                ...event,
+                id: 'e1',
+                kind: 'pay_out',
+                reason: 'expense',
+                expenseCategory: 'transport',
+                rate: '25',
+            }),
+        );
+
+        expect(
+            rows(
+                'SELECT id, kind, reason, expense_category, rate FROM cash_events',
+                [],
+            ),
+        ).toEqual([
+            {
+                id: 'e1',
+                kind: 'pay_out',
+                reason: 'expense',
+                expense_category: 'transport',
+                rate: '25',
+            },
+        ]);
+        expect(rows(SHIFT_MOVEMENTS, shiftMovementParams('a'))).toEqual([
+            { currency: 'ZWG', amount_minor: -5000 },
+        ]);
+    });
+
+    it('leaves the category and rate empty on any other cash event', () => {
+        run(
+            cashEventWrites(device, {
+                ...event,
+                id: 'e2',
+                kind: 'pay_out',
+                reason: 'petty_cash',
+            }),
+        );
+
+        expect(
+            rows('SELECT expense_category, rate FROM cash_events', []),
+        ).toEqual([{ expense_category: null, rate: null }]);
     });
 });
 
