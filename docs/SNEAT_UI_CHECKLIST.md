@@ -186,13 +186,27 @@ so nobody re-opens them by accident.
   Customers ▸ Credit book: an as-at date picker, Download CSV, Import, a card per currency (owed, paid ahead, the age
   bands, overdue) and the customers in pages. The statement page: a period picker, Print (the browser saves it as
   PDF; a print rule hides everything but the statement), Send statement and Send reminder. Import opening balances:
-  Download the template, choose a file, and errors listed by row. Covered by Pest; not yet seen in the browser.
+  Download the template, choose a file, and errors listed by row. Covered by Pest. Credit book and import seen in the
+  browser (2026-12-14, light and dark, 375px, no customers yet); the credit card and statement not yet.
+- [x] Shifts (SHF-01, SHF-02, SHF-04 to SHF-10, ADR 0034, 2026-12-14): a Sales group in the sidebar (Receipt icon)
+  with Shifts (CalendarClock icon), also in the navbar search. The list: shop (when there is more than one), till,
+  person and status selects, from and to date pickers, an "Over the threshold" checkbox, Clear, Download CSV, a table
+  with a status badge (Open or Closed, and "Open N days" in warning) and the difference per currency, an empty state with a
+  hint, and pages. One shift, laid out to print (`data-print-page`): facts, flags in a warning box, a card per
+  currency (float, cash in and out by kind, expected, counted, difference in red with an "Over the threshold" badge), the approval,
+  other methods marked unverified, counts, cashiers and events, then Print, Send on WhatsApp (or a hint when there
+  is nothing to send) and "Close this shift" (a dialog with a required reason). Settings ▸ Currencies: "Notes and
+  coins counted" (comma-separated) and "Difference that needs approval" for each currency with a smallest cash. The
+  bell warns about shifts open more than a day. Covered by Pest. The empty list and the Currencies fields seen in the
+  browser (2026-12-14, light and dark, desktop and 375px); one shift not yet, as there are no shifts.
 - [ ] Check the customer pages in the browser, light and dark, desktop and 375px, with real rows.
 - [ ] Check the store credit card, the Store credit and Messages pages in the browser, light and dark, desktop and
   375px, with real rows.
 - [ ] Check the credit card, Credit book, statement (printed and saved as PDF) and import pages in the browser,
   light and dark, desktop and 375px, with real rows.
 - [ ] Check the stock pages in the browser, light and dark, desktop and 375px, with real rows.
+- [ ] Check the Shifts list, one shift (printed too), the office close and the Currencies cash-up fields in the
+  browser, light and dark, desktop and 375px, with real shifts from a till.
 
 ## 6. Forms
 

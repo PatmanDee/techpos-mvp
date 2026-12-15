@@ -657,13 +657,48 @@ Built in five slices, each on the one before:
     off.
   - Sync: stream `account_balances` (never entries or payments); the customers stream carries the credit columns;
     tills upload `sales.credit_approved_by_membership_id`.
-  - Not built: taking account payments on the till (needs an uploaded payments table and the cash movement that
-    goes with it; with slice 4's shifts). CRD-05 stays out of this stage, as planned.
+  - Taking account payments on the till came with slice 4 (below). CRD-05 stays out of this stage, as planned.
   - Pest: `CreditBookTest`, `CreditUploadTest`, `CreditAgingTest`, `CreditStatementTest`, `CreditImportTest`,
     `SyncStreamsTest`, `RolesTest`, `TestVectorsTest`. Vitest: `credit.test.ts`, `credit-sql.test.ts`, `receipt.test.ts`,
     `messages.test.ts`, and `@pos/core`'s credit book and `vectors.test.ts`.
 
-Added to slice 4 after reading Loyverse's shift pages (2026-12-14). Loyverse counts cash only, in one currency, with
+- **Slice 4: shifts and cash-up: built, tests passing, browser and emulator checks pending**
+  ([ADR 0034](adr/0034-shifts-and-cash-up.md), [ADR 0025](adr/0025-till-app-design.md) slice 17). Built as 4a
+  (server and sync), 4b (back office) and 4c (the till, and account payments on the till).
+  - Records (SHF-01): append-only `shifts`, `shift_counts` and `shift_count_lines` (open, mid, close and the office's
+    `office_close`), `cash_events`, and the server's `shift_results` and `shift_flags`. Sales, refunds, voids and
+    account payments carry `shift_id`; the till takes the open shift in the same insert. Notes and coins counted and
+    the variance threshold per currency under Settings ▸ Currencies (defaults in `Shifts\CashDefaults`).
+  - The money rule `Money\CashUp` / `cash-up.ts` (counted, expected, variance, over the threshold, by method) with
+    `test-vectors/cash-up.json`. Every amount stays in its own currency.
+  - Counting (SHF-04 to SHF-07): float by note and coin, blind close unless `shifts.see_expected` (Owner), a
+    manager's PIN and a reason over the threshold. Flags, never refusals: `shift_overlap`, `shift_missing`,
+    `already_closed`, `variance_unapproved`, `expected_differs`, `cash_not_allowed`, and `no_shift` on a sale while
+    `TillShifts` is on.
+  - Cash in and out (SHF-02, SHF-10): pay-in and pay-out with a reason (`cash.pay_in_out`, Owner and Manager), drops
+    (`shifts.run`), no-sale (`drawer.no_sale`); a cashier without the right uses a manager's PIN. Each writes its
+    cash movement into the shift and is audited.
+  - Voids (RET-06): the window is now the sale's shift while it is open, with no 24-hour cap; sales from before
+    shifts keep the same day.
+  - Account payments on the till (CRD-03): any accepted currency and method, converted once into the account
+    currency. Cash goes into the shift. Flags `account_customer_missing`, `account_customer_erased`,
+    `account_not_enabled`, `account_currency_mismatch`, `account_payment_not_allowed`.
+  - Back office (SHF-08, SHF-09): Sales ▸ Shifts with filters, "over the threshold" and CSV; one shift laid out to
+    print with each currency's cash, other methods marked unverified, counts and events, Send on WhatsApp (wa.me with
+    no number) and the office close with a reason. The bell warns about shifts open over a day. Activity has a
+    Shifts area.
+  - Till: More → Shift and cash, the Sell banner, and "Take a payment" on the customer sheet. Behind the Pennant
+    flag `TillShifts` (`features.till_shifts`), off; payments behind `TillCredit`.
+  - Sync: streams `shifts`, `shift_counts`, `shift_count_lines`, `cash_events` and `account_payments` (own shop;
+    payments without the customer, account amount or reference), and the counting columns on
+    `business_currencies`. Never `shift_results` or `shift_flags`.
+  - The OpenAPI export reads `ProcessUpload` by signature only; walking the whole upload had taken it past 1 GB.
+  - Pest: `ShiftsUploadTest`, `ShiftsTest`, `CreditUploadTest`, `CurrenciesTest`,
+    `SyncStreamsTest`, `RolesTest`, `TestVectorsTest`, `OpenApiTest`. Vitest: `shift.test.ts`, `shift-sql.test.ts`,
+    `account-payment.test.ts`, `credit.test.ts`, `credit-sql.test.ts`, `refund.test.ts`, `refund-rows.test.ts`,
+    `upload-items.test.ts`, and `@pos/core`'s `vectors.test.ts`.
+
+Added to slice 4 after reading Loyverse's shift pages (2026-12-14), and built in it. Loyverse counts cash only, in one currency, with
 no denominations, no variance threshold or approval and no reasons on pay in and out; SHF-01 to SHF-10 already go
 further. Two things it has that we did not plan:
 

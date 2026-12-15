@@ -983,3 +983,66 @@ Still to check on the emulator and tablet, with the flag on and a customer with 
 1.3, 360 × 640 dp; a sale on account; one over the limit with and without a manager's PIN; a cashier whose role lacks
 `credit.sell`; two tills selling on account offline (the second flagged over the limit); a refund of an account sale;
 the balance on the sheet, the receipt and Send on WhatsApp.
+
+## Slice 17 as built (2026-12-14): shifts, cash-up and account payments
+
+The rules are in [ADR 0034](0034-shifts-and-cash-up.md) (Stage 6, slice 4; SHF-01, SHF-02, SHF-04 to SHF-10,
+CRD-03, RET-06). These are the till's decisions, within the decision above:
+
+- **Behind a flag.** Shift and cash, the Sell banner and the shift void rule show only while `TillShifts` (synced as
+  `feature.till_shifts`) is on. "Take a payment" shows while `TillCredit` is on.
+- **The open shift.** `OPEN_SHIFT`: this till's newest shift with no `close` or `office_close` count. A sale, refund,
+  void or account payment takes it in its own INSERT (`OPEN_SHIFT_ID` subselect), so nothing can land in a shift
+  that just closed.
+- **Shift and cash** (More → Shift and cash, `src/app/shift.tsx`). One screen with steps:
+  - **Open.** Count the float by note and coin per currency (`cashCurrencies`: the business's notes, or the
+    defaults, cut to its smallest cash), whole numbers only, or one loose amount.
+  - **Count and close.** A mid-shift count, or the close. The close is blind unless the person has
+    `shifts.see_expected`. Over a currency's threshold (`closeCheck`, a missing threshold counts as zero) it asks a
+    manager with `approvals.give` for their PIN and a reason (`ApprovalStep`).
+  - **Cash.** Pay in, pay out (with a reason code and a note for Other), drop, and no-sale. A cashier without the
+    right gets the PIN step, listing only people with both that right and `approvals.give`.
+  - **Summary.** Per currency the float, expected, counted and difference, then Send on WhatsApp (wa.me with no
+    number, `shiftMessage`).
+- **Banner.** `ShiftBanner` on Sell: "No shift is open. Open one before you sell.", or, after 24 hours (`isStale`),
+  "This shift has been open since … Count the drawer and close it."
+- **Voids.** `voidBlock` with the sale's and the open shift's ids: a sale from another shift is blocked
+  (`other_shift`). Sales made before shifts keep the same-day rule.
+- **Expected cash** (`SHIFT_MOVEMENTS`, `expectedOf`): float plus cash tenders, less cash change, less cash refunds,
+  a void's cash reversed, pay-ins, less pay-outs and drops, plus cash account payments. All in each currency, with
+  `cashExpected` from `@pos/core`. The close stores it as `expected` when the person saw it, so the server can flag
+  `expected_differs`.
+- **Account payments** (`AccountPaymentCard` on the customer sheet, `src/credit/payment.ts`). For anyone with
+  `credit.sell` and a customer whose credit was set up:
+  - pick the method (cash or any electronic method the till takes), the currency, the amount, and the reference when
+    the method asks for one;
+  - `paymentAmounts` converts it once at today's rate into the account currency and keeps both rates;
+  - `saveAccountPayment` writes one row.
+
+  `ACCOUNT_PENDING` credits it until the server's copy (no customer, with a `created_at`) comes back.
+- **Upload.** `shifts`, `shift_counts` and `cash_events` send their own `device_created_at`, and `account_payments`
+  its `occurred_at`. `expected` goes up as JSON, `loose` as true or false.
+- **Writes.** `openShift`, `saveCount`, `saveCashEvent` and `saveAccountPayment` each write in one transaction, with
+  UUIDv7 ids made on the phone. Each screen catches a failed save and shows it; nothing is left unhandled.
+- **Pure and tested** (vitest): `tests/shift.test.ts` (currencies, lines, float, counted, expected, the close check,
+  the rights, stale, the void rule, the message), `tests/account-payment.test.ts`, `upload-items.test.ts`,
+  `refund.test.ts`. `tests/shift-sql.test.ts` and `tests/credit-sql.test.ts` run every shift query and write, the
+  shift subselect in the sale, void and payment inserts, and the waiting payments on `node:sqlite`.
+- **No new native module.** Everything runs through Metro, so there is no new EAS build for the code. A new build is
+  still needed to put it on a tablet.
+
+Still to check on the emulator and tablet, with `TillShifts` and `TillCredit` on, in light and dark, at font scale
+1.3 and 360 × 640 dp:
+
+- open with a float in USD and ZiG;
+- a sale, a cash refund and a void in the shift;
+- a void of a sale from the last shift (blocked);
+- pay in and pay out, by a cashier with a manager's PIN;
+- a drop and a no-sale;
+- a blind close under the threshold;
+- a close over the threshold, with and without a manager;
+- the WhatsApp summary;
+- the banner after a day;
+- an office close reaching the till;
+- a cash payment on account in ZiG to a USD account, and its expected cash;
+- an EcoCash payment with a reference.
