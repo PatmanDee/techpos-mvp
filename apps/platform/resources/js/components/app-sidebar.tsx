@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     Boxes,
+    ChartColumn,
     Receipt,
     Store,
     UserRound,
@@ -42,8 +43,17 @@ function Section({ children }: { children: React.ReactNode }) {
 export function AppSidebar() {
     const { auth } = usePage().props;
     const { t } = useTrans();
-    const { main, sales, products, stock, customers, staff, shops, activity } =
-        useBusinessNavigation();
+    const {
+        main,
+        sales,
+        products,
+        stock,
+        customers,
+        insights,
+        staff,
+        shops,
+        activity,
+    } = useBusinessNavigation();
     const [dashboardLink, ...settingsLink] = main;
 
     const console = useConsoleNavigation();
@@ -100,6 +110,14 @@ export function AppSidebar() {
                                     icon={UserRound}
                                     test="nav-group-customers"
                                     items={customers}
+                                />
+                            )}
+                            {insights.length > 0 && (
+                                <NavGroup
+                                    title={t('backoffice.nav.insights')}
+                                    icon={ChartColumn}
+                                    test="nav-group-insights"
+                                    items={insights}
                                 />
                             )}
                             {staff.length > 0 && (

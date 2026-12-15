@@ -125,6 +125,7 @@ function SearchPanel({
             ...navigation.sales,
             ...navigation.products,
             ...navigation.stock,
+            ...navigation.insights,
             ...navigation.staff,
             ...navigation.shops,
             ...navigation.settings,

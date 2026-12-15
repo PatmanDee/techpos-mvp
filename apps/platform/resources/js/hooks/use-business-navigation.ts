@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import {
     ArrowLeftRight,
     BadgeCheck,
+    Banknote,
     BookOpen,
     Building2,
     CalendarClock,
@@ -25,6 +26,7 @@ import {
     Smartphone,
     Store,
     Tags,
+    TrendingUp,
     Truck,
     Upload,
     UserPlus,
@@ -36,7 +38,11 @@ import {
 import { usePermissions } from '@/hooks/use-permissions';
 import { useTrans } from '@/hooks/use-trans';
 import { dashboard } from '@/routes';
-import { activity as activityPage, plan } from '@/routes/business';
+import {
+    activity as activityPage,
+    plan,
+    profit as profitPage,
+} from '@/routes/business';
 import { index as categories } from '@/routes/business/categories';
 import { index as currencies } from '@/routes/business/currencies';
 import { index as customerGroups } from '@/routes/business/customer-groups';
@@ -51,6 +57,7 @@ import {
 import { edit as businessDetails } from '@/routes/business/details';
 import { index as devices } from '@/routes/business/devices';
 import { index as employees } from '@/routes/business/employees';
+import { index as expenses } from '@/routes/business/expenses';
 import { index as exchangeRates } from '@/routes/business/exchange-rates';
 import { index as paymentMethods } from '@/routes/business/payment-methods';
 import { index as priceLevels } from '@/routes/business/price-levels';
@@ -108,6 +115,8 @@ export type BusinessNavigation = {
     stock: NavItem[];
     /** Customers and their groups (ADR 0031). */
     customers: NavItem[];
+    /** Profit and expenses (ADR 0035): the Insights module. */
+    insights: NavItem[];
     staff: NavItem[];
     shops: NavItem[];
     /** The Settings page's tabs (ADR 0024). */
@@ -324,6 +333,28 @@ export function useBusinessNavigation(): BusinessNavigation {
                 href: messages(),
                 icon: MessageCircle,
                 permission: 'reports.view',
+            },
+        ]),
+        // EXP-01, EXP-03, ADR 0035. Profit shows costs as well as sales, so
+        // it takes both rights; `permission` alone means any one of them.
+        insights: visible([
+            ...(can('costs.view')
+                ? [
+                      {
+                          title: t('backoffice.nav.profit'),
+                          href: profitPage(),
+                          icon: TrendingUp,
+                          permission: 'reports.view',
+                          modules: ['insights'],
+                      },
+                  ]
+                : []),
+            {
+                title: t('backoffice.nav.expenses'),
+                href: expenses(),
+                icon: Banknote,
+                permission: ['expenses.manage', 'reports.view'],
+                modules: ['insights'],
             },
         ]),
         staff: visible([
