@@ -212,5 +212,19 @@
       { "method": "card", "amount": { "currency": "USD", "minor": -900 } }
     ],
     "expected": [{ "method": "card", "amount": { "currency": "USD", "minor": 0 } }]
+  },
+  {
+    "name": "By method: a method whose name starts another's stays apart and comes first",
+    "rule": "by_method",
+    "tenders": [
+      { "method": "card2", "amount": { "currency": "USD", "minor": 300 } },
+      { "method": "card", "amount": { "currency": "ZWG", "minor": 7000 } },
+      { "method": "card", "amount": { "currency": "USD", "minor": 100 } }
+    ],
+    "expected": [
+      { "method": "card", "amount": { "currency": "USD", "minor": 100 } },
+      { "method": "card", "amount": { "currency": "ZWG", "minor": 7000 } },
+      { "method": "card2", "amount": { "currency": "USD", "minor": 300 } }
+    ]
   }
 ]

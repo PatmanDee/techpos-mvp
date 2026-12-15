@@ -173,6 +173,29 @@ describe('the summary (SHF-08, SHF-09)', function () {
                 ->where('summary.whatsapp', fn (string $url): bool => str_starts_with($url, 'https://wa.me/263772000111?text=')));
     });
 
+    it('lists an electronic payment on account with the other methods, and leaves a cash one to the drawer (SHF-09, CRD-03)', function () {
+        $payment = function (string $method, int $minor): array {
+            $id = (string) Str::uuid7();
+
+            return [
+                'op' => 'PUT', 'table' => 'account_payments', 'id' => $id, 'idempotency_key' => "account_payments:{$id}", 'device_ts' => '2026-11-27T15:00:00+02:00',
+                'data' => [
+                    'id' => $id, 'customer_id' => (string) Str::uuid7(), 'payment_method_id' => null, 'method' => $method, 'currency' => 'USD',
+                    'amount_minor' => $minor, 'rate' => '1', 'account_currency' => 'USD', 'account_minor' => $minor, 'account_rate' => '1',
+                    'reference' => null, 'membership_id' => test()->ownerMembership->id, 'shift_id' => test()->shiftId,
+                ],
+            ];
+        };
+        upload([...shiftOpenItems(), $payment('ecocash', 700), $payment('cash', 200)])->assertOk();
+        app('auth')->forgetGuards();
+        $this->actingAs($this->owner);
+
+        $this->get(route('business.shifts.show', $this->shiftId))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('summary.methods', [['method' => 'ecocash', 'currency' => 'USD', 'amount' => '7.00', 'unverified' => true]])
+                ->where('summary.cash.0.account_payments', '2.00'));
+    });
+
     it('works out the expected cash of an open shift, with nothing counted yet', function () {
         shiftDay(close: false);
 

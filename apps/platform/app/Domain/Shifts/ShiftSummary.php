@@ -152,7 +152,8 @@ final readonly class ShiftSummary
     /**
      * SHF-09: every way of paying other than cash, per method and currency:
      * the shift's sales, less what its refunds paid back that way, less
-     * the sales voided in it. Exchanges move no money and are left out.
+     * the sales voided in it, plus what was paid on account that way
+     * (CRD-03). Exchanges move no money and are left out.
      *
      * @return list<array{method: string, currency: string, amount: string, unverified: bool}>
      */
@@ -175,7 +176,10 @@ final readonly class ShiftSummary
             ->whereIn('refund_payouts.kind', [PayoutKind::Electronic->value, PayoutKind::Wallet->value, PayoutKind::Account->value])
             ->get(['refund_payouts.kind', 'refund_payouts.method', 'refund_payouts.currency', 'refund_payouts.amount_minor']);
 
-        foreach ([[$rows, false], [$voided, true], [$payouts, true]] as [$list, $out]) {
+        $onAccount = DB::table('account_payments')->where('shift_id', $shiftId)->where('method', '<>', TenderKind::Cash->value)
+            ->selectRaw('? as kind, method, currency, amount_minor', [TenderKind::Electronic->value])->get();
+
+        foreach ([[$rows, false], [$voided, true], [$payouts, true], [$onAccount, false]] as [$list, $out]) {
             foreach ($list as $row) {
                 $kind = self::string($row->kind);
                 $method = self::string($row->method) !== '' ? self::string($row->method) : $kind;

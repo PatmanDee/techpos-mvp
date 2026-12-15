@@ -30,6 +30,8 @@ use Inertia\Testing\AssertableInertia as Assert;
 */
 
 beforeEach(function () {
+    // "Today" for the payment, inside every period below.
+    $this->travelTo('2026-12-14 12:30:00');
     $this->owner = User::factory()->withTwoFactor()->create();
     $this->business = createBusiness('Mbare Hardware', 'MBR1', $this->owner);
     $this->ownerMembership = inBusiness($this->business, fn () => Membership::query()->sole());

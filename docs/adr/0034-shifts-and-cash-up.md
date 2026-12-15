@@ -61,7 +61,7 @@ The server's `cash_movements` (ADR 0026) are the truth. Each carries the shift:
 
 - cash tenders in, cash change out, cash refunds out, a void's cash reversed;
 - pay-ins in, pay-outs and drops out (`RecordShiftActivity`); a no-sale moves nothing but is audited;
-- cash paid on account in (part 7).
+- cash paid on account in (part 7). An electronic payment on account is listed with the other methods.
 
 The till works out the same sum from its own rows (`SHIFT_MOVEMENTS`), so expected cash is right offline.
 Electronic methods are listed per method and currency on the summary, marked **unverified**: the shift does not
@@ -132,7 +132,7 @@ ADR 0033 left this out until shifts existed. Now:
 - **The bell.** It warns about shifts open for more than 24 hours.
 - **Activity.** It gains a Shifts area: opened (with the float), closed (with the difference), difference approved,
   closed from the office, pay-in, pay-out, drop and no-sale. Entries hold amounts and reason codes, never a note or
-  a name.
+  a customer's name. An approval also holds the approver's staff name, like every approval entry.
 
 ### 9. The till (ADR 0025 slice 17)
 
