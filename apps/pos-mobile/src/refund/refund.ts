@@ -18,6 +18,7 @@ import {
     type RefundTotals,
     type RoundingDirection,
 } from '@pos/core';
+import { voidBlockByShift } from '../shifts/shift';
 import { textOf, thousandths } from '../quantity';
 
 /**
@@ -301,12 +302,15 @@ export type VoidBlock =
     | 'refunded'
     | 'exchange'
     | 'other_device'
-    | 'other_day';
+    | 'other_day'
+    | 'other_shift';
 
 /**
- * RET-06, ADR 0026: a sale may be voided on the till that made it, on the
- * same Harare day (until Stage 6 brings shifts), once, only before any
- * refund, and never when an exchange credit paid for it. Null when it may.
+ * RET-06, ADR 0026: a sale may be voided on the till that made it, once,
+ * only before any refund, and never when an exchange credit paid for it;
+ * in the shift it was sold in while that shift is open (ADR 0034), or for
+ * a sale from before shifts, on the same Harare day. Null when it may.
+ * Mirrors App\Domain\Sales\CheckVoid.
  */
 export function voidBlock(
     sale: { device_id: string; device_created_at: string },
@@ -317,6 +321,10 @@ export function voidBlock(
         refunded: boolean;
         /** RET-04: paid with an exchange credit; refunded instead (ADR 0026 part 9). */
         exchanged?: boolean;
+        /** ADR 0034: the shift the sale was made in; null before shifts. */
+        saleShiftId?: string | null;
+        /** ADR 0034: this till's open shift; null with none. */
+        openShiftId?: string | null;
     },
 ): VoidBlock | null {
     if (at.voided) {
@@ -333,6 +341,15 @@ export function voidBlock(
 
     if (sale.device_id !== at.deviceId) {
         return 'other_device';
+    }
+
+    const byShift = voidBlockByShift(
+        at.saleShiftId ?? null,
+        at.openShiftId ?? null,
+    );
+
+    if (byShift !== undefined) {
+        return byShift;
     }
 
     return hararDay(sale.device_created_at) === hararDay(at.now)

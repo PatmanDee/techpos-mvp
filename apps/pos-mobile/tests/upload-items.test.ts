@@ -537,3 +537,83 @@ describe('open tickets (ADR 0030)', () => {
         expect(item?.data.cart).toEqual(cart);
     });
 });
+
+describe('shifts (ADR 0034)', () => {
+    it("sends a count with its lines at the count's own time, the expected cash as JSON and loose as true or false", () => {
+        const items = toUploadItems([
+            write(
+                'shift_counts',
+                {
+                    shift_id: 'shift-1',
+                    kind: 'close',
+                    expected: '{"USD":3200}',
+                    device_created_at: '2026-12-14T18:00:00.000Z',
+                },
+                1,
+            ),
+            write(
+                'shift_count_lines',
+                { count_id: 'shift_counts-id', loose: 0, quantity: 3 },
+                2,
+            ),
+        ]);
+
+        expect(items[0]?.data.expected).toEqual({ USD: 3200 });
+        expect(items[1]?.data.loose).toBe(false);
+        expect(items.map((item) => item.device_ts)).toEqual([
+            '2026-12-14T18:00:00.000Z',
+            '2026-12-14T18:00:00.000Z',
+        ]);
+    });
+
+    it('sends a count without expected cash as null, and a cash event at its own time', () => {
+        expect(
+            toUploadItems([
+                write('shift_counts', { kind: 'open', expected: null }, 1),
+            ])[0]?.data.expected,
+        ).toBeNull();
+        expect(
+            toUploadItems([
+                write(
+                    'cash_events',
+                    {
+                        kind: 'drop',
+                        device_created_at: '2026-12-14T12:00:00.000Z',
+                    },
+                    1,
+                ),
+            ])[0]?.device_ts,
+        ).toBe('2026-12-14T12:00:00.000Z');
+    });
+
+    it("opens a shift with the shift's own time", () => {
+        expect(
+            toUploadItems([
+                write(
+                    'shifts',
+                    { device_created_at: '2026-12-14T08:00:00.000Z' },
+                    1,
+                ),
+                write('shift_counts', { kind: 'open', expected: null }, 2),
+            ]).map((item) => item.device_ts),
+        ).toEqual(['2026-12-14T08:00:00.000Z', '2026-12-14T08:00:00.000Z']);
+    });
+});
+
+describe('account payments (CRD-03, ADR 0034)', () => {
+    it('sends a payment taken on the till at the time it was taken', () => {
+        const [item] = toUploadItems([
+            write(
+                'account_payments',
+                {
+                    customer_id: 'c1',
+                    amount_minor: 500,
+                    occurred_at: '2026-12-14T09:30:00.000Z',
+                },
+                1,
+            ),
+        ]);
+
+        expect(item?.device_ts).toBe('2026-12-14T09:30:00.000Z');
+    });
+});

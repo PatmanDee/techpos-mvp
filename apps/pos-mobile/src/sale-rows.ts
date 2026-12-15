@@ -1,7 +1,11 @@
+import { OPEN_SHIFT_ID } from './shifts/sql';
+
 /**
  * The sales row a till writes (ADR 0012), as SQL and parameters, so the
  * columns and their values are tested on Node. The credit book (CRD-02,
  * ADR 0033) adds the manager who approved going over the customer's limit.
+ * ADR 0034: the sale takes the till's open shift in the same insert (null
+ * without one; the server then flags it no_shift while shifts are on).
  */
 export type SaleRowValues = {
     id: string;
@@ -55,11 +59,13 @@ export function saleInsert(v: SaleRowValues): {
         ['cart_discount_approved_by_membership_id', v.cartDiscountApprovedBy],
         ['customer_id', v.customerId],
         ['credit_approved_by_membership_id', v.creditApprovedBy],
+        // The device id is the subquery's parameter.
+        ['shift_id', v.deviceId],
     ];
 
     return {
         sql: `INSERT INTO sales (${row.map(([column]) => column).join(', ')})
-         VALUES (${row.map(() => '?').join(', ')})`,
+         VALUES (${row.map(([column]) => (column === 'shift_id' ? OPEN_SHIFT_ID : '?')).join(', ')})`,
         params: row.map(([, value]) => value),
     };
 }

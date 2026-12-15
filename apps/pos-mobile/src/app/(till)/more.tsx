@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useApp, useSession } from '../../app-state';
@@ -12,6 +13,7 @@ import {
     stockFlagText,
     ticketFlagText,
 } from '../../receipt/receipt';
+import { useShift } from '../../shifts/useShift';
 import { useSync } from '../../sync/SyncProvider';
 import { spacing, type Appearance } from '../../theme';
 import { Button, Card, Chip, Row, Text } from '../../ui';
@@ -34,6 +36,7 @@ export default function More() {
     const { db, lock, appearance, setAppearance } = useApp();
     const session = useSession();
     const sync = useSync();
+    const shifts = useShift();
     const flags = useRows<Flag>(
         db,
         `SELECT f.sale_id, f.kind, f.reason, s.receipt_number, COALESCE(a.occurred_at, e.occurred_at, v.occurred_at) AS adjusted_at FROM sync_flags f
@@ -123,6 +126,16 @@ export default function More() {
                     </Text>
                 ))}
             </Card>
+
+            {shifts.on && (
+                <Card>
+                    <Button
+                        kind="outline"
+                        label={t('more.shift')}
+                        onPress={() => router.push('/shift')}
+                    />
+                </Card>
+            )}
 
             <Card>
                 <Button kind="outline" label={t('more.lock')} onPress={lock} />

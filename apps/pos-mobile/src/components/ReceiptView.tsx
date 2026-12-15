@@ -23,6 +23,7 @@ import {
     type ReceiptStatus,
     type ReceiptTenderRow,
 } from '../receipt/receipt';
+import { useShift } from '../shifts/useShift';
 import { radius, spacing, useTheme } from '../theme';
 import { Button, Card, ErrorText, Text } from '../ui';
 import { when } from '../when';
@@ -52,9 +53,12 @@ export function ReceiptView({ saleId }: { saleId: string }) {
     const { db, session, cashier } = useApp();
     const { c, tint } = useTheme();
     const [voiding, setVoiding] = useState(false);
-    const [sale] = useRows<ReceiptSaleRow & { device_id: string }>(
+    const shifts = useShift();
+    const [sale] = useRows<
+        ReceiptSaleRow & { device_id: string; shift_id: string | null }
+    >(
         db,
-        `SELECT s.id, s.device_id, s.receipt_number, s.currency, s.base_currency, s.prices_include_tax, s.subtotal_minor,
+        `SELECT s.id, s.device_id, s.shift_id, s.receipt_number, s.currency, s.base_currency, s.prices_include_tax, s.subtotal_minor,
                 s.discount_minor, s.cart_discount_minor, s.tax_minor, s.total_minor, s.rounding_minor,
                 s.device_created_at, s.server_received_at,
                 coalesce(b.trading_name, b.name) AS business_name, st.name AS store_name,
@@ -276,6 +280,9 @@ export function ReceiptView({ saleId }: { saleId: string }) {
         voided: receipt.voided !== null,
         refunded: receipt.refunds.length > 0,
         exchanged: tenders.some((tender) => tender.method === 'exchange'),
+        // ADR 0034: with shifts, the window is the sale's own open shift.
+        openShiftId: shifts.shift?.id ?? null,
+        saleShiftId: sale.shift_id,
     });
     const exchangeBlocked = exchangeBlock(sale, {
         on: exchangeRows[0]?.value === '1',

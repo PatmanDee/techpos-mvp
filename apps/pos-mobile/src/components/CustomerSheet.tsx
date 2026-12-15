@@ -19,14 +19,16 @@ import { t, type MessageKey } from '../i18n';
 import { radius, spacing, useTheme } from '../theme';
 import { useTill } from '../till/TillProvider';
 import { Button, ErrorText, Field, Text } from '../ui';
+import { mayTakeAccountPayment } from '../credit/payment';
 import { useAccount } from '../credit/useAccount';
 import { accountLine } from '../receipt/receipt';
 import { useWallet } from '../wallet/useWallet';
 import { walletText } from '../wallet/wallet';
 import { when } from '../when';
+import { AccountPaymentCard } from './AccountPaymentCard';
 import { Sheet } from './Sheet';
 
-type Step = 'summary' | 'search' | 'add';
+type Step = 'summary' | 'search' | 'add' | 'pay';
 
 type SaleRow = {
     id: string;
@@ -66,7 +68,7 @@ export function CustomerSheet({
     const { c } = useTheme();
     const { db, session, cashier } = useApp();
     const cart = useCart();
-    const { levels, terms } = useTill();
+    const { levels, terms, rights } = useTill();
     const customers = useCustomers();
     const [step, setStep] = useState<Step>('search');
     const [query, setQuery] = useState('');
@@ -81,6 +83,7 @@ export function CustomerSheet({
     const [error, setError] = useState<string | null>(null);
     const [existing, setExisting] = useState<CustomerRow | null>(null);
     const [saving, setSaving] = useState(false);
+    const [taken, setTaken] = useState<string | null>(null);
 
     const attached =
         cart.customerId === null
@@ -102,6 +105,7 @@ export function CustomerSheet({
             setError(null);
             setExisting(null);
             setSaving(false);
+            setTaken(null);
         }
         // Only when the sheet opens.
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -256,6 +260,12 @@ export function CustomerSheet({
                     style={styles.flex}
                 />
             </View>
+        ) : step === 'pay' ? (
+            <Button
+                kind="outline"
+                label={t('common.back')}
+                onPress={() => setStep('summary')}
+            />
         ) : step === 'summary' ? (
             <View style={styles.buttons}>
                 <Button
@@ -344,6 +354,17 @@ export function CustomerSheet({
                     {account !== null && !account.on && (
                         <Text variant="muted">{t('customers.accountOff')}</Text>
                     )}
+                    {taken !== null && <Text>{taken}</Text>}
+                    {account !== null && mayTakeAccountPayment(rights) && (
+                        <Button
+                            kind="outline"
+                            label={t('customers.takePayment')}
+                            onPress={() => {
+                                setTaken(null);
+                                setStep('pay');
+                            }}
+                        />
+                    )}
                     <Text variant="muted">
                         {t('customers.sales', { count: sales.length })}
                     </Text>
@@ -363,6 +384,21 @@ export function CustomerSheet({
                         ))
                     )}
                 </View>
+            )}
+
+            {step === 'pay' && attached !== undefined && account !== null && (
+                <AccountPaymentCard
+                    customerId={attached.id}
+                    accountCurrency={account.currency}
+                    onDone={(paid) => {
+                        setTaken(
+                            t('customers.paymentTaken', {
+                                amount: format(paid),
+                            }),
+                        );
+                        setStep('summary');
+                    }}
+                />
             )}
 
             {step === 'search' && (

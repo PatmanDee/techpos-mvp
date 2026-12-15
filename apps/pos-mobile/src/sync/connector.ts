@@ -45,6 +45,7 @@ type DeviceAnswer = {
         till_customers?: unknown;
         till_wallet?: unknown;
         till_credit?: unknown;
+        till_shifts?: unknown;
     };
     modules?: { inventory?: unknown };
 };
@@ -75,6 +76,9 @@ export const TILL_WALLET = 'feature.till_wallet';
 
 /** The device setting that turns the credit book on the till on (ADR 0033, ADR 0025 slice 16). */
 export const TILL_CREDIT = 'feature.till_credit';
+
+/** Shifts and the cash-up on the till, behind the Pennant flag TillShifts (ADR 0034, ADR 0025 slice 17). */
+export const TILL_SHIFTS = 'feature.till_shifts';
 
 /** Entries sent in one request at most. */
 const ENTRY_BATCH = 100;
@@ -161,6 +165,11 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
                 this.db,
                 TILL_CREDIT,
                 answer.features?.till_credit === true ? '1' : '0',
+            );
+            await setSetting(
+                this.db,
+                TILL_SHIFTS,
+                answer.features?.till_shifts === true ? '1' : '0',
             );
             await setSetting(
                 this.db,

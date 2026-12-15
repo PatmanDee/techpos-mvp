@@ -43,6 +43,7 @@ import { CustomerSheet } from '../../components/CustomerSheet';
 import { useCustomersOn } from '../../customers/useCustomers';
 import { ExchangeBanner } from '../../components/ExchangeBanner';
 import { SaveTicketSheet } from '../../components/SaveTicketSheet';
+import { ShiftBanner } from '../../components/ShiftBanner';
 import { SplitTicketSheet } from '../../components/SplitTicketSheet';
 import { TicketBanner } from '../../components/TicketBanner';
 import { TicketsSheet } from '../../components/TicketsSheet';
@@ -667,6 +668,7 @@ export default function Sell() {
         <View style={styles.screen}>
             <View style={styles.main}>
                 <ExchangeBanner />
+                <ShiftBanner />
                 {ticketNotice !== null && (
                     <TicketBanner
                         notice={ticketNotice}

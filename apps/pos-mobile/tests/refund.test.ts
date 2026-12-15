@@ -225,6 +225,26 @@ describe('voidBlock', () => {
         expect(voidBlock(sale, at('2026-12-10T21:59:00.000Z'))).toBeNull();
     });
 
+    it("with shifts, allows a void only in the sale's own open shift, past midnight too (ADR 0034)", () => {
+        const late = {
+            ...at('2026-12-11T01:00:00.000Z'),
+            saleShiftId: 'shift-1',
+            openShiftId: 'shift-1',
+        };
+
+        expect(voidBlock(sale, late)).toBeNull();
+        expect(voidBlock(sale, { ...late, openShiftId: 'shift-2' })).toBe(
+            'other_shift',
+        );
+        expect(voidBlock(sale, { ...late, openShiftId: null })).toBe(
+            'other_shift',
+        );
+        // A sale from before shifts keeps the same-day rule.
+        expect(voidBlock(sale, { ...late, saleShiftId: null })).toBe(
+            'other_day',
+        );
+    });
+
     it('refuses after midnight in Harare, on another till, twice, or after a refund', () => {
         expect(voidBlock(sale, at('2026-12-10T22:00:00.000Z'))).toBe(
             'other_day',

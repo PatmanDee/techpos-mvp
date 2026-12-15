@@ -21,8 +21,9 @@ export type QueuedWrite = Pick<
 
 /**
  * The rows a transaction is about: a sale, a refund (RET-02), a void
- * (RET-06), a stock adjustment (ADR 0027 part 8) or an open ticket and its
- * version (ADR 0030), with the column that holds the time it was made.
+ * (RET-06), a stock adjustment (ADR 0027 part 8), an open ticket and its
+ * version (ADR 0030), a customer (ADR 0031), a shift, count or cash
+ * event, or a payment on account (ADR 0034), with the column that holds the time it was made.
  */
 const HEADS = new Map([
     ['sales', 'device_created_at'],
@@ -33,6 +34,12 @@ const HEADS = new Map([
     ['open_ticket_versions', 'occurred_at'],
     // ADR 0031: a customer added at the till, with their consents.
     ['customers', 'device_created_at'],
+    // ADR 0034: a shift with its opening count, a count with its lines, a cash event.
+    ['shifts', 'device_created_at'],
+    ['shift_counts', 'device_created_at'],
+    ['cash_events', 'device_created_at'],
+    // CRD-03, ADR 0034: a payment on account taken on the till.
+    ['account_payments', 'occurred_at'],
 ]);
 
 /**
@@ -152,6 +159,21 @@ function serverTypes(
             ...data,
             cart: typeof data.cart === 'string' ? JSON.parse(data.cart) : null,
         };
+    }
+
+    // ADR 0034: the till's expected cash, kept as JSON text on the phone.
+    if (table === 'shift_counts' && 'expected' in data) {
+        return {
+            ...data,
+            expected:
+                typeof data.expected === 'string'
+                    ? JSON.parse(data.expected)
+                    : null,
+        };
+    }
+
+    if (table === 'shift_count_lines' && 'loose' in data) {
+        return { ...data, loose: data.loose === 1 || data.loose === true };
     }
 
     if (table === 'sale_lines' && 'price_includes_tax' in data) {

@@ -22,6 +22,8 @@ beforeEach(() => {
         CREATE TABLE refunds (id TEXT PRIMARY KEY, sale_id TEXT, customer_id TEXT, server_received_at TEXT);
         CREATE TABLE refund_payouts (id TEXT PRIMARY KEY, refund_id TEXT, kind TEXT, currency TEXT, amount_minor INTEGER);
         CREATE TABLE sale_voids (id TEXT PRIMARY KEY, sale_id TEXT, server_received_at TEXT);
+        CREATE TABLE account_payments (id TEXT PRIMARY KEY, customer_id TEXT, currency TEXT, amount_minor INTEGER,
+            account_currency TEXT, account_minor INTEGER, created_at TEXT);
     `);
 });
 
@@ -81,6 +83,23 @@ function voided(sale: string, received: string | null = null): void {
         `void-${sale}`,
         sale,
         received,
+    );
+}
+
+function payment(
+    id: string,
+    customer: string | null,
+    accountMinor: number,
+    created: string | null = null,
+): void {
+    db.prepare('INSERT INTO account_payments VALUES (?, ?, ?, ?, ?, ?, ?)').run(
+        id,
+        customer,
+        'ZWG',
+        accountMinor * 40,
+        'USD',
+        accountMinor,
+        created,
     );
 }
 
@@ -155,5 +174,17 @@ describe('ACCOUNT_PENDING on SQLite', () => {
 
         expect(rows).toHaveLength(2);
         expect(rows.map((r) => r.sign).sort()).toEqual(['charge', 'credit']);
+    });
+
+    it("credits this till's waiting payments, in the account's currency (CRD-03, ADR 0034)", () => {
+        payment('p1', 'c1', 600);
+        payment('p2', 'survivor', 150);
+        payment('p3', null, 900, '2026-12-14T10:00:00Z');
+        payment('p4', 'c2', 50);
+
+        expect(pending('c1', 'survivor')).toEqual([
+            { sign: 'credit', currency: 'USD', amount_minor: 600 },
+            { sign: 'credit', currency: 'USD', amount_minor: 150 },
+        ]);
     });
 });

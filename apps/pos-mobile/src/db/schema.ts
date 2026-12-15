@@ -41,6 +41,10 @@ const business_currencies = new Table({
     price_rounding: column.text,
     position: column.integer,
     archived_at: column.text,
+    /** SHF-04, ADR 0034: notes and coins counted, a JSON list of minor units; null for the defaults. */
+    cash_denominations: column.text,
+    /** SHF-07: a difference above this needs approval; null for the default. */
+    variance_threshold_minor: column.integer,
 });
 
 const roles = new Table({
@@ -228,11 +232,14 @@ const sales = new Table(
         credit_approved_by_membership_id: column.text,
         /** POS-07, ADR 0031: the customer attached at the till; no copy of the name. */
         customer_id: column.text,
+        /** ADR 0034: the shift it was sold in; null before shifts or with none open. */
+        shift_id: column.text,
     },
     {
         indexes: {
             by_time: ['device_created_at'],
             by_customer: ['customer_id'],
+            by_shift: ['shift_id'],
         },
     },
 );
@@ -331,8 +338,10 @@ const refunds = new Table(
         customer_id: column.text,
         device_created_at: column.text,
         server_received_at: column.text,
+        /** ADR 0034: the shift its cash went out of. */
+        shift_id: column.text,
     },
-    { indexes: { by_sale: ['sale_id'] } },
+    { indexes: { by_sale: ['sale_id'], by_shift: ['shift_id'] } },
 );
 
 const refund_lines = new Table(
@@ -386,8 +395,106 @@ const sale_voids = new Table(
         reason: column.text,
         device_created_at: column.text,
         server_received_at: column.text,
+        /** ADR 0034: the shift it was voided in (RET-06: the sale's own). */
+        shift_id: column.text,
     },
-    { indexes: { by_sale: ['sale_id'] } },
+    { indexes: { by_sale: ['sale_id'], by_shift: ['shift_id'] } },
+);
+
+/*
+ * SHF-01 to SHF-10, ADR 0034, ADR 0025 slice 17: this shop's shifts, their
+ * counts and cash events. Append-only: a shift is closed by a closing
+ * count (from the till, or from the office when a till is lost).
+ */
+const shifts = new Table(
+    {
+        business_id: column.text,
+        store_id: column.text,
+        device_id: column.text,
+        opened_by_membership_id: column.text,
+        device_created_at: column.text,
+    },
+    { indexes: { by_device: ['device_id', 'device_created_at'] } },
+);
+
+const shift_counts = new Table(
+    {
+        business_id: column.text,
+        shift_id: column.text,
+        /** open, mid, close, or office_close (written by the back office). */
+        kind: column.text,
+        store_id: column.text,
+        device_id: column.text,
+        membership_id: column.text,
+        approved_by_membership_id: column.text,
+        reason: column.text,
+        /** The till's expected cash, JSON minor units by currency; for the server to compare. */
+        expected: column.text,
+        device_created_at: column.text,
+    },
+    { indexes: { by_shift: ['shift_id'] } },
+);
+
+const shift_count_lines = new Table(
+    {
+        business_id: column.text,
+        count_id: column.text,
+        position: column.integer,
+        currency: column.text,
+        denomination_minor: column.integer,
+        quantity: column.integer,
+        loose: column.integer,
+    },
+    { indexes: { by_count: ['count_id'] } },
+);
+
+const cash_events = new Table(
+    {
+        business_id: column.text,
+        store_id: column.text,
+        device_id: column.text,
+        shift_id: column.text,
+        /** pay_in, pay_out, drop or no_sale. */
+        kind: column.text,
+        currency: column.text,
+        amount_minor: column.integer,
+        reason: column.text,
+        note: column.text,
+        membership_id: column.text,
+        approved_by_membership_id: column.text,
+        device_created_at: column.text,
+    },
+    { indexes: { by_shift: ['shift_id'] } },
+);
+
+/*
+ * CRD-03, ADR 0034 slice 4c: payments on account this shop's tills took.
+ * The till writes the whole row; the server sends back only what the
+ * cash-up needs (no customer, account amount or reference), with a
+ * created_at. Until then the row counts in ACCOUNT_PENDING.
+ */
+const account_payments = new Table(
+    {
+        business_id: column.text,
+        store_id: column.text,
+        device_id: column.text,
+        shift_id: column.text,
+        customer_id: column.text,
+        membership_id: column.text,
+        payment_method_id: column.text,
+        /** cash, ecocash, card, bank_transfer, or custom. */
+        method: column.text,
+        currency: column.text,
+        amount_minor: column.integer,
+        rate: column.text,
+        account_currency: column.text,
+        account_minor: column.integer,
+        account_rate: column.text,
+        reference: column.text,
+        occurred_at: column.text,
+        created_at: column.text,
+    },
+    { indexes: { by_shift: ['shift_id'], by_customer: ['customer_id'] } },
 );
 
 /*
@@ -718,6 +825,11 @@ export const AppSchema = new Schema({
     refund_lines,
     refund_payouts,
     sale_voids,
+    shifts,
+    shift_counts,
+    shift_count_lines,
+    cash_events,
+    account_payments,
     stock_levels,
     stock_adjustments,
     stock_adjustment_lines,

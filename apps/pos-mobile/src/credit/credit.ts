@@ -55,9 +55,11 @@ export type TillAccount = {
  * This till's waiting account rows for a customer and anyone the server
  * merged them into (pass the id twice when there is no merge): account
  * tenders of its sales, account payouts of its refunds (to the customer on
- * the refund, else the sale's) and the account tenders of sales it voided.
- * The till offers Account in the account currency only, so these are in
- * it. Six parameters: [id, survivor] three times.
+ * the refund, else the sale's), the account tenders of sales it voided
+ * and the payments it took (CRD-03, ADR 0034), until their server copy
+ * comes back with a created_at and no customer. The till offers Account in
+ * the account currency only, and converts a payment into it, so these are
+ * in it. Eight parameters: [id, survivor] four times.
  */
 export const ACCOUNT_PENDING = `
 SELECT 'charge' AS sign, t.currency, t.amount_minor
@@ -71,14 +73,18 @@ UNION ALL
 SELECT 'credit', t.currency, t.amount_minor
   FROM sale_voids v JOIN sales s ON s.id = v.sale_id JOIN sale_tenders t ON t.sale_id = s.id
  WHERE v.server_received_at IS NULL AND t.kind = 'account' AND s.customer_id IN (?, ?)
+UNION ALL
+SELECT 'credit', a.account_currency, a.account_minor
+  FROM account_payments a
+ WHERE a.created_at IS NULL AND a.customer_id IN (?, ?)
 `;
 
-/** The six parameters of ACCOUNT_PENDING. */
+/** The eight parameters of ACCOUNT_PENDING. */
 export function accountPendingParams(
     customerId: string,
     survivorId: string,
 ): string[] {
-    return Array.from({ length: 3 }, () => [customerId, survivorId]).flat();
+    return Array.from({ length: 4 }, () => [customerId, survivorId]).flat();
 }
 
 /** The customer's account as this till knows it; null when credit was never set up. */

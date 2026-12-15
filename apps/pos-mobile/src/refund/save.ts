@@ -9,7 +9,7 @@ import {
 import type { PowerSyncDatabase } from '@powersync/react-native';
 import { uuidv7 } from '../ids';
 import { nextReceiptNumber, type WriteTx } from '../sale';
-import { refundInsert } from './rows';
+import { refundInsert, voidInsert } from './rows';
 import type { Session } from '../session';
 
 /**
@@ -196,28 +196,16 @@ export async function saveVoid(
     reason: string | null,
 ): Promise<string> {
     const voidId = uuidv7();
-    const {
-        business_id: businessId,
-        store_id: storeId,
-        id: deviceId,
-    } = session.device;
+    const { sql, params } = voidInsert(session.device, {
+        voidId,
+        saleId,
+        cashierMembershipId,
+        approvedBy,
+        reason,
+        at: new Date().toISOString(),
+    });
 
-    await db.execute(
-        `INSERT INTO sale_voids (id, business_id, store_id, device_id, sale_id, cashier_membership_id,
-            approved_by_membership_id, reason, device_created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-            voidId,
-            businessId,
-            storeId,
-            deviceId,
-            saleId,
-            cashierMembershipId,
-            approvedBy,
-            reason,
-            new Date().toISOString(),
-        ],
-    );
+    await db.execute(sql, params);
 
     return voidId;
 }

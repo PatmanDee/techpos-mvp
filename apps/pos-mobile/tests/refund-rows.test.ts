@@ -42,7 +42,9 @@ describe('refundInsert', () => {
     it('names the customer chosen for the wallet', () => {
         const insert = refundInsert(device, 'cash-1', input('cust-9'), ids);
 
-        expect(insert.sql).toMatch(/reason, customer_id, device_created_at\)/);
+        expect(insert.sql).toMatch(
+            /reason, customer_id, device_created_at, shift_id\)/,
+        );
         expect(insert.params).toEqual([
             'ref-1',
             'biz-1',
@@ -61,6 +63,8 @@ describe('refundInsert', () => {
             'Wrong size',
             'cust-9',
             '2026-12-14T10:00:00.000Z',
+            // ADR 0034: the device id finds the till's open shift.
+            'dev-1',
         ]);
     });
 

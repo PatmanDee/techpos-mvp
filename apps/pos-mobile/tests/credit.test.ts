@@ -126,6 +126,8 @@ describe('accountPendingParams', () => {
             'b',
             'a',
             'b',
+            'a',
+            'b',
         ]);
     });
 });
