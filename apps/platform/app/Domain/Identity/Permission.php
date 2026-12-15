@@ -47,6 +47,8 @@ enum Permission: string
     case AdjustWallets = 'wallets.adjust';
     /** CRD-01, CRD-03, CRD-07, ADR 0033: credit terms, payments, adjustments and opening balances. */
     case ManageCredit = 'credit.manage';
+    /** EXP-01, ADR 0035: record and reverse expenses in the back office. */
+    case ManageExpenses = 'expenses.manage';
     case ManageEmployees = 'employees.manage';
     case ManageDevices = 'devices.manage';
     case ManageSettings = 'settings.manage';

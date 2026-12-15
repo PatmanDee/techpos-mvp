@@ -28,13 +28,16 @@ describe('plans and modules (global)', function () {
             ->toBe(['free', 'stock_only', 'shop', 'business']);
 
         $shop = plan('shop');
-        expect($shop->modules())->toBe([Module::Core, Module::Selling, Module::Inventory])
+        expect($shop->modules())->toBe([Module::Core, Module::Selling, Module::Inventory, Module::Insights])
             ->and($shop->limit(Limit::Shops))->toBe(1)
             ->and($shop->limit(Limit::Devices))->toBe(3)
             ->and($shop->limit(Limit::Staff))->toBe(10)
             ->and((string) $shop->price())->toBe('USD 10.00');
 
-        expect(plan('stock_only')->modules())->toBe([Module::Core, Module::Inventory])
+        // ADR 0035: expenses and profit come with Shop and Business only.
+        expect(plan('business')->modules())->toContain(Module::Insights)
+            ->and(plan('free')->modules())->not->toContain(Module::Insights)
+            ->and(plan('stock_only')->modules())->toBe([Module::Core, Module::Inventory])
             ->and((string) plan('free')->price())->toBe('USD 0.00')
             ->and(plan('business')->limit(Limit::Shops))->toBe(3);
     });
@@ -42,7 +45,7 @@ describe('plans and modules (global)', function () {
     it('seeds every module, with prices on the add-ons only', function () {
         $modules = ModuleDefinition::query()->get()->keyBy('key');
 
-        expect($modules->keys()->sort()->values()->all())->toBe(['core', 'fiscal', 'inventory', 'messaging', 'selling'])
+        expect($modules->keys()->sort()->values()->all())->toBe(['core', 'fiscal', 'insights', 'inventory', 'messaging', 'selling'])
             ->and((string) $modules['fiscal']->price())->toBe('USD 10.00')
             ->and($modules['fiscal']->price_unit)->toBe('device')
             ->and((string) $modules['messaging']->price())->toBe('USD 0.00')
@@ -53,7 +56,7 @@ describe('plans and modules (global)', function () {
         app(TenantContext::class)->forget();
 
         expect(Plan::query()->count())->toBe(4)
-            ->and(ModuleDefinition::query()->count())->toBe(5);
+            ->and(ModuleDefinition::query()->count())->toBe(6);
     });
 
     it('always includes Core in a plan', function () {

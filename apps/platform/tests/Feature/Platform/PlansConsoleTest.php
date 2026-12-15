@@ -42,11 +42,11 @@ it('lists the plans and add-ons with their prices', function () {
             ->where('plans.2.key', 'shop')
             ->where('plans.2.name', 'Shop')
             ->where('plans.2.price', '10.00')
-            ->where('plans.2.modules', ['core', 'selling', 'inventory'])
+            ->where('plans.2.modules', ['core', 'selling', 'inventory', 'insights'])
             ->where('plans.2.max_shops', 1)
             ->where('plans.2.clients', 1)
             ->where('addOns.0', ['key' => 'fiscal', 'price' => '10.00', 'price_unit' => 'device'])
-            ->where('modules', fn ($modules) => collect($modules)->pluck('key')->all() === ['selling', 'inventory']));
+            ->where('modules', fn ($modules) => collect($modules)->pluck('key')->all() === ['selling', 'inventory', 'insights']));
 });
 
 it('changes a plan\'s name, price, modules and limits, and audits it', function () {

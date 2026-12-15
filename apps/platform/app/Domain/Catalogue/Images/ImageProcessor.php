@@ -19,7 +19,10 @@ final class ImageProcessor
 
     private const int QUALITY = 82;
 
-    public function process(string $contents): ProcessedImage
+    /**
+     * @param  int  $size  The full image fits a square of this many pixels.
+     */
+    public function process(string $contents, int $size = self::FULL): ProcessedImage
     {
         $source = @imagecreatefromstring($contents);
 
@@ -28,7 +31,7 @@ final class ImageProcessor
         }
 
         $source = $this->upright($source, $contents);
-        $full = $this->fit($source, self::FULL);
+        $full = $this->fit($source, $size);
         $thumb = $this->fit($source, self::THUMB);
 
         return new ProcessedImage(

@@ -37,7 +37,7 @@ describe('modules', function () {
         setLicence($this->business, ['add_ons' => ['fiscal']]);
 
         expect($this->entitlements->has($this->business->id, Module::Fiscal))->toBeTrue()
-            ->and($this->entitlements->modules($this->business->id))->toBe([Module::Core, Module::Selling, Module::Inventory, Module::Fiscal]);
+            ->and($this->entitlements->modules($this->business->id))->toBe([Module::Core, Module::Selling, Module::Inventory, Module::Insights, Module::Fiscal]);
     });
 
     it('keeps each business\'s modules apart', function () {
@@ -57,7 +57,7 @@ describe('modules', function () {
         $this->actingAs($this->owner)
             ->get(route('dashboard'))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('auth.modules', ['core', 'selling', 'inventory'])
+                ->where('auth.modules', ['core', 'selling', 'inventory', 'insights'])
                 ->where('auth.licence.status', 'trial')
                 ->where('auth.licence.plan', 'Shop'));
     });

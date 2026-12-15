@@ -30,6 +30,7 @@ it('shows the owner the plan, modules, limits used, dates and status', function 
                 ['key' => 'core', 'included' => true],
                 ['key' => 'selling', 'included' => true],
                 ['key' => 'inventory', 'included' => true],
+                ['key' => 'insights', 'included' => true],
                 ['key' => 'fiscal', 'included' => true],
                 ['key' => 'messaging', 'included' => false],
             ])

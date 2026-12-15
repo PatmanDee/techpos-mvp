@@ -99,6 +99,12 @@ class RoleController extends Controller
             if (isset($needs[$group]) && ! in_array($needs[$group], $modules, true)) {
                 continue;
             }
+
+            // EXP-01, ADR 0035: recording expenses in the office needs Insights.
+            if ($permission === Permission::ManageExpenses && ! in_array(Module::Insights, $modules, true)) {
+                continue;
+            }
+
             $groups[$group] ??= ['key' => $group, 'label' => self::label('backoffice.permission_groups.'.$group), 'permissions' => []];
             $groups[$group]['permissions'][] = [
                 'value' => $permission->value,

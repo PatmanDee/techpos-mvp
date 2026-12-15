@@ -18,6 +18,9 @@ enum Module: string
     /** Stock: counts, receiving, adjustments. */
     case Inventory = 'inventory';
 
+    /** Expenses in the office and the profit page (EXP-01, EXP-03, ADR 0035). */
+    case Insights = 'insights';
+
     /** ZIMRA fiscalisation (spec 13). */
     case Fiscal = 'fiscal';
 

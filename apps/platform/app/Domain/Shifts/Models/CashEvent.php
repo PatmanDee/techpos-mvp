@@ -23,6 +23,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $amount_minor
  * @property CashEventReason|null $reason
  * @property string|null $note
+ * @property string|null $expense_category SHF-03: as the till sent it, known or not
+ * @property string|null $rate SHF-03: units of the currency per 1 base unit
  * @property string|null $membership_id
  * @property string|null $approved_by_membership_id
  * @property Carbon $device_created_at

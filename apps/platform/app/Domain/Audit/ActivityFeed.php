@@ -9,6 +9,7 @@ use App\Domain\Catalogue\Models\Product;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Customers\Models\CustomerGroup;
 use App\Domain\Devices\Models\Device;
+use App\Domain\Expenses\ExpenseCategory;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Payments\Models\PaymentMethod;
@@ -46,6 +47,7 @@ final class ActivityFeed
         'suppliers' => ['supplier.'],
         'customers' => ['customer.', 'customer_group.', 'wallet.', 'credit.'],
         'shifts' => ['shift.', 'cash.', 'drawer.'],
+        'expenses' => ['expense.'],
         'business' => ['business.'],
     ];
 
@@ -325,9 +327,15 @@ final class ActivityFeed
             'shift.opened' => [$entry->action, ['float' => self::amounts($after['float'] ?? null)]],
             'shift.closed', 'shift.variance_approved' => [$entry->action, ['variance' => self::amounts($after['variance'] ?? null), 'approver' => $text('approver')]],
             'shift.closed_by_office', 'drawer.no_sale' => [$entry->action, []],
-            'cash.paid_in', 'cash.paid_out' => [$entry->action, [
+            'cash.paid_in', 'cash.paid_out' => [$text('category') === '' ? $entry->action : 'cash.paid_out_expense', [
+                'category' => Str::lower(ExpenseCategory::tryFrom($text('category'))?->label() ?? $text('category')),
                 'amount' => self::amount($text('currency'), $after['amount_minor'] ?? null),
                 'reason' => Str::lower(self::text(__('backoffice.shifts.reasons.'.$text('reason')))),
+            ]],
+            // EXP-01, ADR 0035: an expense recorded or reversed in the office.
+            'expense.recorded', 'expense.reversed' => [$entry->action, [
+                'amount' => self::amount($text('currency'), $after['amount_minor'] ?? null),
+                'category' => Str::lower(ExpenseCategory::tryFrom($text('category'))?->label() ?? $text('category')),
             ]],
             'cash.dropped' => [$entry->action, ['amount' => self::amount($text('currency'), $after['amount_minor'] ?? null)]],
             'customer_group.created', 'customer_group.archived', 'customer_group.restored' => [$entry->action, ['name' => $name()]],

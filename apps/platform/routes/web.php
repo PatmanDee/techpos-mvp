@@ -19,6 +19,7 @@ use App\Http\Controllers\Business\CustomerWalletController;
 use App\Http\Controllers\Business\DeviceController;
 use App\Http\Controllers\Business\EmployeeController;
 use App\Http\Controllers\Business\ExchangeRateController;
+use App\Http\Controllers\Business\ExpenseController;
 use App\Http\Controllers\Business\GoodsReceiptController;
 use App\Http\Controllers\Business\MessageController;
 use App\Http\Controllers\Business\NotificationController;
@@ -31,6 +32,7 @@ use App\Http\Controllers\Business\ProductController;
 use App\Http\Controllers\Business\ProductExportController;
 use App\Http\Controllers\Business\ProductImageController;
 use App\Http\Controllers\Business\ProductImportController;
+use App\Http\Controllers\Business\ProfitController;
 use App\Http\Controllers\Business\PurchaseOrderController;
 use App\Http\Controllers\Business\RoleController;
 use App\Http\Controllers\Business\SearchController;
@@ -252,6 +254,14 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::get('shifts/export', [ShiftController::class, 'export'])->middleware('throttle:10,1')->name('shifts.export');
         Route::get('shifts/{shift}', [ShiftController::class, 'show'])->whereUuid('shift')->name('shifts.show');
         Route::post('shifts/{shift}/close', [ShiftController::class, 'close'])->whereUuid('shift')->name('shifts.close');
+        // Expenses and simple profit (EXP-01, EXP-03, SHF-03, ADR 0035).
+        Route::get('expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+        Route::get('expenses/create', [ExpenseController::class, 'create'])->name('expenses.create');
+        Route::post('expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+        Route::post('expenses/pay-outs/{event}', [ExpenseController::class, 'payOut'])->whereUuid('event')->name('expenses.pay-out');
+        Route::post('expenses/{expense}/reverse', [ExpenseController::class, 'reverse'])->whereUuid('expense')->name('expenses.reverse');
+        Route::get('expenses/{expense}/photo', [ExpenseController::class, 'photo'])->whereUuid('expense')->name('expenses.photo');
+        Route::get('profit', ProfitController::class)->name('profit');
         // Messages to customers (NOT-01, NOT-05, ADR 0032 part 9).
         Route::post('customers/{customer}/messages/wallet', [CustomerMessageController::class, 'wallet'])->middleware('throttle:20,1')->name('customers.messages.wallet');
         Route::post('customers/{customer}/messages/statement', [CustomerMessageController::class, 'statement'])->middleware('throttle:20,1')->name('customers.messages.statement');

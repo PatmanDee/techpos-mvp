@@ -490,7 +490,7 @@ it('sends a till its own shop\'s shifts, counts, cash events and account payment
             $countId = (string) Str::uuid7();
             DB::table('shift_counts')->insert(['id' => $countId, 'business_id' => $business->id, 'shift_id' => $shiftId, 'kind' => 'open', 'store_id' => $store->id, 'device_id' => $device->id, 'device_created_at' => now()]);
             DB::table('shift_count_lines')->insert(['id' => (string) Str::uuid7(), 'business_id' => $business->id, 'count_id' => $countId, 'position' => 1, 'currency' => 'USD', 'denomination_minor' => 2000, 'quantity' => 1]);
-            DB::table('cash_events')->insert(['id' => (string) Str::uuid7(), 'business_id' => $business->id, 'store_id' => $store->id, 'device_id' => $device->id, 'shift_id' => $shiftId, 'kind' => 'drop', 'currency' => 'USD', 'amount_minor' => 500, 'device_created_at' => now()]);
+            DB::table('cash_events')->insert(['id' => (string) Str::uuid7(), 'business_id' => $business->id, 'store_id' => $store->id, 'device_id' => $device->id, 'shift_id' => $shiftId, 'kind' => 'pay_out', 'reason' => 'expense', 'expense_category' => 'transport', 'rate' => '1', 'currency' => 'USD', 'amount_minor' => 500, 'device_created_at' => now()]);
             DB::table('account_payments')->insert(['id' => (string) Str::uuid7(), 'business_id' => $business->id, 'customer_id' => (string) Str::uuid7(), 'store_id' => $store->id, 'device_id' => $device->id, 'shift_id' => $shiftId, 'method' => 'cash', 'currency' => 'USD', 'amount_minor' => 1000, 'rate' => '1', 'account_currency' => 'USD', 'account_minor' => 1000, 'account_rate' => '1', 'occurred_at' => now()]);
         }
 
@@ -506,6 +506,9 @@ it('sends a till its own shop\'s shifts, counts, cash events and account payment
         ->and($download('shift_counts'))->toHaveCount(1)
         ->and($download('shift_count_lines'))->toHaveCount(1)
         ->and(array_column($download('cash_events'), 'store_id'))->toBe([$mbare->id])
+        // ADR 0035: a till's own expenses keep their category and rate; the expenses table itself never syncs.
+        ->and($download('cash_events')[0])->toMatchArray(['expense_category' => 'transport', 'rate' => '1.000000'])
+        ->and($download('expenses'))->toBe([])
         ->and(array_column($download('account_payments'), 'store_id'))->toBe([$mbare->id])
         ->and($download('account_payments')[0])->toHaveKeys(['shift_id', 'method', 'currency', 'amount_minor', 'created_at'])
         ->and($download('business_currencies')[0])->toHaveKeys(['cash_denominations', 'variance_threshold_minor'])

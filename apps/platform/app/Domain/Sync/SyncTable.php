@@ -481,6 +481,10 @@ enum SyncTable: string
                 'amount_minor' => ['nullable', 'required_unless:kind,no_sale', 'prohibited_if:kind,no_sale', 'integer', self::integer(...), 'min:1'],
                 'reason' => ['nullable', 'required_if:kind,pay_in,pay_out', 'prohibited_if:kind,no_sale', Rule::enum(CashEventReason::class)],
                 'note' => ['nullable', 'required_if:reason,other', 'string', 'max:255'],
+                // SHF-03, ADR 0035: an expense's category and rate. Missing or
+                // unknown ones are flagged, not refused.
+                'expense_category' => ['sometimes', 'nullable', 'string', 'max:24'],
+                'rate' => ['sometimes', ...array_replace($rate, [0 => 'nullable'])],
                 'membership_id' => ['present', 'nullable', 'uuid'],
                 'approved_by_membership_id' => $membership,
             ],

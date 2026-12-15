@@ -19,6 +19,7 @@ use App\Features\RefundToWallet;
 use App\Features\TillCredit;
 use App\Features\TillCustomers;
 use App\Features\TillExchange;
+use App\Features\TillExpenses;
 use App\Features\TillOpenTickets;
 use App\Features\TillShifts;
 use App\Features\TillStock;
@@ -142,6 +143,8 @@ class DeviceController extends Controller
                 'till_credit' => Feature::for($business)->active(TillCredit::class),
                 // ADR 0034, ADR 0025 slice 17: shifts and cash-up on the till (SHF-01 to SHF-10).
                 'till_shifts' => Feature::for($business)->active(TillShifts::class),
+                // ADR 0035, ADR 0025 slice 18: expenses paid from the till (SHF-03).
+                'till_expenses' => Feature::for($business)->active(TillExpenses::class),
             ],
             // Stock levels and the negative-stock check (POS-09) need the Inventory module.
             'modules' => ['inventory' => $inventory],

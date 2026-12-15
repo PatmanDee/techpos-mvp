@@ -19,6 +19,7 @@ return [
         'core' => 'Core',
         'selling' => 'Selling (POS)',
         'inventory' => 'Inventory',
+        'insights' => 'Insights (expenses and profit)',
         'fiscal' => 'Fiscal',
         'messaging' => 'Messaging',
     ],

@@ -71,6 +71,7 @@ parameters:
         - database/migrations/2026_12_28_000001_create_credit_book.php
         - database/migrations/2026_12_28_000002_add_account_message_kinds.php
         - database/migrations/2026_12_29_000001_create_shifts.php
+        - database/migrations/2026_12_30_000001_create_expenses.php
         - app/Features/
         - config/pos.php
         - routes/admin.php

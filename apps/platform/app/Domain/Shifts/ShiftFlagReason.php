@@ -21,6 +21,13 @@ enum ShiftFlagReason: string
     /** A pay-in, pay-out, drop or no-sale by someone whose role does not allow it. */
     case CashNotAllowed = 'cash_not_allowed';
 
+    // SHF-03, ADR 0035: an expense paid at a till.
+
+    /** No category, or one this server does not know: kept as "other". */
+    case ExpenseCategoryMissing = 'expense_category_missing';
+    /** No usable rate from the till: today's was used, or no expense was made when there is none. */
+    case ExpenseRateMissing = 'expense_rate_missing';
+
     // CRD-03, ADR 0034 slice 4c: a payment on account taken on a till,
     // kept and flagged, never refused.
 

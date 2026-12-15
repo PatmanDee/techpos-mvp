@@ -4,6 +4,7 @@ namespace App\Domain\Shifts\Actions;
 
 use App\Domain\Audit\Audit;
 use App\Domain\Cash\Models\CashMovement;
+use App\Domain\Expenses\Actions\RecordTillExpense;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Permission;
 use App\Domain\Money\CashUp;
@@ -33,13 +34,14 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  *   variance (Money\CashUp), keeps them in shift_results, and checks the
  *   threshold and its approval (SHF-07). A second close is flagged.
  * - A pay-in, pay-out or drop writes its cash movement into the shift; a
- *   no-sale writes none. Each is audited and checked against the role.
+ *   no-sale writes none. Each is audited and checked against the role. A
+ *   pay-out for an expense also makes the expense (SHF-03, ADR 0035).
  *
  * Audit entries hold currencies, amounts and reason codes, never a note.
  */
 final readonly class RecordShiftActivity
 {
-    public function __construct(private ShiftCash $cash, private Audit $audit) {}
+    public function __construct(private ShiftCash $cash, private RecordTillExpense $expense, private Audit $audit) {}
 
     /**
      * @return list<string>
@@ -115,8 +117,13 @@ final readonly class RecordShiftActivity
             );
         }
 
+        foreach ($this->expense->handle($event) as $reason) {
+            $flags = [...$flags, ...$this->flag($event->shift_id, 'cash_event', $event->id, $reason, [])];
+        }
+
         $this->audit->record($event->kind->auditAction(), $event, after: match ($event->kind) {
-            CashEventKind::PayIn, CashEventKind::PayOut => ['currency' => $event->currency, 'amount_minor' => $event->amount_minor, 'reason' => $event->reason?->value],
+            CashEventKind::PayIn, CashEventKind::PayOut => ['currency' => $event->currency, 'amount_minor' => $event->amount_minor, 'reason' => $event->reason?->value]
+                + (RecordTillExpense::isExpense($event) ? ['category' => RecordTillExpense::category($event)->value] : []),
             CashEventKind::Drop => ['currency' => $event->currency, 'amount_minor' => $event->amount_minor],
             CashEventKind::NoSale => [],
         });

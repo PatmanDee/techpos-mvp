@@ -265,7 +265,7 @@ streams:
 
   cash_events:
     auto_subscribe: true
-    query: SELECT id, business_id, store_id, device_id, shift_id, kind, currency, amount_minor, reason, note, membership_id, approved_by_membership_id, device_created_at FROM cash_events WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id')
+    query: SELECT id, business_id, store_id, device_id, shift_id, kind, currency, amount_minor, reason, note, membership_id, approved_by_membership_id, device_created_at, expense_category, rate FROM cash_events WHERE business_id = auth.parameter('business_id') AND store_id = auth.parameter('store_id')
 
   # ADR 0034 (CRD-03, SHF-04): the till's own shop's account payments, so
   # cash taken on account stays in the shift's expected cash after it

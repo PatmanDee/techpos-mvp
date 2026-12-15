@@ -12,6 +12,7 @@ use App\Domain\Customers\Models\Customer;
 use App\Domain\Customers\Models\CustomerGroup;
 use App\Domain\Devices\DeviceAccessToken;
 use App\Domain\Devices\Models\Device;
+use App\Domain\Expenses\Models\Expense;
 use App\Domain\Identity\Models\Membership;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Pins\PinHasher;
@@ -23,6 +24,7 @@ use App\Domain\Messaging\Models\BusinessMessage;
 use App\Domain\Messaging\UnconfiguredOneTimeCodeSender;
 use App\Domain\Messaging\WaLinkMessageSender;
 use App\Domain\Payments\Models\PaymentMethod;
+use App\Domain\Profit\ProfitReport;
 use App\Domain\Purchasing\Models\GoodsReceipt;
 use App\Domain\Purchasing\Models\PurchaseOrder;
 use App\Domain\Purchasing\Models\Supplier;
@@ -47,8 +49,10 @@ use App\Policies\CounterPolicy;
 use App\Policies\CustomerPolicy;
 use App\Policies\DevicePolicy;
 use App\Policies\ExchangeRatePolicy;
+use App\Policies\ExpensePolicy;
 use App\Policies\MembershipPolicy;
 use App\Policies\PaymentMethodPolicy;
+use App\Policies\ProfitPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\ShiftPolicy;
 use App\Policies\StockPolicy;
@@ -159,6 +163,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(AccountEntry::class, AccountEntryPolicy::class);
         Gate::policy(BusinessMessage::class, BusinessMessagePolicy::class);
         Gate::policy(Shift::class, ShiftPolicy::class);
+        Gate::policy(Expense::class, ExpensePolicy::class);
+        Gate::policy(ProfitReport::class, ProfitPolicy::class);
     }
 
     /**

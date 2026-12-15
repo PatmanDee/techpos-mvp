@@ -95,6 +95,12 @@ return [
         'disk' => env('POS_IMAGES_DISK', 'local'),
     ],
 
+    // Photos of expense receipts (ADR 0035): must be a private disk, kept
+    // apart from product images so moving those never exposes these.
+    'receipts' => [
+        'disk' => env('POS_RECEIPTS_DISK', 'local'),
+    ],
+
     // Product imports (ADR 0022): the uploaded CSV files, kept until imported or a week old.
     'imports' => [
         'disk' => env('POS_IMPORTS_DISK', 'local'),
