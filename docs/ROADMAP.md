@@ -684,8 +684,8 @@ Built in five slices, each on the one before:
     currency. Cash goes into the shift. Flags `account_customer_missing`, `account_customer_erased`,
     `account_not_enabled`, `account_currency_mismatch`, `account_payment_not_allowed`.
   - Back office (SHF-08, SHF-09): Sales ▸ Shifts with filters, "over the threshold" and CSV; one shift laid out to
-    print with each currency's cash, other methods marked unverified, counts and events, Send on WhatsApp (wa.me with
-    no number) and the office close with a reason. The bell warns about shifts open over a day. Activity has a
+    print with each currency's cash, other methods marked unverified, counts and events, Send on WhatsApp (wa.me to
+    the owner's number) and the office close with a reason. The bell warns about shifts open over a day. Activity has a
     Shifts area.
   - Till: More → Shift and cash, the Sell banner, and "Take a payment" on the customer sheet. Behind the Pennant
     flag `TillShifts` (`features.till_shifts`), off; payments behind `TillCredit`.
@@ -707,6 +707,29 @@ further. Two things it has that we did not plan:
   CSV export. One shift opens its summary (SHF-08). This is how an owner finds the cashier who is often short.
 - **A "See expected cash" right.** The count stays blind by default (SHF-05); a manager closing a till may be given
   the right to see expected cash before submitting. Audited like any permission change.
+
+- **Slice 5: expenses and simple profit: built, tests passing, browser checks with real rows and emulator checks
+  pending** ([ADR 0035](adr/0035-expenses-and-simple-profit.md), [ADR 0025](adr/0025-till-app-design.md) slice 18).
+  The last slice of Stage 6.
+  - Expenses (EXP-01): append-only `expenses` with a fixed category, a shop or the whole business, any enabled
+    currency at the rate of the day it was paid, and an optional private receipt photo. Corrected by a reversing row.
+    A likely duplicate is a warning.
+  - From the till (SHF-03): "Expense" is a pay-out reason with a category; the server makes the linked expense and
+    moves no more cash. "Stock bought" is its own reason and not an expense. Flags, never refusals:
+    `expense_category_missing`, `expense_rate_missing`. Older pay-outs: "Record as expense", once each.
+  - Profit (EXP-03): sales and refunds without VAT, cost of goods, payment fees, expenses and stock losses, on Harare
+    days, for a shop or all, in the base currency at stored rates and costs. The money rule `Money\SimpleProfit` with
+    `test-vectors/simple-profit.json`, in PHP only. Sales with no known cost are left out, with the percentage
+    covered and the items named. Tills that have not synced since the period ended are named.
+  - Rights and plan: new `expenses.manage` (Owner, Manager); profit needs `reports.view` and `costs.view`. New module
+    Insights on Shop and Business. Till expenses are kept on every plan.
+  - Back office: an Insights group with Profit and Expenses. Activity has an Expenses area.
+  - Till: the two reasons and the category on Pay out, behind `TillExpenses` (`features.till_expenses`), off.
+  - Sync: `cash_events.expense_category` and `rate`. Expenses and profit never go to a till.
+  - Not in this slice: profit by item, category or cashier, charts, other reporting currencies, cash differences and bad
+    debts (Stage 10); recurring expenses (EXP-02, phase 2); receipt photos from the till (needs an offline file queue).
+  - Pest: `TillExpensesUploadTest`, `OfficeExpensesTest`, `ProfitTest`, `SyncStreamsTest`, `LicenceTest`,
+    `TestVectorsTest`. Vitest: `shift.test.ts`, `shift-sql.test.ts`. `composer mutate` 99.22%.
 
 ## Stage 7: Payments
 
@@ -734,7 +757,7 @@ Materialised views, reports in any reporting currency at stored rates, cash by c
   hour, day, week, month or year, filtered by shop, till and cashier, in the reporting currency at stored rates.
   Sales by hour of day shows when to put more staff on. Where Loyverse stops: no tax breakdown, no margin, one
   currency, and cost of goods it does not explain; ours adds VAT per rate and per-currency tenders. A simple version
-  can come with the Stage 6 slice 5 profit view.
+  came with the Stage 6 slice 5 profit page (ADR 0035): one period, no chart, no split by item or cashier.
 - To decide: how far back Free may report and whether exports are paid only (Loyverse allows 31 days and exports
   only on paid plans). A plans question for ADR 0016, not built yet.
 

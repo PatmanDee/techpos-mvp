@@ -8,7 +8,8 @@
   [ADR 0006](0006-sync-and-conflicts.md) (never refuse, flag), [ADR 0025](0025-till-app-design.md) (the till,
   slice 17), [ADR 0026](0026-refunds-voids-and-ledgers.md) (the cash ledger and the void window),
   [ADR 0033](0033-credit-book.md) (payments on account, now also taken on the till)
-- Spec: SHF-01, SHF-02, SHF-04 to SHF-10; CRD-03; RET-06. SHF-03 (expenses) is slice 5.
+- Spec: SHF-01, SHF-02, SHF-04 to SHF-10; CRD-03; RET-06. SHF-03 (expenses) is slice 5,
+  [ADR 0035](0035-expenses-and-simple-profit.md).
 - Code: `apps/platform/app/Domain/Shifts/`, `app/Domain/Money/CashUp.php`, the migration
   `2026_12_29_000001_create_shifts.php`, `app/Features/TillShifts.php`,
   `app/Domain/Credit/Actions/RecordTillAccountPayment.php`, `app/Http/Controllers/Business/ShiftController.php`,
@@ -124,7 +125,9 @@ ADR 0033 left this out until shifts existed. Now:
   - the other methods, marked unverified;
   - every count, the cashiers, and the events.
 
-  It prints, and Send on WhatsApp opens a wa.me link with no number.
+  It prints, and Send on WhatsApp opens a wa.me link to the owner's number (SHF-08), in the person's own WhatsApp.
+  If the owner has no number, the page says there is nothing to send. (Corrected 2026-12-15: this said "with no
+  number". The till's own link, part 9, does have none.)
 - **The office close.** For a till that was lost, broken or wiped with its shift open, someone with `reports.view`
   and `approvals.give` closes the shift with a reason. It is written as an `office_close` count carrying the shop,
   so the till hears of it, and it is audited. No cash is counted. A till close that arrives later is flagged

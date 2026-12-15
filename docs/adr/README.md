@@ -39,5 +39,6 @@ never rewrite an accepted one, supersede it with a new record instead.
 | [0032](0032-store-credit-wallet-and-business-messages.md) | Store credit wallet and business messages: the ledger, flags not refusals, liability report, tills, wa.me messages and their log (Stage 6, slice 2) |
 | [0033](0033-credit-book.md) | Credit book: the ledger, one account currency, flags not refusals, aging, statements, reminders, import, tills (Stage 6, slice 3) |
 | [0034](0034-shifts-and-cash-up.md) | Shifts and cash-up: floats, blind counts per currency, approvals, the office close, till account payments (Stage 6, slice 4) |
+| [0035](0035-expenses-and-simple-profit.md) | Expenses and simple profit: one ledger, till pay-outs as expenses, stored rates and costs, unknown costs left out and named, the Insights module (Stage 6, slice 5) |
 
 Template: Title, Status, Date, Spec references, Context (optional), Decision, Consequences.

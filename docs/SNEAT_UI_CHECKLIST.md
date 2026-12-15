@@ -199,6 +199,15 @@ so nobody re-opens them by accident.
   coins counted" (comma-separated) and "Difference that needs approval" for each currency with a smallest cash. The
   bell warns about shifts open more than a day. Covered by Pest. The empty list and the Currencies fields seen in the
   browser (2026-12-14, light and dark, desktop and 375px); one shift not yet, as there are no shifts.
+- [x] Expenses and Profit (EXP-01, EXP-03, SHF-03, ADR 0035, 2026-12-15): an Insights group in the sidebar (ChartColumn
+  icon) with Profit (TrendingUp icon) and Expenses (Banknote icon), also in the navbar search. Expenses: till pay-outs
+  not recorded yet with "Record as expense", shop and category selects, from and to date pickers, Clear, the total,
+  and a table with a Reversed badge, the rate, the receipt link and Reverse (a dialog with a required reason). Add an
+  expense: one card, with the duplicate warning above a button that then says "Save it anyway". Profit: period
+  buttons and dates, tills that may have more to send in a warning box, the sum line by line, the percentage of
+  sales covered, and the items with no known cost. Covered by Pest. Profit (with real sales, none with a cost price),
+  the empty Expenses list and the form with its errors seen in the browser (2026-12-15, light and dark, desktop and
+  375px).
 - [ ] Check the customer pages in the browser, light and dark, desktop and 375px, with real rows.
 - [ ] Check the store credit card, the Store credit and Messages pages in the browser, light and dark, desktop and
   375px, with real rows.
@@ -207,6 +216,8 @@ so nobody re-opens them by accident.
 - [ ] Check the stock pages in the browser, light and dark, desktop and 375px, with real rows.
 - [ ] Check the Shifts list, one shift (printed too), the office close and the Currencies cash-up fields in the
   browser, light and dark, desktop and 375px, with real shifts from a till.
+- [ ] Check Expenses with rows, the receipt photo, the duplicate warning, "Record as expense" and Reverse, and Profit
+  with costs, in the browser, light and dark, desktop and 375px.
 
 ## 6. Forms
 

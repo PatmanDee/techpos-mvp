@@ -1046,3 +1046,32 @@ Still to check on the emulator and tablet, with `TillShifts` and `TillCredit` on
 - an office close reaching the till;
 - a cash payment on account in ZiG to a USD account, and its expected cash;
 - an EcoCash payment with a reference.
+
+## Slice 18 as built (2026-12-15): expenses paid from the till
+
+The rules are in [ADR 0035](0035-expenses-and-simple-profit.md) (Stage 6, slice 5; SHF-03, EXP-01). These are the
+till's decisions, within the decision above:
+
+- **Behind a flag.** The two new reasons show only while `TillExpenses` (synced as `feature.till_expenses`) is on.
+  They sit inside Shift and cash, so `TillShifts` must be on too.
+- **Pay out** (More → Shift and cash, `src/components/CashForm.tsx`, moved out of `shift.tsx` unchanged otherwise).
+  "Expense" and "Stock bought" come first in the reasons. "Expense" asks "What was it for?" with the seven categories
+  as chips; one must be chosen, and "Other" needs a note. "Stock bought" says it is not counted as an expense and
+  that the stock must still be received in the back office. Pay in never offers either.
+- **Who may.** As before: `cash.pay_in_out`, or a manager's PIN.
+- **One row.** `cashEntry` checks what was typed and gives the row to save, with the category and the rate in force
+  for an expense only. The amount leaves the expected cash once, like any pay-out. With no rate on the till for that
+  currency the expense is still saved, and the server uses its own rate and flags it.
+- **Columns.** `cash_events.expense_category` and `rate`, in the local schema and the sync config.
+- **Pure and tested** (vitest): `tests/shift.test.ts` (the reasons with the flag on and off, the category, the note,
+  the rate, the amount) and `tests/shift-sql.test.ts` (the row and the expected cash, on `node:sqlite`).
+- **No new native module.** Everything runs through Metro.
+
+Still to check on the emulator and tablet, with `TillShifts` and `TillExpenses` on, in light and dark, at font scale
+1.3 and 360 × 640 dp:
+
+- an expense in USD and in ZiG, and the expected cash after each;
+- an expense by a cashier with a manager's PIN;
+- "Other" without a note, and no category chosen;
+- stock bought with till cash;
+- an expense made offline that uploads later, and appears under Insights ▸ Expenses.
