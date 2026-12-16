@@ -129,6 +129,23 @@ describe('the shifts list', function () {
             ->and($ids(['from' => '2026-11-28', 'to' => '2026-11-28']))->toBe([$other]);
     });
 
+    it('filters by whole Harare days, so a shift just after midnight is on its own day', function () {
+        // 00:30 in Harare is 22:30 UTC the day before; 23:30 is still the same day.
+        $early = (string) Str::uuid7();
+        $late = (string) Str::uuid7();
+        upload([...shiftOpenItems($early, at: '2026-11-28T00:30:00+02:00'), ...shiftOpenItems($late, at: '2026-11-28T23:30:00+02:00')])->assertOk();
+        $next = (string) Str::uuid7();
+        upload(shiftOpenItems($next, at: '2026-11-29T00:30:00+02:00'))->assertOk();
+        app('auth')->forgetGuards();
+        $this->actingAs($this->owner);
+
+        $ids = fn (array $query): array => array_column($this->get(route('business.shifts.index', $query))->viewData('page')['props']['shifts']['data'], 'id');
+
+        expect($ids(['from' => '2026-11-28', 'to' => '2026-11-28']))->toBe([$late, $early])
+            ->and($ids(['to' => '2026-11-27']))->toBe([])
+            ->and($ids(['from' => '2026-11-29']))->toBe([$next]);
+    });
+
     it('downloads the list as CSV, one row per currency', function () {
         shiftDay();
 

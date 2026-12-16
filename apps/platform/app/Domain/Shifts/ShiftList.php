@@ -59,11 +59,11 @@ final class ShiftList
         }
 
         if ($filters->from !== null) {
-            $query->where('shifts.device_created_at', '>=', $filters->from->setTimezone(TaxRates::TIMEZONE)->startOfDay());
+            $query->where('shifts.device_created_at', '>=', $filters->from->setTimezone(TaxRates::TIMEZONE)->startOfDay()->utc());
         }
 
         if ($filters->to !== null) {
-            $query->where('shifts.device_created_at', '<', $filters->to->setTimezone(TaxRates::TIMEZONE)->startOfDay()->addDay());
+            $query->where('shifts.device_created_at', '<', $filters->to->setTimezone(TaxRates::TIMEZONE)->startOfDay()->addDay()->utc());
         }
 
         $closed = fn (QueryBuilder $s) => $s->from('shift_counts')->whereColumn('shift_counts.shift_id', 'shifts.id')
