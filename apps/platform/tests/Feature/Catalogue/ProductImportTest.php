@@ -15,10 +15,14 @@ use App\Domain\Identity\Permission;
 use App\Domain\Identity\SystemRole;
 use App\Domain\Tenancy\Models\Store;
 use App\Models\User;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
+use League\Flysystem\Filesystem;
+use League\Flysystem\Local\LocalFilesystemAdapter;
+use League\Flysystem\UnableToDeleteFile;
 
 /*
 | MIG-03, PRD-10, ADR 0022: products from a CSV file.
@@ -62,6 +66,33 @@ function uploadCsv(array|string $lines, string $name = 'products.csv'): TestResp
     return test()->post(route('business.products.import.store'), [
         'file' => UploadedFile::fake()->createWithContent($name, $contents),
     ]);
+}
+
+/**
+ * The import disk, refusing its next deletes, as Windows does while another
+ * program (a virus scanner, a backup) holds the file open.
+ */
+function refuseImportDeletes(int $times): void
+{
+    $root = Storage::disk('local')->path('');
+    $adapter = new class($root, $times) extends LocalFilesystemAdapter
+    {
+        public function __construct(string $root, private int $refusals)
+        {
+            parent::__construct($root);
+        }
+
+        public function delete(string $path): void
+        {
+            if ($this->refusals-- > 0) {
+                throw UnableToDeleteFile::atLocation($path, 'Resource temporarily unavailable');
+            }
+
+            parent::delete($path);
+        }
+    };
+
+    Storage::set('local', new FilesystemAdapter(new Filesystem($adapter), $adapter, ['root' => $root, 'throw' => false]));
 }
 
 function latestImport(): ProductImport
@@ -492,6 +523,52 @@ describe('the import record', function () {
 
         Storage::disk('local')->assertMissing($old->path);
         expect(inBusiness($this->business, fn () => ProductImport::query()->whereKey($old->id)->sole()->status))->toBe('expired');
+    });
+
+    it('tries again when the uploaded file is in use for a moment', function () {
+        uploadCsv([IMPORT_HEADER, ['Cement', '', '', '', '', '', '', '10.50', '', '']]);
+        $import = latestImport();
+        refuseImportDeletes(2);
+
+        importLatest();
+
+        Storage::disk('local')->assertMissing($import->path);
+        expect(latestImport()->path)->toBeNull();
+    });
+
+    it('remembers a file it could not delete, and the daily clean-up deletes it', function () {
+        uploadCsv([IMPORT_HEADER, ['Cement', '', '', '', '', '', '', '10.50', '', '']]);
+        $path = latestImport()->path;
+        refuseImportDeletes(1000);
+
+        importLatest()->assertSessionHasNoErrors();
+
+        Storage::disk('local')->assertExists($path);
+        expect(latestImport())->status->toBe('imported')->path->toBe($path);
+
+        $this->artisan('catalogue:prune-imports')->assertSuccessful();
+        expect(latestImport()->path)->toBe($path);
+
+        refuseImportDeletes(0);
+        $this->artisan('catalogue:prune-imports')->assertSuccessful();
+
+        Storage::disk('local')->assertMissing($path);
+        expect(latestImport())->status->toBe('imported')->path->toBeNull();
+    });
+
+    it('keeps trying to delete an old preview that was in use', function () {
+        uploadCsv([IMPORT_HEADER, ['Sand', '', '', '', '', '', '', '1.50', '', '']]);
+        $path = latestImport()->path;
+        $this->travel(8)->days();
+
+        refuseImportDeletes(1000);
+        $this->artisan('catalogue:prune-imports')->assertSuccessful();
+        expect(latestImport())->status->toBe('expired')->path->toBe($path);
+
+        refuseImportDeletes(0);
+        $this->artisan('catalogue:prune-imports')->assertSuccessful();
+        Storage::disk('local')->assertMissing($path);
+        expect(latestImport()->path)->toBeNull();
     });
 });
 

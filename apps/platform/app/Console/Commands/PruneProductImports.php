@@ -11,7 +11,8 @@ use Illuminate\Console\Command;
 /**
  * ADR 0022: deletes uploaded product files that were previewed but not
  * imported within a week, business by business; the import's record and
- * results stay, marked expired. Runs daily.
+ * results stay, marked expired. Also deletes files an earlier try could not
+ * delete because another program held them open. Runs daily.
  */
 class PruneProductImports extends Command
 {
@@ -41,12 +42,14 @@ class PruneProductImports extends Command
                 $count = 0;
 
                 foreach (ProductImport::query()->where('status', ProductImport::PREVIEWED)->where('created_at', '<', $cutoff)->get() as $import) {
-                    if ($import->path !== null) {
-                        ImportFiles::disk()->delete($import->path);
-                    }
-
-                    $import->forceFill(['status' => ProductImport::EXPIRED, 'path' => null])->save();
+                    $import->forceFill(['status' => ProductImport::EXPIRED])->save();
                     $count++;
+                }
+
+                foreach (ProductImport::query()->where('status', '<>', ProductImport::PREVIEWED)->whereNotNull('path')->get() as $import) {
+                    if ($import->path !== null && ImportFiles::delete($import->path)) {
+                        $import->forceFill(['path' => null])->save();
+                    }
                 }
 
                 return $count;

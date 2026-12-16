@@ -111,10 +111,10 @@ class ProductImportController extends Controller
         }
 
         $result = $importer->run($import, $contents, true, $this->mayChangeCosts($request));
-        ImportFiles::disk()->delete($import->path ?? '');
+        $deleted = ImportFiles::delete($import->path);
         $import->forceFill([
             'status' => ProductImport::IMPORTED,
-            'path' => null,
+            'path' => $deleted ? null : $import->path,
             'imported_at' => now(),
             'results' => $result->toArray($this->cellsByLine($contents)),
         ])->save();
