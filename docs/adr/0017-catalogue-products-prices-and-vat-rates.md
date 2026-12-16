@@ -84,7 +84,8 @@ cross-tenant test that expects failure. Existing businesses got Retail and Whole
   rate row is never edited. Changes are in `platform_audit_log` (`tax_rate.scheduled`).
 - Each product has a category: standard, zero-rated or exempt (TAX-02). A business that is not
   VAT-registered sees no tax setting and its products keep the standard category (TAX-01), so they
-  are ready if it registers.
+  are ready if it registers. The till sells them at 0% VAT until then (fixed 2026-12-16: it used
+  the category's rate whether or not the business was registered).
 - Days are in Harare. The fiscal device's configuration takes precedence later (TAX-07, Stage 9).
 
 ### Access

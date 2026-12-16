@@ -68,9 +68,9 @@ export function TillProvider({ children }: { children: ReactNode }) {
         return () => clearInterval(timer);
     }, []);
 
-    const [business] = useRows<BusinessRow>(
+    const [business] = useRows<BusinessRow & { vat_registered: number | null }>(
         db,
-        'SELECT name, trading_name, base_currency, pricing_mode, prices_include_tax, change_rounding FROM businesses LIMIT 1',
+        'SELECT name, trading_name, base_currency, pricing_mode, prices_include_tax, change_rounding, vat_registered FROM businesses LIMIT 1',
     );
     const [store] = useRows<{ name: string }>(
         db,
@@ -131,9 +131,11 @@ export function TillProvider({ children }: { children: ReactNode }) {
         [business, currencies, rates, levels, prices, storeId, now],
     );
     const today = dayKey(now);
+    const vatRegistered = business?.vat_registered !== 0;
     const taxFor = useCallback(
-        (category: string) => taxCategory(category, taxRates, today),
-        [taxRates, today],
+        (category: string) =>
+            taxCategory(category, taxRates, today, vatRegistered),
+        [taxRates, today, vatRegistered],
     );
 
     const taxCategories = useMemo(() => {
@@ -142,9 +144,9 @@ export function TillProvider({ children }: { children: ReactNode }) {
         );
 
         return codes.flatMap(
-            (code) => taxCategory(code, taxRates, today) ?? [],
+            (code) => taxCategory(code, taxRates, today, vatRegistered) ?? [],
         );
-    }, [taxRates, today]);
+    }, [taxRates, today, vatRegistered]);
     const tillLevels = useMemo(
         () =>
             levels.map((level) => ({

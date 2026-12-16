@@ -148,12 +148,14 @@ export function priceOf(
 
 /**
  * TAX-03: the VAT rate in force for a category on a day (YYYY-MM-DD, local),
- * stored on the sale line with its price.
+ * stored on the sale line with its price. 0% when the business is not
+ * registered for VAT, like the back office (ADR 0002, ADR 0017).
  */
 export function taxCategory(
     category: string,
     rows: readonly TaxRateRow[],
     today: string,
+    vatRegistered: boolean,
 ): TaxCategory | null {
     const inForce = rows
         .filter((r) => r.category === category && r.effective_from <= today)
@@ -161,7 +163,10 @@ export function taxCategory(
 
     return inForce === undefined
         ? null
-        : { code: category, rate: stripZeros(inForce.rate_percent) };
+        : {
+              code: category,
+              rate: vatRegistered ? stripZeros(inForce.rate_percent) : '0',
+          };
 }
 
 function stripZeros(decimal: string): string {

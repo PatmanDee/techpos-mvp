@@ -108,13 +108,29 @@ it('takes the VAT rate in force on the day', () => {
         },
     ];
 
-    expect(taxCategory('standard', rows, '2026-12-09')).toEqual({
+    expect(taxCategory('standard', rows, '2026-12-09', true)).toEqual({
         code: 'standard',
         rate: '15.5',
     });
-    expect(taxCategory('zero_rated', rows, '2026-12-09')).toEqual({
+    expect(taxCategory('zero_rated', rows, '2026-12-09', true)).toEqual({
         code: 'zero_rated',
         rate: '0',
     });
-    expect(taxCategory('exempt', rows, '2026-12-09')).toBeNull();
+    expect(taxCategory('exempt', rows, '2026-12-09', true)).toBeNull();
+});
+
+it('charges no VAT when the business is not registered for it (ADR 0002)', () => {
+    const rows = [
+        {
+            category: 'standard',
+            rate_percent: '15.5000',
+            effective_from: '2026-01-01',
+        },
+    ];
+
+    expect(taxCategory('standard', rows, '2026-12-09', false)).toEqual({
+        code: 'standard',
+        rate: '0',
+    });
+    expect(taxCategory('unknown', rows, '2026-12-09', false)).toBeNull();
 });
