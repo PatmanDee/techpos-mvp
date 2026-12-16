@@ -58,8 +58,8 @@ holds the person's own apps:
   notifications, the share sheet or the gallery unless the cashier sends a receipt.
 - The till **locks to the PIN screen** after the business's idle time (default 2 minutes) and
   whenever the app goes to the background for more than 30 seconds.
-- Remote deactivation (DEV-02) locks the app and, once pending uploads are sent, deletes the
-  local database.
+- Remote deactivation (DEV-02) stops the app selling. Its data is cleared only once nothing is
+  waiting to upload (slice 19).
 - The app does not need camera, Bluetooth or storage permissions until a feature uses them, and
   asks for each at that moment with a one-line reason.
 
@@ -1075,3 +1075,47 @@ Still to check on the emulator and tablet, with `TillShifts` and `TillExpenses` 
 - "Other" without a note, and no category chosen;
 - stock bought with till cash;
 - an expense made offline that uploads later, and appears under Insights ▸ Expenses.
+
+## Slice 19 as built (2026-12-16): signing a till out, and a retired till
+
+DEV-02. Until now a till could not leave a business, and one retired in the back office looked offline and went on
+selling sales that could never upload.
+
+- **Sign out this till** (More, its own card, apart from Lock). It needs a connection, nothing in the upload queue
+  (every kind of record, not only sales), no open shift, and the PIN of someone with `devices.manage`. The till checks
+  the PIN, then `POST /api/v1/devices/{device}/deactivate` checks it again and writes `device.deactivated`.
+- **Clearing.** The local database with the upload queue, features and receipt counter, the tile pictures and the token
+  go. The server address and the database key stay. The app then starts again at Register, so no cart or name of the old
+  business stays in memory. A mark in the secure store lets an interrupted clear finish at the next start.
+- **A lost answer.** The till is marked `leaving` before the server is asked. With no answer it shows "Finishing
+  sign-out" and does not sell, also after a restart. Try again asks `GET /api/v1/device`: refused means the server did
+  retire it, so it clears; accepted means it did not, so the till goes back to normal. An answer of 4xx, such as a wrong
+  PIN, changes nothing.
+- **Retired in the back office.** A 401 problem document from our API stops the till and shows "This till was retired". A
+  bare 401 from a proxy does not. The till hears of it at its next upload, unlock or sync token (10 minutes at most while
+  online). Offline it cannot know, and goes on selling.
+  - Nothing unsent: "Register again" clears it.
+  - Something unsent: it says how much and clears nothing. Someone with `devices.manage` signs in with phone, password
+    and code. `POST /api/v1/devices/{device}/recover` gives a one-hour token that can only upload, and is audited as
+    `device.recovery_started`. The till sends the queue; sales, refunds and voids are flagged `device_retired`. The
+    device stays retired and takes no place in the plan.
+- **Nobody has a PIN.** Unlock says so and points to Settings > Employees, instead of waiting for ever. The way out is to
+  deactivate the till in the back office and tap "Check again". There is no way past the PIN on the till itself.
+- **Server address.** Register starts with the last address used, then `EXPO_PUBLIC_API_URL`, then
+  `http://10.0.2.2:8000` in development only.
+- **Pure and tested** (vitest): `tests/leave.test.ts`, every order of events. Pest: `RetiredDeviceUploadTest`.
+- **No new native module and no migration.**
+
+| Question | Answer |
+| --- | --- |
+| What happens offline? | Sign-out is refused and says why. A retired till does not know it yet. |
+| What if sync is days late? | The sales arrive with their own times and shift, flagged. The profit page can change for those days. |
+| What if two people act at once? | Retired in the office during a sign-out: the till finds its token refused and clears, as nothing was unsent. |
+
+**Rollback.** Ship the previous till code; no data changes shape. A till already signed out registers again as usual. A
+till showing "Finishing sign-out" or "retired" goes back to looking offline on the old code, and its unsent records stay
+on it. To stop recovery alone, remove the `devices.recover` route; sales already flagged keep the reason
+`device_retired`, so keep that case in `SaleFlagReason` and `ReversalFlagReason`.
+
+Still to check on the emulator and tablet: every screen above in light and dark, at font scale 1.3 and 360 x 640 dp; a
+sign-out with the API stopped after the PIN; unsent sales sent from a retired till.

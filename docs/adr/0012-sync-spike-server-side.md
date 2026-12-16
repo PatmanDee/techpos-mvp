@@ -76,7 +76,8 @@ so Stage 4 extends it rather than replacing it.
   - mutable tables with per-field last-write-wins
   - clock-skew measurement and flags
   - the deactivated-device rule in ADR 0006, which conflicts with ADR 0010: deactivation
-    revokes the token, so such a device cannot upload at all. Decide which wins.
+    revokes the token, so such a device cannot upload at all. Decided 2026-12-16: both stand, with
+    a recovery sign-in (ADR 0006, ADR 0025 slice 19).
   - payment fees checked against fee rules
   - how much sales history a device keeps; for the spike it is the whole business
   - a migration-managed publication instead of `setup.sql`

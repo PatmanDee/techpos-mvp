@@ -17,9 +17,12 @@
   the server receive time, so a stale offline edit arriving days later does not overwrite a newer
   one. If the device's clock is flagged (more than 5 minutes from server time), its changes fall
   back to server receive time. Overwritten values are logged.
-- **Deactivated devices:** uploads are accepted only for sales with a device timestamp before the
-  deactivation time. They are flagged and held for owner approval and do not count in reports
-  until approved. Anything timestamped after deactivation is refused and logged.
+- **Deactivated devices** (changed 2026-12-16, ADR 0025 slice 19): deactivation revokes the token,
+  so the till cannot upload by itself. Someone who may manage devices signs in on that till and gets
+  a one-hour, upload-only token. Their sign-in is the approval: everything is stored under the till
+  that made it, counts at once, and each sale, refund and void is flagged `device_retired`. A sale
+  made after the deactivation is kept and flagged too, because a completed sale is never refused.
+  (Before: held for owner approval, and refused when timestamped after deactivation. Never built.)
 - Devices with more than 7 days offline must sync before opening a new shift (configurable).
 
 ## Consequences

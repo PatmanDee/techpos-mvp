@@ -43,7 +43,9 @@
   authenticator app). The person must be an active member with `devices.manage`.
 - Each device has its own Sanctum token; the token row stores the device's business, and
   finding the token sets the tenant context so the device can load.
-- Deactivation revokes every token at once and is audited. Server-side actions done from a
+- Deactivation revokes every token at once and is audited. The only token a deactivated device can
+  get afterwards is the one-hour, upload-only one in ADR 0025 slice 19, audited as
+  `device.recovery_started`. Server-side actions done from a
   device on someone's behalf verify that person's PIN on the server (5 tries a minute per
   device and person, failures audited).
 

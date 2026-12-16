@@ -131,7 +131,8 @@ Carried forward, not blocking Stage 2.5:
 - 4-digit PINs: unique per business, obvious PINs blocked, set and reset by owner or manager,
   delivered to devices only as salted hashes. Failed-PIN events are audited; repeated failures
   alert the owner.
-- Remote deactivation (DEV-02).
+- Remote deactivation (DEV-02). Signing a till out, and sending a retired till's unsent sales: built 2026-12-16
+  (ADR 0025 slice 19).
 - Append-only audit log, protected by a database trigger.
 - Onboarding basics: business details with TIN and VAT validation, enabled currencies, first store.
 

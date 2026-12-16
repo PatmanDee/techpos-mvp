@@ -82,12 +82,13 @@ where the app runs:
 | --- | --- | --- |
 | `POWERSYNC_URL` in `.env` | `http://10.0.2.2:8080` | `http://<PC Wi-Fi IP>:8080` |
 | Start the API with | `composer dev` (or `php artisan serve --port=8000`) | `php artisan serve --host=0.0.0.0 --port=8000` |
-| Server address on Register | `http://10.0.2.2:8000` | `http://<PC Wi-Fi IP>:8000` |
+| Server address on Register (the emulator's is filled in; for a device set `EXPO_PUBLIC_API_URL`, see `apps/pos-mobile/.env.example`) | `http://10.0.2.2:8000` | `http://<PC Wi-Fi IP>:8000` |
 | Changes with the Wi-Fi network? | No: `10.0.2.2` is always this PC | Yes: check `ipconfig` each time |
 
 After changing `POWERSYNC_URL`, run `php artisan config:clear`. A device keeps the address it
-registered with, so after a change of address, register it again (retire the old entry in the
-back office under Settings → Devices if the device limit stops you).
+registered with, so after a change of address, sign it out (More → Sign out this till) and
+register it again. If it can no longer reach the server, deactivate it in the back office under
+Settings → Devices.
 
 On a real device, Windows Firewall asks to allow PHP, Docker and Node on private networks the
 first time: allow them. To stop the PC's address changing on a network you use often, reserve it
