@@ -245,5 +245,6 @@ pnpm check
 | Register works but nothing syncs | Check `POWERSYNC_URL` matches section 4, run `php artisan config:clear`, register the device again, and check `docker compose logs -f powersync`. |
 | The device cannot reach the API | Same Wi-Fi as the PC? API started with `--host=0.0.0.0`? Firewall allowing PHP on private networks? Try `http://<PC Wi-Fi IP>:8000` in the device's browser. |
 | `pnpm add` or `expo install` hangs | Metro is holding `node_modules`. Stop `pnpm start` first. |
+| `EBADF: bad file descriptor` on `rmdir` or `unlink`, or "The handle is invalid" when deleting | A security program's file filter is refusing some deletes. In each terminal, before the command: `$env:NODE_OPTIONS="--require=C:/path/to/techpos-mvp/scripts/retry-deletes.cjs"`, which retries them. The lasting fix is to exclude the project folder in that program. |
 | A red error box that stays after a fix | The app's error list keeps old warnings. Press `r` in the Metro terminal to reload, then see whether it comes back. |
 | The emulator is very slow | Check Windows Hypervisor Platform is on (`emulator -accel-check` in the SDK's `emulator` folder) and give the emulator less RAM than your PC has free. |
