@@ -492,6 +492,8 @@ const FLAGS: Record<string, MessageKey> = {
     account_over_limit: 'flag.account_over_limit',
     // ADR 0034: a sale made while shifts are on, with no shift open.
     no_shift: 'flag.no_shift',
+    // DEV-02, ADR 0025 slice 19.
+    device_retired: 'flag.device_retired',
     account_currency_mismatch: 'flag.account_currency_mismatch',
     account_not_returned: 'flag.account_not_returned',
 };

@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { randomHex } from './ids';
+import type { Mark } from './leave/leave';
 
 /**
  * What a registered phone keeps, in the Android Keystore-backed secure
@@ -27,6 +28,7 @@ const KEYS = {
     token: 'zimorbit.device_token',
     device: 'zimorbit.device',
     dbKey: 'zimorbit.db_key',
+    mark: 'zimorbit.leaving',
 } as const;
 
 export async function loadSession(): Promise<Session | null> {
@@ -47,6 +49,7 @@ export async function saveSession(session: Session): Promise<void> {
     await SecureStore.setItemAsync(KEYS.apiUrl, session.apiUrl);
     await SecureStore.setItemAsync(KEYS.token, session.token);
     await SecureStore.setItemAsync(KEYS.device, JSON.stringify(session.device));
+    await saveMark(null);
 }
 
 export async function forgetSession(): Promise<void> {
@@ -54,6 +57,23 @@ export async function forgetSession(): Promise<void> {
         SecureStore.deleteItemAsync(KEYS.token),
         SecureStore.deleteItemAsync(KEYS.device),
     ]);
+}
+
+/** DEV-02, ADR 0025 slice 19: a sign-out or retirement not finished yet. */
+export async function loadMark(): Promise<Mark | null> {
+    const mark = await SecureStore.getItemAsync(KEYS.mark);
+
+    return mark === 'leaving' || mark === 'retired' || mark === 'clearing'
+        ? mark
+        : null;
+}
+
+export async function saveMark(mark: Mark | null): Promise<void> {
+    if (mark === null) {
+        await SecureStore.deleteItemAsync(KEYS.mark);
+    } else {
+        await SecureStore.setItemAsync(KEYS.mark, mark);
+    }
 }
 
 export async function lastApiUrl(): Promise<string | null> {

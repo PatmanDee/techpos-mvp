@@ -16,7 +16,13 @@ import {
 } from '../catalogue/prices';
 import { useRows } from '../db/hooks';
 import { dayKey } from '../when';
-import { approvers, rightsOf, type Approver, type Rights } from './rights';
+import {
+    approvers,
+    deviceManagers,
+    rightsOf,
+    type Approver,
+    type Rights,
+} from './rights';
 import {
     tillFrom,
     type BusinessCurrencyRow,
@@ -45,6 +51,8 @@ type TillValue = Till & {
     rights: Rights;
     /** Who can approve with their PIN, offline. */
     approvers: Approver[];
+    /** DEV-02: who can sign this till out with their PIN. */
+    deviceManagers: Approver[];
 };
 
 const TillContext = createContext<TillValue | null>(null);
@@ -154,6 +162,7 @@ export function TillProvider({ children }: { children: ReactNode }) {
         return {
             rights: rightsOf(roles.find((r) => r.id === role)),
             approvers: approvers(members, roles),
+            deviceManagers: deviceManagers(members, roles),
         };
     }, [members, roles, cashier]);
 

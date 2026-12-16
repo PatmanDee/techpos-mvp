@@ -16,10 +16,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider, useApp } from '../app-state';
 import { getSetting, openDatabase } from '../db/database';
 import { t } from '../i18n';
-import { loadSession, type Session } from '../session';
+import { wipeTill } from '../leave/device';
+import type { Standing } from '../leave/leave';
+import { loadMark, loadSession, type Session } from '../session';
 import { CartProvider } from '../cart/CartProvider';
 import { BrandImage } from '../components/ZimOrbitLogo';
 import { ExchangeProvider } from '../exchange/ExchangeProvider';
+import { LeftScreen } from '../screens/LeftScreen';
 import { StockProvider } from '../stock/StockProvider';
 import { SyncProvider } from '../sync/SyncProvider';
 import { TillProvider } from '../till/TillProvider';
@@ -34,6 +37,9 @@ type Boot = {
     db: PowerSyncDatabase;
     session: Session | null;
     appearance: Appearance;
+    standing: Standing;
+    /** Goes up when the till is cleared, so nothing of the old business stays in memory. */
+    life: number;
 };
 
 export default function RootLayout() {
@@ -48,13 +54,29 @@ export default function RootLayout() {
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        Promise.all([openDatabase(), loadSession()])
-            .then(async ([db, session]) => {
+        Promise.all([openDatabase(), loadSession(), loadMark()])
+            .then(async ([db, stored, mark]) => {
+                // DEV-02: a clear the phone did not finish, finished now.
+                if (mark === 'clearing') {
+                    await wipeTill(db);
+                }
+
+                const session = mark === 'clearing' ? null : stored;
                 const saved = await getSetting(db, 'appearance');
                 const appearance: Appearance =
                     saved === 'light' || saved === 'dark' ? saved : 'system';
 
-                setBoot({ db, session, appearance });
+                setBoot({
+                    db,
+                    session,
+                    appearance,
+                    standing:
+                        session !== null &&
+                        (mark === 'leaving' || mark === 'retired')
+                            ? mark
+                            : 'active',
+                    life: 0,
+                });
             })
             .catch((e: unknown) =>
                 setError(e instanceof Error ? e.message : String(e)),
@@ -87,9 +109,20 @@ export default function RootLayout() {
     return (
         <SafeAreaProvider>
             <AppProvider
+                key={boot.life}
                 db={boot.db}
                 initialSession={boot.session}
                 initialAppearance={boot.appearance}
+                initialStanding={boot.standing}
+                onCleared={() =>
+                    setBoot({
+                        db: boot.db,
+                        session: null,
+                        appearance: 'system',
+                        standing: 'active',
+                        life: boot.life + 1,
+                    })
+                }
             >
                 <Themed />
             </AppProvider>
@@ -139,6 +172,7 @@ function Shell({ onTouch }: { onTouch: () => void }) {
                                         animation: 'fade',
                                     }}
                                 />
+                                <LeftScreen />
                             </ExchangeProvider>
                         </CartProvider>
                     </StockProvider>

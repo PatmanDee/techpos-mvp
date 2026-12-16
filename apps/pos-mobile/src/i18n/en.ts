@@ -10,6 +10,8 @@ export const en = {
     'common.done': 'Done',
     'common.error': 'Something went wrong: {message}',
     'common.lock': 'Lock',
+    'common.tryAgain': 'Try again',
+    'common.checkAgain': 'Check again',
     'common.loading': 'Opening…',
 
     'register.title': 'Register this phone',
@@ -38,6 +40,14 @@ export const en = {
     'unlock.lockedFor': 'Too many tries. Wait {seconds} seconds.',
     'unlock.waiting':
         'Waiting for staff PINs to download. Connect to the internet once.',
+    'unlock.downloading': 'Downloading staff PINs…',
+    'unlock.noPins':
+        'Nobody at {business} has a PIN yet. Set one in the back office under Settings > Employees. It arrives here by itself.',
+    'unlock.noPinsOffline':
+        'Nobody at {business} had a PIN when this till last connected. Set one in the back office under Settings > Employees, then connect this till to the internet.',
+    'unlock.wrongBusiness':
+        'Wrong business? Deactivate till {code} in the back office under Settings > Devices, then tap Check again to register it somewhere else.',
+    'unlock.stillRegistered': 'This till is still registered to {business}.',
     'unlock.otherPerson': 'Someone else',
     'unlock.delete': 'Delete',
     'keypad.point': 'Point',
@@ -719,6 +729,8 @@ export const en = {
     'more.sync': 'Sync',
     'more.lock': 'Lock',
     'more.switchCashier': 'Switch cashier',
+    'more.lockHint':
+        'Lock keeps this till in the business. The next person unlocks it with their PIN.',
     'more.appearance': 'Appearance',
     'more.appearance.system': 'System',
     'more.appearance.light': 'Light',
@@ -889,4 +901,46 @@ export const en = {
     'void.blocked.other_shift':
         'A sale can be voided only in the shift it was made in, while that shift is open. Refund it instead.',
     'flag.no_shift': 'Sold with no shift open on the till.',
+
+    // DEV-02, ADR 0025 slice 19: signing a till out, and a retired till.
+    'flag.device_retired': 'Sent after the till was retired.',
+    'signOut.title': 'Move or remove this till',
+    'signOut.hint':
+        'Removes this till from {business}, to move it to another business or hand it on. To change cashier, use Lock.',
+    'signOut.button': 'Sign out this till',
+    'signOut.what':
+        "{business}'s products, prices and sales are removed from this phone, and the till is retired in the back office. Sales already sent are safe. To use it again, an owner or manager registers it with their password.",
+    'signOut.cart':
+        'The cart has items that are not paid for. They will be lost.',
+    'signOut.notYet': 'This till cannot be signed out yet:',
+    'signOut.blocked.offline':
+        'It is offline. Connect to the internet, so the back office hears of it too.',
+    'signOut.blocked.waiting':
+        'Some sales or changes are not uploaded yet ({count} records). Keep the till online until they are.',
+    'signOut.blocked.shift':
+        'A shift is open. Close it under Shift and cash, or in the back office under Sales > Shifts.',
+    'signOut.nobody':
+        'Nobody with a PIN on this till may manage devices. Deactivate till {code} in the back office under Settings > Devices instead.',
+    'signOut.approve': 'Needs the PIN of someone who may manage devices.',
+    'signOut.busy': 'Signing out…',
+    'leaving.title': 'Finishing sign-out',
+    'leaving.body':
+        'The connection dropped before the server answered, so this till cannot sell until we know. Connect to the internet and try again.',
+    'leaving.checking': 'Checking…',
+    'leaving.still': 'Still no answer. Check the connection and try again.',
+    'retired.title': 'This till was retired',
+    'retired.body':
+        'Till {code} was deactivated in the back office of {business}. It can no longer sell.',
+    'retired.nothingUnsent': 'Everything on it was uploaded.',
+    'retired.again': 'Register again',
+    'retired.unsent':
+        'Not uploaded yet: {sales} sales, {count} records in all. They are safe on this phone. Do not uninstall the app.',
+    'retired.signIn':
+        'To send them, an owner or manager who may manage devices signs in here. The till stays retired.',
+    'retired.send': 'Send unsent sales',
+    'retired.still': 'This till is still retired.',
+    'retired.offline': 'Could not reach the server. Check the connection.',
+    'retired.wrongPassword': 'The phone number or password is incorrect.',
+    'retired.notAllowed': 'You may not manage devices for {business}.',
+    'retired.stuck': 'The server did not take the next record. Try again.',
 } as const;

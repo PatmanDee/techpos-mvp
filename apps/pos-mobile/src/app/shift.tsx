@@ -1,5 +1,5 @@
 import { format, money, type Money } from '@pos/core';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
@@ -93,7 +93,7 @@ export default function ShiftScreen() {
         setError(e instanceof Error ? e.message : String(e));
 
     if (session === null || cashier === null) {
-        return null;
+        return <Redirect href="/unlock" />;
     }
 
     const counted = async (lines: CountLineRow[]): Promise<void> => {

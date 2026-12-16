@@ -13,6 +13,9 @@ import { PinPad } from '../components/PinPad';
 import { SyncPill } from '../components/SyncPill';
 import { ZimOrbitLogo } from '../components/ZimOrbitLogo';
 import { recordMetric } from '../db/database';
+import { leaveSteps } from '../leave/device';
+import { checkStanding, noStaffMessage } from '../leave/leave';
+import { useSync } from '../sync/SyncProvider';
 import { useRows } from '../db/hooks';
 import { t } from '../i18n';
 import { widthClass } from '../layout';
@@ -33,13 +36,19 @@ type Member = { id: string; display_name: string | null; pin_hash: string };
 const FREE_TRIES = 5;
 
 export default function Unlock() {
-    const { db, session, cashier, unlock } = useApp();
+    const { db, session, cashier, unlock, setStanding } = useApp();
+    const sync = useSync();
     const { c } = useTheme();
     const { businessName, shopName } = useTill();
     const { width } = useWindowDimensions();
     const members = useRows<Member>(
         db,
         'SELECT id, display_name, pin_hash FROM memberships WHERE deactivated_at IS NULL AND pin_hash IS NOT NULL ORDER BY display_name COLLATE NOCASE',
+    );
+    // Undefined until read, so the empty message never flashes.
+    const [staff] = useRows<{ n: number }>(
+        db,
+        'SELECT count(*) AS n FROM memberships WHERE deactivated_at IS NULL AND pin_hash IS NOT NULL',
     );
     const [chosenId, setChosenId] = useState<string | null>(null);
     const [pin, setPin] = useState('');
@@ -126,6 +135,25 @@ export default function Unlock() {
         }
     };
 
+    // The way out for a till nobody can unlock (DEV-02): retire it in the
+    // back office, then check here.
+    const checkTill = async (): Promise<void> => {
+        setChecking(true);
+        setMessage(null);
+        const result = await checkStanding(leaveSteps(db, session));
+        setChecking(false);
+
+        if (result === 'retired') {
+            setStanding('retired');
+        } else {
+            setMessage(
+                result === 'active'
+                    ? t('unlock.stillRegistered', { business: businessName })
+                    : t('retired.offline'),
+            );
+        }
+    };
+
     const side = widthClass(width) !== 'compact';
     const showTiles = members.length > 1 && (side || chosen === undefined);
     const showPad = chosen !== undefined;
@@ -145,9 +173,29 @@ export default function Unlock() {
 
             {members.length === 0 ? (
                 <View style={styles.center}>
-                    <Text variant="muted" style={styles.centerText}>
-                        {t('unlock.waiting')}
-                    </Text>
+                    {staff?.n === 0 && (
+                        <>
+                            <Text style={styles.centerText}>
+                                {t(noStaffMessage(sync), {
+                                    business: businessName,
+                                })}
+                            </Text>
+                            {sync.hasSynced && (
+                                <Text variant="muted" style={styles.centerText}>
+                                    {t('unlock.wrongBusiness', {
+                                        code: session.device.code,
+                                    })}
+                                </Text>
+                            )}
+                            <Button
+                                kind="outline"
+                                label={t('common.checkAgain')}
+                                disabled={checking}
+                                onPress={() => void checkTill()}
+                            />
+                            <ErrorText message={message} />
+                        </>
+                    )}
                 </View>
             ) : (
                 <View style={[styles.body, side && styles.bodySide]}>
@@ -266,6 +314,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         padding: spacing.xl,
+        gap: spacing.md,
     },
     centerText: { textAlign: 'center' },
     body: { flex: 1 },

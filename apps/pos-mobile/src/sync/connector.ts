@@ -14,6 +14,7 @@ import {
     toUploadItems,
     type QueuedWrite,
 } from './upload-items';
+import { tokenRefused } from '../leave/leave';
 import type { Session } from '../session';
 import type { PowerSyncDatabase } from '@powersync/react-native';
 
@@ -94,14 +95,32 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
     constructor(
         private readonly session: Session,
         private readonly db: PowerSyncDatabase,
+        /** The server no longer knows this till's token (DEV-02). */
+        private readonly onRefused: () => void = () => undefined,
     ) {}
 
+    private async call<T>(
+        path: string,
+        options: { method?: 'GET' | 'POST'; body?: unknown } = {},
+    ): Promise<T> {
+        try {
+            return await api<T>(this.session.apiUrl, path, {
+                ...options,
+                token: this.session.token,
+            });
+        } catch (error) {
+            if (tokenRefused(error)) {
+                this.onRefused();
+            }
+
+            throw error;
+        }
+    }
+
     async fetchCredentials(): Promise<PowerSyncCredentials> {
-        const answer = await api<TokenAnswer>(
-            this.session.apiUrl,
-            '/api/v1/sync/token',
-            { method: 'POST', token: this.session.token },
-        );
+        const answer = await this.call<TokenAnswer>('/api/v1/sync/token', {
+            method: 'POST',
+        });
 
         void this.refreshFeatures();
 
@@ -117,13 +136,9 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
      * phone so they hold offline. Off until the server says otherwise; a
      * failed call keeps what was stored.
      */
-    private async refreshFeatures(): Promise<void> {
+    async refreshFeatures(): Promise<void> {
         try {
-            const answer = await api<DeviceAnswer>(
-                this.session.apiUrl,
-                '/api/v1/device',
-                { token: this.session.token },
-            );
+            const answer = await this.call<DeviceAnswer>('/api/v1/device');
 
             await setSetting(
                 this.db,
@@ -226,11 +241,10 @@ export class ZimOrbitConnector implements PowerSyncBackendConnector {
         const body = { items };
         const started = Date.now();
 
-        const answer = await api<UploadAnswer>(
-            this.session.apiUrl,
-            '/api/v1/sync/upload',
-            { method: 'POST', token: this.session.token, body },
-        );
+        const answer = await this.call<UploadAnswer>('/api/v1/sync/upload', {
+            method: 'POST',
+            body,
+        });
 
         // A flagged sale is kept as it was made (ADR 0006); the till shows
         // "Needs attention" until someone opens the sync screen.

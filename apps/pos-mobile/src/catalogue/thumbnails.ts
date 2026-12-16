@@ -22,6 +22,21 @@ function fileSystem(): Promise<FileSystem | null> {
     return loading;
 }
 
+/** DEV-02: a till signed out of its business keeps none of its pictures. */
+export async function clearThumbnails(): Promise<void> {
+    const fs = await fileSystem();
+
+    if (fs === null) {
+        return;
+    }
+
+    const dir = new fs.Directory(fs.Paths.document, 'thumbs');
+
+    if (dir.exists) {
+        dir.delete();
+    }
+}
+
 /**
  * PRD-15 (ADR 0025 slice 7): product id to the local file of its tile
  * image. Files live in the app's own documents folder (not the gallery),

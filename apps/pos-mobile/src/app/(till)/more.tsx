@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useApp, useSession } from '../../app-state';
+import { SignOutCard } from '../../components/SignOutCard';
 import { SyncPill } from '../../components/SyncPill';
 import { ZimOrbitLogo } from '../../components/ZimOrbitLogo';
 import { APP_VERSION } from '../../config';
@@ -144,6 +145,7 @@ export default function More() {
                     label={t('more.switchCashier')}
                     onPress={lock}
                 />
+                <Text variant="muted">{t('more.lockHint')}</Text>
             </Card>
 
             <Card>
@@ -171,6 +173,8 @@ export default function More() {
                     })}
                 </Text>
             </Card>
+
+            <SignOutCard />
 
             {metrics.length > 0 && (
                 <Card>

@@ -3,6 +3,7 @@ import {
     useContext,
     useEffect,
     useMemo,
+    useRef,
     useState,
     type ReactNode,
 } from 'react';
@@ -29,7 +30,8 @@ type SyncValue = SyncFacts & {
 const SyncContext = createContext<SyncValue | null>(null);
 
 export function SyncProvider({ children }: { children: ReactNode }) {
-    const { db, session } = useApp();
+    const { db, session, cashier, standing, retire } = useApp();
+    const connector = useRef<ZimOrbitConnector | null>(null);
     const [link, setLink] = useState({
         connected: false,
         uploading: false,
@@ -39,11 +41,19 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     const deviceId = session?.device.id ?? '';
 
     useEffect(() => {
-        if (session === null) {
+        // DEV-02: a till that is leaving or retired has nothing to ask.
+        if (session === null || standing !== 'active') {
             return;
         }
 
-        void db.connect(new ZimOrbitConnector(session, db));
+        let live = true;
+        const next = new ZimOrbitConnector(session, db, () => {
+            if (live) {
+                retire();
+            }
+        });
+        connector.current = next;
+        void db.connect(next);
 
         const dispose = db.registerListener({
             statusChanged: (status) =>
@@ -56,10 +66,20 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         });
 
         return () => {
+            live = false;
+            connector.current = null;
             dispose();
             void db.disconnect();
         };
-    }, [db, session]);
+    }, [db, session, standing, retire]);
+
+    // Unlocking asks the server once, so a retired till hears of it before
+    // it sells, and new features arrive. Offline it simply carries on.
+    useEffect(() => {
+        if (cashier !== null) {
+            void connector.current?.refreshFeatures();
+        }
+    }, [cashier]);
 
     const [waiting] = useRows<{ n: number }>(
         db,

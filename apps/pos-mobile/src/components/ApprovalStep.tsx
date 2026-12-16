@@ -23,7 +23,8 @@ export function ApprovalStep({
 }: {
     reason: string;
     approvers: readonly Approver[];
-    onApproved: (membershipId: string) => void;
+    /** The PIN is only for a step the server checks too (DEV-02). */
+    onApproved: (membershipId: string, pin: string) => void;
     onCancel: () => void;
 }) {
     const [chosenId, setChosenId] = useState<string | null>(null);
@@ -62,7 +63,7 @@ export function ApprovalStep({
         setPin('');
 
         if (ok) {
-            onApproved(chosen.id);
+            onApproved(chosen.id, entered);
 
             return;
         }

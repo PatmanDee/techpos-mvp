@@ -8,11 +8,13 @@ import {
     useRef,
     useState,
     type ReactNode,
+    type RefObject,
 } from 'react';
 import { AppState } from 'react-native';
 import { setSetting } from './db/database';
+import type { Standing } from './leave/leave';
 import { awayTooLong, idleTooLong } from './lock';
-import type { Session } from './session';
+import { saveMark, type Session } from './session';
 import type { Appearance } from './theme';
 
 /**
@@ -34,6 +36,15 @@ type AppContextValue = {
     touch: () => void;
     appearance: Appearance;
     setAppearance: (appearance: Appearance) => void;
+    /** DEV-02, ADR 0025 slice 19: anything but "active" may not sell. */
+    standing: Standing;
+    setStanding: (standing: Standing) => void;
+    /** The server refused this till's token: stop selling, keep everything. */
+    retire: () => void;
+    /** True while a sign-out is running and settles the outcome itself. */
+    leaving: RefObject<boolean>;
+    /** The till was cleared: start the app again at Register. */
+    onCleared: () => void;
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -42,20 +53,41 @@ export function AppProvider({
     db,
     initialSession,
     initialAppearance,
+    initialStanding,
+    onCleared,
     children,
 }: {
     db: PowerSyncDatabase;
     initialSession: Session | null;
     initialAppearance: Appearance;
+    initialStanding: Standing;
+    onCleared: () => void;
     children: ReactNode;
 }) {
     const [session, setSession] = useState(initialSession);
     const [cashier, setCashier] = useState<Cashier | null>(null);
     const [appearance, setAppearanceState] = useState(initialAppearance);
+    const [standing, setStandingState] = useState(initialStanding);
+    const leaving = useRef(false);
     const lastActivity = useRef(Date.now());
     const wentAway = useRef<number | null>(null);
 
     const lock = useCallback(() => setCashier(null), []);
+    const setStanding = useCallback((next: Standing) => {
+        setStandingState(next);
+
+        if (next !== 'active') {
+            setCashier(null);
+        }
+    }, []);
+    const retire = useCallback(() => {
+        if (leaving.current) {
+            return;
+        }
+
+        setStanding('retired');
+        void saveMark('retired');
+    }, [setStanding]);
     const touch = useCallback(() => {
         lastActivity.current = Date.now();
     }, []);
@@ -114,8 +146,26 @@ export function AppProvider({
             touch,
             appearance,
             setAppearance,
+            standing,
+            setStanding,
+            retire,
+            leaving,
+            onCleared,
         }),
-        [db, session, cashier, unlock, lock, touch, appearance, setAppearance],
+        [
+            db,
+            session,
+            cashier,
+            unlock,
+            lock,
+            touch,
+            appearance,
+            setAppearance,
+            standing,
+            setStanding,
+            retire,
+            onCleared,
+        ],
     );
 
     return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

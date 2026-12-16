@@ -207,15 +207,35 @@ export type Approver = {
     rights: Rights;
 };
 
+type StaffRow = {
+    id: string;
+    role_id: string | null;
+    display_name: string | null;
+    pin_hash: string | null;
+};
+
+type StaffRole = { id: string } & RoleRow;
+
 /** Active staff with a PIN whose role gives approvals, by name. */
 export function approvers(
-    members: readonly {
-        id: string;
-        role_id: string | null;
-        display_name: string | null;
-        pin_hash: string | null;
-    }[],
-    roles: readonly ({ id: string } & RoleRow)[],
+    members: readonly StaffRow[],
+    roles: readonly StaffRole[],
+): Approver[] {
+    return staffWith('approvals.give', members, roles);
+}
+
+/** DEV-02: who may sign this till out; the server checks the same right. */
+export function deviceManagers(
+    members: readonly StaffRow[],
+    roles: readonly StaffRole[],
+): Approver[] {
+    return staffWith('devices.manage', members, roles);
+}
+
+function staffWith(
+    permission: string,
+    members: readonly StaffRow[],
+    roles: readonly StaffRole[],
 ): Approver[] {
     const byId = new Map(roles.map((role) => [role.id, rightsOf(role)]));
 
@@ -224,7 +244,7 @@ export function approvers(
 
         return member.pin_hash === null ||
             rights === undefined ||
-            !rights.permissions.has('approvals.give')
+            !rights.permissions.has(permission)
             ? []
             : [
                   {

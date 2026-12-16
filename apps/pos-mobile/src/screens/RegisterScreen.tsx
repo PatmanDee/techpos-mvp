@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { api } from '../api';
-import { APP_PLATFORM, APP_VERSION } from '../config';
+import { APP_PLATFORM, APP_VERSION, DEFAULT_API_URL } from '../config';
 import { t } from '../i18n';
 import { lastApiUrl, saveSession, type Session } from '../session';
 import {
@@ -63,9 +63,7 @@ export function RegisterScreen({
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        void lastApiUrl().then((saved) =>
-            setApiUrl(saved ?? 'http://192.168.1.10:8000'),
-        );
+        void lastApiUrl().then((saved) => setApiUrl(saved ?? DEFAULT_API_URL));
     }, []);
 
     const run = async (work: () => Promise<void>): Promise<void> => {
