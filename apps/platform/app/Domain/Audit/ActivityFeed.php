@@ -210,7 +210,7 @@ final class ActivityFeed
             'counter.created', 'counter.archived',
             'store.created', 'store.updated',
             'payment_method.created', 'payment_method.updated', 'payment_method.archived', 'payment_method.restored',
-            'device.registered', 'device.deactivated',
+            'device.registered', 'device.deactivated', 'device.recovery_started',
             'business.created' => [$entry->action, ['name' => $name()]],
             'product.updated' => [$entry->action, ['name' => $this->subject($entry)]],
             'product.image_added', 'product.image_removed', 'product.images_reordered' => [$entry->action, ['name' => self::first($text('product'), $this->subject($entry))]],

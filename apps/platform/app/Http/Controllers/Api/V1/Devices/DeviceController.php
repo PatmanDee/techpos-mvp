@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Devices;
 
 use App\Domain\Devices\Actions\DeactivateDevice;
 use App\Domain\Devices\Actions\ListRegistrationOptions;
+use App\Domain\Devices\Actions\RecoverDevice;
 use App\Domain\Devices\Actions\RegisterDevice;
 use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Actions\VerifyActingPin;
@@ -171,5 +172,33 @@ class DeviceController extends Controller
         $device = $deactivate->handle($actor, $device);
 
         return response()->json(['device' => new DeviceResource($device->load('store'))]);
+    }
+
+    /**
+     * Let a retired device send what it still holds (DEV-02, ADR 0006).
+     *
+     * Returns a token that can only upload, for an hour. The device stays
+     * retired, and its sales are flagged `device_retired`.
+     *
+     * @unauthenticated
+     */
+    public function recover(Request $request, string $device, RecoverDevice $recover): JsonResponse
+    {
+        $request->validate([
+            'phone' => ['required', 'string', 'max:32'],
+            'password' => ['required', 'string', 'max:255'],
+            'code' => ['required', 'string', 'max:64'],
+            'business_id' => ['required', 'uuid'],
+        ]);
+
+        ['token' => $token, 'expires_at' => $expires] = $recover->handle(
+            businessId: $request->string('business_id')->value(),
+            deviceId: $device,
+            phone: $request->string('phone')->value(),
+            password: $request->string('password')->value(),
+            code: $request->string('code')->value(),
+        );
+
+        return response()->json(['token' => $token, 'expires_at' => $expires->toIso8601ZuluString()]);
     }
 }

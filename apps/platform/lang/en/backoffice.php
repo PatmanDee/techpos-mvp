@@ -525,7 +525,7 @@ return [
         'registered_by' => 'registered by :name',
         'deactivate' => 'Deactivate',
         'deactivate_title' => 'Deactivate :name?',
-        'deactivate_description' => 'It is cut off at once: it can no longer send sales or get updates, and must be signed in again to be used. Sales it has not sent yet stay on the phone.',
+        'deactivate_description' => 'It is cut off at once: it can no longer send sales or get updates, and must be signed in again to be used. Sales it has not sent yet stay on the phone until you sign in there to send them, so let it upload first if you can.',
         'deactivated' => 'Deactivated :when',
         'summary' => [
             'active' => 'Active devices',
@@ -2567,6 +2567,7 @@ return [
             'counter_archived' => 'Archived the counter :name',
             'device_registered' => 'Registered the till :name',
             'device_deactivated' => 'Deactivated the till :name',
+            'device_recovery_started' => 'Let the retired till :name send its unsent sales',
             'currency_enabled' => 'Turned on :currency',
             'currency_disabled' => 'Turned off :currency',
             'currency_updated' => 'Changed the settings of :currency',

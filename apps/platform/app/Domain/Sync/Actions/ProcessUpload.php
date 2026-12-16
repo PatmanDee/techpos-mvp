@@ -478,6 +478,11 @@ final readonly class ProcessUpload
                 'device_created_at' => $item['at'],
             ];
 
+            // Only a recovery token gets a retired till this far (RecoverDevice).
+            if (! $device->isActive()) {
+                $flags[] = SaleFlagReason::DeviceRetired->value;
+            }
+
             $cashier = $attributes['cashier_membership_id'];
 
             if (! is_string($cashier) || ! Membership::query()->whereKey($cashier)->exists()) {

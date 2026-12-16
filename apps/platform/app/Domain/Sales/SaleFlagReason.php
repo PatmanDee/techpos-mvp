@@ -128,4 +128,7 @@ enum SaleFlagReason: string
 
     /** ADR 0034: shifts are on but the sale names no shift. Kept; its cash counts in no cash-up. */
     case NoShift = 'no_shift';
+
+    /** ADR 0025 slice 19: sent from a till after it was retired, by someone who signed in to do it. */
+    case DeviceRetired = 'device_retired';
 }

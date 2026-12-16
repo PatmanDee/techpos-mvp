@@ -113,4 +113,7 @@ enum ReversalFlagReason: string
      * account first (Money\CreditBook::refundToAccount).
      */
     case AccountNotReturned = 'account_not_returned';
+
+    /** ADR 0025 slice 19: sent from a till after it was retired, by someone who signed in to do it. */
+    case DeviceRetired = 'device_retired';
 }

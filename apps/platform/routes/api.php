@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Devices\Actions\RecoverDevice;
 use App\Http\Controllers\Api\V1\Catalogue\ThumbnailController;
 use App\Http\Controllers\Api\V1\Devices\DeviceController;
 use App\Http\Controllers\Api\V1\Sync\SyncController;
@@ -26,8 +27,17 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('devices/register/code', [DeviceController::class, 'requestCode'])->name('devices.register.code');
     });
 
+    // DEV-02, ADR 0025 slice 19: a retired till sends what it still holds.
+    Route::post('devices/{device}/recover', [DeviceController::class, 'recover'])
+        ->whereUuid('device')->middleware('throttle:10,1')->name('devices.recover');
+
     // Public keys PowerSync uses to check sync tokens (ADR 0012).
     Route::get('sync/jwks', [SyncController::class, 'jwks'])->name('sync.jwks');
+
+    // Uploads: active devices, and a retired one with a recovery token.
+    Route::post('sync/upload', [SyncController::class, 'upload'])
+        ->middleware(['auth:sanctum', EnsureActiveDevice::class.':'.RecoverDevice::ABILITY, 'throttle:sync-upload'])
+        ->name('sync.upload');
 
     // Calls from registered, active devices.
     Route::middleware(['auth:sanctum', EnsureActiveDevice::class])->group(function () {
@@ -35,7 +45,6 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('devices/{device}/deactivate', [DeviceController::class, 'deactivate'])->name('devices.deactivate');
 
         Route::post('sync/token', [SyncController::class, 'token'])->middleware('throttle:sync-token')->name('sync.token');
-        Route::post('sync/upload', [SyncController::class, 'upload'])->middleware('throttle:sync-upload')->name('sync.upload');
 
         // PRD-15, ADR 0025 slice 7: Sell tile thumbnails, kept on the till for offline use.
         Route::get('catalogue/images/{image}/thumb', ThumbnailController::class)

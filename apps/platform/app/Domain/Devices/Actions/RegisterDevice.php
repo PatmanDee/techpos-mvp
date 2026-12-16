@@ -7,9 +7,8 @@ use App\Domain\Devices\Data\DeviceRegistration;
 use App\Domain\Devices\DeviceAccessToken;
 use App\Domain\Devices\Models\Device;
 use App\Domain\Identity\Actions\CheckPassword;
+use App\Domain\Identity\Actions\CheckSecondFactor;
 use App\Domain\Identity\Models\Membership;
-use App\Domain\Identity\OneTimeCodes\OneTimeCodePurpose;
-use App\Domain\Identity\OneTimeCodes\VerifyOneTimeCode;
 use App\Domain\Identity\Permission;
 use App\Domain\Licensing\Entitlements;
 use App\Domain\Licensing\Limit;
@@ -17,12 +16,10 @@ use App\Domain\Tenancy\Models\Business;
 use App\Domain\Tenancy\Models\Counter;
 use App\Domain\Tenancy\Models\Store;
 use App\Domain\Tenancy\TenantContext;
-use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 
 /**
  * DEV-01, ADR 0005: the one time a POS device sees an account password.
@@ -39,8 +36,7 @@ final readonly class RegisterDevice
 {
     public function __construct(
         private TenantContext $tenant,
-        private TwoFactorAuthenticationProvider $totp,
-        private VerifyOneTimeCode $oneTimeCodes,
+        private CheckSecondFactor $secondFactor,
         private Audit $audit,
         private CheckPassword $checkPassword,
         private Entitlements $entitlements,
@@ -52,7 +48,7 @@ final readonly class RegisterDevice
     public function handle(DeviceRegistration $data): array
     {
         $user = $this->checkPassword->handle($data->phone, $data->password);
-        $this->verifySecondFactor($user, $data->code);
+        $this->secondFactor->handle($user, $data->code);
 
         if (! Str::isUuid($data->businessId)) {
             throw new AuthorizationException;
@@ -106,31 +102,6 @@ final readonly class RegisterDevice
 
             return ['device' => $device->setRelation('store', $store), 'token' => $token->plainTextToken];
         });
-    }
-
-    private function verifySecondFactor(User $user, string $code): void
-    {
-        if ($user->two_factor_confirmed_at !== null && is_string($user->two_factor_secret)) {
-            $secret = decrypt($user->two_factor_secret);
-
-            if (is_string($secret) && $this->totp->verify($secret, $code)) {
-                return;
-            }
-
-            if (in_array($code, $user->recoveryCodes(), true)) {
-                $user->replaceRecoveryCode($code);
-
-                return;
-            }
-        }
-
-        $phone = $user->phoneNumber();
-
-        if ($phone !== null && $this->oneTimeCodes->handle($phone, OneTimeCodePurpose::NewDevice, $code)) {
-            return;
-        }
-
-        throw ValidationException::withMessages(['code' => __('The code is not valid.')]);
     }
 
     private function nextCode(): string
