@@ -36,6 +36,7 @@ parameters:
         - app/Console/Commands/RebuildStockLevels.php
         - app/Console/Commands/RebuildWalletBalances.php
         - app/Console/Commands/ArchiveClosedTickets.php
+        - app/Console/Commands/FillDemoBusinessCommand.php
         - app/Http/Controllers/DashboardController.php
         - app/Http/Controllers/Settings/ProfileController.php
         - app/Http/Requests/Settings/ProfileUpdateRequest.php

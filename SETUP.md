@@ -219,6 +219,22 @@ emulator, or `http://<PC Wi-Fi IP>:8081` on a device.
 - `pnpm start --clear` when Metro shows stale code;
 - rebuild the app (section 6) when native packages changed.
 
+**Demo data.** To test by hand with two weeks of made-up trade, use a business with no products or
+sales, USD as its base currency, ZWG and ZAR on, not registered for VAT, with an owner, a cashier
+and a registered till (`POS1` unless you pass `--till`):
+
+```powershell
+cd apps\platform
+php artisan demo:fill <business id>
+```
+
+It runs only where `APP_ENV` is `local` or `testing`. It turns on the till's customers, store
+credit, accounts, shifts and expenses for that business, and leaves today empty. It sets the app's
+clock to each past day while it runs, so the audit log shows those days too. A second run adds
+nothing. `python scripts/demo-expected.py` prints what the back office should show, worked out
+from the same data without the app's code: a difference is a bug in one of them, so never change
+one to match the other.
+
 ## 8. Checks before committing
 
 ```powershell

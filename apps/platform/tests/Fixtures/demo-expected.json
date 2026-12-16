@@ -1,0 +1,316 @@
+{
+ "profit": {
+  "shop": {
+   "sales": 175332,
+   "refunds": 1800,
+   "left_out": 1400,
+   "cost_of_goods": 133039,
+   "fees": 410,
+   "expenses": 16348,
+   "stock_losses": 1487,
+   "profit": 20848,
+   "covered_percent": 99
+  },
+  "all": {
+   "sales": 175332,
+   "refunds": 1800,
+   "left_out": 1400,
+   "cost_of_goods": 133039,
+   "fees": 410,
+   "expenses": 41348,
+   "stock_losses": 1487,
+   "profit": -4152,
+   "covered_percent": 99
+  },
+  "whole_business_expenses": 25000
+ },
+ "counts": {
+  "sales made": 127,
+  "refunds": 2,
+  "voids": 1
+ },
+ "unit_costs": {
+  "GRO-MEAL10": 531,
+  "GRO-MEAL20": 1010,
+  "GRO-RICE2": 240,
+  "GRO-OIL2": 344,
+  "GRO-SUG2": 230,
+  "GRO-FLR2": 180,
+  "GRO-SALT1": 40,
+  "GRO-BEANS": 175,
+  "GRO-EGG": 13,
+  "BEV-COLA": 52,
+  "BEV-WATER": 28,
+  "BEV-TEA": 200,
+  "BEV-SQUASH": 300,
+  "BEV-MILK": 118,
+  "CLN-SOAP": 70,
+  "CLN-BAR": 130,
+  "CLN-POWDER": 225,
+  "CLN-BLEACH": 95,
+  "CLN-TISSUE": 255,
+  "BLD-CEM32": 910,
+  "BLD-CEM42": 1097,
+  "BLD-BRICK": 9,
+  "BLD-ROOF3": 1160,
+  "BLD-NAILS": 230,
+  "BLD-WIRE": 190,
+  "PNT-PVAWHT": 2450,
+  "PNT-PVACRM": 2450,
+  "PNT-ENMBLK": 540,
+  "PNT-ENMGRN": 540,
+  "PNT-BRUSH": 145,
+  "PNT-ROLLER": 370,
+  "PNT-THIN": null,
+  "PLB-PVC20": 310,
+  "PLB-ELBOW": 28,
+  "PLB-TAP": 430,
+  "PLB-TAPE": 20,
+  "ELE-CABLE": 72,
+  "ELE-BULB": 105,
+  "ELE-SOCKET": 400,
+  "ELE-EXT5": 670,
+  "TLS-HAMMER": 590,
+  "TLS-TAPE5": 255,
+  "TLS-LOCK": 340,
+  "TLS-WOOD": null
+ },
+ "stock": {
+  "GRO-MEAL10": "53",
+  "GRO-MEAL20": "16",
+  "GRO-RICE2": "24",
+  "GRO-OIL2": "39",
+  "GRO-SUG2": "51",
+  "GRO-FLR2": "26",
+  "GRO-SALT1": "18",
+  "GRO-BEANS": "38.75",
+  "GRO-EGG": "282",
+  "BEV-COLA": "94",
+  "BEV-WATER": "67",
+  "BEV-TEA": "9",
+  "BEV-SQUASH": "2",
+  "BEV-MILK": "45",
+  "CLN-SOAP": "33",
+  "CLN-BAR": "14",
+  "CLN-POWDER": "11",
+  "CLN-BLEACH": "5",
+  "CLN-TISSUE": "11",
+  "BLD-CEM32": "28",
+  "BLD-CEM42": "44",
+  "BLD-BRICK": "1300",
+  "BLD-ROOF3": "14",
+  "BLD-NAILS": "14.75",
+  "BLD-WIRE": "10",
+  "PNT-PVAWHT": "7",
+  "PNT-PVACRM": "6",
+  "PNT-ENMBLK": "6",
+  "PNT-ENMGRN": "4",
+  "PNT-BRUSH": "7",
+  "PNT-ROLLER": "7",
+  "PNT-THIN": "17",
+  "PLB-PVC20": "11",
+  "PLB-ELBOW": "45",
+  "PLB-TAP": "0",
+  "PLB-TAPE": "21",
+  "ELE-CABLE": "107",
+  "ELE-BULB": "22",
+  "ELE-SOCKET": "7",
+  "ELE-EXT5": "7",
+  "TLS-HAMMER": "7",
+  "TLS-TAPE5": "10",
+  "TLS-LOCK": "3",
+  "TLS-WOOD": "35"
+ },
+ "count_differences": {
+  "TLS-HAMMER": "0",
+  "TLS-TAPE5": "1",
+  "TLS-LOCK": "-2",
+  "TLS-WOOD": "0"
+ },
+ "accounts": {
+  "c1": 25495,
+  "c2": 8980,
+  "c3": 4080,
+  "c4": 1563,
+  "c5": 0,
+  "c6": 0,
+  "c7": 0,
+  "c8": 0
+ },
+ "wallets": {
+  "c1": 0,
+  "c2": 0,
+  "c3": 0,
+  "c4": 0,
+  "c5": 950,
+  "c6": 0,
+  "c7": 180,
+  "c8": 0
+ },
+ "shifts": [
+  {
+   "day": -14,
+   "expected": {
+    "USD": 12300,
+    "ZWG": 80900
+   },
+   "difference": {
+    "USD": 0,
+    "ZWG": 0
+   }
+  },
+  {
+   "day": -13,
+   "expected": {
+    "USD": 14900,
+    "ZAR": 10000,
+    "ZWG": 59000
+   },
+   "difference": {
+    "USD": 0,
+    "ZAR": 0,
+    "ZWG": 0
+   }
+  },
+  {
+   "day": -12,
+   "expected": {
+    "USD": 14100,
+    "ZWG": 44500
+   },
+   "difference": {
+    "USD": 0,
+    "ZWG": 0
+   }
+  },
+  {
+   "day": -11,
+   "expected": {
+    "USD": 10900,
+    "ZWG": 75400
+   },
+   "difference": {
+    "USD": -300,
+    "ZWG": 0
+   }
+  },
+  {
+   "day": -10,
+   "expected": {
+    "USD": 9700,
+    "ZWG": 63400
+   },
+   "difference": {
+    "USD": 0,
+    "ZWG": 0
+   }
+  },
+  {
+   "day": -9,
+   "expected": {
+    "USD": 7500,
+    "ZWG": 93700
+   },
+   "difference": {
+    "USD": 0,
+    "ZWG": 0
+   }
+  },
+  {
+   "day": -8,
+   "expected": {
+    "USD": 9900,
+    "ZWG": 57400
+   },
+   "difference": {
+    "USD": 0,
+    "ZWG": 0
+   }
+  },
+  {
+   "day": -7,
+   "expected": {
+    "USD": 12200,
+    "ZWG": 58800
+   },
+   "difference": {
+    "USD": 0,
+    "ZWG": 0
+   }
+  },
+  {
+   "day": -6,
+   "expected": {
+    "USD": 8300,
+    "ZWG": 53400
+   },
+   "difference": {
+    "USD": 200,
+    "ZWG": 0
+   }
+  },
+  {
+   "day": -5,
+   "expected": {
+    "USD": 10700,
+    "ZWG": 72100
+   },
+   "difference": {
+    "USD": 0,
+    "ZWG": 0
+   }
+  },
+  {
+   "day": -4,
+   "expected": {
+    "USD": 7000,
+    "ZWG": 57700
+   },
+   "difference": {
+    "USD": 0,
+    "ZWG": 0
+   }
+  },
+  {
+   "day": -3,
+   "expected": {
+    "USD": 5800,
+    "ZAR": 10000,
+    "ZWG": 46300
+   },
+   "difference": {
+    "USD": 0,
+    "ZAR": 0,
+    "ZWG": 0
+   }
+  },
+  {
+   "day": -2,
+   "expected": {
+    "USD": 8700,
+    "ZWG": 95800
+   },
+   "difference": {
+    "USD": 0,
+    "ZWG": 0
+   }
+  },
+  {
+   "day": -1,
+   "expected": {
+    "USD": 10400,
+    "ZWG": 64000
+   },
+   "difference": {
+    "USD": 0,
+    "ZWG": 0
+   }
+  }
+ ],
+ "shift_flags": [
+  [
+   -3,
+   "cash_not_allowed"
+  ]
+ ]
+}
