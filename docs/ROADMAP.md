@@ -737,9 +737,15 @@ further. Two things it has that we did not plan:
 Paynow and EcoCash adapters (fakes until credentials exist), signed and idempotent webhooks,
 unverified tenders, reconciliation by provider confirmation or CSV statement.
 
-**Proposed, waiting for the product owner's decisions; nothing is built** ([ADR 0036](adr/0036-payment-checks-prompts-and-reconciliation.md)):
+Slices, by [ADR 0036](adr/0036-payment-checks-prompts-and-reconciliation.md) (accepted 2026-12-16):
 
-1. Checks by hand: unverified, accepted and not received; reused references; the shift split (PAY-11, LPV-06, SHF-09).
+1. **Checks by hand: built, tests passing, browser check pending** (PAY-10, PAY-11, LPV-06, SHF-09). Behind the
+   `PaymentChecks` flag, off.
+   - Sales ▸ Payment checks: totals by result per method and currency, unverified amounts by cashier, filters, CSV.
+   - Accept, not received and undo, each with a reason; the sale never changes. Nobody but an Owner accepts their own.
+   - References used more than once; two notices in the bell; the split on the shift summary.
+   - `payment_methods.checked`, the right `payments.reconcile` (Owner, Manager, Accountant), and the `payments` module
+     (Shop and Business plans).
 2. Statement import and matching (PAY-11).
 3. Provider core: contracts, fakes, connections, requests and webhooks, on the server only.
 4. Paynow in test mode, and requests at the till (PAY-02, PAY-03).

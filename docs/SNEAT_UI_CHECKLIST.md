@@ -242,5 +242,8 @@ so nobody re-opens them by accident.
 - [x] Product form, each variant: "Track stock" with its hint, "Low stock at" in the variant's unit, and a "Stock
   and history" link for people who see stock. The unit select is disabled, with a line saying why, once the
   variant's stock has moved (ADR 0027). Covered by Pest; not yet seen in the browser.
+- [ ] Payment checks (ADR 0036, flag `PaymentChecks`): the list with totals, cashiers, filters and both warnings; one
+  payment with its history and same-reference payments; the three dialogs; the checkbox on a payment method; the split
+  on a shift. Covered by Pest; not yet seen in the browser (light and dark, desktop and 375px).
 - [ ] Skip: "Save draft / Publish". A product is either available for sale or not; drafts would confuse tills.
 - [ ] Skip: rich-text description editor. Descriptions are short and print on nothing.

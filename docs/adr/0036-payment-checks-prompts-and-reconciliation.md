@@ -1,6 +1,7 @@
 # 0036. Payments: checking tenders, statements, and prompts through Paynow and EcoCash
 
-- Status: **Proposed. Nothing is built.** The product owner has still to answer section 13.
+- Status: Accepted on 2026-12-16, with the recommended answers in section 13. Slice 1 is built and not yet seen in the
+  browser; slices 2 to 5 are not built.
 - Date: 2026-12-16
 - Refines: [ADR 0003](0003-tenancy.md), [ADR 0004](0004-identifiers-and-append-only-records.md),
   [ADR 0006](0006-sync-and-conflicts.md), [ADR 0016](0016-plans-modules-and-licences.md),
@@ -57,7 +58,8 @@ What the providers' own documents say (section 12 has the sources) shapes the de
 - The unique provider record is what stops two people, or two jobs, using one payment for two sales.
 - Every tenant table gets row-level security and a cross-tenant test that expects failure.
 - `payment_methods.checked` (new) says whether a method's tenders are checked. `sale_tenders` itself does not change.
-- References are compared without spaces or punctuation and in capitals. An index on that form finds reused ones.
+- References are compared without spaces or punctuation and in capitals. Reuse is worked
+  out when the page is opened; add an index on that form if a large shop finds it slow.
 
 ## 4. Results
 
@@ -153,7 +155,8 @@ The shift summary splits each method into confirmed and unverified. The bell war
 | Connect a provider; choose which methods are checked | `payments.manage` | Owner |
 | Send a request at the till | `sales.sell` | As today |
 
-Nobody but an Owner may accept, or match by hand, a tender from a sale they made themselves.
+Nobody but an Owner may accept, or match by hand, a tender from a sale they made themselves. Nor may they undo a
+decision on one, or they could clear someone else's "not received".
 
 ## 9. Offline, late sync, two devices
 
@@ -188,6 +191,18 @@ Nobody but an Owner may accept, or match by hand, a tender from a sale they made
 **Rollback.** Turn the slice's flag off: the till and office go back to today's behaviour, and sales are untouched. Every
 migration only adds, and stays in place. Webhooks and look-ups keep running for requests already sent. Removing a
 connection stops new requests and keeps the records.
+
+**Slice 1 as built.**
+
+- `payment_checks` and `payment_check_states` name a tender by `tender_type` (`sale` or `account`) and `tender_id`.
+  `CheckedTender` is a read-only query over `sale_tenders` and `account_payments`, not a table.
+- Undoing removes the state row and adds an `undone` check that names the one it takes back, once. An undo from an old
+  page is refused. The same submit twice writes once.
+- A reference counts as reused only within one method, and voided sales do not count: a sale voided and rung up again
+  may carry the same one.
+- Today only `accepted` and `not_received` exist. `confirmed`, `reversed` and provider records come with slice 2.
+- On the shift, the split is of what was taken, before refunds. With the flag off the summary is exactly as before.
+- Turn it on for one business with `Feature::for($business)->activate(App\Features\PaymentChecks::class)`.
 
 ## 12. What the providers say, and what to get
 
@@ -227,9 +242,11 @@ Read on 2026-12-16 at `developers.paynow.co.zw`, `www.paynow.co.zw` and `develop
 5. Company papers are likely to be asked for (registration, tax clearance, directors' IDs, bank letter). Neither provider
    publishes a list, so ask each for theirs.
 
-## 13. Decisions for the product owner
+## 13. Decisions by the product owner
 
-| # | Question | Recommended |
+On 2026-12-16 the product owner asked to continue with the recommended answers.
+
+| # | Question | Answer |
 | --- | --- | --- |
 | 1 | Paynow first, each shop with its own account, and EcoCash direct only after its written answers? | Yes |
 | 2 | Paynow as its own tile, apart from the EcoCash merchant-code tile? | Yes |
