@@ -39,6 +39,7 @@ final readonly class ManagePaymentMethods
                 'enabled' => $key->enabledByDefault(),
                 'currencies' => $key->takesEveryCurrencyByDefault() ? $every : $sale,
                 'needs_reference' => $key->needsReferenceByDefault(),
+                'checked' => $key->checkedByDefault(),
                 'position' => $position,
             ]);
         }
@@ -56,6 +57,7 @@ final readonly class ManagePaymentMethods
                 'enabled' => true,
                 'currencies' => $currencies,
                 'needs_reference' => $settings->needsReference,
+                'checked' => $settings->checked ?? false,
                 'position' => is_int($last) ? $last + 1 : 0,
             ]);
 
@@ -75,6 +77,7 @@ final readonly class ManagePaymentMethods
             'enabled' => $settings->enabled,
             'currencies' => $this->checkedCurrencies($settings->currencies),
             'needs_reference' => $method->takesReference() && $settings->needsReference,
+            'checked' => $method->takesReference() && ($settings->checked ?? $method->checked),
         ];
 
         if ($method->isCustom()) {

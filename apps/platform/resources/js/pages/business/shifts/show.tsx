@@ -57,6 +57,12 @@ type Summary = {
         currency: string;
         amount: string;
         unverified: boolean;
+        /** What was taken, by result, where the method is checked (ADR 0036). */
+        checks?: {
+            accepted: string;
+            not_received: string;
+            unverified: string;
+        };
     }[];
     counts: { sales: number; refunds: number; voids: number; no_sales: number };
     cashiers: { name: string; sales: number }[];
@@ -79,8 +85,8 @@ const isZero = (amount: string): boolean => /^-?0(\.0+)?$/.test(amount);
 /**
  * SHF-08, SHF-09, ADR 0034: one shift's cash-up. Per currency, the float
  * and every cash movement to what was expected, then what was counted and
- * the difference; other payment methods (not yet checked against the
- * provider); counts, cashiers, cash paid in and out, and anything flagged.
+ * the difference; other payment methods (not checked against the provider,
+ * or split by result, ADR 0036); counts, cashiers, cash paid in and out, and anything flagged.
  * Laid out to print, and to send to the owner's own WhatsApp.
  */
 export default function ShiftShow({
@@ -317,9 +323,15 @@ export default function ShiftShow({
                                                     method.method}
                                                 {method.unverified && (
                                                     <span className="block text-[0.75rem] text-muted-foreground">
-                                                        {t(
-                                                            'backoffice.shifts.summary.unverified',
-                                                        )}
+                                                        {method.checks ===
+                                                        undefined
+                                                            ? t(
+                                                                  'backoffice.shifts.summary.unverified',
+                                                              )
+                                                            : t(
+                                                                  'backoffice.shifts.summary.checks',
+                                                                  method.checks,
+                                                              )}
                                                     </span>
                                                 )}
                                             </>

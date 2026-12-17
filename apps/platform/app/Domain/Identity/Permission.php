@@ -49,6 +49,8 @@ enum Permission: string
     case ManageCredit = 'credit.manage';
     /** EXP-01, ADR 0035: record and reverse expenses in the back office. */
     case ManageExpenses = 'expenses.manage';
+    /** PAY-11, ADR 0036: see electronic payments, accept them, mark them not received, and undo that. */
+    case ReconcilePayments = 'payments.reconcile';
     case ManageEmployees = 'employees.manage';
     case ManageDevices = 'devices.manage';
     case ManageSettings = 'settings.manage';

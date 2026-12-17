@@ -41,7 +41,7 @@ final class ActivityFeed
         'products' => ['product.', 'category.', 'price_level.'],
         'staff' => ['employee.', 'role.', 'pin.'],
         'shops' => ['store.', 'counter.', 'device.'],
-        'money' => ['currency.', 'exchange_rate.', 'payment_method.', 'payment_fee.', 'payment_method_price.'],
+        'money' => ['currency.', 'exchange_rate.', 'payment_method.', 'payment_fee.', 'payment_method_price.', 'payment_check.'],
         'sales' => ['sale.', 'refund.', 'exchange.', 'ticket.'],
         'stock' => ['stock.'],
         'suppliers' => ['supplier.'],
@@ -336,6 +336,12 @@ final class ActivityFeed
             'expense.recorded', 'expense.reversed' => [$entry->action, [
                 'amount' => self::amount($text('currency'), $after['amount_minor'] ?? null),
                 'category' => Str::lower(ExpenseCategory::tryFrom($text('category'))?->label() ?? $text('category')),
+            ]],
+            // PAY-11, ADR 0036: a decision on an electronic payment.
+            'payment_check.accepted', 'payment_check.not_received', 'payment_check.undone' => [$entry->action.($text('receipt') === '' ? '_account' : ''), [
+                'method' => $method($text('method')),
+                'amount' => self::amount($text('currency'), $after['amount_minor'] ?? null),
+                'receipt' => $text('receipt'),
             ]],
             'cash.dropped' => [$entry->action, ['amount' => self::amount($text('currency'), $after['amount_minor'] ?? null)]],
             'customer_group.created', 'customer_group.archived', 'customer_group.restored' => [$entry->action, ['name' => $name()]],

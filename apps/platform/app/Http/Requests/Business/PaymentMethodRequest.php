@@ -35,6 +35,7 @@ class PaymentMethodRequest extends FormRequest
             'currencies' => ['present', 'array', 'list'],
             'currencies.*' => ['string', 'size:3'],
             'needs_reference' => ['boolean'],
+            'checked' => ['boolean'],
         ];
     }
 
@@ -72,6 +73,7 @@ class PaymentMethodRequest extends FormRequest
             enabled: $this->boolean('enabled', true),
             currencies: array_values(array_unique($currencies)),
             needsReference: $this->boolean('needs_reference'),
+            checked: $this->has('checked') ? $this->boolean('checked') : null,
         );
     }
 }

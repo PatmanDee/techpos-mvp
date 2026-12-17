@@ -40,6 +40,8 @@ export type Auth = {
     permissions: string[];
     /** Module keys the current business may use (ADR 0016). */
     modules: string[];
+    /** Features on for this business but not for every one, such as `payment_checks`. */
+    features: string[];
     licence: CurrentLicence | null;
 };
 

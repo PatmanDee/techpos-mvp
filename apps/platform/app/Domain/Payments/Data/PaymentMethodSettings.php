@@ -16,5 +16,7 @@ final readonly class PaymentMethodSettings
         public bool $enabled,
         public array $currencies,
         public bool $needsReference,
+        /** ADR 0036: null leaves it as it is. */
+        public ?bool $checked = null,
     ) {}
 }

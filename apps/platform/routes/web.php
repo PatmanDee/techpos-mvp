@@ -24,6 +24,7 @@ use App\Http\Controllers\Business\GoodsReceiptController;
 use App\Http\Controllers\Business\MessageController;
 use App\Http\Controllers\Business\NotificationController;
 use App\Http\Controllers\Business\OnboardingController;
+use App\Http\Controllers\Business\PaymentCheckController;
 use App\Http\Controllers\Business\PaymentMethodController;
 use App\Http\Controllers\Business\PlanController;
 use App\Http\Controllers\Business\PriceLevelController;
@@ -254,6 +255,13 @@ Route::middleware(['auth', 'phone.verified', 'password.chosen', 'business', 'own
         Route::get('shifts/export', [ShiftController::class, 'export'])->middleware('throttle:10,1')->name('shifts.export');
         Route::get('shifts/{shift}', [ShiftController::class, 'show'])->whereUuid('shift')->name('shifts.show');
         Route::post('shifts/{shift}/close', [ShiftController::class, 'close'])->whereUuid('shift')->name('shifts.close');
+        // Checking electronic payments (PAY-10, PAY-11, LPV-06, ADR 0036).
+        Route::get('payment-checks', [PaymentCheckController::class, 'index'])->name('payment-checks.index');
+        Route::get('payment-checks/export', [PaymentCheckController::class, 'export'])->middleware('throttle:10,1')->name('payment-checks.export');
+        Route::get('payment-checks/{tender}', [PaymentCheckController::class, 'show'])->whereUuid('tender')->name('payment-checks.show');
+        Route::post('payment-checks/{tender}/accept', [PaymentCheckController::class, 'accept'])->whereUuid('tender')->name('payment-checks.accept');
+        Route::post('payment-checks/{tender}/not-received', [PaymentCheckController::class, 'notReceived'])->whereUuid('tender')->name('payment-checks.not-received');
+        Route::post('payment-checks/{tender}/undo', [PaymentCheckController::class, 'undo'])->whereUuid('tender')->name('payment-checks.undo');
         // Expenses and simple profit (EXP-01, EXP-03, SHF-03, ADR 0035).
         Route::get('expenses', [ExpenseController::class, 'index'])->name('expenses.index');
         Route::get('expenses/create', [ExpenseController::class, 'create'])->name('expenses.create');

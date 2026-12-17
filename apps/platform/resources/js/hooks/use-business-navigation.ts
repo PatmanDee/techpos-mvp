@@ -59,6 +59,7 @@ import { index as devices } from '@/routes/business/devices';
 import { index as employees } from '@/routes/business/employees';
 import { index as expenses } from '@/routes/business/expenses';
 import { index as exchangeRates } from '@/routes/business/exchange-rates';
+import { index as paymentChecks } from '@/routes/business/payment-checks';
 import { index as paymentMethods } from '@/routes/business/payment-methods';
 import { index as priceLevels } from '@/routes/business/price-levels';
 import {
@@ -225,6 +226,18 @@ export function useBusinessNavigation(): BusinessNavigation {
                 icon: CalendarClock,
                 permission: 'reports.view',
             },
+            // PAY-11, ADR 0036: behind the PaymentChecks feature.
+            ...(auth.features.includes('payment_checks')
+                ? [
+                      {
+                          title: t('backoffice.nav.payment_checks'),
+                          href: paymentChecks(),
+                          icon: BadgeCheck,
+                          permission: 'payments.reconcile',
+                          modules: ['payments'],
+                      },
+                  ]
+                : []),
         ]),
         products: visible([
             catalogue(t('backoffice.nav.all_products'), products(), List),

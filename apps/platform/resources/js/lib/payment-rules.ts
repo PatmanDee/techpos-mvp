@@ -12,6 +12,8 @@ export type PaymentMethodItem = {
     enabled: boolean;
     currencies: string[];
     needs_reference: boolean;
+    /** ADR 0036: its payments are listed under Payment checks. */
+    checked: boolean;
     takes_reference: boolean;
     gives_change: boolean;
     has_fees: boolean;

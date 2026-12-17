@@ -9,6 +9,7 @@ use App\Domain\Identity\Permission;
 use App\Domain\Licensing\Entitlements;
 use App\Domain\Licensing\LicenceStatus;
 use App\Domain\Licensing\Module;
+use App\Domain\Payments\PaymentChecking;
 use App\Domain\Stock\Models\StockLevel;
 use App\Domain\Stock\StockSearch;
 use App\Domain\Tenancy\TenantContext;
@@ -68,6 +69,9 @@ class HandleInertiaRequests extends Middleware
                 // The business's modules and licence (ADR 0016), for the
                 // navigation and the grace or suspension banner.
                 'modules' => $membership === null ? [] : Module::keys(app(Entitlements::class)->modules($membership->business_id)),
+                // Back-office features that are on for the business but not for every
+                // one (Pennant); a page behind one shows only when it is listed.
+                'features' => $membership === null ? [] : self::features($membership),
                 'licence' => $membership === null ? null : self::licence($membership->business_id),
             ],
             // React strings come from lang/<locale>/*.php (ADR 0014). Sent once
@@ -80,6 +84,14 @@ class HandleInertiaRequests extends Middleware
             'navCounts' => fn (): array => self::navCounts($user instanceof User ? $user : null, $membership),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function features(Membership $membership): array
+    {
+        return app(PaymentChecking::class)->isOn($membership->business) ? ['payment_checks'] : [];
     }
 
     /**

@@ -41,7 +41,7 @@ enum SystemRole: string
             // CRD-01, ADR 0033: cashiers sell on account within the limit. ADR 0034: and run their shift.
             self::Cashier => [Permission::Sell, Permission::ApplyDiscount, Permission::SellOnAccount, Permission::RunShifts],
             self::StockClerk => [Permission::CountStock, Permission::ReceiveStock],
-            self::Accountant => [Permission::AccessBackOffice, Permission::ViewReports, Permission::ViewCostPrices],
+            self::Accountant => [Permission::AccessBackOffice, Permission::ViewReports, Permission::ViewCostPrices, Permission::ReconcilePayments],
         };
     }
 

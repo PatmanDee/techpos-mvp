@@ -45,6 +45,7 @@ require_once __DIR__.'/Support/sync.php';
 require_once __DIR__.'/Support/stock.php';
 require_once __DIR__.'/Support/shifts.php';
 require_once __DIR__.'/Support/expenses.php';
+require_once __DIR__.'/Support/payments.php';
 
 /**
  * Money from a decimal string, e.g. money('9.50', 'USD'). Strings only:

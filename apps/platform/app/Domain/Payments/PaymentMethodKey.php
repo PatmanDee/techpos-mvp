@@ -55,6 +55,12 @@ enum PaymentMethodKey: string
         return $this->kind() === TenderKind::Electronic;
     }
 
+    /** ADR 0036: mobile money is checked against the provider from the start; a business may add the others. */
+    public function checkedByDefault(): bool
+    {
+        return $this === self::EcoCash || $this === self::OneMoney;
+    }
+
     /** Cash takes every accepted currency; the others only those the business sells in. */
     public function takesEveryCurrencyByDefault(): bool
     {

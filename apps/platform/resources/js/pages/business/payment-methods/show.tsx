@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Banknote, CreditCard, Percent } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
@@ -365,7 +365,9 @@ function SettingsForm({
         enabled: method.enabled,
         currencies: method.currencies,
         needs_reference: method.needs_reference,
+        checked: method.checked,
     });
+    const { auth } = usePage().props;
     const errors = form.errors as Record<string, string | undefined>;
 
     const toggle = (currency: string, on: boolean): void =>
@@ -481,6 +483,25 @@ function SettingsForm({
                             </Label>
                         </div>
                     )}
+
+                    {method.takes_reference &&
+                        auth.features.includes('payment_checks') && (
+                            <div className="flex items-center gap-2">
+                                <Checkbox
+                                    id="method-checked"
+                                    checked={form.data.checked}
+                                    onCheckedChange={(checked) =>
+                                        form.setData(
+                                            'checked',
+                                            checked === true,
+                                        )
+                                    }
+                                />
+                                <Label htmlFor="method-checked">
+                                    {t('backoffice.payment_methods.checked')}
+                                </Label>
+                            </div>
+                        )}
 
                     <Button type="submit" disabled={form.processing}>
                         {form.processing && <Spinner />}

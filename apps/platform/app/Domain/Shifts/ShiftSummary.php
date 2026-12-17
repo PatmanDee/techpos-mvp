@@ -9,6 +9,8 @@ use App\Domain\Messaging\WaLinkMessageSender;
 use App\Domain\Money\CashUp;
 use App\Domain\Money\Settlement\PayoutKind;
 use App\Domain\Money\Settlement\TenderKind;
+use App\Domain\Payments\PaymentChecking;
+use App\Domain\Payments\PaymentCheckList;
 use App\Domain\Shifts\Data\ShiftFilters;
 use App\Domain\Shifts\Models\CashEvent;
 use App\Domain\Shifts\Models\Shift;
@@ -30,8 +32,8 @@ use Illuminate\Support\Facades\DB;
  *   - cash refunds - voids - pay-outs - drops = expected; counted; difference
  *
  * Then the other ways of paying per method and currency, electronic ones
- * marked as not yet checked with the provider (SHF-09; checking arrives in
- * Stage 7), the numbers of sales, refunds, voids and no-sale openings, the
+ * marked as not yet checked with the provider, or split by result where the
+ * business checks them (SHF-09, ADR 0036), the numbers of sales, refunds, voids and no-sale openings, the
  * sales per cashier, the cash events and any flags. An open shift shows
  * what should be in the drawer now, and nothing counted.
  */
@@ -43,7 +45,7 @@ final readonly class ShiftSummary
         'pay_ins' => 'pay_in', 'pay_outs' => 'pay_out', 'drops' => 'drop', 'account_payments' => 'account_payment',
     ];
 
-    public function __construct(private ShiftList $list, private ShiftCash $cash) {}
+    public function __construct(private ShiftList $list, private ShiftCash $cash, private PaymentCheckList $checks, private PaymentChecking $checking) {}
 
     /**
      * @return array<string, mixed>
@@ -82,7 +84,7 @@ final readonly class ShiftSummary
                 'by' => $names[$close->approved_by_membership_id ?? ''] ?? null,
                 'reason' => $close->reason,
             ],
-            'methods' => $this->methods($shift->id),
+            'methods' => $this->methods($shift),
             'counts' => [
                 'sales' => DB::table('sales')->where('shift_id', $shift->id)->count(),
                 'refunds' => DB::table('refunds')->where('shift_id', $shift->id)->count(),
@@ -153,12 +155,15 @@ final readonly class ShiftSummary
      * SHF-09: every way of paying other than cash, per method and currency:
      * the shift's sales, less what its refunds paid back that way, less
      * the sales voided in it, plus what was paid on account that way
-     * (CRD-03). Exchanges move no money and are left out.
+     * (CRD-03). Exchanges move no money and are left out. `checks` splits
+     * what was taken, before refunds, where the method is checked (ADR 0036).
      *
-     * @return list<array{method: string, currency: string, amount: string, unverified: bool}>
+     * @return list<array{method: string, currency: string, amount: string, unverified: bool, checks?: array{accepted: string, not_received: string, unverified: string}}>
      */
-    private function methods(string $shiftId): array
+    private function methods(Shift $shift): array
     {
+        $shiftId = $shift->id;
+        $checks = $this->checking->isOn($shift->business()->firstOrFail()) ? $this->checks->ofShift($shiftId) : [];
         $kinds = [TenderKind::Electronic->value, TenderKind::Wallet->value, TenderKind::Account->value];
         $tenders = [];
         $electronic = [];
@@ -189,12 +194,18 @@ final readonly class ShiftSummary
             }
         }
 
-        return array_map(fn (array $total): array => [
-            'method' => $total[0],
-            'currency' => $total[1]->getCurrency()->getCurrencyCode(),
-            'amount' => (string) $total[1]->getAmount(),
-            'unverified' => $electronic[$total[0]] ?? false,
-        ], CashUp::byMethod($tenders));
+        return array_map(function (array $total) use ($electronic, $checks): array {
+            $currency = $total[1]->getCurrency()->getCurrencyCode();
+            $split = $checks[$total[0].'|'.$currency] ?? null;
+
+            return [
+                'method' => $total[0],
+                'currency' => $currency,
+                'amount' => (string) $total[1]->getAmount(),
+                'unverified' => $electronic[$total[0]] ?? false,
+                ...($split === null ? [] : ['checks' => $split]),
+            ];
+        }, CashUp::byMethod($tenders));
     }
 
     /**

@@ -7,6 +7,9 @@ use App\Domain\Catalogue\Models\ProductImport;
 use App\Domain\Devices\Models\Device;
 use App\Domain\Licensing\Entitlements;
 use App\Domain\Licensing\LicenceStatus;
+use App\Domain\Payments\CheckStatus;
+use App\Domain\Payments\Models\PaymentCheck;
+use App\Domain\Payments\PaymentCheckList;
 use App\Domain\Shifts\Models\Shift;
 use App\Domain\Shifts\ShiftList;
 use App\Domain\Stock\Models\StockLevel;
@@ -24,7 +27,9 @@ use Illuminate\Support\Facades\Gate;
  * read): the licence ending, in grace or suspended (ADR 0016); active tills
  * that have not synced for a day (DEV-02); imports checked but not imported
  * (ADR 0022); items below zero or running low in stock (INV-05, INV-06,
- * ADR 0027); shifts left open for more than a day (ADR 0034). Each shows only to people who may act on it.
+ * ADR 0027); shifts left open for more than a day (ADR 0034); electronic
+ * payments not checked for days, or with a reference used more than once
+ * (PAY-11, ADR 0036). Each shows only to people who may act on it.
  */
 class NotificationController extends Controller
 {
@@ -34,7 +39,7 @@ class NotificationController extends Controller
     /** At most this many waiting imports are listed. */
     private const int IMPORTS = 3;
 
-    public function __invoke(Request $request, Entitlements $entitlements, ShiftList $shifts): JsonResponse
+    public function __invoke(Request $request, Entitlements $entitlements, ShiftList $shifts, PaymentCheckList $payments): JsonResponse
     {
         $business = SetTenantContext::requireMembership($request)->business;
 
@@ -42,6 +47,7 @@ class NotificationController extends Controller
             $this->licence($business, $entitlements),
             $this->devices(),
             $this->shifts($shifts),
+            ...$this->payments($payments),
             ...$this->stock(),
             ...$this->imports(),
         ]));
@@ -136,6 +142,37 @@ class NotificationController extends Controller
             'href' => route('business.shifts.index', ['status' => 'open']),
             'at' => null,
         ];
+    }
+
+    /**
+     * PAY-11, ADR 0036: payments nobody has checked for days, and undecided
+     * ones whose reference was used more than once.
+     *
+     * @return list<array{key: string, tone: string, title: string, body: string, href: string|null, at: string|null}>
+     */
+    private function payments(PaymentCheckList $payments): array
+    {
+        if (! Gate::allows('viewAny', PaymentCheck::class)) {
+            return [];
+        }
+
+        $attention = $payments->attention();
+        $notices = [];
+
+        foreach (['old' => ['info', CheckStatus::Unverified], 'reused' => ['warning', CheckStatus::Reused]] as $key => [$tone, $status]) {
+            if ($attention[$key] > 0) {
+                $notices[] = [
+                    'key' => 'payments-'.$key,
+                    'tone' => $tone,
+                    'title' => trans_choice('backoffice.payment_checks.notices.'.$key, $attention[$key], ['count' => $attention[$key], 'days' => PaymentCheckList::OLD_DAYS]),
+                    'body' => __('backoffice.payment_checks.notices.'.$key.'_body'),
+                    'href' => route('business.payment-checks.index', ['status' => $status->value]),
+                    'at' => null,
+                ];
+            }
+        }
+
+        return $notices;
     }
 
     /**

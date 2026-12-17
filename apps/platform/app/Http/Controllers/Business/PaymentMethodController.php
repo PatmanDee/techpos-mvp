@@ -174,7 +174,7 @@ class PaymentMethodController extends Controller
     }
 
     /**
-     * @return array{id: string, key: string|null, name: string, kind: string, enabled: bool, currencies: list<string>, needs_reference: bool, takes_reference: bool, gives_change: bool, has_fees: bool, archived: bool}
+     * @return array{id: string, key: string|null, name: string, kind: string, enabled: bool, currencies: list<string>, needs_reference: bool, checked: bool, takes_reference: bool, gives_change: bool, has_fees: bool, archived: bool}
      */
     private function method(PaymentMethod $method): array
     {
@@ -186,6 +186,7 @@ class PaymentMethodController extends Controller
             'enabled' => $method->enabled,
             'currencies' => $this->currencies->ordered($method->currencies),
             'needs_reference' => $method->needs_reference,
+            'checked' => $method->checked,
             'takes_reference' => $method->takesReference(),
             'gives_change' => $method->givesChange(),
             'has_fees' => $method->hasFees(),

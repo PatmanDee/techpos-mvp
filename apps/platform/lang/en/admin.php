@@ -20,6 +20,7 @@ return [
         'selling' => 'Selling (POS)',
         'inventory' => 'Inventory',
         'insights' => 'Insights (expenses and profit)',
+        'payments' => 'Payments (checking electronic payments)',
         'fiscal' => 'Fiscal',
         'messaging' => 'Messaging',
     ],

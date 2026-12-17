@@ -21,6 +21,9 @@ enum Module: string
     /** Expenses in the office and the profit page (EXP-01, EXP-03, ADR 0035). */
     case Insights = 'insights';
 
+    /** Checking electronic payments against the provider (PAY-11, ADR 0036). */
+    case Payments = 'payments';
+
     /** ZIMRA fiscalisation (spec 13). */
     case Fiscal = 'fiscal';
 

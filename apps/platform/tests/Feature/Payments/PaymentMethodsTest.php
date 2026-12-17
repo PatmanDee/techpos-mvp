@@ -73,6 +73,7 @@ it('lists the methods with what each can do', function () {
                 'enabled' => true,
                 'currencies' => ['USD', 'ZWG', 'ZAR'],
                 'needs_reference' => false,
+                'checked' => false,
                 'takes_reference' => false,
                 'gives_change' => true,
                 'has_fees' => false,

@@ -105,6 +105,11 @@ class RoleController extends Controller
                 continue;
             }
 
+            // PAY-11, ADR 0036: checking payments needs Payments.
+            if ($permission === Permission::ReconcilePayments && ! in_array(Module::Payments, $modules, true)) {
+                continue;
+            }
+
             $groups[$group] ??= ['key' => $group, 'label' => self::label('backoffice.permission_groups.'.$group), 'permissions' => []];
             $groups[$group]['permissions'][] = [
                 'value' => $permission->value,

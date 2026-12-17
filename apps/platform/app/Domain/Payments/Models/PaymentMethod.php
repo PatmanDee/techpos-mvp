@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property bool $enabled
  * @property list<string> $currencies
  * @property bool $needs_reference
+ * @property bool $checked ADR 0036: its payments are checked against the provider
  * @property int $position
  * @property Carbon|null $archived_at
  * @property Carbon $created_at
@@ -32,7 +33,7 @@ class PaymentMethod extends Model
 {
     use BelongsToBusiness, HasUuids;
 
-    protected $fillable = ['key', 'name', 'enabled', 'currencies', 'needs_reference', 'position'];
+    protected $fillable = ['key', 'name', 'enabled', 'currencies', 'needs_reference', 'checked', 'position'];
 
     /**
      * @return array<string, string>
@@ -44,6 +45,7 @@ class PaymentMethod extends Model
             'enabled' => 'boolean',
             'currencies' => 'array',
             'needs_reference' => 'boolean',
+            'checked' => 'boolean',
             'position' => 'integer',
             'archived_at' => 'datetime',
         ];
