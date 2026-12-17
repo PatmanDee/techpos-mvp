@@ -1,1719 +1,2939 @@
 {
-  "note": "Demo data for demo:fill. Every name, phone, price, cost and exchange rate is made up. Money is in minor units; days count back from the day it runs.",
-  "fees": [{"method": "ecocash", "currency": "USD", "percent": "1.5"}, {"method": "ecocash", "currency": "ZWG", "percent": "1.5"}],
-  "categories": ["Groceries", "Beverages", "Toiletries and cleaning", "Building materials", "Paint", "Plumbing", "Electrical", "Tools and garden"],
-  "products": [
-    {
-      "name": "Roller meal",
-      "category": "Groceries",
-      "variants": [
-        {"sku": "GRO-MEAL10", "variant": "10 kg", "barcode": "2900000000018", "unit": "each", "retail_usd": 650, "wholesale_usd": 610, "retail_zwg": 17500, "low_stock_at": 10},
-        {"sku": "GRO-MEAL20", "variant": "20 kg", "barcode": "2900000000025", "unit": "each", "retail_usd": 1250, "wholesale_usd": 1180, "retail_zwg": null, "low_stock_at": 5}
-      ]
-    },
-    {
-      "name": "Rice 2 kg",
-      "category": "Groceries",
-      "variants": [{"sku": "GRO-RICE2", "variant": null, "barcode": "2900000000032", "unit": "each", "retail_usd": 320, "wholesale_usd": 295, "retail_zwg": null, "low_stock_at": 8}]
-    },
-    {
-      "name": "Cooking oil 2 L",
-      "category": "Groceries",
-      "variants": [
+    "note": "Demo data for demo:fill. Every name, phone, price, cost and exchange rate is made up. Money is in minor units; days count back from the day it runs.",
+    "fees": [
+        { "method": "ecocash", "currency": "USD", "percent": "1.5" },
+        { "method": "ecocash", "currency": "ZWG", "percent": "1.5" }
+    ],
+    "categories": [
+        "Groceries",
+        "Beverages",
+        "Toiletries and cleaning",
+        "Building materials",
+        "Paint",
+        "Plumbing",
+        "Electrical",
+        "Tools and garden"
+    ],
+    "products": [
         {
-          "sku": "GRO-OIL2",
-          "variant": null,
-          "barcode": "2900000000049",
-          "unit": "each",
-          "retail_usd": 420,
-          "wholesale_usd": 390,
-          "retail_zwg": 11300,
-          "low_stock_at": 10,
-          "pack": {"name": "Case of 6", "factor": "6", "sold": false, "bought": true, "retail": null, "wholesale": null, "barcode": "2900000009035"}
+            "name": "Roller meal",
+            "category": "Groceries",
+            "variants": [
+                {
+                    "sku": "GRO-MEAL10",
+                    "variant": "10 kg",
+                    "barcode": "2900000000018",
+                    "unit": "each",
+                    "retail_usd": 650,
+                    "wholesale_usd": 610,
+                    "retail_zwg": 17500,
+                    "low_stock_at": 10
+                },
+                {
+                    "sku": "GRO-MEAL20",
+                    "variant": "20 kg",
+                    "barcode": "2900000000025",
+                    "unit": "each",
+                    "retail_usd": 1250,
+                    "wholesale_usd": 1180,
+                    "retail_zwg": null,
+                    "low_stock_at": 5
+                }
+            ]
+        },
+        {
+            "name": "Rice 2 kg",
+            "category": "Groceries",
+            "variants": [
+                {
+                    "sku": "GRO-RICE2",
+                    "variant": null,
+                    "barcode": "2900000000032",
+                    "unit": "each",
+                    "retail_usd": 320,
+                    "wholesale_usd": 295,
+                    "retail_zwg": null,
+                    "low_stock_at": 8
+                }
+            ]
+        },
+        {
+            "name": "Cooking oil 2 L",
+            "category": "Groceries",
+            "variants": [
+                {
+                    "sku": "GRO-OIL2",
+                    "variant": null,
+                    "barcode": "2900000000049",
+                    "unit": "each",
+                    "retail_usd": 420,
+                    "wholesale_usd": 390,
+                    "retail_zwg": 11300,
+                    "low_stock_at": 10,
+                    "pack": {
+                        "name": "Case of 6",
+                        "factor": "6",
+                        "sold": false,
+                        "bought": true,
+                        "retail": null,
+                        "wholesale": null,
+                        "barcode": "2900000009035"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Sugar 2 kg",
+            "category": "Groceries",
+            "variants": [
+                {
+                    "sku": "GRO-SUG2",
+                    "variant": null,
+                    "barcode": "2900000000056",
+                    "unit": "each",
+                    "retail_usd": 290,
+                    "wholesale_usd": 270,
+                    "retail_zwg": null,
+                    "low_stock_at": 10
+                }
+            ]
+        },
+        {
+            "name": "Flour 2 kg",
+            "category": "Groceries",
+            "variants": [
+                {
+                    "sku": "GRO-FLR2",
+                    "variant": null,
+                    "barcode": "2900000000063",
+                    "unit": "each",
+                    "retail_usd": 240,
+                    "wholesale_usd": 220,
+                    "retail_zwg": null,
+                    "low_stock_at": 8
+                }
+            ]
+        },
+        {
+            "name": "Salt 1 kg",
+            "category": "Groceries",
+            "variants": [
+                {
+                    "sku": "GRO-SALT1",
+                    "variant": null,
+                    "barcode": "2900000000070",
+                    "unit": "each",
+                    "retail_usd": 70,
+                    "wholesale_usd": 60,
+                    "retail_zwg": null,
+                    "low_stock_at": 5
+                }
+            ]
+        },
+        {
+            "name": "Sugar beans, loose",
+            "category": "Groceries",
+            "variants": [
+                {
+                    "sku": "GRO-BEANS",
+                    "variant": null,
+                    "barcode": "2900000000087",
+                    "unit": "kg",
+                    "retail_usd": 260,
+                    "wholesale_usd": 235,
+                    "retail_zwg": null,
+                    "low_stock_at": 5
+                }
+            ]
+        },
+        {
+            "name": "Eggs",
+            "category": "Groceries",
+            "variants": [
+                {
+                    "sku": "GRO-EGG",
+                    "variant": null,
+                    "barcode": "2900000000094",
+                    "unit": "each",
+                    "retail_usd": 20,
+                    "wholesale_usd": 18,
+                    "retail_zwg": null,
+                    "low_stock_at": 60,
+                    "pack": {
+                        "name": "Tray of 30",
+                        "factor": "30",
+                        "sold": true,
+                        "bought": true,
+                        "retail": 550,
+                        "wholesale": 510,
+                        "barcode": "2900000009080"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Cola 500 ml",
+            "category": "Beverages",
+            "variants": [
+                {
+                    "sku": "BEV-COLA",
+                    "variant": null,
+                    "barcode": "2900000000100",
+                    "unit": "each",
+                    "retail_usd": 80,
+                    "wholesale_usd": 70,
+                    "retail_zwg": 2200,
+                    "low_stock_at": 24,
+                    "pack": {
+                        "name": "Case of 24",
+                        "factor": "24",
+                        "sold": true,
+                        "bought": true,
+                        "retail": 1750,
+                        "wholesale": 1620,
+                        "barcode": "2900000009097"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Still water 500 ml",
+            "category": "Beverages",
+            "variants": [
+                {
+                    "sku": "BEV-WATER",
+                    "variant": null,
+                    "barcode": "2900000000117",
+                    "unit": "each",
+                    "retail_usd": 50,
+                    "wholesale_usd": 42,
+                    "retail_zwg": 1400,
+                    "low_stock_at": 24
+                }
+            ]
+        },
+        {
+            "name": "Tea bags, 100",
+            "category": "Beverages",
+            "variants": [
+                {
+                    "sku": "BEV-TEA",
+                    "variant": null,
+                    "barcode": "2900000000124",
+                    "unit": "each",
+                    "retail_usd": 280,
+                    "wholesale_usd": 255,
+                    "retail_zwg": null,
+                    "low_stock_at": 5
+                }
+            ]
+        },
+        {
+            "name": "Orange squash 2 L",
+            "category": "Beverages",
+            "variants": [
+                {
+                    "sku": "BEV-SQUASH",
+                    "variant": null,
+                    "barcode": "2900000000131",
+                    "unit": "each",
+                    "retail_usd": 390,
+                    "wholesale_usd": 360,
+                    "retail_zwg": null,
+                    "low_stock_at": 5
+                }
+            ]
+        },
+        {
+            "name": "Long-life milk 1 L",
+            "category": "Beverages",
+            "variants": [
+                {
+                    "sku": "BEV-MILK",
+                    "variant": null,
+                    "barcode": "2900000000148",
+                    "unit": "each",
+                    "retail_usd": 160,
+                    "wholesale_usd": 145,
+                    "retail_zwg": null,
+                    "low_stock_at": 12
+                }
+            ]
+        },
+        {
+            "name": "Bath soap",
+            "category": "Toiletries and cleaning",
+            "variants": [
+                {
+                    "sku": "CLN-SOAP",
+                    "variant": null,
+                    "barcode": "2900000000155",
+                    "unit": "each",
+                    "retail_usd": 110,
+                    "wholesale_usd": 95,
+                    "retail_zwg": null,
+                    "low_stock_at": 10
+                }
+            ]
+        },
+        {
+            "name": "Washing bar 1 kg",
+            "category": "Toiletries and cleaning",
+            "variants": [
+                {
+                    "sku": "CLN-BAR",
+                    "variant": null,
+                    "barcode": "2900000000162",
+                    "unit": "each",
+                    "retail_usd": 190,
+                    "wholesale_usd": 170,
+                    "retail_zwg": null,
+                    "low_stock_at": 8
+                }
+            ]
+        },
+        {
+            "name": "Washing powder 1 kg",
+            "category": "Toiletries and cleaning",
+            "variants": [
+                {
+                    "sku": "CLN-POWDER",
+                    "variant": null,
+                    "barcode": "2900000000179",
+                    "unit": "each",
+                    "retail_usd": 310,
+                    "wholesale_usd": 285,
+                    "retail_zwg": null,
+                    "low_stock_at": 6
+                }
+            ]
+        },
+        {
+            "name": "Bleach 750 ml",
+            "category": "Toiletries and cleaning",
+            "variants": [
+                {
+                    "sku": "CLN-BLEACH",
+                    "variant": null,
+                    "barcode": "2900000000186",
+                    "unit": "each",
+                    "retail_usd": 150,
+                    "wholesale_usd": 135,
+                    "retail_zwg": null,
+                    "low_stock_at": 6
+                }
+            ]
+        },
+        {
+            "name": "Toilet paper, 10 rolls",
+            "category": "Toiletries and cleaning",
+            "variants": [
+                {
+                    "sku": "CLN-TISSUE",
+                    "variant": null,
+                    "barcode": "2900000000193",
+                    "unit": "each",
+                    "retail_usd": 350,
+                    "wholesale_usd": 320,
+                    "retail_zwg": null,
+                    "low_stock_at": 6
+                }
+            ]
+        },
+        {
+            "name": "Cement 50 kg",
+            "category": "Building materials",
+            "variants": [
+                {
+                    "sku": "BLD-CEM32",
+                    "variant": "32.5N",
+                    "barcode": "2900000000209",
+                    "unit": "each",
+                    "retail_usd": 1100,
+                    "wholesale_usd": 1040,
+                    "retail_zwg": null,
+                    "low_stock_at": 15
+                },
+                {
+                    "sku": "BLD-CEM42",
+                    "variant": "42.5R",
+                    "barcode": "2900000000216",
+                    "unit": "each",
+                    "retail_usd": 1300,
+                    "wholesale_usd": 1240,
+                    "retail_zwg": null,
+                    "low_stock_at": 15
+                }
+            ]
+        },
+        {
+            "name": "Common brick",
+            "category": "Building materials",
+            "variants": [
+                {
+                    "sku": "BLD-BRICK",
+                    "variant": null,
+                    "barcode": "2900000000223",
+                    "unit": "each",
+                    "retail_usd": 15,
+                    "wholesale_usd": 13,
+                    "retail_zwg": null,
+                    "low_stock_at": 200
+                }
+            ]
+        },
+        {
+            "name": "Roofing sheet 3 m",
+            "category": "Building materials",
+            "variants": [
+                {
+                    "sku": "BLD-ROOF3",
+                    "variant": null,
+                    "barcode": "2900000000230",
+                    "unit": "each",
+                    "retail_usd": 1450,
+                    "wholesale_usd": 1360,
+                    "retail_zwg": null,
+                    "low_stock_at": 5
+                }
+            ]
+        },
+        {
+            "name": "Roofing nails, loose",
+            "category": "Building materials",
+            "variants": [
+                {
+                    "sku": "BLD-NAILS",
+                    "variant": null,
+                    "barcode": "2900000000247",
+                    "unit": "kg",
+                    "retail_usd": 340,
+                    "wholesale_usd": 310,
+                    "retail_zwg": null,
+                    "low_stock_at": 4
+                }
+            ]
+        },
+        {
+            "name": "Binding wire 1 kg",
+            "category": "Building materials",
+            "variants": [
+                {
+                    "sku": "BLD-WIRE",
+                    "variant": null,
+                    "barcode": "2900000000254",
+                    "unit": "each",
+                    "retail_usd": 280,
+                    "wholesale_usd": 250,
+                    "retail_zwg": null,
+                    "low_stock_at": 4
+                }
+            ]
+        },
+        {
+            "name": "PVA paint 20 L",
+            "category": "Paint",
+            "variants": [
+                {
+                    "sku": "PNT-PVAWHT",
+                    "variant": "White",
+                    "barcode": "2900000000261",
+                    "unit": "each",
+                    "retail_usd": 3200,
+                    "wholesale_usd": 3000,
+                    "retail_zwg": null,
+                    "low_stock_at": 2
+                },
+                {
+                    "sku": "PNT-PVACRM",
+                    "variant": "Cream",
+                    "barcode": "2900000000278",
+                    "unit": "each",
+                    "retail_usd": 3200,
+                    "wholesale_usd": 3000,
+                    "retail_zwg": null,
+                    "low_stock_at": 2
+                }
+            ]
+        },
+        {
+            "name": "Enamel paint 1 L",
+            "category": "Paint",
+            "variants": [
+                {
+                    "sku": "PNT-ENMBLK",
+                    "variant": "Black",
+                    "barcode": "2900000000285",
+                    "unit": "each",
+                    "retail_usd": 750,
+                    "wholesale_usd": 700,
+                    "retail_zwg": null,
+                    "low_stock_at": 3
+                },
+                {
+                    "sku": "PNT-ENMGRN",
+                    "variant": "Green",
+                    "barcode": "2900000000292",
+                    "unit": "each",
+                    "retail_usd": 750,
+                    "wholesale_usd": 700,
+                    "retail_zwg": null,
+                    "low_stock_at": 3
+                }
+            ]
+        },
+        {
+            "name": "Paint brush 100 mm",
+            "category": "Paint",
+            "variants": [
+                {
+                    "sku": "PNT-BRUSH",
+                    "variant": null,
+                    "barcode": "2900000000308",
+                    "unit": "each",
+                    "retail_usd": 250,
+                    "wholesale_usd": 220,
+                    "retail_zwg": null,
+                    "low_stock_at": 4
+                }
+            ]
+        },
+        {
+            "name": "Paint roller set",
+            "category": "Paint",
+            "variants": [
+                {
+                    "sku": "PNT-ROLLER",
+                    "variant": null,
+                    "barcode": "2900000000315",
+                    "unit": "each",
+                    "retail_usd": 550,
+                    "wholesale_usd": 500,
+                    "retail_zwg": null,
+                    "low_stock_at": 3
+                }
+            ]
+        },
+        {
+            "name": "Thinners 750 ml, decanted",
+            "category": "Paint",
+            "variants": [
+                {
+                    "sku": "PNT-THIN",
+                    "variant": null,
+                    "barcode": "2900000000322",
+                    "unit": "each",
+                    "retail_usd": 300,
+                    "wholesale_usd": 270,
+                    "retail_zwg": null,
+                    "low_stock_at": 4
+                }
+            ]
+        },
+        {
+            "name": "PVC pipe 20 mm, 6 m",
+            "category": "Plumbing",
+            "variants": [
+                {
+                    "sku": "PLB-PVC20",
+                    "variant": null,
+                    "barcode": "2900000000339",
+                    "unit": "each",
+                    "retail_usd": 450,
+                    "wholesale_usd": 410,
+                    "retail_zwg": null,
+                    "low_stock_at": 5
+                }
+            ]
+        },
+        {
+            "name": "PVC elbow 20 mm",
+            "category": "Plumbing",
+            "variants": [
+                {
+                    "sku": "PLB-ELBOW",
+                    "variant": null,
+                    "barcode": "2900000000346",
+                    "unit": "each",
+                    "retail_usd": 60,
+                    "wholesale_usd": 50,
+                    "retail_zwg": null,
+                    "low_stock_at": 10
+                }
+            ]
+        },
+        {
+            "name": "Bib tap 15 mm",
+            "category": "Plumbing",
+            "variants": [
+                {
+                    "sku": "PLB-TAP",
+                    "variant": null,
+                    "barcode": "2900000000353",
+                    "unit": "each",
+                    "retail_usd": 650,
+                    "wholesale_usd": 600,
+                    "retail_zwg": null,
+                    "low_stock_at": 2
+                }
+            ]
+        },
+        {
+            "name": "Thread tape",
+            "category": "Plumbing",
+            "variants": [
+                {
+                    "sku": "PLB-TAPE",
+                    "variant": null,
+                    "barcode": "2900000000360",
+                    "unit": "each",
+                    "retail_usd": 50,
+                    "wholesale_usd": 40,
+                    "retail_zwg": null,
+                    "low_stock_at": 5
+                }
+            ]
+        },
+        {
+            "name": "Twin cable 2.5 mm",
+            "category": "Electrical",
+            "variants": [
+                {
+                    "sku": "ELE-CABLE",
+                    "variant": null,
+                    "barcode": "2900000000377",
+                    "unit": "m",
+                    "retail_usd": 110,
+                    "wholesale_usd": 98,
+                    "retail_zwg": null,
+                    "low_stock_at": 20
+                }
+            ]
+        },
+        {
+            "name": "LED bulb 9 W",
+            "category": "Electrical",
+            "variants": [
+                {
+                    "sku": "ELE-BULB",
+                    "variant": null,
+                    "barcode": "2900000000384",
+                    "unit": "each",
+                    "retail_usd": 180,
+                    "wholesale_usd": 155,
+                    "retail_zwg": 4800,
+                    "low_stock_at": 10
+                }
+            ]
+        },
+        {
+            "name": "Double socket",
+            "category": "Electrical",
+            "variants": [
+                {
+                    "sku": "ELE-SOCKET",
+                    "variant": null,
+                    "barcode": "2900000000391",
+                    "unit": "each",
+                    "retail_usd": 580,
+                    "wholesale_usd": 530,
+                    "retail_zwg": null,
+                    "low_stock_at": 3
+                }
+            ]
+        },
+        {
+            "name": "Extension lead 5 m",
+            "category": "Electrical",
+            "variants": [
+                {
+                    "sku": "ELE-EXT5",
+                    "variant": null,
+                    "barcode": "2900000000407",
+                    "unit": "each",
+                    "retail_usd": 950,
+                    "wholesale_usd": 880,
+                    "retail_zwg": null,
+                    "low_stock_at": 3
+                }
+            ]
+        },
+        {
+            "name": "Claw hammer",
+            "category": "Tools and garden",
+            "variants": [
+                {
+                    "sku": "TLS-HAMMER",
+                    "variant": null,
+                    "barcode": "2900000000414",
+                    "unit": "each",
+                    "retail_usd": 850,
+                    "wholesale_usd": 790,
+                    "retail_zwg": null,
+                    "low_stock_at": 2
+                }
+            ]
+        },
+        {
+            "name": "Tape measure 5 m",
+            "category": "Tools and garden",
+            "variants": [
+                {
+                    "sku": "TLS-TAPE5",
+                    "variant": null,
+                    "barcode": "2900000000421",
+                    "unit": "each",
+                    "retail_usd": 400,
+                    "wholesale_usd": 360,
+                    "retail_zwg": null,
+                    "low_stock_at": 3
+                }
+            ]
+        },
+        {
+            "name": "Padlock 50 mm",
+            "category": "Tools and garden",
+            "variants": [
+                {
+                    "sku": "TLS-LOCK",
+                    "variant": null,
+                    "barcode": "2900000000438",
+                    "unit": "each",
+                    "retail_usd": 500,
+                    "wholesale_usd": 460,
+                    "retail_zwg": null,
+                    "low_stock_at": 3
+                }
+            ]
+        },
+        {
+            "name": "Firewood bundle",
+            "category": "Tools and garden",
+            "variants": [
+                {
+                    "sku": "TLS-WOOD",
+                    "variant": null,
+                    "barcode": "2900000000445",
+                    "unit": "each",
+                    "retail_usd": 100,
+                    "wholesale_usd": 90,
+                    "retail_zwg": null,
+                    "low_stock_at": 10
+                }
+            ]
         }
-      ]
-    },
-    {
-      "name": "Sugar 2 kg",
-      "category": "Groceries",
-      "variants": [{"sku": "GRO-SUG2", "variant": null, "barcode": "2900000000056", "unit": "each", "retail_usd": 290, "wholesale_usd": 270, "retail_zwg": null, "low_stock_at": 10}]
-    },
-    {
-      "name": "Flour 2 kg",
-      "category": "Groceries",
-      "variants": [{"sku": "GRO-FLR2", "variant": null, "barcode": "2900000000063", "unit": "each", "retail_usd": 240, "wholesale_usd": 220, "retail_zwg": null, "low_stock_at": 8}]
-    },
-    {
-      "name": "Salt 1 kg",
-      "category": "Groceries",
-      "variants": [{"sku": "GRO-SALT1", "variant": null, "barcode": "2900000000070", "unit": "each", "retail_usd": 70, "wholesale_usd": 60, "retail_zwg": null, "low_stock_at": 5}]
-    },
-    {
-      "name": "Sugar beans, loose",
-      "category": "Groceries",
-      "variants": [{"sku": "GRO-BEANS", "variant": null, "barcode": "2900000000087", "unit": "kg", "retail_usd": 260, "wholesale_usd": 235, "retail_zwg": null, "low_stock_at": 5}]
-    },
-    {
-      "name": "Eggs",
-      "category": "Groceries",
-      "variants": [
+    ],
+    "rates": [
+        { "currency": "ZWG", "rate": "26.80", "day": -16, "time": "07:30" },
+        { "currency": "ZAR", "rate": "17.50", "day": -16, "time": "07:31" },
+        { "currency": "ZWG", "rate": "27.35", "day": -7, "time": "06:00" },
+        { "currency": "ZAR", "rate": "17.80", "day": -7, "time": "06:01" }
+    ],
+    "suppliers": [
         {
-          "sku": "GRO-EGG",
-          "variant": null,
-          "barcode": "2900000000094",
-          "unit": "each",
-          "retail_usd": 20,
-          "wholesale_usd": 18,
-          "retail_zwg": null,
-          "low_stock_at": 60,
-          "pack": {"name": "Tray of 30", "factor": "30", "sold": true, "bought": true, "retail": 550, "wholesale": 510, "barcode": "2900000009080"}
+            "key": "mutapa",
+            "name": "Demo Mutapa Wholesalers (Test)",
+            "currency": "USD"
+        },
+        {
+            "key": "save",
+            "name": "Demo Save Building Supplies (Test)",
+            "currency": "USD"
+        },
+        {
+            "key": "limpopo",
+            "name": "Demo Limpopo Tools (Test)",
+            "currency": "ZAR"
         }
-      ]
-    },
-    {
-      "name": "Cola 500 ml",
-      "category": "Beverages",
-      "variants": [
+    ],
+    "receipts": [
         {
-          "sku": "BEV-COLA",
-          "variant": null,
-          "barcode": "2900000000100",
-          "unit": "each",
-          "retail_usd": 80,
-          "wholesale_usd": 70,
-          "retail_zwg": 2200,
-          "low_stock_at": 24,
-          "pack": {"name": "Case of 24", "factor": "24", "sold": true, "bought": true, "retail": 1750, "wholesale": 1620, "barcode": "2900000009097"}
+            "key": "grv1",
+            "day": -16,
+            "time": "10:00",
+            "supplier": "mutapa",
+            "invoice": "DEMO-1001",
+            "currency": "USD",
+            "rate": null,
+            "lines": [
+                ["GRO-MEAL10", null, "40", 520],
+                ["GRO-MEAL20", null, "20", 1010],
+                ["GRO-RICE2", null, "30", 240],
+                ["GRO-OIL2", "Case of 6", "5", 2010],
+                ["GRO-SUG2", null, "40", 225],
+                ["GRO-FLR2", null, "30", 180],
+                ["GRO-SALT1", null, "30", 40],
+                ["GRO-BEANS", null, "40", 175],
+                ["GRO-EGG", "Tray of 30", "12", 390],
+                ["BEV-COLA", "Case of 24", "6", 1248],
+                ["BEV-WATER", null, "96", 28],
+                ["BEV-TEA", null, "15", 200],
+                ["BEV-SQUASH", null, "14", 300],
+                ["BEV-MILK", null, "48", 118],
+                ["CLN-SOAP", null, "40", 70],
+                ["CLN-BAR", null, "24", 130],
+                ["CLN-POWDER", null, "18", 225],
+                ["CLN-BLEACH", null, "18", 95],
+                ["CLN-TISSUE", null, "20", 255]
+            ]
+        },
+        {
+            "key": "grv2",
+            "day": -16,
+            "time": "14:00",
+            "supplier": "save",
+            "invoice": "DEMO-2001",
+            "currency": "USD",
+            "rate": null,
+            "lines": [
+                ["BLD-CEM32", null, "60", 910],
+                ["BLD-CEM42", null, "40", 1080],
+                ["BLD-BRICK", null, "2000", 9],
+                ["BLD-ROOF3", null, "24", 1160],
+                ["BLD-NAILS", null, "20", 230],
+                ["BLD-WIRE", null, "12", 190],
+                ["PNT-PVAWHT", null, "8", 2450],
+                ["PNT-PVACRM", null, "6", 2450],
+                ["PNT-ENMBLK", null, "8", 540],
+                ["PNT-ENMGRN", null, "8", 540],
+                ["PNT-BRUSH", null, "14", 145],
+                ["PNT-ROLLER", null, "8", 370],
+                ["PLB-PVC20", null, "20", 310],
+                ["PLB-ELBOW", null, "60", 28],
+                ["PLB-TAP", null, "4", 430],
+                ["PLB-TAPE", null, "30", 20]
+            ]
+        },
+        {
+            "key": "grv3",
+            "day": -16,
+            "time": "15:30",
+            "supplier": "limpopo",
+            "invoice": "DEMO-3001",
+            "currency": "ZAR",
+            "rate": "17.50",
+            "lines": [
+                ["ELE-CABLE", null, "150", 1260],
+                ["ELE-BULB", null, "40", 1835],
+                ["ELE-SOCKET", null, "10", 7000],
+                ["ELE-EXT5", null, "8", 11725],
+                ["TLS-HAMMER", null, "7", 10325],
+                ["TLS-TAPE5", null, "10", 4460],
+                ["TLS-LOCK", null, "12", 5950]
+            ]
+        },
+        {
+            "key": "grv4",
+            "day": -15,
+            "time": "09:30",
+            "supplier": "mutapa",
+            "invoice": "DEMO-1002",
+            "currency": "USD",
+            "rate": null,
+            "lines": [
+                ["GRO-MEAL10", null, "30", 545],
+                ["GRO-OIL2", "Case of 6", "4", 2130],
+                ["GRO-SUG2", null, "25", 238]
+            ]
+        },
+        {
+            "key": "grv5",
+            "day": -15,
+            "time": "11:00",
+            "supplier": "save",
+            "invoice": "DEMO-2002",
+            "currency": "USD",
+            "rate": null,
+            "lines": [["BLD-CEM42", null, "25", 1125]]
         }
-      ]
+    ],
+    "opening": {
+        "day": -16,
+        "time": "16:30",
+        "lines": [
+            ["PNT-THIN", "20"],
+            ["TLS-WOOD", "40"]
+        ]
     },
-    {
-      "name": "Still water 500 ml",
-      "category": "Beverages",
-      "variants": [{"sku": "BEV-WATER", "variant": null, "barcode": "2900000000117", "unit": "each", "retail_usd": 50, "wholesale_usd": 42, "retail_zwg": 1400, "low_stock_at": 24}]
-    },
-    {
-      "name": "Tea bags, 100",
-      "category": "Beverages",
-      "variants": [{"sku": "BEV-TEA", "variant": null, "barcode": "2900000000124", "unit": "each", "retail_usd": 280, "wholesale_usd": 255, "retail_zwg": null, "low_stock_at": 5}]
-    },
-    {
-      "name": "Orange squash 2 L",
-      "category": "Beverages",
-      "variants": [{"sku": "BEV-SQUASH", "variant": null, "barcode": "2900000000131", "unit": "each", "retail_usd": 390, "wholesale_usd": 360, "retail_zwg": null, "low_stock_at": 5}]
-    },
-    {
-      "name": "Long-life milk 1 L",
-      "category": "Beverages",
-      "variants": [{"sku": "BEV-MILK", "variant": null, "barcode": "2900000000148", "unit": "each", "retail_usd": 160, "wholesale_usd": 145, "retail_zwg": null, "low_stock_at": 12}]
-    },
-    {
-      "name": "Bath soap",
-      "category": "Toiletries and cleaning",
-      "variants": [{"sku": "CLN-SOAP", "variant": null, "barcode": "2900000000155", "unit": "each", "retail_usd": 110, "wholesale_usd": 95, "retail_zwg": null, "low_stock_at": 10}]
-    },
-    {
-      "name": "Washing bar 1 kg",
-      "category": "Toiletries and cleaning",
-      "variants": [{"sku": "CLN-BAR", "variant": null, "barcode": "2900000000162", "unit": "each", "retail_usd": 190, "wholesale_usd": 170, "retail_zwg": null, "low_stock_at": 8}]
-    },
-    {
-      "name": "Washing powder 1 kg",
-      "category": "Toiletries and cleaning",
-      "variants": [{"sku": "CLN-POWDER", "variant": null, "barcode": "2900000000179", "unit": "each", "retail_usd": 310, "wholesale_usd": 285, "retail_zwg": null, "low_stock_at": 6}]
-    },
-    {
-      "name": "Bleach 750 ml",
-      "category": "Toiletries and cleaning",
-      "variants": [{"sku": "CLN-BLEACH", "variant": null, "barcode": "2900000000186", "unit": "each", "retail_usd": 150, "wholesale_usd": 135, "retail_zwg": null, "low_stock_at": 6}]
-    },
-    {
-      "name": "Toilet paper, 10 rolls",
-      "category": "Toiletries and cleaning",
-      "variants": [{"sku": "CLN-TISSUE", "variant": null, "barcode": "2900000000193", "unit": "each", "retail_usd": 350, "wholesale_usd": 320, "retail_zwg": null, "low_stock_at": 6}]
-    },
-    {
-      "name": "Cement 50 kg",
-      "category": "Building materials",
-      "variants": [
-        {"sku": "BLD-CEM32", "variant": "32.5N", "barcode": "2900000000209", "unit": "each", "retail_usd": 1100, "wholesale_usd": 1040, "retail_zwg": null, "low_stock_at": 15},
-        {"sku": "BLD-CEM42", "variant": "42.5R", "barcode": "2900000000216", "unit": "each", "retail_usd": 1300, "wholesale_usd": 1240, "retail_zwg": null, "low_stock_at": 15}
-      ]
-    },
-    {
-      "name": "Common brick",
-      "category": "Building materials",
-      "variants": [{"sku": "BLD-BRICK", "variant": null, "barcode": "2900000000223", "unit": "each", "retail_usd": 15, "wholesale_usd": 13, "retail_zwg": null, "low_stock_at": 200}]
-    },
-    {
-      "name": "Roofing sheet 3 m",
-      "category": "Building materials",
-      "variants": [{"sku": "BLD-ROOF3", "variant": null, "barcode": "2900000000230", "unit": "each", "retail_usd": 1450, "wholesale_usd": 1360, "retail_zwg": null, "low_stock_at": 5}]
-    },
-    {
-      "name": "Roofing nails, loose",
-      "category": "Building materials",
-      "variants": [{"sku": "BLD-NAILS", "variant": null, "barcode": "2900000000247", "unit": "kg", "retail_usd": 340, "wholesale_usd": 310, "retail_zwg": null, "low_stock_at": 4}]
-    },
-    {
-      "name": "Binding wire 1 kg",
-      "category": "Building materials",
-      "variants": [{"sku": "BLD-WIRE", "variant": null, "barcode": "2900000000254", "unit": "each", "retail_usd": 280, "wholesale_usd": 250, "retail_zwg": null, "low_stock_at": 4}]
-    },
-    {
-      "name": "PVA paint 20 L",
-      "category": "Paint",
-      "variants": [
-        {"sku": "PNT-PVAWHT", "variant": "White", "barcode": "2900000000261", "unit": "each", "retail_usd": 3200, "wholesale_usd": 3000, "retail_zwg": null, "low_stock_at": 2},
-        {"sku": "PNT-PVACRM", "variant": "Cream", "barcode": "2900000000278", "unit": "each", "retail_usd": 3200, "wholesale_usd": 3000, "retail_zwg": null, "low_stock_at": 2}
-      ]
-    },
-    {
-      "name": "Enamel paint 1 L",
-      "category": "Paint",
-      "variants": [
-        {"sku": "PNT-ENMBLK", "variant": "Black", "barcode": "2900000000285", "unit": "each", "retail_usd": 750, "wholesale_usd": 700, "retail_zwg": null, "low_stock_at": 3},
-        {"sku": "PNT-ENMGRN", "variant": "Green", "barcode": "2900000000292", "unit": "each", "retail_usd": 750, "wholesale_usd": 700, "retail_zwg": null, "low_stock_at": 3}
-      ]
-    },
-    {
-      "name": "Paint brush 100 mm",
-      "category": "Paint",
-      "variants": [{"sku": "PNT-BRUSH", "variant": null, "barcode": "2900000000308", "unit": "each", "retail_usd": 250, "wholesale_usd": 220, "retail_zwg": null, "low_stock_at": 4}]
-    },
-    {
-      "name": "Paint roller set",
-      "category": "Paint",
-      "variants": [{"sku": "PNT-ROLLER", "variant": null, "barcode": "2900000000315", "unit": "each", "retail_usd": 550, "wholesale_usd": 500, "retail_zwg": null, "low_stock_at": 3}]
-    },
-    {
-      "name": "Thinners 750 ml, decanted",
-      "category": "Paint",
-      "variants": [{"sku": "PNT-THIN", "variant": null, "barcode": "2900000000322", "unit": "each", "retail_usd": 300, "wholesale_usd": 270, "retail_zwg": null, "low_stock_at": 4}]
-    },
-    {
-      "name": "PVC pipe 20 mm, 6 m",
-      "category": "Plumbing",
-      "variants": [{"sku": "PLB-PVC20", "variant": null, "barcode": "2900000000339", "unit": "each", "retail_usd": 450, "wholesale_usd": 410, "retail_zwg": null, "low_stock_at": 5}]
-    },
-    {
-      "name": "PVC elbow 20 mm",
-      "category": "Plumbing",
-      "variants": [{"sku": "PLB-ELBOW", "variant": null, "barcode": "2900000000346", "unit": "each", "retail_usd": 60, "wholesale_usd": 50, "retail_zwg": null, "low_stock_at": 10}]
-    },
-    {
-      "name": "Bib tap 15 mm",
-      "category": "Plumbing",
-      "variants": [{"sku": "PLB-TAP", "variant": null, "barcode": "2900000000353", "unit": "each", "retail_usd": 650, "wholesale_usd": 600, "retail_zwg": null, "low_stock_at": 2}]
-    },
-    {
-      "name": "Thread tape",
-      "category": "Plumbing",
-      "variants": [{"sku": "PLB-TAPE", "variant": null, "barcode": "2900000000360", "unit": "each", "retail_usd": 50, "wholesale_usd": 40, "retail_zwg": null, "low_stock_at": 5}]
-    },
-    {
-      "name": "Twin cable 2.5 mm",
-      "category": "Electrical",
-      "variants": [{"sku": "ELE-CABLE", "variant": null, "barcode": "2900000000377", "unit": "m", "retail_usd": 110, "wholesale_usd": 98, "retail_zwg": null, "low_stock_at": 20}]
-    },
-    {
-      "name": "LED bulb 9 W",
-      "category": "Electrical",
-      "variants": [{"sku": "ELE-BULB", "variant": null, "barcode": "2900000000384", "unit": "each", "retail_usd": 180, "wholesale_usd": 155, "retail_zwg": 4800, "low_stock_at": 10}]
-    },
-    {
-      "name": "Double socket",
-      "category": "Electrical",
-      "variants": [{"sku": "ELE-SOCKET", "variant": null, "barcode": "2900000000391", "unit": "each", "retail_usd": 580, "wholesale_usd": 530, "retail_zwg": null, "low_stock_at": 3}]
-    },
-    {
-      "name": "Extension lead 5 m",
-      "category": "Electrical",
-      "variants": [{"sku": "ELE-EXT5", "variant": null, "barcode": "2900000000407", "unit": "each", "retail_usd": 950, "wholesale_usd": 880, "retail_zwg": null, "low_stock_at": 3}]
-    },
-    {
-      "name": "Claw hammer",
-      "category": "Tools and garden",
-      "variants": [{"sku": "TLS-HAMMER", "variant": null, "barcode": "2900000000414", "unit": "each", "retail_usd": 850, "wholesale_usd": 790, "retail_zwg": null, "low_stock_at": 2}]
-    },
-    {
-      "name": "Tape measure 5 m",
-      "category": "Tools and garden",
-      "variants": [{"sku": "TLS-TAPE5", "variant": null, "barcode": "2900000000421", "unit": "each", "retail_usd": 400, "wholesale_usd": 360, "retail_zwg": null, "low_stock_at": 3}]
-    },
-    {
-      "name": "Padlock 50 mm",
-      "category": "Tools and garden",
-      "variants": [{"sku": "TLS-LOCK", "variant": null, "barcode": "2900000000438", "unit": "each", "retail_usd": 500, "wholesale_usd": 460, "retail_zwg": null, "low_stock_at": 3}]
-    },
-    {
-      "name": "Firewood bundle",
-      "category": "Tools and garden",
-      "variants": [{"sku": "TLS-WOOD", "variant": null, "barcode": "2900000000445", "unit": "each", "retail_usd": 100, "wholesale_usd": 90, "retail_zwg": null, "low_stock_at": 10}]
-    }
-  ],
-  "rates": [
-    {"currency": "ZWG", "rate": "26.80", "day": -16, "time": "07:30"},
-    {"currency": "ZAR", "rate": "17.50", "day": -16, "time": "07:31"},
-    {"currency": "ZWG", "rate": "27.35", "day": -7, "time": "06:00"},
-    {"currency": "ZAR", "rate": "17.80", "day": -7, "time": "06:01"}
-  ],
-  "suppliers": [
-    {"key": "mutapa", "name": "Demo Mutapa Wholesalers (Test)", "currency": "USD"},
-    {"key": "save", "name": "Demo Save Building Supplies (Test)", "currency": "USD"},
-    {"key": "limpopo", "name": "Demo Limpopo Tools (Test)", "currency": "ZAR"}
-  ],
-  "receipts": [
-    {
-      "key": "grv1",
-      "day": -16,
-      "time": "10:00",
-      "supplier": "mutapa",
-      "invoice": "DEMO-1001",
-      "currency": "USD",
-      "rate": null,
-      "lines": [
-        ["GRO-MEAL10", null, "40", 520],
-        ["GRO-MEAL20", null, "20", 1010],
-        ["GRO-RICE2", null, "30", 240],
-        ["GRO-OIL2", "Case of 6", "5", 2010],
-        ["GRO-SUG2", null, "40", 225],
-        ["GRO-FLR2", null, "30", 180],
-        ["GRO-SALT1", null, "30", 40],
-        ["GRO-BEANS", null, "40", 175],
-        ["GRO-EGG", "Tray of 30", "12", 390],
-        ["BEV-COLA", "Case of 24", "6", 1248],
-        ["BEV-WATER", null, "96", 28],
-        ["BEV-TEA", null, "15", 200],
-        ["BEV-SQUASH", null, "14", 300],
-        ["BEV-MILK", null, "48", 118],
-        ["CLN-SOAP", null, "40", 70],
-        ["CLN-BAR", null, "24", 130],
-        ["CLN-POWDER", null, "18", 225],
-        ["CLN-BLEACH", null, "18", 95],
-        ["CLN-TISSUE", null, "20", 255]
-      ]
-    },
-    {
-      "key": "grv2",
-      "day": -16,
-      "time": "14:00",
-      "supplier": "save",
-      "invoice": "DEMO-2001",
-      "currency": "USD",
-      "rate": null,
-      "lines": [
-        ["BLD-CEM32", null, "60", 910],
-        ["BLD-CEM42", null, "40", 1080],
-        ["BLD-BRICK", null, "2000", 9],
-        ["BLD-ROOF3", null, "24", 1160],
-        ["BLD-NAILS", null, "20", 230],
-        ["BLD-WIRE", null, "12", 190],
-        ["PNT-PVAWHT", null, "8", 2450],
-        ["PNT-PVACRM", null, "6", 2450],
-        ["PNT-ENMBLK", null, "8", 540],
-        ["PNT-ENMGRN", null, "8", 540],
-        ["PNT-BRUSH", null, "14", 145],
-        ["PNT-ROLLER", null, "8", 370],
-        ["PLB-PVC20", null, "20", 310],
-        ["PLB-ELBOW", null, "60", 28],
-        ["PLB-TAP", null, "4", 430],
-        ["PLB-TAPE", null, "30", 20]
-      ]
-    },
-    {
-      "key": "grv3",
-      "day": -16,
-      "time": "15:30",
-      "supplier": "limpopo",
-      "invoice": "DEMO-3001",
-      "currency": "ZAR",
-      "rate": "17.50",
-      "lines": [
-        ["ELE-CABLE", null, "150", 1260],
-        ["ELE-BULB", null, "40", 1835],
-        ["ELE-SOCKET", null, "10", 7000],
-        ["ELE-EXT5", null, "8", 11725],
-        ["TLS-HAMMER", null, "7", 10325],
-        ["TLS-TAPE5", null, "10", 4460],
-        ["TLS-LOCK", null, "12", 5950]
-      ]
-    },
-    {
-      "key": "grv4",
-      "day": -15,
-      "time": "09:30",
-      "supplier": "mutapa",
-      "invoice": "DEMO-1002",
-      "currency": "USD",
-      "rate": null,
-      "lines": [["GRO-MEAL10", null, "30", 545], ["GRO-OIL2", "Case of 6", "4", 2130], ["GRO-SUG2", null, "25", 238]]
-    },
-    {"key": "grv5", "day": -15, "time": "11:00", "supplier": "save", "invoice": "DEMO-2002", "currency": "USD", "rate": null, "lines": [["BLD-CEM42", null, "25", 1125]]}
-  ],
-  "opening": {"day": -16, "time": "16:30", "lines": [["PNT-THIN", "20"], ["TLS-WOOD", "40"]]},
-  "customers": [
-    {"key": "c1", "name": "Demo Builder One (Test)", "phone": "+263770000101", "level": "wholesale", "credit": {"limit_usd": 30000, "days": 30}},
-    {"key": "c2", "name": "Demo Near-Limit Two (Test)", "phone": "+263770000102", "level": null, "credit": {"limit_usd": 10000, "days": 14}},
-    {"key": "c3", "name": "Demo Part-Payer Three (Test)", "phone": "+263770000103", "level": null, "credit": {"limit_usd": 15000, "days": 14}},
-    {"key": "c4", "name": "Demo Overdue Four (Test)", "phone": "+263770000104", "level": null, "credit": {"limit_usd": 8000, "days": 7}},
-    {"key": "c5", "name": "Demo Store-Credit Five (Test)", "phone": "+263770000105", "level": null, "credit": null},
-    {"key": "c6", "name": "Demo Store-Credit Six (Test)", "phone": "+263770000106", "level": null, "credit": null},
-    {"key": "c7", "name": "Demo Store-Credit Seven (Test)", "phone": "+263770000107", "level": null, "credit": null},
-    {"key": "c8", "name": "Demo Cash-Only Eight (Test)", "phone": "+263770000108", "level": null, "credit": null}
-  ],
-  "days": [
-    {
-      "day": -14,
-      "open": "07:45",
-      "float": [["USD", 2000, 2], ["USD", 500, 2], ["ZWG", 10000, 3], ["ZWG", 2000, 10]],
-      "sales": [
+    "customers": [
         {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-BRICK", "qty": "100"}, {"sku": "TLS-LOCK", "qty": "2"}],
-          "tenders": [["cash", "USD", 5000]],
-          "change": [["cash", "USD", 2500]],
-          "time": "08:33",
-          "by": "cashier"
+            "key": "c1",
+            "name": "Demo Builder One (Test)",
+            "phone": "+263770000101",
+            "level": "wholesale",
+            "credit": { "limit_usd": 30000, "days": 30 }
         },
         {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-CEM32", "qty": "3"}, {"sku": "PLB-TAPE", "qty": "2"}],
-          "tenders": [["cash", "USD", 5000]],
-          "change": [["cash", "USD", 1600]],
-          "time": "09:00",
-          "by": "cashier"
+            "key": "c2",
+            "name": "Demo Near-Limit Two (Test)",
+            "phone": "+263770000102",
+            "level": null,
+            "credit": { "limit_usd": 10000, "days": 14 }
         },
         {
-          "customer": "c4",
-          "currency": "USD",
-          "lines": [{"sku": "PNT-ENMBLK", "qty": "2"}, {"sku": "PNT-BRUSH", "qty": "2"}, {"sku": "PNT-ROLLER", "qty": "1"}],
-          "tenders": [["account", "USD", 2550]],
-          "change": [],
-          "time": "09:45",
-          "by": "cashier"
+            "key": "c3",
+            "name": "Demo Part-Payer Three (Test)",
+            "phone": "+263770000103",
+            "level": null,
+            "credit": { "limit_usd": 15000, "days": 14 }
         },
         {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "GRO-OIL2", "qty": "2"}, {"sku": "BEV-WATER", "qty": "2"}],
-          "tenders": [["cash", "ZWG", 40000]],
-          "change": [["cash", "ZWG", 14600]],
-          "time": "10:31",
-          "by": "cashier"
+            "key": "c4",
+            "name": "Demo Overdue Four (Test)",
+            "phone": "+263770000104",
+            "level": null,
+            "credit": { "limit_usd": 8000, "days": 7 }
         },
         {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-MEAL20", "qty": "1"}, {"sku": "TLS-WOOD", "qty": "2"}],
-          "tenders": [["cash", "USD", 1400], ["cash", "ZWG", 2000]],
-          "change": [["cash", "ZWG", 700]],
-          "time": "11:00",
-          "by": "cashier"
+            "key": "c5",
+            "name": "Demo Store-Credit Five (Test)",
+            "phone": "+263770000105",
+            "level": null,
+            "credit": null
         },
         {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-CEM32", "qty": "2"}, {"sku": "BLD-CEM42", "qty": "1"}, {"sku": "ELE-BULB", "qty": "1"}],
-          "tenders": [["ecocash", "USD", 3680, "DEMO-EC-0001"]],
-          "change": [],
-          "time": "11:46",
-          "by": "cashier"
+            "key": "c6",
+            "name": "Demo Store-Credit Six (Test)",
+            "phone": "+263770000106",
+            "level": null,
+            "credit": null
         },
         {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "BEV-WATER", "qty": "3"}],
-          "tenders": [["cash", "ZWG", 5000]],
-          "change": [["cash", "ZWG", 800]],
-          "time": "12:34",
-          "by": "cashier"
+            "key": "c7",
+            "name": "Demo Store-Credit Seven (Test)",
+            "phone": "+263770000107",
+            "level": null,
+            "credit": null
+        },
+        {
+            "key": "c8",
+            "name": "Demo Cash-Only Eight (Test)",
+            "phone": "+263770000108",
+            "level": null,
+            "credit": null
         }
-      ],
-      "refunds": [],
-      "voids": [],
-      "cash": [],
-      "payments": [],
-      "close": "17:30",
-      "counted": {"USD": 12300, "ZWG": 80900}
+    ],
+    "days": [
+        {
+            "day": -14,
+            "open": "07:45",
+            "float": [
+                ["USD", 2000, 2],
+                ["USD", 500, 2],
+                ["ZWG", 10000, 3],
+                ["ZWG", 2000, 10]
+            ],
+            "sales": [
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BLD-BRICK", "qty": "100" },
+                        { "sku": "TLS-LOCK", "qty": "2" }
+                    ],
+                    "tenders": [["cash", "USD", 5000]],
+                    "change": [["cash", "USD", 2500]],
+                    "time": "08:33",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BLD-CEM32", "qty": "3" },
+                        { "sku": "PLB-TAPE", "qty": "2" }
+                    ],
+                    "tenders": [["cash", "USD", 5000]],
+                    "change": [["cash", "USD", 1600]],
+                    "time": "09:00",
+                    "by": "cashier"
+                },
+                {
+                    "customer": "c4",
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "PNT-ENMBLK", "qty": "2" },
+                        { "sku": "PNT-BRUSH", "qty": "2" },
+                        { "sku": "PNT-ROLLER", "qty": "1" }
+                    ],
+                    "tenders": [["account", "USD", 2550]],
+                    "change": [],
+                    "time": "09:45",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [
+                        { "sku": "GRO-OIL2", "qty": "2" },
+                        { "sku": "BEV-WATER", "qty": "2" }
+                    ],
+                    "tenders": [["cash", "ZWG", 40000]],
+                    "change": [["cash", "ZWG", 14600]],
+                    "time": "10:31",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-MEAL20", "qty": "1" },
+                        { "sku": "TLS-WOOD", "qty": "2" }
+                    ],
+                    "tenders": [
+                        ["cash", "USD", 1400],
+                        ["cash", "ZWG", 2000]
+                    ],
+                    "change": [["cash", "ZWG", 700]],
+                    "time": "11:00",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BLD-CEM32", "qty": "2" },
+                        { "sku": "BLD-CEM42", "qty": "1" },
+                        { "sku": "ELE-BULB", "qty": "1" }
+                    ],
+                    "tenders": [["ecocash", "USD", 3680, "DEMO-EC-0001"]],
+                    "change": [],
+                    "time": "11:46",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [{ "sku": "BEV-WATER", "qty": "3" }],
+                    "tenders": [["cash", "ZWG", 5000]],
+                    "change": [["cash", "ZWG", 800]],
+                    "time": "12:34",
+                    "by": "cashier"
+                }
+            ],
+            "refunds": [],
+            "voids": [],
+            "cash": [],
+            "payments": [],
+            "close": "17:30",
+            "counted": { "USD": 12300, "ZWG": 80900 }
+        },
+        {
+            "day": -13,
+            "open": "07:45",
+            "float": [
+                ["USD", 2000, 2],
+                ["USD", 500, 2],
+                ["ZWG", 10000, 3],
+                ["ZWG", 2000, 10]
+            ],
+            "sales": [
+                {
+                    "customer": "c1",
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BLD-CEM32", "qty": "10" },
+                        { "sku": "BLD-WIRE", "qty": "2" }
+                    ],
+                    "level": "wholesale",
+                    "tenders": [["account", "USD", 10900]],
+                    "change": [],
+                    "time": "08:49",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "CLN-SOAP", "qty": "1" },
+                        { "sku": "CLN-TISSUE", "qty": "2" }
+                    ],
+                    "tenders": [["cash", "USD", 1000]],
+                    "change": [
+                        ["cash", "USD", 100],
+                        ["cash", "ZWG", 2500]
+                    ],
+                    "time": "09:09",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BLD-CEM42", "qty": "2" },
+                        { "sku": "BLD-CEM32", "qty": "1" },
+                        { "sku": "BLD-ROOF3", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 10000]],
+                    "change": [
+                        ["cash", "USD", 4800],
+                        ["cash", "ZWG", 1400]
+                    ],
+                    "time": "09:49",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-EGG", "qty": "6" },
+                        { "sku": "GRO-MEAL10", "qty": "1" },
+                        { "sku": "CLN-POWDER", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 2000]],
+                    "change": [
+                        ["cash", "USD", 900],
+                        ["cash", "ZWG", 600]
+                    ],
+                    "time": "10:37",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "TLS-LOCK", "qty": "1" }],
+                    "tenders": [["cash", "ZAR", 10000]],
+                    "change": [["cash", "ZWG", 2000]],
+                    "time": "11:14",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "PNT-THIN", "qty": "1" },
+                        { "sku": "BLD-BRICK", "qty": "50" }
+                    ],
+                    "tenders": [["ecocash", "USD", 1050, "DEMO-EC-0002"]],
+                    "change": [],
+                    "time": "11:32",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "ELE-BULB", "qty": "1" },
+                        { "sku": "PNT-THIN", "qty": "1" },
+                        { "sku": "BLD-CEM42", "qty": "1" }
+                    ],
+                    "tenders": [["ecocash", "USD", 1780, "DEMO-EC-0003"]],
+                    "change": [],
+                    "time": "12:12",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "CLN-TISSUE", "qty": "2" },
+                        { "sku": "CLN-BLEACH", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 1000]],
+                    "change": [
+                        ["cash", "USD", 100],
+                        ["cash", "ZWG", 1400]
+                    ],
+                    "time": "12:47",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [
+                        { "sku": "ELE-BULB", "qty": "1" },
+                        { "sku": "GRO-OIL2", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "ZWG", 20000]],
+                    "change": [["cash", "ZWG", 3900]],
+                    "time": "13:36",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "ELE-CABLE", "qty": "3" },
+                        { "sku": "BLD-BRICK", "qty": "100" }
+                    ],
+                    "tenders": [
+                        ["cash", "USD", 1800],
+                        ["cash", "ZWG", 1000]
+                    ],
+                    "change": [["cash", "ZWG", 200]],
+                    "time": "14:07",
+                    "by": "cashier"
+                }
+            ],
+            "refunds": [],
+            "voids": [],
+            "cash": [],
+            "payments": [],
+            "close": "17:30",
+            "counted": { "USD": 14900, "ZWG": 59000, "ZAR": 10000 }
+        },
+        {
+            "day": -12,
+            "open": "07:45",
+            "float": [
+                ["USD", 2000, 2],
+                ["USD", 500, 2],
+                ["ZWG", 10000, 3],
+                ["ZWG", 2000, 10]
+            ],
+            "sales": [
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BLD-CEM32", "qty": "1" },
+                        { "sku": "PLB-TAPE", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 2000]],
+                    "change": [
+                        ["cash", "USD", 800],
+                        ["cash", "ZWG", 1400]
+                    ],
+                    "time": "08:48",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [{ "sku": "BEV-COLA", "qty": "2" }],
+                    "tenders": [["ecocash", "ZWG", 4400, "DEMO-EC-0004"]],
+                    "change": [],
+                    "time": "09:34",
+                    "by": "cashier"
+                },
+                {
+                    "customer": "c3",
+                    "currency": "USD",
+                    "lines": [{ "sku": "BLD-ROOF3", "qty": "4" }],
+                    "tenders": [["account", "USD", 5800]],
+                    "change": [],
+                    "time": "09:56",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "TLS-LOCK", "qty": "2" },
+                        { "sku": "ELE-CABLE", "qty": "10" }
+                    ],
+                    "tenders": [["cash", "USD", 5000]],
+                    "change": [["cash", "USD", 2900]],
+                    "time": "10:31",
+                    "by": "cashier"
+                },
+                {
+                    "customer": "c8",
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-MEAL20", "qty": "1" },
+                        { "sku": "GRO-RICE2", "qty": "2" },
+                        { "sku": "CLN-POWDER", "qty": "1" }
+                    ],
+                    "cart_discount": 110,
+                    "tenders": [["cash", "USD", 5000]],
+                    "change": [
+                        ["cash", "USD", 2900],
+                        ["cash", "ZWG", 300]
+                    ],
+                    "time": "11:19",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BLD-CEM42", "qty": "2" },
+                        { "sku": "ELE-CABLE", "qty": "3" }
+                    ],
+                    "tenders": [["cash", "USD", 5000]],
+                    "change": [
+                        ["cash", "USD", 2000],
+                        ["cash", "ZWG", 1900]
+                    ],
+                    "time": "11:41",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "PNT-ENMGRN", "qty": "1" },
+                        { "sku": "ELE-BULB", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 1000]],
+                    "change": [["cash", "ZWG", 1900]],
+                    "time": "12:05",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-EGG", "qty": "6" },
+                        { "sku": "CLN-BAR", "qty": "1" },
+                        { "sku": "BEV-SQUASH", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 1000]],
+                    "change": [["cash", "USD", 300]],
+                    "time": "12:53",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "BLD-CEM32", "qty": "1" }],
+                    "tenders": [["ecocash", "USD", 1100, "DEMO-EC-0005"]],
+                    "change": [],
+                    "time": "13:14",
+                    "by": "cashier"
+                }
+            ],
+            "refunds": [],
+            "voids": [],
+            "cash": [
+                {
+                    "time": "16:25",
+                    "kind": "pay_out",
+                    "currency": "USD",
+                    "amount": 1000,
+                    "reason": "expense",
+                    "approved": true,
+                    "category": "transport",
+                    "note": "Demo: delivery from supplier"
+                }
+            ],
+            "payments": [],
+            "close": "17:30",
+            "counted": { "USD": 14100, "ZWG": 44500 }
+        },
+        {
+            "day": -11,
+            "open": "07:45",
+            "float": [
+                ["USD", 2000, 2],
+                ["USD", 500, 2],
+                ["ZWG", 10000, 3],
+                ["ZWG", 2000, 10]
+            ],
+            "sales": [
+                {
+                    "customer": "c6",
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "CLN-TISSUE", "qty": "1" },
+                        { "sku": "BEV-TEA", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 1000]],
+                    "change": [
+                        ["cash", "USD", 300],
+                        ["wallet", "USD", 70]
+                    ],
+                    "time": "08:39",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [
+                        { "sku": "GRO-MEAL10", "qty": "1" },
+                        { "sku": "BEV-COLA", "qty": "3" }
+                    ],
+                    "tenders": [["cash", "ZWG", 40000]],
+                    "change": [["cash", "ZWG", 15900]],
+                    "time": "09:10",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "PLB-PVC20", "qty": "1" },
+                        { "sku": "BLD-CEM32", "qty": "2" },
+                        { "sku": "BLD-ROOF3", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 5000]],
+                    "change": [["cash", "USD", 900]],
+                    "time": "09:42",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "GRO-EGG", "qty": "6" }],
+                    "tenders": [["cash", "USD", 200]],
+                    "change": [["cash", "ZWG", 2200]],
+                    "time": "10:22",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-RICE2", "qty": "1" },
+                        { "sku": "CLN-TISSUE", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 1000]],
+                    "change": [
+                        ["cash", "USD", 300],
+                        ["cash", "ZWG", 900]
+                    ],
+                    "time": "10:52",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-FLR2", "qty": "1" },
+                        { "sku": "GRO-MEAL10", "qty": "1" },
+                        { "sku": "BEV-COLA", "qty": "1" }
+                    ],
+                    "tenders": [["ecocash", "USD", 970, "DEMO-EC-0006"]],
+                    "change": [],
+                    "time": "11:31",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [{ "sku": "BEV-COLA", "qty": "2" }],
+                    "tenders": [["cash", "ZWG", 5000]],
+                    "change": [["cash", "ZWG", 600]],
+                    "time": "12:08",
+                    "by": "cashier"
+                },
+                {
+                    "customer": "c2",
+                    "currency": "USD",
+                    "lines": [{ "sku": "BLD-CEM42", "qty": "4" }],
+                    "tenders": [["account", "USD", 5200]],
+                    "change": [],
+                    "time": "12:52",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BLD-ROOF3", "qty": "2" },
+                        { "sku": "BLD-CEM32", "qty": "3" }
+                    ],
+                    "tenders": [["cash", "USD", 10000]],
+                    "change": [["cash", "USD", 3800]],
+                    "time": "13:12",
+                    "by": "cashier"
+                }
+            ],
+            "refunds": [],
+            "voids": [],
+            "cash": [
+                {
+                    "time": "17:10",
+                    "kind": "drop",
+                    "currency": "USD",
+                    "amount": 6000,
+                    "reason": null,
+                    "approved": false
+                }
+            ],
+            "payments": [],
+            "close": "17:30",
+            "counted": { "USD": 10600, "ZWG": 75400 },
+            "variance_reason": "Short: gave too much change"
+        },
+        {
+            "day": -10,
+            "open": "07:45",
+            "float": [
+                ["USD", 2000, 2],
+                ["USD", 500, 2],
+                ["ZWG", 10000, 3],
+                ["ZWG", 2000, 10]
+            ],
+            "sales": [
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BLD-CEM32", "qty": "1" },
+                        { "sku": "PLB-PVC20", "qty": "1" }
+                    ],
+                    "tenders": [["ecocash", "USD", 1550, "DEMO-EC-0007"]],
+                    "change": [],
+                    "time": "08:41",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "PLB-TAP", "qty": "2" },
+                        { "sku": "PLB-TAPE", "qty": "2" }
+                    ],
+                    "tenders": [["cash", "USD", 2000]],
+                    "change": [["cash", "USD", 600]],
+                    "time": "09:09",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [{ "sku": "GRO-OIL2", "qty": "1" }],
+                    "tenders": [["cash", "ZWG", 20000]],
+                    "change": [["cash", "ZWG", 8700]],
+                    "time": "09:53",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "TLS-HAMMER", "qty": "1" },
+                        { "sku": "ELE-BULB", "qty": "2" }
+                    ],
+                    "tenders": [["cash", "USD", 2000]],
+                    "change": [
+                        ["cash", "USD", 700],
+                        ["cash", "ZWG", 2500]
+                    ],
+                    "key": "for_refund",
+                    "time": "10:13",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "ELE-BULB", "qty": "1" },
+                        { "sku": "PNT-ENMGRN", "qty": "2" }
+                    ],
+                    "tenders": [["ecocash", "USD", 1680, "DEMO-EC-0008"]],
+                    "change": [],
+                    "time": "10:58",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [{ "sku": "BEV-WATER", "qty": "3" }],
+                    "tenders": [["cash", "ZWG", 5000]],
+                    "change": [["cash", "ZWG", 800]],
+                    "time": "11:37",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BEV-TEA", "qty": "1" },
+                        { "sku": "GRO-SALT1", "qty": "1" }
+                    ],
+                    "tenders": [
+                        ["cash", "USD", 300],
+                        ["cash", "ZWG", 2000]
+                    ],
+                    "change": [["cash", "ZWG", 700]],
+                    "time": "12:09",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-SUG2", "qty": "2" },
+                        { "sku": "GRO-RICE2", "qty": "1" },
+                        { "sku": "GRO-SALT1", "qty": "2" }
+                    ],
+                    "tenders": [
+                        ["cash", "USD", 1000],
+                        ["cash", "ZWG", 2000]
+                    ],
+                    "change": [["cash", "ZWG", 1000]],
+                    "time": "12:40",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-RICE2", "qty": "1" },
+                        { "sku": "CLN-POWDER", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 1000]],
+                    "change": [
+                        ["cash", "USD", 300],
+                        ["cash", "ZWG", 1900]
+                    ],
+                    "time": "13:26",
+                    "by": "cashier"
+                }
+            ],
+            "refunds": [],
+            "voids": [],
+            "cash": [],
+            "payments": [],
+            "close": "17:30",
+            "counted": { "USD": 9700, "ZWG": 63400 }
+        },
+        {
+            "day": -9,
+            "open": "07:45",
+            "float": [
+                ["USD", 2000, 2],
+                ["USD", 500, 2],
+                ["ZWG", 10000, 3],
+                ["ZWG", 2000, 10]
+            ],
+            "sales": [
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "CLN-BAR", "qty": "1" },
+                        { "sku": "BEV-SQUASH", "qty": "1" }
+                    ],
+                    "tenders": [["ecocash", "USD", 580, "DEMO-EC-0009"]],
+                    "change": [],
+                    "time": "08:23",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "CLN-BLEACH", "qty": "1" },
+                        { "sku": "GRO-EGG", "qty": "12" }
+                    ],
+                    "tenders": [["ecocash", "USD", 390, "DEMO-EC-0010"]],
+                    "change": [],
+                    "time": "08:43",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [{ "sku": "GRO-OIL2", "qty": "1" }],
+                    "tenders": [["cash", "ZWG", 20000]],
+                    "change": [["cash", "ZWG", 8700]],
+                    "time": "09:20",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BEV-WATER", "qty": "1" },
+                        { "sku": "GRO-SALT1", "qty": "2" },
+                        { "sku": "BEV-MILK", "qty": "1" }
+                    ],
+                    "tenders": [
+                        ["cash", "USD", 300],
+                        ["cash", "ZWG", 2000]
+                    ],
+                    "change": [["cash", "ZWG", 700]],
+                    "time": "10:03",
+                    "by": "cashier"
+                },
+                {
+                    "customer": "c2",
+                    "currency": "USD",
+                    "lines": [{ "sku": "PNT-PVAWHT", "qty": "1" }],
+                    "tenders": [["account", "USD", 3200]],
+                    "change": [],
+                    "time": "10:23",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "ELE-CABLE", "qty": "10" }],
+                    "tenders": [["cash", "USD", 2000]],
+                    "change": [["cash", "USD", 900]],
+                    "time": "11:13",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "TLS-LOCK", "qty": "2" },
+                        { "sku": "PNT-ENMGRN", "qty": "1" },
+                        { "sku": "PLB-ELBOW", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 2000]],
+                    "change": [
+                        ["cash", "USD", 100],
+                        ["cash", "ZWG", 2500]
+                    ],
+                    "time": "11:41",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [{ "sku": "GRO-MEAL10", "qty": "2" }],
+                    "tenders": [["cash", "ZWG", 40000]],
+                    "change": [["cash", "ZWG", 5000]],
+                    "time": "12:05",
+                    "by": "cashier"
+                }
+            ],
+            "refunds": [
+                {
+                    "time": "16:20",
+                    "sale": "for_refund",
+                    "lines": [["TLS-HAMMER", "1", true]],
+                    "reason": "Wrong size",
+                    "payouts": [
+                        ["cash", "USD", 800],
+                        ["cash", "ZWG", 1400]
+                    ]
+                }
+            ],
+            "voids": [],
+            "cash": [],
+            "payments": [],
+            "close": "17:30",
+            "counted": { "USD": 7500, "ZWG": 93700 }
+        },
+        {
+            "day": -8,
+            "open": "07:45",
+            "float": [
+                ["USD", 2000, 2],
+                ["USD", 500, 2],
+                ["ZWG", 10000, 3],
+                ["ZWG", 2000, 10]
+            ],
+            "sales": [
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "BLD-BRICK", "qty": "50" }],
+                    "tenders": [["cash", "USD", 1000]],
+                    "change": [
+                        ["cash", "USD", 200],
+                        ["cash", "ZWG", 1400]
+                    ],
+                    "time": "08:36",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "CLN-BLEACH", "qty": "1" }],
+                    "tenders": [["cash", "USD", 200]],
+                    "change": [["cash", "ZWG", 1400]],
+                    "time": "09:13",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "PLB-PVC20", "qty": "1" }],
+                    "tenders": [
+                        ["cash", "USD", 400],
+                        ["cash", "ZWG", 2000]
+                    ],
+                    "change": [["cash", "ZWG", 700]],
+                    "time": "09:39",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-OIL2", "qty": "1" },
+                        { "sku": "BEV-WATER", "qty": "3" }
+                    ],
+                    "tenders": [["cash", "USD", 1000]],
+                    "change": [
+                        ["cash", "USD", 400],
+                        ["cash", "ZWG", 900]
+                    ],
+                    "time": "10:07",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [{ "sku": "ELE-BULB", "qty": "2" }],
+                    "tenders": [["cash", "ZWG", 10000]],
+                    "change": [["cash", "ZWG", 400]],
+                    "time": "10:47",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "CLN-SOAP", "qty": "2" },
+                        { "sku": "GRO-MEAL10", "qty": "2" }
+                    ],
+                    "tenders": [["cash", "USD", 2000]],
+                    "change": [
+                        ["cash", "USD", 400],
+                        ["cash", "ZWG", 2200]
+                    ],
+                    "time": "11:20",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BEV-SQUASH", "qty": "2" },
+                        { "sku": "CLN-SOAP", "qty": "1" }
+                    ],
+                    "tenders": [
+                        ["cash", "USD", 800],
+                        ["cash", "ZWG", 5000]
+                    ],
+                    "change": [["cash", "ZWG", 2600]],
+                    "time": "11:41",
+                    "by": "cashier"
+                },
+                {
+                    "customer": "c1",
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BLD-CEM42", "qty": "8" },
+                        { "sku": "BLD-NAILS", "qty": "2.5" }
+                    ],
+                    "level": "wholesale",
+                    "tenders": [["account", "USD", 10695]],
+                    "change": [],
+                    "time": "12:06",
+                    "by": "cashier"
+                },
+                {
+                    "customer": "c7",
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-SUG2", "qty": "2" },
+                        { "sku": "GRO-FLR2", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 1000]],
+                    "change": [["wallet", "USD", 180]],
+                    "time": "12:43",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "CLN-BLEACH", "qty": "1" }],
+                    "tenders": [["ecocash", "USD", 150, "DEMO-EC-0012"]],
+                    "change": [],
+                    "time": "13:26",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "CLN-BAR", "qty": "1" },
+                        { "sku": "GRO-MEAL20", "qty": "1" }
+                    ],
+                    "tenders": [["ecocash", "USD", 1440, "DEMO-EC-0011"]],
+                    "change": [],
+                    "time": "13:45",
+                    "by": "cashier"
+                }
+            ],
+            "refunds": [],
+            "voids": [],
+            "cash": [
+                {
+                    "time": "16:25",
+                    "kind": "pay_out",
+                    "currency": "USD",
+                    "amount": 500,
+                    "reason": "expense",
+                    "approved": true,
+                    "category": "airtime",
+                    "note": "Demo: airtime bundle"
+                }
+            ],
+            "payments": [],
+            "close": "17:30",
+            "counted": { "USD": 9900, "ZWG": 57400 }
+        },
+        {
+            "day": -7,
+            "open": "07:45",
+            "float": [
+                ["USD", 2000, 2],
+                ["USD", 500, 2],
+                ["ZWG", 10000, 3],
+                ["ZWG", 2000, 10]
+            ],
+            "sales": [
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BEV-WATER", "qty": "3" },
+                        { "sku": "CLN-BLEACH", "qty": "2" },
+                        { "sku": "GRO-OIL2", "qty": "1" }
+                    ],
+                    "tenders": [["ecocash", "USD", 870, "DEMO-EC-0013"]],
+                    "change": [],
+                    "time": "08:41",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [{ "sku": "BEV-WATER", "qty": "2" }],
+                    "tenders": [["ecocash", "ZWG", 2800, "DEMO-EC-0015"]],
+                    "change": [],
+                    "time": "09:22",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "GRO-MEAL10", "qty": "2" }],
+                    "tenders": [["cash", "USD", 2000]],
+                    "change": [["cash", "USD", 700]],
+                    "time": "09:40",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "PLB-TAP", "qty": "2" }],
+                    "tenders": [["cash", "USD", 2000]],
+                    "change": [["cash", "USD", 700]],
+                    "time": "10:11",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BLD-CEM42", "qty": "1" },
+                        { "sku": "BLD-CEM32", "qty": "2" }
+                    ],
+                    "tenders": [["cash", "USD", 5000]],
+                    "change": [["cash", "USD", 1500]],
+                    "time": "10:48",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "CLN-BLEACH", "qty": "2" }],
+                    "tenders": [["cash", "USD", 500]],
+                    "change": [["cash", "USD", 200]],
+                    "time": "11:15",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BEV-COLA", "qty": "4" },
+                        { "sku": "GRO-EGG", "qty": "12" }
+                    ],
+                    "tenders": [["ecocash", "USD", 560, "DEMO-EC-0014"]],
+                    "change": [],
+                    "time": "11:55",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "PNT-PVACRM", "qty": "1" },
+                        { "sku": "PNT-BRUSH", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 5000]],
+                    "change": [
+                        ["cash", "USD", 1500],
+                        ["cash", "ZWG", 1400]
+                    ],
+                    "key": "for_void",
+                    "time": "12:18",
+                    "by": "owner"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BEV-COLA", "qty": "2" },
+                        { "sku": "BEV-MILK", "qty": "1" },
+                        { "sku": "BEV-SQUASH", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 1000]],
+                    "change": [
+                        ["cash", "USD", 200],
+                        ["cash", "ZWG", 2500]
+                    ],
+                    "time": "12:59",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [{ "sku": "GRO-OIL2", "qty": "1" }],
+                    "tenders": [["cash", "ZWG", 20000]],
+                    "change": [["cash", "ZWG", 8700]],
+                    "time": "13:21",
+                    "by": "cashier"
+                }
+            ],
+            "refunds": [],
+            "voids": [
+                {
+                    "time": "12:24",
+                    "sale": "for_void",
+                    "reason": "Rang up the wrong colour"
+                }
+            ],
+            "cash": [],
+            "payments": [],
+            "close": "17:30",
+            "counted": { "USD": 12200, "ZWG": 58800 }
+        },
+        {
+            "day": -6,
+            "open": "07:45",
+            "float": [
+                ["USD", 2000, 2],
+                ["USD", 500, 2],
+                ["ZWG", 10000, 3],
+                ["ZWG", 2000, 10]
+            ],
+            "sales": [
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "CLN-SOAP", "qty": "1" },
+                        { "sku": "GRO-OIL2", "qty": "1" },
+                        { "sku": "CLN-BAR", "qty": "2" }
+                    ],
+                    "tenders": [["ecocash", "USD", 910, "DEMO-EC-0018"]],
+                    "change": [],
+                    "time": "08:33",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [
+                        { "sku": "ELE-BULB", "qty": "1" },
+                        { "sku": "BEV-WATER", "qty": "2" }
+                    ],
+                    "tenders": [["cash", "ZWG", 10000]],
+                    "change": [["cash", "ZWG", 2400]],
+                    "time": "09:18",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BLD-NAILS", "qty": "0.5" },
+                        { "sku": "PLB-ELBOW", "qty": "1" }
+                    ],
+                    "tenders": [["ecocash", "USD", 230, "DEMO-EC-0019"]],
+                    "change": [],
+                    "time": "09:36",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "ELE-SOCKET", "qty": "2", "discount": 100 },
+                        { "sku": "ELE-CABLE", "qty": "12.5" }
+                    ],
+                    "discount_approved": true,
+                    "tenders": [
+                        ["cash", "USD", 2400],
+                        ["cash", "ZWG", 1000]
+                    ],
+                    "change": [["cash", "ZWG", 100]],
+                    "time": "10:26",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BEV-TEA", "qty": "1" },
+                        { "sku": "GRO-SALT1", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 500]],
+                    "change": [
+                        ["cash", "USD", 100],
+                        ["cash", "ZWG", 1400]
+                    ],
+                    "time": "10:50",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "CLN-BLEACH", "qty": "1" },
+                        { "sku": "CLN-TISSUE", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 500]],
+                    "change": [],
+                    "time": "11:19",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [{ "sku": "GRO-OIL2", "qty": "1" }],
+                    "tenders": [["cash", "ZWG", 20000]],
+                    "change": [["cash", "ZWG", 8700]],
+                    "time": "12:05",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "CLN-BAR", "qty": "1" },
+                        { "sku": "GRO-SUG2", "qty": "2" }
+                    ],
+                    "tenders": [["ecocash", "USD", 770, "DEMO-EC-0017"]],
+                    "change": [],
+                    "time": "12:24",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [{ "sku": "ELE-BULB", "qty": "1" }],
+                    "tenders": [["ecocash", "ZWG", 4800, "DEMO-EC-0016"]],
+                    "change": [],
+                    "time": "13:06",
+                    "by": "cashier"
+                }
+            ],
+            "refunds": [],
+            "voids": [],
+            "cash": [
+                {
+                    "time": "16:25",
+                    "kind": "pay_out",
+                    "currency": "ZWG",
+                    "amount": 15000,
+                    "reason": "expense",
+                    "approved": true,
+                    "category": "transport",
+                    "note": "Demo: kombi fare for stock run"
+                }
+            ],
+            "payments": [],
+            "close": "17:30",
+            "counted": { "USD": 8500, "ZWG": 53400 },
+            "variance_reason": "Over: customer left change"
+        },
+        {
+            "day": -5,
+            "open": "07:45",
+            "float": [
+                ["USD", 2000, 2],
+                ["USD", 500, 2],
+                ["ZWG", 10000, 3],
+                ["ZWG", 2000, 10]
+            ],
+            "sales": [
+                {
+                    "customer": "c5",
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "ELE-EXT5", "qty": "1" },
+                        { "sku": "ELE-BULB", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 2000]],
+                    "change": [
+                        ["cash", "USD", 800],
+                        ["cash", "ZWG", 2000]
+                    ],
+                    "key": "for_wallet_refund",
+                    "time": "08:40",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BLD-CEM42", "qty": "1" },
+                        { "sku": "BLD-ROOF3", "qty": "1" }
+                    ],
+                    "tenders": [
+                        ["cash", "USD", 2700],
+                        ["cash", "ZWG", 2000]
+                    ],
+                    "change": [["cash", "ZWG", 700]],
+                    "time": "08:58",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [
+                        { "sku": "GRO-OIL2", "qty": "2" },
+                        { "sku": "ELE-BULB", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "ZWG", 40000]],
+                    "change": [["cash", "ZWG", 12600]],
+                    "time": "09:28",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BEV-WATER", "qty": "1" },
+                        { "sku": "BEV-SQUASH", "qty": "2" },
+                        { "sku": "GRO-SALT1", "qty": "2" }
+                    ],
+                    "tenders": [["cash", "USD", 1000]],
+                    "change": [["cash", "ZWG", 900]],
+                    "time": "09:52",
+                    "by": "cashier"
+                },
+                {
+                    "customer": "c3",
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "PLB-PVC20", "qty": "4" },
+                        { "sku": "PLB-ELBOW", "qty": "8" }
+                    ],
+                    "tenders": [["account", "USD", 2280]],
+                    "change": [],
+                    "time": "10:24",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "BLD-ROOF3", "qty": "1" }],
+                    "tenders": [["cash", "USD", 2000]],
+                    "change": [
+                        ["cash", "USD", 500],
+                        ["cash", "ZWG", 1400]
+                    ],
+                    "time": "11:08",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-SUG2", "qty": "3" },
+                        { "sku": "CLN-TISSUE", "qty": "1" }
+                    ],
+                    "tenders": [
+                        ["cash", "USD", 1200],
+                        ["cash", "ZWG", 1000]
+                    ],
+                    "change": [["cash", "ZWG", 500]],
+                    "time": "11:42",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-MEAL10", "qty": "3" },
+                        { "sku": "BEV-WATER", "qty": "4" }
+                    ],
+                    "tenders": [["cash", "USD", 5000]],
+                    "change": [
+                        ["cash", "USD", 2800],
+                        ["cash", "ZWG", 1400]
+                    ],
+                    "time": "12:07",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "CLN-POWDER", "qty": "1" },
+                        { "sku": "BEV-SQUASH", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 1000]],
+                    "change": [["cash", "USD", 300]],
+                    "time": "12:40",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BLD-CEM32", "qty": "1" },
+                        { "sku": "PLB-TAPE", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 2000]],
+                    "change": [
+                        ["cash", "USD", 800],
+                        ["cash", "ZWG", 1400]
+                    ],
+                    "time": "13:22",
+                    "by": "cashier"
+                }
+            ],
+            "refunds": [],
+            "voids": [],
+            "cash": [
+                {
+                    "time": "17:10",
+                    "kind": "drop",
+                    "currency": "USD",
+                    "amount": 10000,
+                    "reason": null,
+                    "approved": false
+                }
+            ],
+            "payments": [
+                {
+                    "time": "16:25",
+                    "customer": "c3",
+                    "currency": "USD",
+                    "amount": 4000
+                }
+            ],
+            "close": "17:30",
+            "counted": { "USD": 10700, "ZWG": 72100 }
+        },
+        {
+            "day": -4,
+            "open": "07:45",
+            "float": [
+                ["USD", 2000, 2],
+                ["USD", 500, 2],
+                ["ZWG", 10000, 3],
+                ["ZWG", 2000, 10]
+            ],
+            "sales": [
+                {
+                    "customer": "c6",
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "CLN-BAR", "qty": "2" },
+                        { "sku": "CLN-SOAP", "qty": "2" }
+                    ],
+                    "tenders": [
+                        ["store_credit", "USD", 70],
+                        ["cash", "USD", 1000]
+                    ],
+                    "change": [
+                        ["cash", "USD", 400],
+                        ["cash", "ZWG", 2000]
+                    ],
+                    "time": "08:49",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BEV-SQUASH", "qty": "1" },
+                        { "sku": "CLN-BLEACH", "qty": "1" },
+                        { "sku": "GRO-MEAL20", "qty": "1" }
+                    ],
+                    "tenders": [["ecocash", "USD", 1790, "DEMO-EC-0022"]],
+                    "change": [],
+                    "time": "09:27",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [{ "sku": "ELE-BULB", "qty": "1" }],
+                    "tenders": [["cash", "ZWG", 5000]],
+                    "change": [["cash", "ZWG", 200]],
+                    "time": "10:00",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "BLD-CEM32", "qty": "1" }],
+                    "tenders": [["cash", "USD", 2000]],
+                    "change": [["cash", "USD", 900]],
+                    "time": "10:29",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "PNT-BRUSH", "qty": "2" },
+                        { "sku": "PLB-TAPE", "qty": "1" }
+                    ],
+                    "tenders": [["ecocash", "USD", 550, "DEMO-EC-0021"]],
+                    "change": [],
+                    "time": "11:05",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "TLS-WOOD", "qty": "1" }],
+                    "tenders": [["cash", "USD", 100]],
+                    "change": [],
+                    "time": "11:48",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [{ "sku": "BEV-COLA", "qty": "4" }],
+                    "tenders": [["ecocash", "ZWG", 8800, "DEMO-EC-0023"]],
+                    "change": [],
+                    "time": "12:14",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "CLN-BAR", "qty": "2" }],
+                    "tenders": [
+                        ["cash", "USD", 300],
+                        ["cash", "ZWG", 5000]
+                    ],
+                    "change": [
+                        ["cash", "USD", 100],
+                        ["cash", "ZWG", 100]
+                    ],
+                    "time": "13:02",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-FLR2", "qty": "2" },
+                        { "sku": "GRO-MEAL10", "qty": "1" }
+                    ],
+                    "tenders": [["ecocash", "USD", 1130, "DEMO-EC-0020"]],
+                    "change": [],
+                    "time": "13:31",
+                    "by": "cashier"
+                }
+            ],
+            "refunds": [
+                {
+                    "time": "16:20",
+                    "sale": "for_wallet_refund",
+                    "lines": [["ELE-EXT5", "1", false]],
+                    "reason": "Stopped working",
+                    "payouts": [["wallet", "USD", 950]]
+                }
+            ],
+            "voids": [],
+            "cash": [],
+            "payments": [],
+            "close": "17:30",
+            "counted": { "USD": 7000, "ZWG": 57700 }
+        },
+        {
+            "day": -3,
+            "open": "07:45",
+            "float": [
+                ["USD", 2000, 2],
+                ["USD", 500, 2],
+                ["ZWG", 10000, 3],
+                ["ZWG", 2000, 10]
+            ],
+            "sales": [
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "BLD-BRICK", "qty": "100" }],
+                    "tenders": [["ecocash", "USD", 1500, "DEMO-EC-0027"]],
+                    "change": [],
+                    "time": "08:55",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BEV-MILK", "qty": "1" },
+                        { "sku": "BEV-COLA", "qty": "1" }
+                    ],
+                    "tenders": [["ecocash", "USD", 240, "DEMO-EC-0025"]],
+                    "change": [],
+                    "time": "09:21",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-SUG2", "qty": "3" },
+                        { "sku": "BEV-TEA", "qty": "1" },
+                        { "sku": "GRO-SALT1", "qty": "2" }
+                    ],
+                    "tenders": [["ecocash", "USD", 1290, "DEMO-EC-0026"]],
+                    "change": [],
+                    "time": "09:46",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "CLN-POWDER", "qty": "2" }],
+                    "tenders": [
+                        ["cash", "USD", 600],
+                        ["cash", "ZWG", 1000]
+                    ],
+                    "change": [["cash", "ZWG", 500]],
+                    "time": "10:23",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [
+                        { "sku": "BEV-WATER", "qty": "3" },
+                        { "sku": "ELE-BULB", "qty": "2" }
+                    ],
+                    "tenders": [["ecocash", "ZWG", 13800, "DEMO-EC-0024"]],
+                    "change": [],
+                    "time": "10:42",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "BLD-NAILS", "qty": "1.5" }],
+                    "tenders": [["cash", "USD", 1000]],
+                    "change": [
+                        ["cash", "USD", 400],
+                        ["cash", "ZWG", 2500]
+                    ],
+                    "time": "11:05",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "TLS-TAPE5", "qty": "1" },
+                        { "sku": "PLB-TAPE", "qty": "2" }
+                    ],
+                    "tenders": [["cash", "ZAR", 10000]],
+                    "change": [["cash", "ZWG", 1700]],
+                    "time": "11:54",
+                    "by": "cashier"
+                }
+            ],
+            "refunds": [],
+            "voids": [],
+            "cash": [
+                {
+                    "time": "16:25",
+                    "kind": "pay_out",
+                    "currency": "USD",
+                    "amount": 400,
+                    "reason": "petty_cash",
+                    "approved": false,
+                    "note": "Demo: taken without a manager"
+                }
+            ],
+            "payments": [],
+            "close": "17:30",
+            "counted": { "USD": 5800, "ZWG": 46300, "ZAR": 10000 }
+        },
+        {
+            "day": -2,
+            "open": "07:45",
+            "float": [
+                ["USD", 2000, 2],
+                ["USD", 500, 2],
+                ["ZWG", 10000, 3],
+                ["ZWG", 2000, 10]
+            ],
+            "sales": [
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [
+                        { "sku": "BEV-COLA", "qty": "4" },
+                        { "sku": "GRO-OIL2", "qty": "1" }
+                    ],
+                    "tenders": [["ecocash", "ZWG", 20100, "DEMO-EC-0028"]],
+                    "change": [],
+                    "time": "08:27",
+                    "by": "cashier"
+                },
+                {
+                    "customer": "c2",
+                    "currency": "USD",
+                    "lines": [{ "sku": "ELE-SOCKET", "qty": "1" }],
+                    "tenders": [["account", "USD", 580]],
+                    "change": [],
+                    "time": "09:13",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [{ "sku": "GRO-OIL2", "qty": "2" }],
+                    "tenders": [["cash", "ZWG", 40000]],
+                    "change": [["cash", "ZWG", 17400]],
+                    "time": "09:59",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "CLN-POWDER", "qty": "1" },
+                        { "sku": "TLS-WOOD", "qty": "2" }
+                    ],
+                    "tenders": [["cash", "USD", 1000]],
+                    "change": [
+                        ["cash", "USD", 400],
+                        ["cash", "ZWG", 2500]
+                    ],
+                    "time": "10:17",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BLD-CEM42", "qty": "1" },
+                        { "sku": "PNT-BRUSH", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 2000]],
+                    "change": [
+                        ["cash", "USD", 400],
+                        ["cash", "ZWG", 1400]
+                    ],
+                    "time": "10:48",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "PLB-ELBOW", "qty": "2" },
+                        { "sku": "BLD-NAILS", "qty": "0.75" },
+                        { "sku": "PNT-THIN", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 1000]],
+                    "change": [
+                        ["cash", "USD", 300],
+                        ["cash", "ZWG", 700]
+                    ],
+                    "time": "11:32",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-SALT1", "qty": "1" },
+                        { "sku": "GRO-SUG2", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 500]],
+                    "change": [
+                        ["cash", "USD", 100],
+                        ["cash", "ZWG", 1100]
+                    ],
+                    "time": "12:03",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "CLN-BLEACH", "qty": "1" },
+                        { "sku": "GRO-RICE2", "qty": "1" }
+                    ],
+                    "tenders": [
+                        ["cash", "USD", 400],
+                        ["cash", "ZWG", 2000]
+                    ],
+                    "change": [["cash", "ZWG", 100]],
+                    "time": "12:32",
+                    "by": "cashier"
+                },
+                {
+                    "customer": "c1",
+                    "currency": "USD",
+                    "lines": [{ "sku": "BLD-BRICK", "qty": "300" }],
+                    "level": "wholesale",
+                    "tenders": [["account", "USD", 3900]],
+                    "change": [],
+                    "time": "12:50",
+                    "by": "cashier"
+                }
+            ],
+            "refunds": [],
+            "voids": [],
+            "cash": [],
+            "payments": [
+                {
+                    "time": "16:25",
+                    "customer": "c4",
+                    "currency": "ZWG",
+                    "amount": 27000
+                }
+            ],
+            "close": "17:30",
+            "counted": { "USD": 8700, "ZWG": 95800 }
+        },
+        {
+            "day": -1,
+            "open": "07:45",
+            "float": [
+                ["USD", 2000, 2],
+                ["USD", 500, 2],
+                ["ZWG", 10000, 3],
+                ["ZWG", 2000, 10]
+            ],
+            "sales": [
+                {
+                    "customer": null,
+                    "currency": "ZWG",
+                    "lines": [
+                        { "sku": "BEV-WATER", "qty": "2" },
+                        { "sku": "ELE-BULB", "qty": "2" }
+                    ],
+                    "tenders": [["cash", "ZWG", 20000]],
+                    "change": [["cash", "ZWG", 7600]],
+                    "time": "08:28",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "PLB-PVC20", "qty": "2" },
+                        { "sku": "ELE-CABLE", "qty": "4.5" },
+                        { "sku": "BLD-CEM32", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 5000]],
+                    "change": [
+                        ["cash", "USD", 2500],
+                        ["cash", "ZWG", 200]
+                    ],
+                    "time": "09:14",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BEV-TEA", "qty": "1" },
+                        { "sku": "GRO-SALT1", "qty": "1" }
+                    ],
+                    "tenders": [["ecocash", "USD", 350, "DEMO-EC-0029"]],
+                    "change": [],
+                    "time": "10:02",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-SUG2", "qty": "1" },
+                        { "sku": "BEV-SQUASH", "qty": "1" }
+                    ],
+                    "tenders": [["ecocash", "USD", 680, "DEMO-EC-0030"]],
+                    "change": [],
+                    "time": "10:33",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [{ "sku": "CLN-BLEACH", "qty": "1" }],
+                    "tenders": [["cash", "USD", 200]],
+                    "change": [["cash", "ZWG", 1400]],
+                    "time": "10:53",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-EGG", "qty": "6" },
+                        { "sku": "BEV-COLA", "qty": "3" }
+                    ],
+                    "tenders": [["cash", "USD", 500]],
+                    "change": [
+                        ["cash", "USD", 100],
+                        ["cash", "ZWG", 1100]
+                    ],
+                    "time": "11:27",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-MEAL10", "qty": "2" },
+                        { "sku": "CLN-TISSUE", "qty": "1" },
+                        { "sku": "BEV-TEA", "qty": "1" }
+                    ],
+                    "tenders": [["cash", "USD", 2000]],
+                    "change": [["cash", "ZWG", 2000]],
+                    "time": "12:07",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "GRO-EGG", "qty": "1", "pack": "Tray of 30" },
+                        { "sku": "BEV-COLA", "qty": "1", "pack": "Case of 24" },
+                        { "sku": "GRO-BEANS", "qty": "1.25" }
+                    ],
+                    "tenders": [
+                        ["cash", "USD", 2600],
+                        ["cash", "ZWG", 1000]
+                    ],
+                    "change": [["cash", "ZWG", 400]],
+                    "time": "12:36",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "PNT-BRUSH", "qty": "2" },
+                        { "sku": "BLD-CEM32", "qty": "3" },
+                        { "sku": "PLB-ELBOW", "qty": "3" }
+                    ],
+                    "tenders": [
+                        ["cash", "USD", 3900],
+                        ["cash", "ZWG", 5000]
+                    ],
+                    "change": [
+                        ["cash", "USD", 100],
+                        ["cash", "ZWG", 100]
+                    ],
+                    "time": "13:05",
+                    "by": "cashier"
+                },
+                {
+                    "customer": null,
+                    "currency": "USD",
+                    "lines": [
+                        { "sku": "BEV-SQUASH", "qty": "2" },
+                        { "sku": "CLN-BLEACH", "qty": "1" }
+                    ],
+                    "tenders": [
+                        ["cash", "USD", 900],
+                        ["cash", "ZWG", 1000]
+                    ],
+                    "change": [["cash", "ZWG", 200]],
+                    "time": "13:24",
+                    "by": "cashier"
+                }
+            ],
+            "refunds": [],
+            "voids": [],
+            "cash": [
+                {
+                    "time": "17:10",
+                    "kind": "drop",
+                    "currency": "USD",
+                    "amount": 7000,
+                    "reason": null,
+                    "approved": false
+                }
+            ],
+            "payments": [],
+            "close": "17:30",
+            "counted": { "USD": 10400, "ZWG": 64000 }
+        }
+    ],
+    "damage": {
+        "day": -8,
+        "time": "12:10",
+        "reason": "damaged",
+        "lines": [["GRO-MEAL10", "2"]],
+        "note": "Demo: torn bags"
     },
-    {
-      "day": -13,
-      "open": "07:45",
-      "float": [["USD", 2000, 2], ["USD", 500, 2], ["ZWG", 10000, 3], ["ZWG", 2000, 10]],
-      "sales": [
-        {
-          "customer": "c1",
-          "currency": "USD",
-          "lines": [{"sku": "BLD-CEM32", "qty": "10"}, {"sku": "BLD-WIRE", "qty": "2"}],
-          "level": "wholesale",
-          "tenders": [["account", "USD", 10900]],
-          "change": [],
-          "time": "08:49",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-SOAP", "qty": "1"}, {"sku": "CLN-TISSUE", "qty": "2"}],
-          "tenders": [["cash", "USD", 1000]],
-          "change": [["cash", "USD", 100], ["cash", "ZWG", 2500]],
-          "time": "09:09",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-CEM42", "qty": "2"}, {"sku": "BLD-CEM32", "qty": "1"}, {"sku": "BLD-ROOF3", "qty": "1"}],
-          "tenders": [["cash", "USD", 10000]],
-          "change": [["cash", "USD", 4800], ["cash", "ZWG", 1400]],
-          "time": "09:49",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-EGG", "qty": "6"}, {"sku": "GRO-MEAL10", "qty": "1"}, {"sku": "CLN-POWDER", "qty": "1"}],
-          "tenders": [["cash", "USD", 2000]],
-          "change": [["cash", "USD", 900], ["cash", "ZWG", 600]],
-          "time": "10:37",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "TLS-LOCK", "qty": "1"}],
-          "tenders": [["cash", "ZAR", 10000]],
-          "change": [["cash", "ZWG", 2000]],
-          "time": "11:14",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "PNT-THIN", "qty": "1"}, {"sku": "BLD-BRICK", "qty": "50"}],
-          "tenders": [["ecocash", "USD", 1050, "DEMO-EC-0002"]],
-          "change": [],
-          "time": "11:32",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "ELE-BULB", "qty": "1"}, {"sku": "PNT-THIN", "qty": "1"}, {"sku": "BLD-CEM42", "qty": "1"}],
-          "tenders": [["ecocash", "USD", 1780, "DEMO-EC-0003"]],
-          "change": [],
-          "time": "12:12",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-TISSUE", "qty": "2"}, {"sku": "CLN-BLEACH", "qty": "1"}],
-          "tenders": [["cash", "USD", 1000]],
-          "change": [["cash", "USD", 100], ["cash", "ZWG", 1400]],
-          "time": "12:47",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "ELE-BULB", "qty": "1"}, {"sku": "GRO-OIL2", "qty": "1"}],
-          "tenders": [["cash", "ZWG", 20000]],
-          "change": [["cash", "ZWG", 3900]],
-          "time": "13:36",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "ELE-CABLE", "qty": "3"}, {"sku": "BLD-BRICK", "qty": "100"}],
-          "tenders": [["cash", "USD", 1800], ["cash", "ZWG", 1000]],
-          "change": [["cash", "ZWG", 200]],
-          "time": "14:07",
-          "by": "cashier"
-        }
-      ],
-      "refunds": [],
-      "voids": [],
-      "cash": [],
-      "payments": [],
-      "close": "17:30",
-      "counted": {"USD": 14900, "ZWG": 59000, "ZAR": 10000}
+    "count": {
+        "day": -5,
+        "time": "18:15",
+        "category": "Tools and garden",
+        "note": "Demo count",
+        "lines": [
+            ["TLS-HAMMER", "7"],
+            ["TLS-TAPE5", "11"],
+            ["TLS-LOCK", "3"],
+            ["TLS-WOOD", "38"]
+        ]
     },
-    {
-      "day": -12,
-      "open": "07:45",
-      "float": [["USD", 2000, 2], ["USD", 500, 2], ["ZWG", 10000, 3], ["ZWG", 2000, 10]],
-      "sales": [
+    "expenses": [
         {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-CEM32", "qty": "1"}, {"sku": "PLB-TAPE", "qty": "1"}],
-          "tenders": [["cash", "USD", 2000]],
-          "change": [["cash", "USD", 800], ["cash", "ZWG", 1400]],
-          "time": "08:48",
-          "by": "cashier"
+            "key": "rent",
+            "shop": false,
+            "category": "rent",
+            "currency": "USD",
+            "amount": 25000,
+            "method": "bank_transfer",
+            "day": -14,
+            "note": "Demo: shop rent"
         },
         {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "BEV-COLA", "qty": "2"}],
-          "tenders": [["ecocash", "ZWG", 4400, "DEMO-EC-0004"]],
-          "change": [],
-          "time": "09:34",
-          "by": "cashier"
-        },
-        {"customer": "c3", "currency": "USD", "lines": [{"sku": "BLD-ROOF3", "qty": "4"}], "tenders": [["account", "USD", 5800]], "change": [], "time": "09:56", "by": "cashier"},
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "TLS-LOCK", "qty": "2"}, {"sku": "ELE-CABLE", "qty": "10"}],
-          "tenders": [["cash", "USD", 5000]],
-          "change": [["cash", "USD", 2900]],
-          "time": "10:31",
-          "by": "cashier"
+            "key": "wages",
+            "shop": true,
+            "category": "wages",
+            "currency": "USD",
+            "amount": 12000,
+            "method": "cash",
+            "day": -9,
+            "note": "Demo: wages"
         },
         {
-          "customer": "c8",
-          "currency": "USD",
-          "lines": [{"sku": "GRO-MEAL20", "qty": "1"}, {"sku": "GRO-RICE2", "qty": "2"}, {"sku": "CLN-POWDER", "qty": "1"}],
-          "cart_discount": 110,
-          "tenders": [["cash", "USD", 5000]],
-          "change": [["cash", "USD", 2900], ["cash", "ZWG", 300]],
-          "time": "11:19",
-          "by": "cashier"
+            "key": "transport",
+            "shop": true,
+            "category": "transport",
+            "currency": "USD",
+            "amount": 1800,
+            "method": "ecocash",
+            "day": -10,
+            "note": "Demo: truck hire"
         },
         {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-CEM42", "qty": "2"}, {"sku": "ELE-CABLE", "qty": "3"}],
-          "tenders": [["cash", "USD", 5000]],
-          "change": [["cash", "USD", 2000], ["cash", "ZWG", 1900]],
-          "time": "11:41",
-          "by": "cashier"
+            "key": "wrong",
+            "shop": true,
+            "category": "electricity",
+            "currency": "USD",
+            "amount": 3000,
+            "method": "cash",
+            "day": -6,
+            "note": "Demo: typed by mistake",
+            "reversed": "Demo: entered twice by mistake"
         },
         {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "PNT-ENMGRN", "qty": "1"}, {"sku": "ELE-BULB", "qty": "1"}],
-          "tenders": [["cash", "USD", 1000]],
-          "change": [["cash", "ZWG", 1900]],
-          "time": "12:05",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-EGG", "qty": "6"}, {"sku": "CLN-BAR", "qty": "1"}, {"sku": "BEV-SQUASH", "qty": "1"}],
-          "tenders": [["cash", "USD", 1000]],
-          "change": [["cash", "USD", 300]],
-          "time": "12:53",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-CEM32", "qty": "1"}],
-          "tenders": [["ecocash", "USD", 1100, "DEMO-EC-0005"]],
-          "change": [],
-          "time": "13:14",
-          "by": "cashier"
+            "key": "airtime-again",
+            "shop": true,
+            "category": "airtime",
+            "currency": "USD",
+            "amount": 500,
+            "method": "cash",
+            "day": -8,
+            "note": "Demo: probably the same airtime as the till's",
+            "duplicate": true
         }
-      ],
-      "refunds": [],
-      "voids": [],
-      "cash": [
-        {
-          "time": "16:25",
-          "kind": "pay_out",
-          "currency": "USD",
-          "amount": 1000,
-          "reason": "expense",
-          "approved": true,
-          "category": "transport",
-          "note": "Demo: delivery from supplier"
-        }
-      ],
-      "payments": [],
-      "close": "17:30",
-      "counted": {"USD": 14100, "ZWG": 44500}
-    },
-    {
-      "day": -11,
-      "open": "07:45",
-      "float": [["USD", 2000, 2], ["USD", 500, 2], ["ZWG", 10000, 3], ["ZWG", 2000, 10]],
-      "sales": [
-        {
-          "customer": "c6",
-          "currency": "USD",
-          "lines": [{"sku": "CLN-TISSUE", "qty": "1"}, {"sku": "BEV-TEA", "qty": "1"}],
-          "tenders": [["cash", "USD", 1000]],
-          "change": [["cash", "USD", 300], ["wallet", "USD", 70]],
-          "time": "08:39",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "GRO-MEAL10", "qty": "1"}, {"sku": "BEV-COLA", "qty": "3"}],
-          "tenders": [["cash", "ZWG", 40000]],
-          "change": [["cash", "ZWG", 15900]],
-          "time": "09:10",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "PLB-PVC20", "qty": "1"}, {"sku": "BLD-CEM32", "qty": "2"}, {"sku": "BLD-ROOF3", "qty": "1"}],
-          "tenders": [["cash", "USD", 5000]],
-          "change": [["cash", "USD", 900]],
-          "time": "09:42",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-EGG", "qty": "6"}],
-          "tenders": [["cash", "USD", 200]],
-          "change": [["cash", "ZWG", 2200]],
-          "time": "10:22",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-RICE2", "qty": "1"}, {"sku": "CLN-TISSUE", "qty": "1"}],
-          "tenders": [["cash", "USD", 1000]],
-          "change": [["cash", "USD", 300], ["cash", "ZWG", 900]],
-          "time": "10:52",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-FLR2", "qty": "1"}, {"sku": "GRO-MEAL10", "qty": "1"}, {"sku": "BEV-COLA", "qty": "1"}],
-          "tenders": [["ecocash", "USD", 970, "DEMO-EC-0006"]],
-          "change": [],
-          "time": "11:31",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "BEV-COLA", "qty": "2"}],
-          "tenders": [["cash", "ZWG", 5000]],
-          "change": [["cash", "ZWG", 600]],
-          "time": "12:08",
-          "by": "cashier"
-        },
-        {"customer": "c2", "currency": "USD", "lines": [{"sku": "BLD-CEM42", "qty": "4"}], "tenders": [["account", "USD", 5200]], "change": [], "time": "12:52", "by": "cashier"},
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-ROOF3", "qty": "2"}, {"sku": "BLD-CEM32", "qty": "3"}],
-          "tenders": [["cash", "USD", 10000]],
-          "change": [["cash", "USD", 3800]],
-          "time": "13:12",
-          "by": "cashier"
-        }
-      ],
-      "refunds": [],
-      "voids": [],
-      "cash": [{"time": "17:10", "kind": "drop", "currency": "USD", "amount": 6000, "reason": null, "approved": false}],
-      "payments": [],
-      "close": "17:30",
-      "counted": {"USD": 10600, "ZWG": 75400},
-      "variance_reason": "Short: gave too much change"
-    },
-    {
-      "day": -10,
-      "open": "07:45",
-      "float": [["USD", 2000, 2], ["USD", 500, 2], ["ZWG", 10000, 3], ["ZWG", 2000, 10]],
-      "sales": [
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-CEM32", "qty": "1"}, {"sku": "PLB-PVC20", "qty": "1"}],
-          "tenders": [["ecocash", "USD", 1550, "DEMO-EC-0007"]],
-          "change": [],
-          "time": "08:41",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "PLB-TAP", "qty": "2"}, {"sku": "PLB-TAPE", "qty": "2"}],
-          "tenders": [["cash", "USD", 2000]],
-          "change": [["cash", "USD", 600]],
-          "time": "09:09",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "GRO-OIL2", "qty": "1"}],
-          "tenders": [["cash", "ZWG", 20000]],
-          "change": [["cash", "ZWG", 8700]],
-          "time": "09:53",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "TLS-HAMMER", "qty": "1"}, {"sku": "ELE-BULB", "qty": "2"}],
-          "tenders": [["cash", "USD", 2000]],
-          "change": [["cash", "USD", 700], ["cash", "ZWG", 2500]],
-          "key": "for_refund",
-          "time": "10:13",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "ELE-BULB", "qty": "1"}, {"sku": "PNT-ENMGRN", "qty": "2"}],
-          "tenders": [["ecocash", "USD", 1680, "DEMO-EC-0008"]],
-          "change": [],
-          "time": "10:58",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "BEV-WATER", "qty": "3"}],
-          "tenders": [["cash", "ZWG", 5000]],
-          "change": [["cash", "ZWG", 800]],
-          "time": "11:37",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BEV-TEA", "qty": "1"}, {"sku": "GRO-SALT1", "qty": "1"}],
-          "tenders": [["cash", "USD", 300], ["cash", "ZWG", 2000]],
-          "change": [["cash", "ZWG", 700]],
-          "time": "12:09",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-SUG2", "qty": "2"}, {"sku": "GRO-RICE2", "qty": "1"}, {"sku": "GRO-SALT1", "qty": "2"}],
-          "tenders": [["cash", "USD", 1000], ["cash", "ZWG", 2000]],
-          "change": [["cash", "ZWG", 1000]],
-          "time": "12:40",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-RICE2", "qty": "1"}, {"sku": "CLN-POWDER", "qty": "1"}],
-          "tenders": [["cash", "USD", 1000]],
-          "change": [["cash", "USD", 300], ["cash", "ZWG", 1900]],
-          "time": "13:26",
-          "by": "cashier"
-        }
-      ],
-      "refunds": [],
-      "voids": [],
-      "cash": [],
-      "payments": [],
-      "close": "17:30",
-      "counted": {"USD": 9700, "ZWG": 63400}
-    },
-    {
-      "day": -9,
-      "open": "07:45",
-      "float": [["USD", 2000, 2], ["USD", 500, 2], ["ZWG", 10000, 3], ["ZWG", 2000, 10]],
-      "sales": [
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-BAR", "qty": "1"}, {"sku": "BEV-SQUASH", "qty": "1"}],
-          "tenders": [["ecocash", "USD", 580, "DEMO-EC-0009"]],
-          "change": [],
-          "time": "08:23",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-BLEACH", "qty": "1"}, {"sku": "GRO-EGG", "qty": "12"}],
-          "tenders": [["ecocash", "USD", 390, "DEMO-EC-0010"]],
-          "change": [],
-          "time": "08:43",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "GRO-OIL2", "qty": "1"}],
-          "tenders": [["cash", "ZWG", 20000]],
-          "change": [["cash", "ZWG", 8700]],
-          "time": "09:20",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BEV-WATER", "qty": "1"}, {"sku": "GRO-SALT1", "qty": "2"}, {"sku": "BEV-MILK", "qty": "1"}],
-          "tenders": [["cash", "USD", 300], ["cash", "ZWG", 2000]],
-          "change": [["cash", "ZWG", 700]],
-          "time": "10:03",
-          "by": "cashier"
-        },
-        {"customer": "c2", "currency": "USD", "lines": [{"sku": "PNT-PVAWHT", "qty": "1"}], "tenders": [["account", "USD", 3200]], "change": [], "time": "10:23", "by": "cashier"},
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "ELE-CABLE", "qty": "10"}],
-          "tenders": [["cash", "USD", 2000]],
-          "change": [["cash", "USD", 900]],
-          "time": "11:13",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "TLS-LOCK", "qty": "2"}, {"sku": "PNT-ENMGRN", "qty": "1"}, {"sku": "PLB-ELBOW", "qty": "1"}],
-          "tenders": [["cash", "USD", 2000]],
-          "change": [["cash", "USD", 100], ["cash", "ZWG", 2500]],
-          "time": "11:41",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "GRO-MEAL10", "qty": "2"}],
-          "tenders": [["cash", "ZWG", 40000]],
-          "change": [["cash", "ZWG", 5000]],
-          "time": "12:05",
-          "by": "cashier"
-        }
-      ],
-      "refunds": [{"time": "16:20", "sale": "for_refund", "lines": [["TLS-HAMMER", "1", true]], "reason": "Wrong size", "payouts": [["cash", "USD", 800], ["cash", "ZWG", 1400]]}],
-      "voids": [],
-      "cash": [],
-      "payments": [],
-      "close": "17:30",
-      "counted": {"USD": 7500, "ZWG": 93700}
-    },
-    {
-      "day": -8,
-      "open": "07:45",
-      "float": [["USD", 2000, 2], ["USD", 500, 2], ["ZWG", 10000, 3], ["ZWG", 2000, 10]],
-      "sales": [
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-BRICK", "qty": "50"}],
-          "tenders": [["cash", "USD", 1000]],
-          "change": [["cash", "USD", 200], ["cash", "ZWG", 1400]],
-          "time": "08:36",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-BLEACH", "qty": "1"}],
-          "tenders": [["cash", "USD", 200]],
-          "change": [["cash", "ZWG", 1400]],
-          "time": "09:13",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "PLB-PVC20", "qty": "1"}],
-          "tenders": [["cash", "USD", 400], ["cash", "ZWG", 2000]],
-          "change": [["cash", "ZWG", 700]],
-          "time": "09:39",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-OIL2", "qty": "1"}, {"sku": "BEV-WATER", "qty": "3"}],
-          "tenders": [["cash", "USD", 1000]],
-          "change": [["cash", "USD", 400], ["cash", "ZWG", 900]],
-          "time": "10:07",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "ELE-BULB", "qty": "2"}],
-          "tenders": [["cash", "ZWG", 10000]],
-          "change": [["cash", "ZWG", 400]],
-          "time": "10:47",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-SOAP", "qty": "2"}, {"sku": "GRO-MEAL10", "qty": "2"}],
-          "tenders": [["cash", "USD", 2000]],
-          "change": [["cash", "USD", 400], ["cash", "ZWG", 2200]],
-          "time": "11:20",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BEV-SQUASH", "qty": "2"}, {"sku": "CLN-SOAP", "qty": "1"}],
-          "tenders": [["cash", "USD", 800], ["cash", "ZWG", 5000]],
-          "change": [["cash", "ZWG", 2600]],
-          "time": "11:41",
-          "by": "cashier"
-        },
-        {
-          "customer": "c1",
-          "currency": "USD",
-          "lines": [{"sku": "BLD-CEM42", "qty": "8"}, {"sku": "BLD-NAILS", "qty": "2.5"}],
-          "level": "wholesale",
-          "tenders": [["account", "USD", 10695]],
-          "change": [],
-          "time": "12:06",
-          "by": "cashier"
-        },
-        {
-          "customer": "c7",
-          "currency": "USD",
-          "lines": [{"sku": "GRO-SUG2", "qty": "2"}, {"sku": "GRO-FLR2", "qty": "1"}],
-          "tenders": [["cash", "USD", 1000]],
-          "change": [["wallet", "USD", 180]],
-          "time": "12:43",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-BLEACH", "qty": "1"}],
-          "tenders": [["ecocash", "USD", 150, "DEMO-EC-0012"]],
-          "change": [],
-          "time": "13:26",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-BAR", "qty": "1"}, {"sku": "GRO-MEAL20", "qty": "1"}],
-          "tenders": [["ecocash", "USD", 1440, "DEMO-EC-0011"]],
-          "change": [],
-          "time": "13:45",
-          "by": "cashier"
-        }
-      ],
-      "refunds": [],
-      "voids": [],
-      "cash": [{"time": "16:25", "kind": "pay_out", "currency": "USD", "amount": 500, "reason": "expense", "approved": true, "category": "airtime", "note": "Demo: airtime bundle"}],
-      "payments": [],
-      "close": "17:30",
-      "counted": {"USD": 9900, "ZWG": 57400}
-    },
-    {
-      "day": -7,
-      "open": "07:45",
-      "float": [["USD", 2000, 2], ["USD", 500, 2], ["ZWG", 10000, 3], ["ZWG", 2000, 10]],
-      "sales": [
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BEV-WATER", "qty": "3"}, {"sku": "CLN-BLEACH", "qty": "2"}, {"sku": "GRO-OIL2", "qty": "1"}],
-          "tenders": [["ecocash", "USD", 870, "DEMO-EC-0013"]],
-          "change": [],
-          "time": "08:41",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "BEV-WATER", "qty": "2"}],
-          "tenders": [["ecocash", "ZWG", 2800, "DEMO-EC-0015"]],
-          "change": [],
-          "time": "09:22",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-MEAL10", "qty": "2"}],
-          "tenders": [["cash", "USD", 2000]],
-          "change": [["cash", "USD", 700]],
-          "time": "09:40",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "PLB-TAP", "qty": "2"}],
-          "tenders": [["cash", "USD", 2000]],
-          "change": [["cash", "USD", 700]],
-          "time": "10:11",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-CEM42", "qty": "1"}, {"sku": "BLD-CEM32", "qty": "2"}],
-          "tenders": [["cash", "USD", 5000]],
-          "change": [["cash", "USD", 1500]],
-          "time": "10:48",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-BLEACH", "qty": "2"}],
-          "tenders": [["cash", "USD", 500]],
-          "change": [["cash", "USD", 200]],
-          "time": "11:15",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BEV-COLA", "qty": "4"}, {"sku": "GRO-EGG", "qty": "12"}],
-          "tenders": [["ecocash", "USD", 560, "DEMO-EC-0014"]],
-          "change": [],
-          "time": "11:55",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "PNT-PVACRM", "qty": "1"}, {"sku": "PNT-BRUSH", "qty": "1"}],
-          "tenders": [["cash", "USD", 5000]],
-          "change": [["cash", "USD", 1500], ["cash", "ZWG", 1400]],
-          "key": "for_void",
-          "time": "12:18",
-          "by": "owner"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BEV-COLA", "qty": "2"}, {"sku": "BEV-MILK", "qty": "1"}, {"sku": "BEV-SQUASH", "qty": "1"}],
-          "tenders": [["cash", "USD", 1000]],
-          "change": [["cash", "USD", 200], ["cash", "ZWG", 2500]],
-          "time": "12:59",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "GRO-OIL2", "qty": "1"}],
-          "tenders": [["cash", "ZWG", 20000]],
-          "change": [["cash", "ZWG", 8700]],
-          "time": "13:21",
-          "by": "cashier"
-        }
-      ],
-      "refunds": [],
-      "voids": [{"time": "12:24", "sale": "for_void", "reason": "Rang up the wrong colour"}],
-      "cash": [],
-      "payments": [],
-      "close": "17:30",
-      "counted": {"USD": 12200, "ZWG": 58800}
-    },
-    {
-      "day": -6,
-      "open": "07:45",
-      "float": [["USD", 2000, 2], ["USD", 500, 2], ["ZWG", 10000, 3], ["ZWG", 2000, 10]],
-      "sales": [
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-SOAP", "qty": "1"}, {"sku": "GRO-OIL2", "qty": "1"}, {"sku": "CLN-BAR", "qty": "2"}],
-          "tenders": [["ecocash", "USD", 910, "DEMO-EC-0018"]],
-          "change": [],
-          "time": "08:33",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "ELE-BULB", "qty": "1"}, {"sku": "BEV-WATER", "qty": "2"}],
-          "tenders": [["cash", "ZWG", 10000]],
-          "change": [["cash", "ZWG", 2400]],
-          "time": "09:18",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-NAILS", "qty": "0.5"}, {"sku": "PLB-ELBOW", "qty": "1"}],
-          "tenders": [["ecocash", "USD", 230, "DEMO-EC-0019"]],
-          "change": [],
-          "time": "09:36",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "ELE-SOCKET", "qty": "2", "discount": 100}, {"sku": "ELE-CABLE", "qty": "12.5"}],
-          "discount_approved": true,
-          "tenders": [["cash", "USD", 2400], ["cash", "ZWG", 1000]],
-          "change": [["cash", "ZWG", 100]],
-          "time": "10:26",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BEV-TEA", "qty": "1"}, {"sku": "GRO-SALT1", "qty": "1"}],
-          "tenders": [["cash", "USD", 500]],
-          "change": [["cash", "USD", 100], ["cash", "ZWG", 1400]],
-          "time": "10:50",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-BLEACH", "qty": "1"}, {"sku": "CLN-TISSUE", "qty": "1"}],
-          "tenders": [["cash", "USD", 500]],
-          "change": [],
-          "time": "11:19",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "GRO-OIL2", "qty": "1"}],
-          "tenders": [["cash", "ZWG", 20000]],
-          "change": [["cash", "ZWG", 8700]],
-          "time": "12:05",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-BAR", "qty": "1"}, {"sku": "GRO-SUG2", "qty": "2"}],
-          "tenders": [["ecocash", "USD", 770, "DEMO-EC-0017"]],
-          "change": [],
-          "time": "12:24",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "ELE-BULB", "qty": "1"}],
-          "tenders": [["ecocash", "ZWG", 4800, "DEMO-EC-0016"]],
-          "change": [],
-          "time": "13:06",
-          "by": "cashier"
-        }
-      ],
-      "refunds": [],
-      "voids": [],
-      "cash": [
-        {
-          "time": "16:25",
-          "kind": "pay_out",
-          "currency": "ZWG",
-          "amount": 15000,
-          "reason": "expense",
-          "approved": true,
-          "category": "transport",
-          "note": "Demo: kombi fare for stock run"
-        }
-      ],
-      "payments": [],
-      "close": "17:30",
-      "counted": {"USD": 8500, "ZWG": 53400},
-      "variance_reason": "Over: customer left change"
-    },
-    {
-      "day": -5,
-      "open": "07:45",
-      "float": [["USD", 2000, 2], ["USD", 500, 2], ["ZWG", 10000, 3], ["ZWG", 2000, 10]],
-      "sales": [
-        {
-          "customer": "c5",
-          "currency": "USD",
-          "lines": [{"sku": "ELE-EXT5", "qty": "1"}, {"sku": "ELE-BULB", "qty": "1"}],
-          "tenders": [["cash", "USD", 2000]],
-          "change": [["cash", "USD", 800], ["cash", "ZWG", 2000]],
-          "key": "for_wallet_refund",
-          "time": "08:40",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-CEM42", "qty": "1"}, {"sku": "BLD-ROOF3", "qty": "1"}],
-          "tenders": [["cash", "USD", 2700], ["cash", "ZWG", 2000]],
-          "change": [["cash", "ZWG", 700]],
-          "time": "08:58",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "GRO-OIL2", "qty": "2"}, {"sku": "ELE-BULB", "qty": "1"}],
-          "tenders": [["cash", "ZWG", 40000]],
-          "change": [["cash", "ZWG", 12600]],
-          "time": "09:28",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BEV-WATER", "qty": "1"}, {"sku": "BEV-SQUASH", "qty": "2"}, {"sku": "GRO-SALT1", "qty": "2"}],
-          "tenders": [["cash", "USD", 1000]],
-          "change": [["cash", "ZWG", 900]],
-          "time": "09:52",
-          "by": "cashier"
-        },
-        {
-          "customer": "c3",
-          "currency": "USD",
-          "lines": [{"sku": "PLB-PVC20", "qty": "4"}, {"sku": "PLB-ELBOW", "qty": "8"}],
-          "tenders": [["account", "USD", 2280]],
-          "change": [],
-          "time": "10:24",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-ROOF3", "qty": "1"}],
-          "tenders": [["cash", "USD", 2000]],
-          "change": [["cash", "USD", 500], ["cash", "ZWG", 1400]],
-          "time": "11:08",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-SUG2", "qty": "3"}, {"sku": "CLN-TISSUE", "qty": "1"}],
-          "tenders": [["cash", "USD", 1200], ["cash", "ZWG", 1000]],
-          "change": [["cash", "ZWG", 500]],
-          "time": "11:42",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-MEAL10", "qty": "3"}, {"sku": "BEV-WATER", "qty": "4"}],
-          "tenders": [["cash", "USD", 5000]],
-          "change": [["cash", "USD", 2800], ["cash", "ZWG", 1400]],
-          "time": "12:07",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-POWDER", "qty": "1"}, {"sku": "BEV-SQUASH", "qty": "1"}],
-          "tenders": [["cash", "USD", 1000]],
-          "change": [["cash", "USD", 300]],
-          "time": "12:40",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-CEM32", "qty": "1"}, {"sku": "PLB-TAPE", "qty": "1"}],
-          "tenders": [["cash", "USD", 2000]],
-          "change": [["cash", "USD", 800], ["cash", "ZWG", 1400]],
-          "time": "13:22",
-          "by": "cashier"
-        }
-      ],
-      "refunds": [],
-      "voids": [],
-      "cash": [{"time": "17:10", "kind": "drop", "currency": "USD", "amount": 10000, "reason": null, "approved": false}],
-      "payments": [{"time": "16:25", "customer": "c3", "currency": "USD", "amount": 4000}],
-      "close": "17:30",
-      "counted": {"USD": 10700, "ZWG": 72100}
-    },
-    {
-      "day": -4,
-      "open": "07:45",
-      "float": [["USD", 2000, 2], ["USD", 500, 2], ["ZWG", 10000, 3], ["ZWG", 2000, 10]],
-      "sales": [
-        {
-          "customer": "c6",
-          "currency": "USD",
-          "lines": [{"sku": "CLN-BAR", "qty": "2"}, {"sku": "CLN-SOAP", "qty": "2"}],
-          "tenders": [["store_credit", "USD", 70], ["cash", "USD", 1000]],
-          "change": [["cash", "USD", 400], ["cash", "ZWG", 2000]],
-          "time": "08:49",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BEV-SQUASH", "qty": "1"}, {"sku": "CLN-BLEACH", "qty": "1"}, {"sku": "GRO-MEAL20", "qty": "1"}],
-          "tenders": [["ecocash", "USD", 1790, "DEMO-EC-0022"]],
-          "change": [],
-          "time": "09:27",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "ELE-BULB", "qty": "1"}],
-          "tenders": [["cash", "ZWG", 5000]],
-          "change": [["cash", "ZWG", 200]],
-          "time": "10:00",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-CEM32", "qty": "1"}],
-          "tenders": [["cash", "USD", 2000]],
-          "change": [["cash", "USD", 900]],
-          "time": "10:29",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "PNT-BRUSH", "qty": "2"}, {"sku": "PLB-TAPE", "qty": "1"}],
-          "tenders": [["ecocash", "USD", 550, "DEMO-EC-0021"]],
-          "change": [],
-          "time": "11:05",
-          "by": "cashier"
-        },
-        {"customer": null, "currency": "USD", "lines": [{"sku": "TLS-WOOD", "qty": "1"}], "tenders": [["cash", "USD", 100]], "change": [], "time": "11:48", "by": "cashier"},
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "BEV-COLA", "qty": "4"}],
-          "tenders": [["ecocash", "ZWG", 8800, "DEMO-EC-0023"]],
-          "change": [],
-          "time": "12:14",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-BAR", "qty": "2"}],
-          "tenders": [["cash", "USD", 300], ["cash", "ZWG", 5000]],
-          "change": [["cash", "USD", 100], ["cash", "ZWG", 100]],
-          "time": "13:02",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-FLR2", "qty": "2"}, {"sku": "GRO-MEAL10", "qty": "1"}],
-          "tenders": [["ecocash", "USD", 1130, "DEMO-EC-0020"]],
-          "change": [],
-          "time": "13:31",
-          "by": "cashier"
-        }
-      ],
-      "refunds": [{"time": "16:20", "sale": "for_wallet_refund", "lines": [["ELE-EXT5", "1", false]], "reason": "Stopped working", "payouts": [["wallet", "USD", 950]]}],
-      "voids": [],
-      "cash": [],
-      "payments": [],
-      "close": "17:30",
-      "counted": {"USD": 7000, "ZWG": 57700}
-    },
-    {
-      "day": -3,
-      "open": "07:45",
-      "float": [["USD", 2000, 2], ["USD", 500, 2], ["ZWG", 10000, 3], ["ZWG", 2000, 10]],
-      "sales": [
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-BRICK", "qty": "100"}],
-          "tenders": [["ecocash", "USD", 1500, "DEMO-EC-0027"]],
-          "change": [],
-          "time": "08:55",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BEV-MILK", "qty": "1"}, {"sku": "BEV-COLA", "qty": "1"}],
-          "tenders": [["ecocash", "USD", 240, "DEMO-EC-0025"]],
-          "change": [],
-          "time": "09:21",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-SUG2", "qty": "3"}, {"sku": "BEV-TEA", "qty": "1"}, {"sku": "GRO-SALT1", "qty": "2"}],
-          "tenders": [["ecocash", "USD", 1290, "DEMO-EC-0026"]],
-          "change": [],
-          "time": "09:46",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-POWDER", "qty": "2"}],
-          "tenders": [["cash", "USD", 600], ["cash", "ZWG", 1000]],
-          "change": [["cash", "ZWG", 500]],
-          "time": "10:23",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "BEV-WATER", "qty": "3"}, {"sku": "ELE-BULB", "qty": "2"}],
-          "tenders": [["ecocash", "ZWG", 13800, "DEMO-EC-0024"]],
-          "change": [],
-          "time": "10:42",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-NAILS", "qty": "1.5"}],
-          "tenders": [["cash", "USD", 1000]],
-          "change": [["cash", "USD", 400], ["cash", "ZWG", 2500]],
-          "time": "11:05",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "TLS-TAPE5", "qty": "1"}, {"sku": "PLB-TAPE", "qty": "2"}],
-          "tenders": [["cash", "ZAR", 10000]],
-          "change": [["cash", "ZWG", 1700]],
-          "time": "11:54",
-          "by": "cashier"
-        }
-      ],
-      "refunds": [],
-      "voids": [],
-      "cash": [{"time": "16:25", "kind": "pay_out", "currency": "USD", "amount": 400, "reason": "petty_cash", "approved": false, "note": "Demo: taken without a manager"}],
-      "payments": [],
-      "close": "17:30",
-      "counted": {"USD": 5800, "ZWG": 46300, "ZAR": 10000}
-    },
-    {
-      "day": -2,
-      "open": "07:45",
-      "float": [["USD", 2000, 2], ["USD", 500, 2], ["ZWG", 10000, 3], ["ZWG", 2000, 10]],
-      "sales": [
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "BEV-COLA", "qty": "4"}, {"sku": "GRO-OIL2", "qty": "1"}],
-          "tenders": [["ecocash", "ZWG", 20100, "DEMO-EC-0028"]],
-          "change": [],
-          "time": "08:27",
-          "by": "cashier"
-        },
-        {"customer": "c2", "currency": "USD", "lines": [{"sku": "ELE-SOCKET", "qty": "1"}], "tenders": [["account", "USD", 580]], "change": [], "time": "09:13", "by": "cashier"},
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "GRO-OIL2", "qty": "2"}],
-          "tenders": [["cash", "ZWG", 40000]],
-          "change": [["cash", "ZWG", 17400]],
-          "time": "09:59",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-POWDER", "qty": "1"}, {"sku": "TLS-WOOD", "qty": "2"}],
-          "tenders": [["cash", "USD", 1000]],
-          "change": [["cash", "USD", 400], ["cash", "ZWG", 2500]],
-          "time": "10:17",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BLD-CEM42", "qty": "1"}, {"sku": "PNT-BRUSH", "qty": "1"}],
-          "tenders": [["cash", "USD", 2000]],
-          "change": [["cash", "USD", 400], ["cash", "ZWG", 1400]],
-          "time": "10:48",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "PLB-ELBOW", "qty": "2"}, {"sku": "BLD-NAILS", "qty": "0.75"}, {"sku": "PNT-THIN", "qty": "1"}],
-          "tenders": [["cash", "USD", 1000]],
-          "change": [["cash", "USD", 300], ["cash", "ZWG", 700]],
-          "time": "11:32",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-SALT1", "qty": "1"}, {"sku": "GRO-SUG2", "qty": "1"}],
-          "tenders": [["cash", "USD", 500]],
-          "change": [["cash", "USD", 100], ["cash", "ZWG", 1100]],
-          "time": "12:03",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-BLEACH", "qty": "1"}, {"sku": "GRO-RICE2", "qty": "1"}],
-          "tenders": [["cash", "USD", 400], ["cash", "ZWG", 2000]],
-          "change": [["cash", "ZWG", 100]],
-          "time": "12:32",
-          "by": "cashier"
-        },
-        {
-          "customer": "c1",
-          "currency": "USD",
-          "lines": [{"sku": "BLD-BRICK", "qty": "300"}],
-          "level": "wholesale",
-          "tenders": [["account", "USD", 3900]],
-          "change": [],
-          "time": "12:50",
-          "by": "cashier"
-        }
-      ],
-      "refunds": [],
-      "voids": [],
-      "cash": [],
-      "payments": [{"time": "16:25", "customer": "c4", "currency": "ZWG", "amount": 27000}],
-      "close": "17:30",
-      "counted": {"USD": 8700, "ZWG": 95800}
-    },
-    {
-      "day": -1,
-      "open": "07:45",
-      "float": [["USD", 2000, 2], ["USD", 500, 2], ["ZWG", 10000, 3], ["ZWG", 2000, 10]],
-      "sales": [
-        {
-          "customer": null,
-          "currency": "ZWG",
-          "lines": [{"sku": "BEV-WATER", "qty": "2"}, {"sku": "ELE-BULB", "qty": "2"}],
-          "tenders": [["cash", "ZWG", 20000]],
-          "change": [["cash", "ZWG", 7600]],
-          "time": "08:28",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "PLB-PVC20", "qty": "2"}, {"sku": "ELE-CABLE", "qty": "4.5"}, {"sku": "BLD-CEM32", "qty": "1"}],
-          "tenders": [["cash", "USD", 5000]],
-          "change": [["cash", "USD", 2500], ["cash", "ZWG", 200]],
-          "time": "09:14",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BEV-TEA", "qty": "1"}, {"sku": "GRO-SALT1", "qty": "1"}],
-          "tenders": [["ecocash", "USD", 350, "DEMO-EC-0029"]],
-          "change": [],
-          "time": "10:02",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-SUG2", "qty": "1"}, {"sku": "BEV-SQUASH", "qty": "1"}],
-          "tenders": [["ecocash", "USD", 680, "DEMO-EC-0030"]],
-          "change": [],
-          "time": "10:33",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "CLN-BLEACH", "qty": "1"}],
-          "tenders": [["cash", "USD", 200]],
-          "change": [["cash", "ZWG", 1400]],
-          "time": "10:53",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-EGG", "qty": "6"}, {"sku": "BEV-COLA", "qty": "3"}],
-          "tenders": [["cash", "USD", 500]],
-          "change": [["cash", "USD", 100], ["cash", "ZWG", 1100]],
-          "time": "11:27",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-MEAL10", "qty": "2"}, {"sku": "CLN-TISSUE", "qty": "1"}, {"sku": "BEV-TEA", "qty": "1"}],
-          "tenders": [["cash", "USD", 2000]],
-          "change": [["cash", "ZWG", 2000]],
-          "time": "12:07",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "GRO-EGG", "qty": "1", "pack": "Tray of 30"}, {"sku": "BEV-COLA", "qty": "1", "pack": "Case of 24"}, {"sku": "GRO-BEANS", "qty": "1.25"}],
-          "tenders": [["cash", "USD", 2600], ["cash", "ZWG", 1000]],
-          "change": [["cash", "ZWG", 400]],
-          "time": "12:36",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "PNT-BRUSH", "qty": "2"}, {"sku": "BLD-CEM32", "qty": "3"}, {"sku": "PLB-ELBOW", "qty": "3"}],
-          "tenders": [["cash", "USD", 3900], ["cash", "ZWG", 5000]],
-          "change": [["cash", "USD", 100], ["cash", "ZWG", 100]],
-          "time": "13:05",
-          "by": "cashier"
-        },
-        {
-          "customer": null,
-          "currency": "USD",
-          "lines": [{"sku": "BEV-SQUASH", "qty": "2"}, {"sku": "CLN-BLEACH", "qty": "1"}],
-          "tenders": [["cash", "USD", 900], ["cash", "ZWG", 1000]],
-          "change": [["cash", "ZWG", 200]],
-          "time": "13:24",
-          "by": "cashier"
-        }
-      ],
-      "refunds": [],
-      "voids": [],
-      "cash": [{"time": "17:10", "kind": "drop", "currency": "USD", "amount": 7000, "reason": null, "approved": false}],
-      "payments": [],
-      "close": "17:30",
-      "counted": {"USD": 10400, "ZWG": 64000}
-    }
-  ],
-  "damage": {"day": -8, "time": "12:10", "reason": "damaged", "lines": [["GRO-MEAL10", "2"]], "note": "Demo: torn bags"},
-  "count": {
-    "day": -5,
-    "time": "18:15",
-    "category": "Tools and garden",
-    "note": "Demo count",
-    "lines": [["TLS-HAMMER", "7"], ["TLS-TAPE5", "11"], ["TLS-LOCK", "3"], ["TLS-WOOD", "38"]]
-  },
-  "expenses": [
-    {"key": "rent", "shop": false, "category": "rent", "currency": "USD", "amount": 25000, "method": "bank_transfer", "day": -14, "note": "Demo: shop rent"},
-    {"key": "wages", "shop": true, "category": "wages", "currency": "USD", "amount": 12000, "method": "cash", "day": -9, "note": "Demo: wages"},
-    {"key": "transport", "shop": true, "category": "transport", "currency": "USD", "amount": 1800, "method": "ecocash", "day": -10, "note": "Demo: truck hire"},
-    {
-      "key": "wrong",
-      "shop": true,
-      "category": "electricity",
-      "currency": "USD",
-      "amount": 3000,
-      "method": "cash",
-      "day": -6,
-      "note": "Demo: typed by mistake",
-      "reversed": "Demo: entered twice by mistake"
-    },
-    {
-      "key": "airtime-again",
-      "shop": true,
-      "category": "airtime",
-      "currency": "USD",
-      "amount": 500,
-      "method": "cash",
-      "day": -8,
-      "note": "Demo: probably the same airtime as the till's",
-      "duplicate": true
-    }
-  ]
+    ]
 }
